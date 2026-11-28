@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -110,6 +111,25 @@ public class LandUndVerbandLoeschenTests
         var loeschen = () => LandServiceFuer(ctx).LoeschenAsync(1);
 
         await loeschen.Should().ThrowAsync<InvalidOperationException>().WithMessage("Das Land „Deutschland“*");
+    }
+
+    // K6 (#729): Malta hat sonst nichts, steht aber in einer Länder-Rangliste.
+    [Fact]
+    public async Task LandInLaenderRangliste_LoeschSperreNenntAnzahlDerRanglisten()
+    {
+        await using var ctx = NeuerContext();
+        Anlegen(ctx);
+        ctx.Ranglisten.AddRange(
+            new Rangliste { Name = "A", Art = RanglistenArt.Laender, LandEintraege = [new LandRanglistenEintrag { LandId = 2, Rang = 1 }] },
+            new Rangliste { Name = "B", Art = RanglistenArt.Laender, LandEintraege = [new LandRanglistenEintrag { LandId = 2, Rang = 3 }] });
+        ctx.SaveChanges();
+        ctx.ChangeTracker.Clear();
+
+        var sperre = await LandServiceFuer(ctx).LoeschSperreAsync(2);
+
+        sperre.Should().Be("Das Land „Malta“ kann nicht gelöscht werden. Noch zugeordnet: 2 Länder-Ranglisten.");
+        var loeschen = () => LandServiceFuer(ctx).LoeschenAsync(2);
+        await loeschen.Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]

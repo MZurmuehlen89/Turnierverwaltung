@@ -4,7 +4,7 @@ namespace Fussballturnierverwaltung.Application.Stammdaten;
 public record VerbandBezuege(int Laender, QuotenVerwendung Quoten);
 
 /// <summary>Was noch an einem Land hängt und sein Löschen verhindert (#559).</summary>
-public record LandBezuege(int Mannschaften, QuotenVerwendung Quoten);
+public record LandBezuege(int Mannschaften, QuotenVerwendung Quoten, int LaenderRanglisten = 0);
 
 /// <summary>In wie vielen Turnieren und Vorlagen eine Quote den Datensatz nennt – getrennt, weil die Vorlagen nicht
 /// in der Turnierliste stehen.</summary>
@@ -22,7 +22,8 @@ public static class LoeschSperre
     public static string? FuerLand(string name, LandBezuege bezuege) => Text(
         $"Das Land „{name}“ kann nicht gelöscht werden",
         Anzahl(bezuege.Mannschaften, "Mannschaft", "Mannschaften"),
-        QuotenText(bezuege.Quoten, "Landesquote"));
+        QuotenText(bezuege.Quoten, "Landesquote"),
+        Anzahl(bezuege.LaenderRanglisten, "Länder-Rangliste", "Länder-Ranglisten"));
 
     private static string? Text(string einleitung, params string?[] gruende)
     {

@@ -32,4 +32,11 @@ public class LoeschSperreTests
     public void FuerLand_NurMannschaften()
         => LoeschSperre.FuerLand("Deutschland", new LandBezuege(120, new(0, 0))).Should().Be(
             "Das Land „Deutschland“ kann nicht gelöscht werden. Noch zugeordnet: 120 Mannschaften.");
+
+    [Theory]
+    [InlineData(1, "1 Länder-Rangliste")]
+    [InlineData(2, "2 Länder-Ranglisten")]
+    public void FuerLand_NenntLaenderRanglisten(int anzahl, string erwartet)
+        => LoeschSperre.FuerLand("Malta", new LandBezuege(0, new(0, 0), anzahl)).Should().Be(
+            $"Das Land „Malta“ kann nicht gelöscht werden. Noch zugeordnet: {erwartet}.");
 }

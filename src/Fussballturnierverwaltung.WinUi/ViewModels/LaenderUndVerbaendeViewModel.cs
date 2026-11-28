@@ -50,7 +50,7 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
         IstLadend = true;
         try
         {
-            var ranglisten = await _ranglisteService.AlleOhneEintraegeAbrufenAsync();
+            var ranglisten = await _ranglisteService.MannschaftsRanglistenOhneEintraegeAbrufenAsync();
             IReadOnlyList<RanglistenOption> ranglistenOptionen =
                 [RanglistenOption.Keine, .. ranglisten.OrderBy(r => r.Name).Select(r => new RanglistenOption(r.Name, r.Id))];
 

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Ranglisten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
+using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Ranglisten;
@@ -13,9 +14,14 @@ public class RanglisteService(
     public Task<IReadOnlyList<Rangliste>> AlleAbrufenAsync(CancellationToken ct = default)
         => repository.AlleFindenMitEintraegenAsync(ct);
 
-    /// <summary>Alle Ranglisten ohne Einträge — für Auswahllisten (Standard-Rangliste einer Runde, #393).</summary>
-    public Task<IReadOnlyList<Rangliste>> AlleOhneEintraegeAbrufenAsync(CancellationToken ct = default)
-        => repository.AlleFindenAsync(ct);
+    /// <summary>Nur die Mannschafts-Ranglisten, ohne Einträge — für Auswahllisten (Standard-Rangliste einer Runde,
+    /// #393; Land- und Verband-Editor). Länder-Ranglisten sind dort nicht wählbar (#729).</summary>
+    public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenOhneEintraegeAbrufenAsync(CancellationToken ct = default)
+        => (await repository.AlleFindenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
+
+    /// <summary>Nur die Mannschafts-Ranglisten mit Einträgen — für Lostöpfe (#729).</summary>
+    public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenAbrufenAsync(CancellationToken ct = default)
+        => (await repository.AlleFindenMitEintraegenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
 
     /// <summary>Liga je Verein aus den Ligapyramiden — Untertitel im Spielkopf bei nationalen Vereinsduellen (#384).</summary>
     public async Task<Ligazugehoerigkeit> LigazugehoerigkeitAbrufenAsync(CancellationToken ct = default)
@@ -34,18 +40,11 @@ public class RanglisteService(
             Datum  = eingabe.Datum,
             Quelle = eingabe.Quelle.Trim(),
             ProfigrenzeSpielklasse = eingabe.ProfigrenzeSpielklasse,
-            PokalsiegerId = eingabe.PokalsiegerId
+            PokalsiegerId = eingabe.PokalsiegerId,
+            Art = eingabe.Art
         };
 
-        foreach (var e in eingabe.Eintraege)
-        {
-            rangliste.Eintraege.Add(new RanglistenEintrag
-            {
-                MannschaftId = e.MannschaftId,
-                Rang         = e.Rang,
-                Punkte       = e.Punkte
-            });
-        }
+        EintraegeAbgleichen(rangliste, eingabe.Eintraege, eingabe.LandEintraege ?? []);
         AbschnitteAbgleichen(rangliste, eingabe.Abschnitte ?? []);
 
         await repository.HinzufuegenAsync(rangliste, ct);
@@ -58,7 +57,7 @@ public class RanglisteService(
         var rangliste = await repository.FindenNachIdMitEintraegenAsync(id, ct)
             ?? throw new InvalidOperationException($"Rangliste mit ID {id} nicht gefunden.");
 
-        ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
+        ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe, rangliste.Art));
 
         rangliste.Name   = eingabe.Name.Trim();
         rangliste.Datum  = eingabe.Datum;
@@ -67,7 +66,36 @@ public class RanglisteService(
         rangliste.ProfigrenzeSpielklasse = eingabe.ProfigrenzeSpielklasse;
         rangliste.PokalsiegerId = eingabe.PokalsiegerId;
 
-        EintragsAbgleich.Abgleichen(rangliste.Eintraege, eingabe.Eintraege,
+        EintraegeAbgleichen(rangliste, eingabe.Eintraege, eingabe.LandEintraege ?? []);
+
+        // Wie beim Erstellen: ohne Abschnitte hat die Rangliste keine (#596, vorher blieben sie für den Import stehen).
+        AbschnitteAbgleichen(rangliste, eingabe.Abschnitte ?? []);
+
+        await repository.SpeichernAenderungenAsync(ct);
+        logger.LogInformation("Rangliste '{Name}' (ID {Id}) aktualisiert.", rangliste.Name, rangliste.Id);
+    }
+
+    // Je Art wird nur die passende Liste gepflegt, die andere bleibt leer (#729). Schlüssel-Abgleich, damit die
+    // Ids der verbleibenden Einträge erhalten bleiben.
+    private static void EintraegeAbgleichen(
+        Rangliste rangliste,
+        IReadOnlyList<RanglistenEintragEingabe> mannschaften,
+        IReadOnlyList<LandRanglistenEintragEingabe> laender)
+    {
+        if (rangliste.Art == RanglistenArt.Laender)
+        {
+            EintragsAbgleich.Abgleichen(rangliste.LandEintraege, laender,
+                e => e.LandId, e => e.LandId,
+                e => new LandRanglistenEintrag { LandId = e.LandId },
+                (eintrag, e) =>
+                {
+                    eintrag.Rang   = e.Rang;
+                    eintrag.Punkte = e.Punkte;
+                });
+            return;
+        }
+
+        EintragsAbgleich.Abgleichen(rangliste.Eintraege, mannschaften,
             e => e.MannschaftId, e => e.MannschaftId,
             e => new RanglistenEintrag { MannschaftId = e.MannschaftId },
             (eintrag, e) =>
@@ -75,12 +103,6 @@ public class RanglisteService(
                 eintrag.Rang   = e.Rang;
                 eintrag.Punkte = e.Punkte;
             });
-
-        // Wie beim Erstellen: ohne Abschnitte hat die Rangliste keine (#596, vorher blieben sie für den Import stehen).
-        AbschnitteAbgleichen(rangliste, eingabe.Abschnitte ?? []);
-
-        await repository.SpeichernAenderungenAsync(ct);
-        logger.LogInformation("Rangliste '{Name}' (ID {Id}) aktualisiert.", rangliste.Name, rangliste.Id);
     }
 
     // Schlüssel-Abgleich statt Löschen und Neuanlegen: bestehende Abschnitte werden geändert, fehlende entfernt,

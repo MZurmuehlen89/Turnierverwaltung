@@ -30,5 +30,6 @@ public class LandRepository(TurnierverwaltungDbContext context)
     public async Task<LandBezuege> BezuegeZaehlenAsync(int landId, CancellationToken ct = default) => new(
         await Context.Mannschaften.CountAsync(m => m.LandId == landId, ct),
         await QuotenVerwendungZaehlung.ZaehlenAsync(
-            Context.TurnierInstanzen.Where(t => t.LandesQuoten.Any(q => q.LandId == landId)), ct));
+            Context.TurnierInstanzen.Where(t => t.LandesQuoten.Any(q => q.LandId == landId)), ct),
+        await Context.LandRanglistenEintraege.Where(e => e.LandId == landId).Select(e => e.RanglisteId).Distinct().CountAsync(ct));
 }

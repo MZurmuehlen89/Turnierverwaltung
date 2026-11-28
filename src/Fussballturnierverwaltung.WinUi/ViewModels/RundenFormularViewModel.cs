@@ -552,7 +552,7 @@ public partial class RundenFormularViewModel : ObservableObject
             StandardRanglistenOptionen =
             [
                 RundeZeile.KeineStandardRangliste,
-                .. (await _ranglisteService.AlleOhneEintraegeAbrufenAsync())
+                .. (await _ranglisteService.MannschaftsRanglistenOhneEintraegeAbrufenAsync())
                     .OrderBy(r => r.Name)
                     .ThenByDescending(r => r.Datum)
                     .Select(r => new StandardRanglisteOption($"{r.Name} ({r.Datum:dd.MM.yyyy})", r.Id))

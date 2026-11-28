@@ -168,7 +168,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
     /// <summary>Einmalig beim Aktivieren der Seite und vor der Befüllung nach Standard-Rangliste (#349).</summary>
     public async Task RanglistenLadenAsync()
     {
-        var ranglisten = await _ranglisteService.AlleAbrufenAsync();
+        var ranglisten = await _ranglisteService.MannschaftsRanglistenAbrufenAsync();
         AlleRanglisten = new ObservableCollection<Rangliste>(ranglisten);
     }
 
