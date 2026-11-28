@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
+using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 
@@ -8,7 +9,16 @@ public class Rangliste : BasisEntitaet
     public DateOnly Datum { get; set; }
     public string Quelle { get; set; } = string.Empty;
 
+    // Art (#729): Mannschaften nutzen Eintraege, Länder-Ranglisten (Länderkoeffizient) LandEintraege. Die Art ist nach
+    // dem Speichern fest; die jeweils andere Liste bleibt leer.
+    public RanglistenArt Art { get; set; } = RanglistenArt.Mannschaften;
+
     public ICollection<RanglistenEintrag> Eintraege { get; set; } = new List<RanglistenEintrag>();
+
+    public ICollection<LandRanglistenEintrag> LandEintraege { get; set; } = new List<LandRanglistenEintrag>();
+
+    /// <summary>Anzahl der Einträge der zur Art passenden Liste (keine Spalte).</summary>
+    public int AnzahlEintraege => Art == RanglistenArt.Laender ? LandEintraege.Count : Eintraege.Count;
 
     // Ligapyramide (Issue #393): Abschnitte über Ranglistenplätze liefern Spielklasse und Liganamen. Leer bei
     // Ranglisten ohne Ligen, etwa Koeffizienten.

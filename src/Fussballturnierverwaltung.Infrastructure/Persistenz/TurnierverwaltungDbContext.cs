@@ -59,6 +59,7 @@ public class TurnierverwaltungDbContext : DbContext
     // Ranglisten
     public DbSet<Rangliste> Ranglisten => Set<Rangliste>();
     public DbSet<RanglistenEintrag> RanglistenEintraege => Set<RanglistenEintrag>();
+    public DbSet<LandRanglistenEintrag> LandRanglistenEintraege => Set<LandRanglistenEintrag>();
     public DbSet<RanglistenAbschnitt> RanglistenAbschnitte => Set<RanglistenAbschnitt>();
 
     // Deutsche Sortierung (ICU de-DE) für jede Textspalte (#49): Umlaute sortieren wie unter SQL Server („Österreich“

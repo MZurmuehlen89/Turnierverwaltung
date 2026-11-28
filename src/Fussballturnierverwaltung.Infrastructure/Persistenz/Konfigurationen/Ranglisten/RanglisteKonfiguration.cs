@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
+using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,6 +14,8 @@ public class RanglisteKonfiguration : IEntityTypeConfiguration<Rangliste>
         builder.Property(r => r.Name).IsRequired().HasMaxLength(200);
         builder.Property(r => r.Quelle).HasMaxLength(500);
         builder.Property(r => r.Datum);
+        builder.Property(r => r.Art).HasConversion<int>().HasDefaultValue(RanglistenArt.Mannschaften);
+        builder.Ignore(r => r.AnzahlEintraege);
 
         // Pokalsieger (#583): eine gelöschte Mannschaft hinterlässt keinen Pokalsieger.
         builder.HasOne(r => r.Pokalsieger)
