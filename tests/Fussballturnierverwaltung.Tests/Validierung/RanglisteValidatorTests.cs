@@ -138,6 +138,12 @@ public class RanglisteValidatorTests
     public void Laender_VierNachkommastellen_IstUngueltig() =>
         _validator.Validieren(LaenderEingabe(new LandRanglistenEintragEingabe(1, 1, 1.2345m))).IstUngueltig.Should().BeTrue();
 
+    [Theory]
+    [InlineData(999999.999, true)]
+    [InlineData(1000000, false)]
+    public void Laender_PunkteObergrenzeDerSpalte(double punkte, bool gueltig) =>
+        _validator.Validieren(LaenderEingabe(new LandRanglistenEintragEingabe(1, 1, (decimal)punkte))).IstGueltig.Should().Be(gueltig);
+
     [Fact]
     public void Laender_MitMannschaftsEintraegen_IstUngueltig() =>
         _validator.Validieren(LaenderEingabe() with { Eintraege = [new RanglistenEintragEingabe(1, 1, 5)] })

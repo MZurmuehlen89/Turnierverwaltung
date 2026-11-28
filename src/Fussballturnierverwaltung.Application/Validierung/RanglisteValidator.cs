@@ -7,6 +7,9 @@ namespace Fussballturnierverwaltung.Application.Validierung;
 
 public class RanglisteValidator
 {
+    // Spalte numeric(9,3) der Länder-Einträge.
+    private const decimal MAX_LAENDER_PUNKTE = 999999.999m;
+
     public ValidationErgebnis Validieren(RanglisteErstellenEingabe eingabe)
     {
         var fehler = new List<string>();
@@ -73,6 +76,8 @@ public class RanglisteValidator
         RangUndPunkteFehler(land.Select(e => (e.Rang, e.Punkte)), fehler);
         if (land.Any(e => e.Punkte is { } p && decimal.Round(p, 3) != p))
             fehler.Add("Punkte dürfen höchstens drei Nachkommastellen haben.");
+        if (land.Any(e => e.Punkte > MAX_LAENDER_PUNKTE))
+            fehler.Add($"Punkte dürfen höchstens {MAX_LAENDER_PUNKTE:N3} betragen.");
     }
 
     // Für beide Arten gleich: eindeutige Ränge ab 1, keine negativen Punkte.

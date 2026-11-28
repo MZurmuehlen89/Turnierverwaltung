@@ -35,6 +35,7 @@ public class RanglistenPunkteTests
     [InlineData("1.234")]
     [InlineData("x")]
     [InlineData("")]
+    [InlineData("3000000000")]
     public void Mannschaften_KeineGanzzahl_ErgibtKeinePunkte(string text) =>
         RanglistenPunkte.Lesen(text, RanglistenArt.Mannschaften).Should().BeNull();
 

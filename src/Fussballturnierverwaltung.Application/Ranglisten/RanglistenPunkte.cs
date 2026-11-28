@@ -28,6 +28,10 @@ public static class RanglistenPunkte
         if (!decimal.TryParse(text.Trim(), stil, _kultur, out var wert))
             return null;
 
-        return art == RanglistenArt.Laender && decimal.Round(wert, 3) != wert ? null : wert;
+        if (art == RanglistenArt.Laender)
+            return decimal.Round(wert, 3) != wert ? null : wert;
+
+        // Mannschaften: ganze Zahlen im int-Bereich, sonst „keine Punkte“ (der Aufrufer castet auf int).
+        return wert is >= int.MinValue and <= int.MaxValue ? wert : null;
     }
 }
