@@ -22,7 +22,7 @@ public sealed record MannschaftsOption(int Id, string Name, byte[]? Wappen)
 /// <see cref="Anzeigen"/>.</summary>
 public partial class MannschaftsfilterViewModel(bool mitAlleOption = true) : ObservableObject
 {
-    private IReadOnlyList<Mannschaft> _teilnehmer = [];
+    private IReadOnlyList<AuswahlObjekt> _teilnehmer = [];
 
     /// <summary>Die Vorschläge zur aktuellen Eingabe, ohne Eingabe vorn „Alle Mannschaften“.</summary>
     public ObservableCollection<MannschaftsOption> Vorschlaege { get; } = [];
@@ -35,9 +35,17 @@ public partial class MannschaftsfilterViewModel(bool mitAlleOption = true) : Obs
 
     public Func<MannschaftsOption?, Task>? WahlAngefordert { get; set; }
 
-    public void TeilnehmerSetzen(IReadOnlyList<Mannschaft> teilnehmer)
+    public void TeilnehmerSetzen(IReadOnlyList<Mannschaft> teilnehmer) =>
+        ObjekteSetzen([.. teilnehmer.Select(AuswahlObjekt.Aus)]);
+
+    /// <summary>Die Auswahl über Länder statt Mannschaften (Länder-Ranglisten, #729).</summary>
+    public void LaenderSetzen(IReadOnlyList<Land> laender) =>
+        ObjekteSetzen([.. laender.Select(AuswahlObjekt.Aus)]);
+
+    /// <summary>Die Auswahl über schon neutral aufbereitete Objekte (#729).</summary>
+    public void ObjekteSetzen(IReadOnlyList<AuswahlObjekt> objekte)
     {
-        _teilnehmer = teilnehmer;
+        _teilnehmer = objekte;
         VorschlaegeSetzen("");
     }
 
@@ -45,7 +53,7 @@ public partial class MannschaftsfilterViewModel(bool mitAlleOption = true) : Obs
 
     /// <summary>Der Eintrag einer Mannschaft; <c>null</c>, wenn sie nicht zu den Teilnehmern gehört.</summary>
     public MannschaftsOption? OptionFuer(int mannschaftId)
-        => _teilnehmer.FirstOrDefault(m => m.Id == mannschaftId) is { } mannschaft ? Option(mannschaft) : null;
+        => _teilnehmer.FirstOrDefault(m => m.Id == mannschaftId) is { } objekt ? Option(objekt) : null;
 
     /// <summary>Eingabe in der Box: Vorschläge neu filtern.</summary>
     public void Suchen(string eingabe)
@@ -123,9 +131,9 @@ public partial class MannschaftsfilterViewModel(bool mitAlleOption = true) : Obs
     {
         Vorschlaege.Clear();
         if (mitAlleOption && eingabe.Trim().Length == 0) Vorschlaege.Add(MannschaftsOption.Alle);
-        foreach (var mannschaft in MannschaftsSuche.Treffer(_teilnehmer, eingabe))
-            Vorschlaege.Add(Option(mannschaft));
+        foreach (var objekt in AuswahlObjekt.Treffer(_teilnehmer, eingabe))
+            Vorschlaege.Add(Option(objekt));
     }
 
-    private static MannschaftsOption Option(Mannschaft m) => new(m.Id, m.Name, MannschaftsIcon.Fuer(m));
+    private static MannschaftsOption Option(AuswahlObjekt o) => new(o.Id, o.Name, o.Bild);
 }

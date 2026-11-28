@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.WinUi.Helpers;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -16,14 +17,18 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 // RanglistenEintraegeViewModel.AktualisiereRaenge).
 public partial class RanglistenEintragZeile : ObservableObject
 {
-    [ObservableProperty] private Mannschaft _mannschaft = null!;
+    [ObservableProperty] private AuswahlObjekt _objekt = null!;
     [ObservableProperty] private int _rang;
-    [ObservableProperty] private int? _punkte;
+
+    // Punkte als Text, damit Eingabe und Anzeige je Art der Rangliste stimmen (Länder mit drei Nachkommastellen);
+    // gelesen wird er über RanglistenPunkte. Beim Tippen wird er nicht umformatiert (der Cursor spränge).
+    [ObservableProperty] private string _punkteText = "";
 
     // Name des Liga-Abschnitts, der mit dieser Zeile beginnt (Trennband in der Liste, #477); sonst null.
     [ObservableProperty] private string? _abschnittBeginn;
 
-    public byte[]? Wappen => MannschaftsIcon.Fuer(Mannschaft);
+    public string Name => Objekt.Name;
+    public byte[]? Wappen => Objekt.Bild;
 }
 
 /// <summary>Eintragsliste des Ranglisten-Editors (#477): Einträge mit Mehrfachmarkierung, Hinzufügen per Suchbox,
@@ -34,7 +39,8 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
     private static readonly VerbandFilterOption _allesVerband = new("— Alle —", null);
     private int _laedtGerade;
     private int _eigeneAenderung;
-    private IReadOnlyList<Mannschaft> _alleMannschaften = [];
+    private IReadOnlyList<AuswahlObjekt> _alleMannschaften = [];
+    private IReadOnlyList<AuswahlObjekt> _alleLaender = [];
     private IReadOnlyList<AbschnittsZeile> _abschnitte = [];
     private IReadOnlyList<RanglistenEintragZeile> _markierte = [];
 
@@ -46,12 +52,21 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
 
     public ObservableCollection<RanglistenEintragZeile> Eintraege { get; } = [];
 
-    /// <summary>Suchbox „Mannschaft hinzufügen“ über die Mannschaften, die noch nicht in der Liste stehen.</summary>
+    /// <summary>Suchbox „hinzufügen“ über die Mannschaften bzw. Länder, die noch nicht in der Liste stehen.</summary>
     public MannschaftsfilterViewModel Hinzufuegen { get; } = new(mitAlleOption: false);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MannschaftVerbandFilterAuswahl))]
     private VerbandFilterOption _mannschaftVerbandFilter = _allesVerband;
+
+    // Art der Rangliste (#729): bestimmt, ob Mannschaften oder Länder hinzugefügt werden.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpaltenKopf), nameof(HinzufuegenPlatzhalter))]
+    private RanglistenArt _art = RanglistenArt.Mannschaften;
+
+    public string SpaltenKopf => Art == RanglistenArt.Laender ? "Land" : "Mannschaft";
+
+    public string HinzufuegenPlatzhalter => Art == RanglistenArt.Laender ? "Land hinzufügen …" : "Mannschaft hinzufügen …";
 
     // NumberBox liefert double, leer = NaN.
     [ObservableProperty]
@@ -66,7 +81,7 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
         Eintraege.CollectionChanged += EintraegeGeaendert;
         Hinzufuegen.WahlAngefordert = option =>
         {
-            MannschaftHinzufuegen(option);
+            ObjektHinzufuegen(option);
             return Task.CompletedTask;
         };
     }
@@ -96,11 +111,15 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
 
     partial void OnMannschaftVerbandFilterChanged(VerbandFilterOption value) => HinzufuegbareAktualisieren();
 
-    private void HinzufuegbareAktualisieren() => Hinzufuegen.TeilnehmerSetzen(
+    partial void OnArtChanged(RanglistenArt value) => HinzufuegbareAktualisieren();
+
+    private IReadOnlyList<AuswahlObjekt> Kandidaten => Art == RanglistenArt.Laender ? _alleLaender : _alleMannschaften;
+
+    private void HinzufuegbareAktualisieren() => Hinzufuegen.ObjekteSetzen(
     [
-        .. _alleMannschaften
-            .Where(m => Eintraege.All(e => e.Mannschaft.Id != m.Id))
-            .Where(m => MannschaftVerbandFilter.Wert is null || m.Land?.VerbandId == MannschaftVerbandFilter.Wert.Id)
+        .. Kandidaten
+            .Where(o => Eintraege.All(e => e.Objekt.Id != o.Id))
+            .Where(o => MannschaftVerbandFilter.Wert is null || o.VerbandId == MannschaftVerbandFilter.Wert.Id)
     ]);
 
     // ── Anzeige ───────────────────────────────────────────────────────────────
@@ -111,9 +130,10 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
 
     // ── Laden ─────────────────────────────────────────────────────────────────
 
-    public void StammdatenSetzen(IEnumerable<Mannschaft> mannschaften, IEnumerable<Verband> verbaende)
+    public void StammdatenSetzen(IEnumerable<Mannschaft> mannschaften, IEnumerable<Land> laender, IEnumerable<Verband> verbaende)
     {
-        _alleMannschaften = [.. mannschaften];
+        _alleMannschaften = [.. mannschaften.Select(AuswahlObjekt.Aus)];
+        _alleLaender = [.. laender.Select(AuswahlObjekt.Aus)];
         VerbandFilterOptionen = [_allesVerband, .. verbaende.OrderBy(v => v.Name).Select(v => new VerbandFilterOption(v.Name, v))];
         OnPropertyChanged(nameof(VerbandFilterOptionen));
         MannschaftVerbandFilter = VerbandFilterOptionen
@@ -162,7 +182,7 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
     // Meldet Inline-Änderungen (Punkte) als Änderung der Rangliste.
     private void OnEintragGeaendert(object? sender, PropertyChangedEventArgs e)
     {
-        if (_laedtGerade == 0 && e.PropertyName == nameof(RanglistenEintragZeile.Punkte))
+        if (_laedtGerade == 0 && e.PropertyName == nameof(RanglistenEintragZeile.PunkteText))
             Geaendert?.Invoke(this, EventArgs.Empty);
     }
 
@@ -256,11 +276,11 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
 
     // Hinter dem letzten markierten Eintrag, sonst am Ende; der neue Eintrag ist danach markiert, so lassen sich
     // mehrere nacheinander in Reihenfolge einfügen.
-    private void MannschaftHinzufuegen(MannschaftsOption? option)
+    private void ObjektHinzufuegen(MannschaftsOption? option)
     {
-        if (option is null || _alleMannschaften.FirstOrDefault(m => m.Id == option.Id) is not { } mannschaft) return;
+        if (option is null || Kandidaten.FirstOrDefault(o => o.Id == option.Id) is not { } objekt) return;
 
-        var zeile = new RanglistenEintragZeile { Mannschaft = mannschaft };
+        var zeile = new RanglistenEintragZeile { Objekt = objekt };
         zeile.PropertyChanged += OnEintragGeaendert;
         var position = EintragsReihenfolge.EinfuegenNach(Eintraege, MarkierteMenge(), zeile).ToList().IndexOf(zeile);
 
@@ -320,7 +340,7 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
             return;
         }
         var treffer = EintragsReihenfolge.NaechsterTreffer(
-            Eintraege, z => MannschaftsSuche.Treffer([z.Mannschaft], text).Count > 0, startIndex);
+            Eintraege, z => AuswahlObjekt.Treffer([z.Objekt], text).Count > 0, startIndex);
         SucheOhneTreffer = treffer is null;
         if (treffer is int index) Markieren([Eintraege[index]]);
     }

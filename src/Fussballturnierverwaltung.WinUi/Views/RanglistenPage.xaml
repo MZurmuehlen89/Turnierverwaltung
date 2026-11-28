@@ -6,7 +6,7 @@
     xmlns:views="using:Fussballturnierverwaltung.WinUi.Views">
 
     <UserControl.Resources>
-        <x:String x:Key="RangHilfetext">Der Rang ergibt sich aus der Reihenfolge. Punkte sind optional und rein informativ (z. B. FIFA-Punkte) – für Sortierung und Lostöpfe zählt nur der Rang.</x:String>
+        <x:String x:Key="RangHilfetext">Der Rang ergibt sich aus der Reihenfolge. Punkte sind optional und rein informativ (z. B. FIFA-Punkte) – für Sortierung und Lostöpfe zählt nur der Rang. Länder-Ranglisten sind nicht als Standard-Rangliste einer Runde, eines Landes oder Verbands wählbar.</x:String>
     </UserControl.Resources>
 
     <!-- Spaltenaufteilung: Liste | Formular | frei (dort klappt die Meldungsleiste auf) -->
@@ -37,7 +37,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock Text="{Binding Datum, Converter={StaticResource DatumZuText}}" FontSize="10" Opacity="0.6" />
                                 <TextBlock AutomationProperties.AutomationId="Ranglisten.ListeAnzahl" FontSize="10" Opacity="0.6">
-                                    <Run Text="{Binding Eintraege.Count}" /><Run Text=" Einträge" />
+                                    <Run Text="{Binding AnzahlEintraege}" /><Run Text=" Einträge" />
                                 </TextBlock>
                             </StackPanel>
                         </StackPanel>
@@ -72,29 +72,40 @@
                 <!-- ── Grunddaten ── -->
                 <TextBlock Text="GRUNDDATEN" FontWeight="SemiBold" FontSize="11" Opacity="0.6" Margin="0,0,0,12" />
 
-                <Grid Grid.Row="1" ColumnDefinitions="*,16,Auto" RowDefinitions="Auto,12,Auto" Margin="0,0,0,12">
+                <Grid Grid.Row="1" ColumnDefinitions="*,16,Auto,16,Auto" RowDefinitions="Auto,12,Auto" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="Name" FontSize="12" Margin="0,0,0,3" />
                         <TextBox AutomationProperties.AutomationId="Ranglisten.Name"
                                  Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
+                    <!-- Art (#729): beim Anlegen wählbar, solange die Liste leer ist; danach fest -->
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Art" FontSize="12" Margin="0,0,0,3" />
+                        <ComboBox AutomationProperties.AutomationId="Ranglisten.Art" Width="140"
+                                  ItemsSource="{Binding ArtOptionen}"
+                                  SelectedItem="{Binding ArtAuswahl, Mode=TwoWay}"
+                                  DisplayMemberPath="Anzeige"
+                                  IsEnabled="{Binding ArtWaehlbar}"
+                                  ToolTipService.ToolTip="Mannschaften oder Länder (Länderkoeffizient). Nach dem Speichern fest." />
+                    </StackPanel>
                     <!-- Deutsches Format und deutscher Kalender (Monatsnamen, Woche ab Montag) unabhängig von der
                          Systemsprache. -->
-                    <StackPanel Grid.Column="2">
+                    <StackPanel Grid.Column="4">
                         <TextBlock Text="Datum" FontSize="12" Margin="0,0,0,3" />
                         <CalendarDatePicker Date="{Binding Datum, Mode=TwoWay}" Width="160"
                                             Language="de-DE" FirstDayOfWeek="Monday"
                                             DateFormat="{}{day.integer(2)}.{month.integer(2)}.{year.full}"
                                             PlaceholderText="TT.MM.JJJJ" />
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
+                    <StackPanel Grid.Row="2" Grid.ColumnSpan="5">
                         <TextBlock Text="Quelle" FontSize="12" Margin="0,0,0,3" />
                         <TextBox Text="{Binding Quelle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
 
                 <!-- ── Ligapyramide (aufklappbar, #393) ── -->
-                <Expander Grid.Row="2" AutomationProperties.AutomationId="Ranglisten.Ligapyramide" DataContext="{Binding Ligapyramide}"
+                <StackPanel Grid.Row="2" Visibility="{Binding MitLigapyramide, Converter={StaticResource BoolToVisibility}}">
+                <Expander AutomationProperties.AutomationId="Ranglisten.Ligapyramide" DataContext="{Binding Ligapyramide}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,16"
                           IsExpanded="{Binding Offen, Mode=TwoWay}"
                           Header="{Binding Kopf}" HeaderTemplate="{StaticResource AbschnittKopfVorlage}">
@@ -161,6 +172,7 @@
                                 Content="Abschnitt hinzufügen" Command="{Binding AbschnittHinzufuegenCommand}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Expander>
+                </StackPanel>
 
                 <!-- ── Einträge ── -->
                 <Grid Grid.Row="3" DataContext="{Binding Eintragsliste}" RowDefinitions="Auto,Auto,Auto,*">
@@ -179,7 +191,7 @@
                     <Grid Grid.Row="1" ColumnDefinitions="*,8,200" Margin="0,0,0,8">
                         <views:MannschaftsAuswahlBox DataContext="{Binding Hinzufuegen}"
                                                      SuchfeldAutomationId="Ranglisten.Hinzufuegen"
-                                                     PlaceholderText="Mannschaft hinzufügen …" />
+                                                     PlaceholderText="{Binding HinzufuegenPlatzhalter}" />
                         <ComboBox Grid.Column="2" ItemsSource="{Binding VerbandFilterOptionen}"
                                   SelectedItem="{Binding MannschaftVerbandFilterAuswahl, Mode=TwoWay}"
                                   DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch"
@@ -220,7 +232,7 @@
                             <Grid Padding="16,6" ColumnDefinitions="44,28,*,80"
                                   BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
                                 <TextBlock Grid.Column="0" Text="Rang" FontSize="11" FontWeight="SemiBold" Opacity="0.6" />
-                                <TextBlock Grid.Column="2" Text="Mannschaft" FontSize="11" FontWeight="SemiBold" Opacity="0.6" />
+                                <TextBlock Grid.Column="2" AutomationProperties.AutomationId="Ranglisten.SpaltenKopf" Text="{Binding SpaltenKopf}" FontSize="11" FontWeight="SemiBold" Opacity="0.6" />
                                 <TextBlock Grid.Column="3" Text="Punkte" FontSize="11" FontWeight="SemiBold" Opacity="0.6"
                                            HorizontalAlignment="Right" />
                             </Grid>
@@ -250,9 +262,10 @@
                                                                Visibility="{Binding Wappen, Converter={StaticResource NullToVisible}}" />
                                                 </Grid>
                                                 <TextBlock Grid.Column="2" AutomationProperties.AutomationId="Ranglisten.EintragName"
-                                                           Text="{Binding Mannschaft.Name}" VerticalAlignment="Center"
+                                                           Text="{Binding Name}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" />
-                                                <TextBox Grid.Column="3" Text="{Binding Punkte, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullableIntZuText}}"
+                                                <TextBox Grid.Column="3" AutomationProperties.AutomationId="Ranglisten.EintragPunkte"
+                                                         Text="{Binding PunkteText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Right"
                                                          ToolTipService.ToolTip="Optionaler Zusatzwert (z.B. FIFA-Punkte). Rein informativ." />
                                             </Grid>
