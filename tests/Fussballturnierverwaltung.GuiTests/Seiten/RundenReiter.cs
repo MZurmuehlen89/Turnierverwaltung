@@ -173,6 +173,8 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Die Einträge, die die Auswahl der Standard-Rangliste der gezeigten Runde anbietet (#729).</summary>
     public IReadOnlyList<string> StandardRanglistenAngebot()
     {
+        // Die Auswahl liegt im aufklappbaren Bereich „Auslosung“.
+        Aufklappen("Runden.AuslosungBereich");
         var auswahl = fenster.FindById("Runden.StandardRangliste").AsComboBox();
         auswahl.Expand();
         try
