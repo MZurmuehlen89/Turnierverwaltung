@@ -29,6 +29,7 @@ public class SeedProtokollTests
             "Regelwerke nachgerüstet.",
             "Ligapyramiden nachgerüstet.",
             "Rangliste „FIFA-Weltrangliste (Herren)“ nachgerüstet.",
+            "Rangliste „UEFA-Länderwertung (Kassies)“ nachgerüstet.",
             "Rangliste „UEFA-Klub-Koeffizient (Kassies)“ nachgerüstet.",
             "Rangliste „FIFA-Klub-WM-Ranking CONMEBOL 2021–2024“ nachgerüstet.",
             "Rangliste „FIFA-Klub-WM-Ranking CONCACAF 2021–2024“ nachgerüstet.",

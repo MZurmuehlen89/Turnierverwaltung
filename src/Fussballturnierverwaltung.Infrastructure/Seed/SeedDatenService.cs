@@ -40,6 +40,8 @@ public class SeedDatenService
         await LigapyramideNachruestung.AusfuehrenAsync(_context, Protokollieren, cancellationToken);
         // Nach den Mannschaften, vor den Vorlagen: deren Gruppenphasen verweisen auf sie (Issue #579).
         await FifaWeltranglisteNachruestung.AusfuehrenAsync(_context, Protokollieren, cancellationToken);
+        // Nach der FIFA-Weltrangliste, vor den Vorlagen: UEFA-Länderwertung, ohne Verweise (Issue #729).
+        await LaenderwertungNachruestung.AusfuehrenAsync(_context, Protokollieren, cancellationToken);
         // Ebenso: die Europapokal-Vorlagen losen ihre Töpfe nach dem Klub-Koeffizienten (Issue #381).
         await VereinsranglisteNachruestung.AusfuehrenAsync(_context, KlubKoeffizientSeedDaten.Seed, Protokollieren, cancellationToken);
         foreach (var seed in KlubWmRankingSeedDaten.Alle)
