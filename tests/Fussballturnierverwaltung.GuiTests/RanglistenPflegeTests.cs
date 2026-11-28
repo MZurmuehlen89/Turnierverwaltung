@@ -158,6 +158,75 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         (await GespeicherterPokalsiegerAsync(name)).Should().BeEmpty("der Pokalsieger ist entfernt");
     }
 
+    /// <summary>#729 (K7, K8): Die Art ist beim Anlegen wählbar, solange die Liste leer ist; mit dem ersten Eintrag ist
+    /// sie gesperrt, nach dem Entfernen des letzten wieder frei, nach dem Speichern fest. Eine Länder-Rangliste hat
+    /// keine Ligapyramide, ihre Spalte heißt „Land“, und Länder lassen sich wie Mannschaften einfügen.</summary>
+    [Fact]
+    public async Task Laender_Anlegen_ArtWaehlbarSolangeLeer_UndFestNachDemSpeichern()
+    {
+        var seite = app.Hauptfenster.RanglistenOeffnen();
+        string name = EindeutigerName();
+        seite.Editor.Neu();
+        seite.Art.Should().Be("Mannschaften", "Neu startet mit Mannschaften");
+        seite.ArtWaehlbarAbwarten(true).Should().BeTrue("die Liste ist leer");
+        seite.LigapyramideSichtbarAbwarten(true).Should().BeTrue();
+
+        seite.ArtWaehlen("Länder");
+        seite.SpaltenKopfAbwarten("Land").Should().Be("Land");
+        seite.LigapyramideSichtbarAbwarten(false).Should().BeFalse("Länder haben keine Ligapyramide");
+        seite.Editor.WertSetzen("Name", name);
+
+        seite.MannschaftHinzufuegen("Italien");
+        seite.MannschaftHinzufuegen("Deutschland");
+        seite.ArtWaehlbarAbwarten(false).Should().BeFalse("mit einem Eintrag ist die Art gesperrt");
+
+        seite.Markieren("Italien", "Deutschland");
+        seite.Entfernen();
+        seite.ArtWaehlbarAbwarten(true).Should().BeTrue("nach dem Entfernen des letzten Eintrags ist die Art wieder frei");
+
+        seite.MannschaftHinzufuegen("Italien");
+        seite.MannschaftHinzufuegen("Deutschland");
+        seite.Editor.Speichern();
+
+        seite.Anzahl(name).Should().Be("2 Einträge");
+        (await GespeicherteLaenderAsync(name)).Should().Equal("Italien", "Deutschland");
+        seite.Editor.Auswaehlen(name);
+        seite.Art.Should().Be("Länder");
+        seite.ArtWaehlbarAbwarten(false).Should().BeFalse("nach dem Speichern ist die Art fest");
+    }
+
+    /// <summary>#729 (K10): Der Wechsel zwischen einer Länder- und einer Mannschafts-Rangliste richtet Einträge, Art,
+    /// Spaltenkopf und Ligapyramide neu aus und lässt nichts ungespeichert; „Abbrechen“ stellt den Stand wieder her.</summary>
+    [Fact]
+    public async Task Laender_WechselZwischenArten_UndAbbrechen()
+    {
+        string laender = await TestRanglisten.LaenderAnlegenAsync(datenbank, ["England", "Italien", "Spanien"]);
+        string mannschaften = await TestRanglisten.NationenAnlegenAsync(datenbank, _nationen);
+        var seite = app.Hauptfenster.RanglistenOeffnen();
+
+        seite.Editor.Auswaehlen(laender);
+        seite.Art.Should().Be("Länder");
+        seite.SpaltenKopfAbwarten("Land").Should().Be("Land");
+        seite.LigapyramideSichtbarAbwarten(false).Should().BeFalse();
+        seite.EintraegeAbwarten(new(1, "England"), new(2, "Italien"), new(3, "Spanien"))
+            .Should().Equal(new RanglistenEintrag(1, "England"), new(2, "Italien"), new(3, "Spanien"));
+        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("das Laden ist keine Änderung");
+
+        seite.Editor.Auswaehlen(mannschaften);
+        seite.Art.Should().Be("Mannschaften");
+        seite.SpaltenKopfAbwarten("Mannschaft").Should().Be("Mannschaft");
+        seite.LigapyramideSichtbarAbwarten(true).Should().BeTrue();
+        seite.ReihenfolgeAbwarten(_nationen).Should().Equal(_nationen);
+        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("das Laden ist keine Änderung");
+
+        seite.Editor.Auswaehlen(laender);
+        seite.Markieren("Italien");
+        seite.Entfernen();
+        seite.ReihenfolgeAbwarten("England", "Spanien").Should().Equal("England", "Spanien");
+        seite.Editor.Abbrechen();
+        seite.ReihenfolgeAbwarten("England", "Italien", "Spanien").Should().Equal("England", "Italien", "Spanien");
+    }
+
     [Fact]
     public async Task Loeschen_FragtNachUndEntferntErstNachBestaetigung()
     {
@@ -188,6 +257,14 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         SELECT m."Name" FROM "RanglistenEintraege" e
         JOIN "Ranglisten" r ON r."Id" = e."RanglisteId" JOIN "Mannschaften" m ON m."Id" = e."MannschaftId"
         WHERE r."Name" = @name ORDER BY e."Rang"
+        """,
+        ("@name", rangliste));
+
+    private Task<IReadOnlyList<string>> GespeicherteLaenderAsync(string rangliste) => datenbank.SpalteLesenAsync(
+        """
+        SELECT l."Name" FROM "LandRanglistenEintraege" e
+        JOIN "Ranglisten" r ON r."Id" = e."RanglisteId" JOIN "Laender" l ON l."Id" = e."LandId"
+        WHERE r."Name" = @name AND r."Art" = 1 ORDER BY e."Rang"
         """,
         ("@name", rangliste));
 

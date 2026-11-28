@@ -39,13 +39,36 @@ public sealed class RanglistenSeite(Window fenster, Hauptfenster hauptfenster)
         Editor.Speichern();
     }
 
-    /// <summary>Fügt die Mannschaft hinter dem markierten Eintrag ein (sonst am Ende); danach ist sie markiert.</summary>
+    /// <summary>Fügt die Mannschaft bzw. bei einer Länder-Rangliste das Land hinter dem markierten Eintrag ein (sonst am
+    /// Ende); danach ist sie markiert.</summary>
     public void MannschaftHinzufuegen(string mannschaft)
     {
         _hinzufuegen.Waehlen(mannschaft);
         Wait.Until(() => Eintraege().Any(e => e.Mannschaft == mannschaft), Wait.DefaultTimeout,
             $"'{mannschaft}' in der Rangliste");
     }
+
+    // ── Art (#729) ────────────────────────────────────────────────────────────
+
+    /// <summary>Die gewählte Art („Mannschaften“ oder „Länder“).</summary>
+    public string Art => fenster.FindById("Ranglisten.Art").AsComboBox().SelectedItem?.Text ?? string.Empty;
+
+    public void ArtWaehlen(string art) => Editor.Auswahl("Art", art);
+
+    /// <summary>Ob die Art noch wählbar ist, sobald sie <paramref name="erwartet"/> entspricht.</summary>
+    public bool ArtWaehlbarAbwarten(bool erwartet)
+    {
+        Wait.Within(() => fenster.FindById("Ranglisten.Art").IsEnabled == erwartet, Wait.DefaultTimeout);
+        return fenster.FindById("Ranglisten.Art").IsEnabled;
+    }
+
+    /// <summary>Kopf der Namensspalte der Eintragsliste („Mannschaft“ bzw. „Land“), sobald er <paramref name="erwartet"/> lautet.</summary>
+    public string SpaltenKopfAbwarten(string erwartet) =>
+        Abwarten(() => fenster.FindById("Ranglisten.SpaltenKopf").NameOrEmpty(), ist => ist == erwartet);
+
+    /// <summary>Ob der Bereich Ligapyramide sichtbar ist, sobald er <paramref name="erwartet"/> entspricht.</summary>
+    public bool LigapyramideSichtbarAbwarten(bool erwartet) =>
+        Abwarten(() => fenster.TryFindById("Ranglisten.Ligapyramide") is not null, ist => ist == erwartet);
 
     /// <summary>Was die Liste links unter dem Namen zeigt („3 Einträge“), sobald die Rangliste dort steht.</summary>
     public string Anzahl(string name) => Editor.Eintrag(name, e => e.TextOf("Ranglisten.ListeAnzahl"));

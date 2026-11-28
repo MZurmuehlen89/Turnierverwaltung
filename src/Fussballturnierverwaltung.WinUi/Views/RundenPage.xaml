@@ -333,7 +333,8 @@
                                 <Grid Margin="0,0,0,12" ColumnDefinitions="*,16,*">
                                     <StackPanel HorizontalAlignment="Stretch">
                                         <TextBlock Text="Standard-Rangliste (Lostöpfe, Koeffizient, Spielklasse)" FontSize="12" Margin="0,0,0,3" />
-                                        <ComboBox ItemsSource="{Binding Formular.StandardRanglistenOptionen}"
+                                        <ComboBox AutomationProperties.AutomationId="Runden.StandardRangliste"
+                                                  ItemsSource="{Binding Formular.StandardRanglistenOptionen}"
                                                   SelectedItem="{Binding Formular.StandardRangliste, Mode=TwoWay}"
                                                   DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch" />
                                         <TextBlock Text="Beim Anlegen der Auslosung werden die Lostöpfe nach dieser Rangliste befüllt. Nach derselben Rangliste entscheiden das Rangfolge-Kriterium „Koeffizient (Rangliste)“ und – über ihre Abschnitte – „Heimrecht für Unterklassige“."

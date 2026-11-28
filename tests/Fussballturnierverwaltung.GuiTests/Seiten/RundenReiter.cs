@@ -170,6 +170,21 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
         }
     }
 
+    /// <summary>Die Einträge, die die Auswahl der Standard-Rangliste der gezeigten Runde anbietet (#729).</summary>
+    public IReadOnlyList<string> StandardRanglistenAngebot()
+    {
+        var auswahl = fenster.FindById("Runden.StandardRangliste").AsComboBox();
+        auswahl.Expand();
+        try
+        {
+            return auswahl.ReadAllItems(i => i.DisplayedTexts().FirstOrDefault());
+        }
+        finally
+        {
+            auswahl.Collapse();
+        }
+    }
+
     public void SpielbedeutungWaehlen(string spielbedeutung) =>
         fenster.FindById("Runden.Spielbedeutung").AsComboBox().SelectItem(spielbedeutung);
 

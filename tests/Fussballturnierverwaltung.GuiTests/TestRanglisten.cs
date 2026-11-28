@@ -15,6 +15,27 @@ internal static class TestRanglisten
     public static Task<string> NationenAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> nationen) =>
         AnlegenAsync(datenbank, "Nationen", nationen, NATIONALMANNSCHAFT);
 
+    /// <summary>Legt eine Länder-Rangliste (Art 1, #729) mit <paramref name="laender"/> in dieser Reihenfolge an, Punkte
+    /// absteigend mit drei Nachkommastellen, und liefert ihren Namen.</summary>
+    public static async Task<string> LaenderAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> laender)
+    {
+        string name = $"GuiTest Länder {Guid.NewGuid().ToString("N")[..8]}";
+        int id = await datenbank.WertLesenAsync<int>(
+            "INSERT INTO \"Ranglisten\" (\"Name\", \"Datum\", \"Quelle\", \"Art\") VALUES (@name, '2026-01-01', 'GUI-Test', 1) RETURNING \"Id\"",
+            ("@name", name));
+        for (int rang = 1; rang <= laender.Count; rang++)
+        {
+            int eingefuegt = await datenbank.AusfuehrenAsync(
+                """
+                INSERT INTO "LandRanglistenEintraege" ("RanglisteId", "LandId", "Rang", "Punkte")
+                SELECT @id, "Id", @rang, @punkte FROM "Laender" WHERE "Name" = @land
+                """,
+                ("@id", id), ("@rang", rang), ("@punkte", 100m - rang + 0.125m), ("@land", laender[rang - 1]));
+            eingefuegt.Should().Be(1, $"'{laender[rang - 1]}' gibt es im Seed genau einmal");
+        }
+        return name;
+    }
+
     /// <summary>Legt eine Rangliste aus Vereinen an: je Land die ersten <c>Anzahl</c> Vereine des Seeds, die Länder
     /// reihum (1. aus Land 1, 1. aus Land 2 …, dann die 2. aus jedem Land). Liefert den Namen und die Vereine in
     /// Ranglistenreihenfolge mit ihrem Land.</summary>
