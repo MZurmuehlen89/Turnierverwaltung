@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Microsoft.EntityFrameworkCore;
@@ -50,19 +51,13 @@ internal sealed class RanglisteSeedAbgleich(TurnierverwaltungDbContext context, 
         rangliste.Datum = stand.Datum;
         rangliste.Quelle = stand.QuelleText;
 
-        foreach (var ueberzaehlig in rangliste.Eintraege.Where(e => !soll.ContainsKey(e.MannschaftId)).ToList())
-            rangliste.Eintraege.Remove(ueberzaehlig);
-
-        var vorhanden = rangliste.Eintraege.ToDictionary(e => e.MannschaftId);
-        foreach (var (mannschaftId, (rang, punkte)) in soll)
-        {
-            if (!vorhanden.TryGetValue(mannschaftId, out var eintrag))
+        EintragsAbgleich.Abgleichen(rangliste.Eintraege, soll,
+            e => e.MannschaftId, s => s.Key,
+            s => new RanglistenEintrag { MannschaftId = s.Key },
+            (eintrag, s) =>
             {
-                eintrag = new RanglistenEintrag { MannschaftId = mannschaftId };
-                rangliste.Eintraege.Add(eintrag);
-            }
-            eintrag.Rang = rang;
-            eintrag.Punkte = punkte;
-        }
+                eintrag.Rang = s.Value.Rang;
+                eintrag.Punkte = s.Value.Punkte;
+            });
     }
 }

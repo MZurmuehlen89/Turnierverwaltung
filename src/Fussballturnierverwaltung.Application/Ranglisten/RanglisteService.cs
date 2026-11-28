@@ -67,16 +67,14 @@ public class RanglisteService(
         rangliste.ProfigrenzeSpielklasse = eingabe.ProfigrenzeSpielklasse;
         rangliste.PokalsiegerId = eingabe.PokalsiegerId;
 
-        rangliste.Eintraege.Clear();
-        foreach (var e in eingabe.Eintraege)
-        {
-            rangliste.Eintraege.Add(new RanglistenEintrag
+        EintragsAbgleich.Abgleichen(rangliste.Eintraege, eingabe.Eintraege,
+            e => e.MannschaftId, e => e.MannschaftId,
+            e => new RanglistenEintrag { MannschaftId = e.MannschaftId },
+            (eintrag, e) =>
             {
-                MannschaftId = e.MannschaftId,
-                Rang         = e.Rang,
-                Punkte       = e.Punkte
+                eintrag.Rang   = e.Rang;
+                eintrag.Punkte = e.Punkte;
             });
-        }
 
         // Wie beim Erstellen: ohne Abschnitte hat die Rangliste keine (#596, vorher blieben sie für den Import stehen).
         AbschnitteAbgleichen(rangliste, eingabe.Abschnitte ?? []);
