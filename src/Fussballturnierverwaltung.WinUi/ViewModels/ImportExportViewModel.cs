@@ -26,9 +26,6 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     private readonly TurnierInstanzService _instanzService;
     private readonly IDialogService        _dialogService;
 
-    private static readonly string StandardExportPfad =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Turnierverwaltung", "Exports");
-
     // ── Turnier für Export ────────────────────────────────────────────────────
 
     [ObservableProperty] private ObservableCollection<TurnierInstanz> _instanzen = [];
@@ -151,7 +148,6 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
 
     private async Task MannschaftenExportierenAsync()
     {
-        Directory.CreateDirectory(StandardExportPfad);
         var pfad = await _dialogService.DateiSpeichernUnterAsync("Mannschaften.csv", "csv", "CSV-Datei");
         if (pfad is null) return;
 
@@ -178,7 +174,6 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     {
         if (AusgewaehlteInstanz is null) return;
 
-        Directory.CreateDirectory(StandardExportPfad);
         var vorschlag = Sicher($"Spielplan_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.csv");
         var pfad = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "csv", "CSV-Datei");
         if (pfad is null) return;
@@ -206,7 +201,6 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     {
         if (AusgewaehlteInstanz is null) return;
 
-        Directory.CreateDirectory(StandardExportPfad);
         var vorschlag = Sicher($"Turnier_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.json");
         var pfad = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "json", "JSON-Datei");
         if (pfad is null) return;
