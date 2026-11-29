@@ -75,7 +75,8 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
         foreach (var (zeile, index) in _rundenVm.Runden.Select((z, i) => (z, i)))
         {
             zeile.VorschlagVorhanden = _alle.Any(v => v.ZielReihenfolge == index + 1);
-            zeile.HatEingehendeRegel = index > 0 && _rundenVm.AlleUebergaenge.Any(b => b.ZielRunde == zeile);
+            // Ein frisch angelegter Block ohne Quelle (#724) ist noch keine Regel.
+            zeile.HatEingehendeRegel = index > 0 && _rundenVm.AlleUebergaenge.Any(b => b.QuellRunde is not null && b.ZielRunde == zeile);
         }
         AuswahlAktualisieren();
         UebernehmenAllerCommand.NotifyCanExecuteChanged();

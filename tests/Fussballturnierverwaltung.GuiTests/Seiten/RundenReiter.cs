@@ -82,6 +82,13 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
         fenster.ActivateById("Runden.VorschlagUebernehmen");
     }
 
+    /// <summary>„Selbst anlegen“ am Vorschlag der gewählten Runde: legt einen leeren Block ohne Quelle an.</summary>
+    public void VorschlagSelbstAnlegen()
+    {
+        Aufklappen("Runden.UebergaengeBereich");
+        fenster.ActivateById("Runden.VorschlagSelbstAnlegen");
+    }
+
     /// <summary>Ob der Ribbon-Knopf „Vorschläge übernehmen“ freigegeben ist, sobald er <paramref name="erwartet"/> ist.</summary>
     public bool VorschlaegeUebernehmenFreigabeAbwarten(bool erwartet)
     {

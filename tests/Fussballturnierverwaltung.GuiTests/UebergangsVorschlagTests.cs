@@ -94,5 +94,22 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.Speichern();
     }
 
+    /// <summary>„Selbst anlegen“ erzeugt einen Block ohne Quelle; der ist noch keine Regel, die Marke bleibt „Vorschlag“
+    /// (#724, K1).</summary>
+    [Fact]
+    public void SelbstAnlegen_BlockOhneQuelle_ZeigtKeineMarkeRegel()
+    {
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(EindeutigerName(), "2027", TEAMS, REGELWERK);
+        var runden = turniere.Runden();
+        runden.Anlegen(GRUPPENPHASE, "Gruppenphase", TEAMS, 4, gruppen: 2);
+        runden.Anlegen(HALBFINALE, "K.o.-Runde", 4, 2);
+
+        runden.VorschlagTextAbwarten().Should().NotBeEmpty();
+        runden.VorschlagSelbstAnlegen();
+
+        runden.MarkeAbwarten(HALBFINALE, "Vorschlag").Should().Be("Vorschlag", "der leere Block ist keine Regel");
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 }
