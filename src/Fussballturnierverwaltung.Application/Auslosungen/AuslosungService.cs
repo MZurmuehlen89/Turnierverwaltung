@@ -311,13 +311,7 @@ public class AuslosungService(
 
     /// <summary>Eine abgeschlossene oder abgebrochene Auslosung lässt keine Änderung zu — dieselbe Regel wie in der
     /// Oberfläche (<c>AuslosungViewModel.IstBearbeitbar</c>, #706).</summary>
-    private static void NurBearbeitbar(Auslosung auslosung, string tat)
-    {
-        if (auslosung.Status == AuslosungsStatus.Abgeschlossen)
-            throw new InvalidOperationException($"Eine abgeschlossene Auslosung kann nicht {tat} werden. Bitte zuerst zurücksetzen.");
-        if (auslosung.Status == AuslosungsStatus.Abgebrochen)
-            throw new InvalidOperationException($"Eine abgebrochene Auslosung kann nicht {tat} werden.");
-    }
+    private static void NurBearbeitbar(Auslosung auslosung, string tat) => AuslosungsVorbereitung.NurOffen(auslosung, tat);
 
     private async Task<(Auslosung Auslosung, Lostopf Lostopf)> BearbeitbareMitLostopfLadenAsync(
         int auslosungId, int lostopfId, CancellationToken ct)
@@ -342,8 +336,7 @@ public class AuslosungService(
 
         if (auslosung.Auslosungsart != Auslosungsart.Manuell)
             throw new InvalidOperationException("Diese Methode ist nur für manuelle Auslosungen.");
-        if (auslosung.Status == AuslosungsStatus.Abgeschlossen)
-            throw new InvalidOperationException("Auslosung wurde bereits abgeschlossen. Bitte zuerst zurücksetzen.");
+        AuslosungsVorbereitung.NurOffen(auslosung, "abgeschlossen");
         if (!paarungen.Any())
             throw new InvalidOperationException("Keine Paarungen angegeben.");
 

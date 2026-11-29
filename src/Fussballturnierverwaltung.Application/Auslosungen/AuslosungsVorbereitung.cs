@@ -14,10 +14,20 @@ public class AuslosungsVorbereitung(
     AuslosungsPruefung pruefung,
     IRanglisteRepository ranglisteRepository)
 {
-    public async Task<LosVorbereitung> VorbereitenAsync(Auslosung auslosung, CancellationToken ct)
+    /// <summary>Eine abgeschlossene oder abgebrochene Auslosung lässt keine Änderung, Durchführung oder
+    /// manuelle Fertigstellung zu — dieselbe Regel wie in der Oberfläche (<c>AuslosungViewModel.IstBearbeitbar</c>,
+    /// #706, #712). <paramref name="tat"/>: Partizip der verweigerten Handlung („geändert“, „durchgeführt“).</summary>
+    internal static void NurOffen(Auslosung auslosung, string tat)
     {
         if (auslosung.Status == AuslosungsStatus.Abgeschlossen)
-            throw new InvalidOperationException("Auslosung wurde bereits durchgeführt. Bitte zuerst zurücksetzen.");
+            throw new InvalidOperationException($"Eine abgeschlossene Auslosung kann nicht {tat} werden. Bitte zuerst zurücksetzen.");
+        if (auslosung.Status == AuslosungsStatus.Abgebrochen)
+            throw new InvalidOperationException($"Eine abgebrochene Auslosung kann nicht {tat} werden.");
+    }
+
+    public async Task<LosVorbereitung> VorbereitenAsync(Auslosung auslosung, CancellationToken ct)
+    {
+        NurOffen(auslosung, "durchgeführt");
 
         var gruppenkoepfe = await GruppenkoepfeSicherstellenAsync(auslosung, ct);
         var alleRunden    = await rundeRepository.AlleNachInstanzAsync(auslosung.TurnierInstanzId, ct);
