@@ -44,7 +44,7 @@ function Write-Zusammenfassung($Ergebnisse) {
     '| Langsamste Tests | s |'
     '|---|---|'
     $Ergebnisse | Sort-Object Sekunden -Descending | Select-Object -First 10 | ForEach-Object {
-        "| $($_.Test -replace "^$([regex]::Escape($script:Namensraum))\.", '') | $([math]::Round($_.Sekunden)) |"
+        "| $(($_.Test -replace "^$([regex]::Escape($script:Namensraum))\.", '') -replace '\|', '\|') | $([math]::Round($_.Sekunden)) |"
     }
     ''
     '| Langsamste Klassen | s |'

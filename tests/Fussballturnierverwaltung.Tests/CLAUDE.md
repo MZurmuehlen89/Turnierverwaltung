@@ -134,17 +134,13 @@ simply re-run.
   Follow a run with `gh run watch <id> --exit-status`, download evidence with `gh run download <id> -n gui-tests-belege-<Teil>`.
   `concurrency` groups by ref and event: a new push cancels the previous push run, a manual run cancels only an
   earlier manual run on the same ref — start the second of two manual runs only after the first has finished.
-- **Parallel full run (#732):** without a filter the GUI workflow splits the test classes over **4 jobs** (matrix
-  `teil` 1–4, `fail-fast: false`; each with its own runner, desktop, PostgreSQL and test database). The split comes
-  from `build/GuiTests-Aufteilen.ps1` (greedy by measured seconds per class in `build/gui-laufzeiten.json` + 4 s app
-  start per class; unknown classes count with the median) — **refresh the file** with
-  `pwsh build/GuiTests-Aufteilen.ps1 -Aktualisieren <folder with the TRX files of a run>` after larger test changes.
-  The job `Abgleich` runs `build/GuiTests-Auswerten.ps1 -Abgleich` (summary: per-job wall clock, 10 slowest tests and
-  classes; fails when a class ran in no job or in two). A red job is re-run alone (“Re-run failed jobs”). With a manual
-  filter only job 1 runs. The number of parts lives in the matrix list *and* the script default (`-Teile 4`).
+- **Parallel full run (#732):** without a filter the workflow runs the classes in **4 jobs** (matrix `teil`; split by
+  the measured seconds in `build/gui-laufzeiten.json`, refresh it with `GuiTests-Aufteilen.ps1 -Aktualisieren`). Job
+  `Abgleich` fails when a class ran in no job or in two. A red job is re-run alone; with a manual filter only job 1
+  runs. Number of parts: matrix list *and* script default `-Teile 4`.
 - GUI job: starts the pre-installed but disabled service `postgresql-x64-17` and runs `build/PostgreSQL-Einrichten.ps1`
   (admin password `root` from the image readme); on failure `artifacts/guitest/laeufe/` is
-  uploaded as artifact `gui-tests-belege` (screenshots, log tails, app log). The job logs the screen resolution and
+  uploaded as artifact `gui-tests-belege-<Teil>` (screenshots, log tails, app log). The job logs the screen resolution and
   tries to raise it to 1920×1080.
 
 ### No self-hosted runner (#609 dropped in #636)

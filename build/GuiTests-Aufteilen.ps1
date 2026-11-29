@@ -88,7 +88,7 @@ if ($Aktualisieren) {
     return
 }
 
-$aufteilung = Get-Aufteilung @(Get-GuiTestKlassen) (Get-Laufzeiten) $Teile
+$aufteilung = @(Get-Aufteilung @(Get-GuiTestKlassen) (Get-Laufzeiten) $Teile)
 
 if ($Uebersicht) {
     '| Teil | Klassen | erwartet (s) |'
@@ -98,4 +98,7 @@ if ($Uebersicht) {
 }
 
 if ($Teil -lt 1 -or $Teil -gt $Teile) { throw "-Teil muss zwischen 1 und $Teile liegen (oder -Uebersicht / -Aktualisieren angeben)." }
-($aufteilung[$Teil - 1].Klassen | ForEach-Object { "-class $script:Namensraum.$_" }) -join ' '
+$anteil = $aufteilung[$Teil - 1].Klassen
+# Ein leerer Anteil würde im Workflow als „kein Filter“ gelten und den Komplettlauf in diesem Job starten
+if ($anteil.Count -eq 0) { throw "Teil $Teil von $Teile hat keine Testklassen (Klassenzahl: $(@(Get-GuiTestKlassen).Count))." }
+($anteil | ForEach-Object { "-class $script:Namensraum.$_" }) -join ' '

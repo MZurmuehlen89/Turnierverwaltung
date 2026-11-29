@@ -127,6 +127,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: gui-tests-${{ matrix.teil }}
+          # „Re-run failed jobs“ lädt unter demselben Namen noch einmal hoch (sonst Konflikt mit dem ersten Versuch)
+          overwrite: true
           path: TestResults/*.trx
           if-no-files-found: ignore
 
@@ -136,6 +138,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: gui-tests-belege-${{ matrix.teil }}
+          overwrite: true
           path: artifacts/guitest/laeufe/
           if-no-files-found: ignore
 
