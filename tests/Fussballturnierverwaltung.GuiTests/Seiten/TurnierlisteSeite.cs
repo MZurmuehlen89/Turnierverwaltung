@@ -20,6 +20,13 @@ public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
         return new QuotenBereich(fenster);
     }
 
+    /// <summary>Der Bereich „Titelverteidiger und Gastgeber“ des Turnierkopfs (#577).</summary>
+    public TitelverteidigerBereich Titelverteidiger()
+    {
+        Kopf();
+        return new TitelverteidigerBereich(fenster);
+    }
+
     public RundenReiter Runden() => Reiter("Runden", () => new RundenReiter(fenster, hauptfenster));
 
     public VorbelegungReiter Vorbelegung() => Reiter("Vorbelegung", () => new VorbelegungReiter(fenster, hauptfenster));

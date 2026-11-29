@@ -159,7 +159,8 @@
                     </StackPanel>
                 </Grid>
 
-                <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
+                <Expander AutomationProperties.AutomationId="Turnierkopf.TitelGastgeber"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
                           IsExpanded="{Binding TitelGastgeber.Offen, Mode=TwoWay}"
                           Header="{Binding TitelGastgeber.Kopf}" HeaderTemplate="{StaticResource AbschnittKopfVorlage}">
                     <Grid ColumnDefinitions="*,24,*">
@@ -169,18 +170,20 @@
                                 <ItemsRepeater.ItemTemplate>
                                     <DataTemplate>
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                                            <ComboBox Grid.Column="0" ItemsSource="{Binding ElementName=Root, Path=DataContext.TitelGastgeber.TitelverteidigerKandidaten}"
+                                            <ComboBox Grid.Column="0" AutomationProperties.AutomationId="Turnierkopf.TitelverteidigerAuswahl"
+                                                      ItemsSource="{Binding ElementName=Root, Path=DataContext.TitelGastgeber.TitelverteidigerKandidaten}"
                                                       SelectedItem="{Binding Mannschaft, Mode=TwoWay}"
                                                       DisplayMemberPath="Name" IsTextSearchEnabled="True"
                                                       HorizontalAlignment="Stretch" Margin="0,0,8,0" />
-                                            <Button Grid.Column="1" Content="✕"
+                                            <Button Grid.Column="1" Content="✕" AutomationProperties.AutomationId="Turnierkopf.TitelverteidigerEntfernen"
                                                     Command="{Binding ElementName=Root, Path=DataContext.TitelGastgeber.TitelverteidigerEntfernenCommand}"
                                                     CommandParameter="{Binding}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsRepeater.ItemTemplate>
                             </ItemsRepeater>
-                            <Button Content="Titelverteidiger hinzufügen" Command="{Binding TitelGastgeber.TitelverteidigerHinzufuegenCommand}"
+                            <Button Content="Titelverteidiger hinzufügen" AutomationProperties.AutomationId="Turnierkopf.TitelverteidigerHinzufuegen"
+                                    Command="{Binding TitelGastgeber.TitelverteidigerHinzufuegenCommand}"
                                     HorizontalAlignment="Left" Margin="0,0,0,6" />
                             <TextBlock Text="Optional, vorgefiltert nach dem Auslosungsfilter. Meist einer, z. B. auch Sieger des Wettbewerbs und Sieger des kleineren Pokals. Kommen bei Runden mit einer Topfregel mit Titelverteidiger unabhängig vom Ranglistenplatz in Topf 1."
                                        FontSize="11" Opacity="0.6" TextWrapping="Wrap" />

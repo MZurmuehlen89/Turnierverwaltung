@@ -74,6 +74,40 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         kopf.Abbrechen();
     }
 
+    /// <summary>Titelverteidiger als Mehrfachauswahl (#577, #731): hinzufügen, speichern, nach erneutem Öffnen noch da;
+    /// eine Zeile entfernen und speichern lässt nur die andere stehen.</summary>
+    [Fact]
+    public void Titelverteidiger_MehrfachauswahlHinzufuegenEntfernenUndSpeichern()
+    {
+        string name = EindeutigerName();
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(name, "2027", TEAMS, REGELWERK);
+        var titelverteidiger = turniere.Titelverteidiger();
+        titelverteidiger.Aufklappen();
+        titelverteidiger.Hinzufuegen("Spanien");
+        titelverteidiger.Hinzufuegen("Frankreich");
+        turniere.Kopf().Speichern();
+
+        titelverteidiger = Neuoeffnen(name);
+        titelverteidiger.Gewaehlte().Should().Equal("Spanien", "Frankreich");
+
+        titelverteidiger.Entfernen(0);
+        turniere.Kopf().Speichern();
+
+        titelverteidiger = Neuoeffnen(name);
+        titelverteidiger.Gewaehlte().Should().Equal("Frankreich");
+    }
+
+    private TitelverteidigerBereich Neuoeffnen(string turnier)
+    {
+        app.Hauptfenster.MannschaftenOeffnen();
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Kopf().Auswaehlen(turnier);
+        var bereich = turniere.Titelverteidiger();
+        bereich.Aufklappen();
+        return bereich;
+    }
+
     [Fact]
     public void Loeschen_FragtNachUndEntferntErstNachBestaetigung()
     {
