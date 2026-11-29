@@ -72,15 +72,18 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
     {
         var runden = _rundenVm.RundenFuerBerechnung();
         _alle = UebergangsVorschlaege.Berechnen(runden, _rundenVm.UebergangsregelnZuEingaben(), _vorlagen);
+        var bloecke = _rundenVm.AlleUebergaenge
+            .Select(b => new UebergangsblockKopf(Reihenfolge(b.QuellRunde), Reihenfolge(b.ZielRunde))).ToList();
         foreach (var (zeile, index) in _rundenVm.Runden.Select((z, i) => (z, i)))
         {
             zeile.VorschlagVorhanden = _alle.Any(v => v.ZielReihenfolge == index + 1);
-            // Ein frisch angelegter Block ohne Quelle (#724) ist noch keine Regel.
-            zeile.HatEingehendeRegel = index > 0 && _rundenVm.AlleUebergaenge.Any(b => b.QuellRunde is not null && b.ZielRunde == zeile);
+            zeile.HatEingehendeRegel = UebergangsVorschlaege.HatEingehendeRegel(index + 1, bloecke);
         }
         AuswahlAktualisieren();
         UebernehmenAllerCommand.NotifyCanExecuteChanged();
     }
+
+    private int? Reihenfolge(RundeZeile? runde) => runde is null ? null : _rundenVm.Runden.IndexOf(runde) + 1;
 
     private void AuswahlAktualisieren()
     {

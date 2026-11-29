@@ -17,12 +17,20 @@ public sealed record UebergangsVorschlag(
     IReadOnlyList<VorschlagsOption> Optionen,
     string? Hinweis);
 
+/// <summary>Quelle und Ziel eines Übergangsblocks als 1-basierte Reihenfolge; null = noch nicht gewählt (#724).</summary>
+public sealed record UebergangsblockKopf(int? QuellReihenfolge, int? ZielReihenfolge);
+
 /// <summary>Schlägt für jede Folgerunde mit Lücke im Eingang Übergangsregeln vor (#167). Rein und zustandslos.
 /// Rechenregel (Quelle B): die Plätze der unmittelbar vorangehenden Runde, die noch keine Regel vergeben hat, werden
 /// der Reihe nach verteilt, bis der Eingang der Zielrunde gedeckt ist. Der Vorlagenabgleich (Quelle A) kommt hinzu.</summary>
 public static class UebergangsVorschlaege
 {
     private const string HERKUNFT_RECHENREGEL = "Rechenregel";
+
+    /// <summary>Ob die Runde eine eingehende Regel hat (Marke „Regel“, #724): ein Block zählt erst mit Quelle – ein
+    /// frisch angelegter ohne Quelle ist noch keine vollständige Regel. Die erste Runde hat nie eine.</summary>
+    public static bool HatEingehendeRegel(int zielReihenfolge, IEnumerable<UebergangsblockKopf> bloecke) =>
+        zielReihenfolge > 1 && bloecke.Any(b => b.QuellReihenfolge is not null && b.ZielReihenfolge == zielReihenfolge);
 
     /// <summary>Ein Platz der Quellrunde, den eine Regel weitergeben kann. Bei Rundenart Gruppenphase ist
     /// <see cref="Beste"/> ein Platz der gruppenübergreifenden Rangfolge („die n besten Dritten“, ohne Gruppe).</summary>
