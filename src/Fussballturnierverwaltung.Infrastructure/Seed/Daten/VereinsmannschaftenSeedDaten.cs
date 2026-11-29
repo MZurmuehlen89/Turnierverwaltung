@@ -658,7 +658,6 @@ public static class VereinsmannschaftenSeedDaten
         new("Raja CA Casablanca",      "RAJ", "MAR", 71, 70, 70, 75, 64),
         new("FAR Rabat",               "FAR", "MAR", 65, 64, 64, 68, 59),
         new("RS Berkane",              "RSB", "MAR", 63, 62, 62, 66, 57),
-        new("ASFAR Rabat",             "ASF", "MAR", 62, 61, 61, 65, 56),
 
         // ── Nigeria (NPFL Top 5) ──────────────────────────────────────────
         new("Enyimba FC",              "ENY", "NGA", 62, 61, 60, 65, 56),

@@ -30,6 +30,7 @@ public class SeedDatenService
         await VerbaendeAnlegenWennLeer(cancellationToken);
         await LaenderNachruesten(cancellationToken);
         await BildmaterialNachruesten(cancellationToken);
+        await VereinsDublettenBereinigung.AusfuehrenAsync(_context, Protokollieren, cancellationToken);
         await MannschaftenNachruesten(cancellationToken);
         await MannschaftsBildmaterialNachruesten(cancellationToken);
         // Vor den Regelwerken: nachgerüstete Regelwerke verweisen auf RankingRegelSets (Issue #353).
