@@ -91,7 +91,7 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         titelverteidiger = Neuoeffnen(name);
         titelverteidiger.Gewaehlte().Should().BeEquivalentTo("Spanien", "Frankreich");
 
-        titelverteidiger.Entfernen(0);
+        titelverteidiger.Entfernen(titelverteidiger.Gewaehlte().ToList().IndexOf("Spanien"));
         turniere.Kopf().Speichern();
 
         titelverteidiger = Neuoeffnen(name);
