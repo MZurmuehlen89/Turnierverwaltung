@@ -11,6 +11,9 @@
 .PARAMETER Ordner
     Ordner mit den TRX-Dateien (wird rekursiv durchsucht).
 
+.PARAMETER Zeitbudget
+    Sekunden je GUI-Test, über denen ein Test als „über dem Zeitbudget“ gezählt wird (Standard 30).
+
 .PARAMETER Abgleich
     Vollständigkeit und Eindeutigkeit der Klassen prüfen (nur bei Komplettlauf sinnvoll).
 
@@ -20,7 +23,10 @@
 param(
     [Parameter(Mandatory)]
     [string]$Ordner,
-    [switch]$Abgleich
+    [switch]$Abgleich,
+    # Zeitbudget je GUI-Szenario in Sekunden (#732): Tests darüber werden gezählt; neue Szenarien bleiben darunter
+    # oder werden begründet (Skill issue-start)
+    [int]$Zeitbudget = 30
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,6 +52,10 @@ function Write-Zusammenfassung($Ergebnisse) {
     $Ergebnisse | Sort-Object Sekunden -Descending | Select-Object -First 10 | ForEach-Object {
         "| $(($_.Test -replace "^$([regex]::Escape($script:Namensraum))\.", '') -replace '\|', '\|') | $([math]::Round($_.Sekunden)) |"
     }
+    $ueber = @($Ergebnisse | Where-Object Sekunden -gt $Zeitbudget)
+    $ueberSumme = ($ueber | Measure-Object Sekunden -Sum).Sum
+    ''
+    "Über dem Zeitbudget von $Zeitbudget s: **$($ueber.Count) Test(s), $([math]::Round($ueberSumme)) s** von $([math]::Round(($Ergebnisse | Measure-Object Sekunden -Sum).Sum)) s"
     ''
     '| Langsamste Klassen | s |'
     '|---|---|'

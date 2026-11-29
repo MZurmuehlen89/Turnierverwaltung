@@ -16,7 +16,7 @@ description: Abschluss eines Issues: /code-review high, Definition-of-Done-Block
 1. Kriterien — erfüllt/entfällt/begründet: …
 2. Build und Unit-Tests grün, keine offenen Modelländerungen (Commit-Hook)
 3. Code-Review (/code-review high) — Funde: …
-4. GUI-Tests — Komplettlauf grün; neues UI-Verhalten mit Szenario oder als Lücke genannt
+4. GUI-Tests — Komplettlauf grün (Wanduhr und „über dem Zeitbudget“ aus der Zusammenfassung des Jobs „Abgleich“ nennen; > 10 Min. oder neuer Test > 30 s ohne Begründung = Hinweis, #732); neues UI-Verhalten mit Szenario oder als Lücke genannt
 5. Manuelle Lücken — benannt und vom Nutzer bestätigt, oder keine
 6. Code-Qualität — Clean-Code-Regeln, keine neuen Analyzer-Warnungen; jede neue RibbonAktion mit verifiziertem IconGlyph
 7. Dokumentation — am Fundort des Codes nachgezogen; Root nur bei neuer schichtübergreifender Regel

@@ -143,7 +143,7 @@ A criterion found during the work is added and marked as *nachgetragen*.
 
 | Issue type | Criteria |
 |---|---|
-| Feature with UI | Given/When/Then, including the states *before/in between* (placeholders, not yet drawn, old data, empty rounds); test per criterion, unit tests shown red locally first, GUI counter-check on a throwaway `ci/<nr>-gegenprobe` branch (#591) |
+| Feature with UI | Given/When/Then, including the states *before/in between* (placeholders, not yet drawn, old data, empty rounds); test per criterion, unit tests shown red locally first, GUI counter-check on a throwaway `ci/<nr>-gegenprobe` branch (#591), targeted run only; logic in unit tests, GUI scenario ≤ 30 s (#732) |
 | Feature without UI / improvement | Given/When/Then, unit test per criterion |
 | Bug | reproduction (given/when → wrong result), expected behaviour, cause proven (no candidate fixes), regression test shown red before the fix |
 | Refactoring | target structure named; behaviour unchanged (existing tests green without modification); measured values before/after (complexity, lines) |

@@ -109,7 +109,7 @@ when the user asks for one; those take over mouse and keyboard and must be annou
 
 **How often to run** (user decision 25.10.2026, adapted 11.11.2026 in #636): every push to `ci/**` or `main` runs
 the full GUI suite automatically. A new or changed scenario gets **one targeted run** (`-class`) on top, so it runs
-**2×** in total, plus a counter-check (the test fails without the change). A single red run is investigated, not
+**2×** in total, plus a counter-check (the test fails without the change; targeted run only, #732). A single red run is investigated, not
 simply re-run.
 
 ## CI (GitHub Actions, #525)

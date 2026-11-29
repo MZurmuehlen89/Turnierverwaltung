@@ -12,10 +12,13 @@ name: GUI-Tests
 
 on:
   push:
-    branches: [main, 'ci/**']
-    paths-ignore: ['**/*.md', 'docs/**']
+    # Wegwerf-Branches der Gegenprobe (ci/<nr>-gegenprobe, #591) bekommen keinen Komplettlauf: Dort sollen Tests rot
+    # werden, gelaufen wird gezielt per workflow_dispatch mit Filter (#732)
+    branches: [main, 'ci/**', '!ci/*-gegenprobe']
+    # Ohne Wirkung auf die App oder die GUI-Tests: Doku, Hilfswerkzeuge, Claude-Konfiguration, Unit-Tests
+    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**']
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/**']
+    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**']
   workflow_dispatch:
     inputs:
       xunit_argumente:
