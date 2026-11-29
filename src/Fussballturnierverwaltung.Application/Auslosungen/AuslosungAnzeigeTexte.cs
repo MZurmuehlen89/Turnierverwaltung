@@ -1,7 +1,9 @@
-using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Application.Auslosungen;
+
+/// <summary>ComboBox-Eintrag einer Auslosungsart.</summary>
+public record AuslosungsartOption(string Anzeige, Auslosungsart Wert);
 
 /// <summary>Anzeigetexte der Auslosung — Namen, Hinweise und Beschreibungen zu Auslosungsart, Status und
 /// Regeln. Auch vom Runden-Editor und vom <c>AuslosungsartZuTextConverter</c> genutzt.</summary>
