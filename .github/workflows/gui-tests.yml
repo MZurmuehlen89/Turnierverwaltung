@@ -3,6 +3,11 @@
 # startet bei jedem Push und Pull Request wie die Unit-Tests, manuell lässt er sich mit Filter starten.
 # Kein self-hosted Runner (#609 verworfen): Ein Fremd-PR kann den Workflow ändern und so eigenen Code auf dem
 # Runner-Rechner ausführen.
+#
+# Parallel (#732): Der Komplettlauf teilt die Testklassen auf 4 Jobs mit je eigenem Runner, Desktop, PostgreSQL und
+# eigener Testdatenbank. Die Aufteilung macht build/GuiTests-Aufteilen.ps1 nach gemessener Laufzeit
+# (build/gui-laufzeiten.json); der Job „Abgleich“ prüft, dass jede Klasse genau einmal gelaufen ist. Die Zahl der
+# Teile steht an einer Stelle: die Liste in der Matrix (Standard des Skripts: 4) – beide ändern, wenn man sie ändert.
 name: GUI-Tests
 
 on:
@@ -14,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       xunit_argumente:
-        description: 'Filter für den xunit-Runner, z. B. "-class Fussballturnierverwaltung.GuiTests.MannschaftsPflegeTests" (leer = alle)'
+        description: 'Filter für den xunit-Runner, z. B. "-class Fussballturnierverwaltung.GuiTests.MannschaftsPflegeTests" (leer = alle, aufgeteilt auf 4 Jobs)'
         required: false
         default: ''
 
@@ -29,12 +34,20 @@ permissions:
 
 jobs:
   gui-tests:
+    name: GUI-Tests (Teil ${{ matrix.teil }})
     runs-on: windows-2025
     timeout-minutes: 60
+    strategy:
+      # Ein roter Teil bricht die anderen nicht ab: Man sieht alle Fehler eines Laufs und wiederholt nur den roten Job
+      fail-fast: false
+      matrix:
+        # Mit Filter (manueller Lauf) genügt ein Job, ohne Filter wird auf 4 aufgeteilt
+        teil: ${{ fromJSON(inputs.xunit_argumente == '' && '[1,2,3,4]' || '[1]') }}
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
       ERGEBNISSE: ${{ github.workspace }}\TestResults
+      TEIL: ${{ matrix.teil }}
     defaults:
       run:
         shell: pwsh
@@ -79,7 +92,9 @@ jobs:
           & "$env:PGBIN\psql.exe" -h localhost -U turnierverwaltung -w -d turnierverwaltung -tAc "SELECT current_user"
           if ($LASTEXITCODE -ne 0) { throw 'Anmeldung als turnierverwaltung über pgpass.conf scheitert.' }
 
+      # Nur im ersten Job: Die Framework-Tests hängen nicht an der Aufteilung
       - name: Framework-Tests
+        if: matrix.teil == 1
         run: >
           dotnet test --project tests/GuiTest.Framework.Tests
           --results-directory $env:ERGEBNISSE
@@ -92,24 +107,26 @@ jobs:
           XUNIT_ARGUMENTE: ${{ inputs.xunit_argumente }}
         run: |
           Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
-          $filter = @($env:XUNIT_ARGUMENTE -split '\s+' | Where-Object { $_ })
+          # Eigener Filter (manueller Lauf) oder der Anteil dieses Jobs an der Aufteilung nach Laufzeit
+          $argumente = if ($env:XUNIT_ARGUMENTE) { $env:XUNIT_ARGUMENTE } else { ./build/GuiTests-Aufteilen.ps1 -Teil $env:TEIL }
+          $filter = @($argumente -split '\s+' | Where-Object { $_ })
           ./build/GuiTests-Ausfuehren.ps1 @filter `
-              -result-trx "$env:ERGEBNISSE\gui-tests.trx" `
-              -result-markdown "$env:ERGEBNISSE\gui-tests.md"
+              -result-trx "$env:ERGEBNISSE\gui-tests-$env:TEIL.trx" `
+              -result-markdown "$env:ERGEBNISSE\gui-tests-$env:TEIL.md"
 
       - name: Zusammenfassung
         if: always()
         run: |
-          foreach ($datei in 'framework-tests.md', 'gui-tests.md') {
-              $pfad = Join-Path $env:ERGEBNISSE $datei
-              if (Test-Path $pfad) { Get-Content $pfad | Add-Content $env:GITHUB_STEP_SUMMARY }
-          }
+          $framework = Join-Path $env:ERGEBNISSE 'framework-tests.md'
+          if (Test-Path $framework) { Get-Content $framework | Add-Content $env:GITHUB_STEP_SUMMARY }
+          $gui = Join-Path $env:ERGEBNISSE "gui-tests-$env:TEIL.md"
+          if (Test-Path $gui) { Get-Content $gui | Add-Content $env:GITHUB_STEP_SUMMARY }
 
       - name: Ergebnisse hochladen
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gui-tests
+          name: gui-tests-${{ matrix.teil }}
           path: TestResults/*.trx
           if-no-files-found: ignore
 
@@ -118,6 +135,34 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: gui-tests-belege
+          name: gui-tests-belege-${{ matrix.teil }}
           path: artifacts/guitest/laeufe/
           if-no-files-found: ignore
+
+  # Fasst die Laufzeiten aller Jobs zusammen und prüft, dass jede Testklasse genau einmal gelaufen ist (nur beim
+  # Komplettlauf; mit eigenem Filter läuft ein einzelner Job und es fehlen absichtlich Klassen)
+  abgleich:
+    name: Abgleich
+    needs: gui-tests
+    if: ${{ !cancelled() && inputs.xunit_argumente == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gui-tests-[0-9]
+          path: TestResults
+          merge-multiple: true
+
+      - name: Laufzeiten und Abgleich
+        run: |
+          # Exitcode des Skripts merken: Er entscheidet über den Abgleich, nicht das Anhängen an die Zusammenfassung
+          ./build/GuiTests-Auswerten.ps1 -Ordner TestResults -Abgleich *> auswertung.md
+          $code = $LASTEXITCODE
+          Get-Content auswertung.md | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+          exit $code
