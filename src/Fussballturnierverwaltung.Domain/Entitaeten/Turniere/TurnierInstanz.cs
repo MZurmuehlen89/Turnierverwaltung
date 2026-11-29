@@ -40,9 +40,9 @@ public class TurnierInstanz : BasisEntitaet
     public Land? Land { get; set; }
     public MannschaftsartFilter MannschaftsartFilter { get; set; } = MannschaftsartFilter.Alle;
 
-    // Optionaler Titelverteidiger (Issue #349) — kommt bei Runden mit TitelverteidigerInTopf1 in Topf 1.
-    public int? TitelverteidigerId { get; set; }
-    public Mannschaft? Titelverteidiger { get; set; }
+    // Titelverteidiger (Issue #349, ab #577 eine Liste wie die Gastgeber) — kommen bei Runden mit einer Topfregel
+    // ab TitelverteidigerUndRangliste in Topf 1. Meist einer, bei der CL bis 2023/24 zwei.
+    public ICollection<TurnierTitelverteidiger> Titelverteidiger { get; set; } = new List<TurnierTitelverteidiger>();
 
     // Gastgeber (Issue #352) — behalten auf neutralem Platz (TurnierRunde.NeutralerSpielort) ihren Heimvorteil.
     // Mehrere möglich (WM 2026, EM 2008/2012); bei Vereinen z.B. der Klub, in dessen Stadion das Finale stattfindet.

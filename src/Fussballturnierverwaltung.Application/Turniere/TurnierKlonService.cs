@@ -105,7 +105,9 @@ public class TurnierKlonService(
             TitelverteidigerGruppe = runde.TitelverteidigerGruppe,
             KombinationstabelleJson   = runde.KombinationstabelleJson,
             StandardRanglisteId = runde.StandardRanglisteId,
-            TitelverteidigerInTopf1   = runde.TitelverteidigerInTopf1,
+            Topfregel                 = runde.Topfregel,
+            MeisterTopLaenderAnzahl   = runde.MeisterTopLaenderAnzahl,
+            LaenderRanglisteId        = runde.LaenderRanglisteId,
             GegnerJeTopf              = runde.GegnerJeTopf,
             TabellenBereiche          = [.. runde.TabellenBereiche.Select(b => new TabellenBereich
             {

@@ -12,6 +12,9 @@ public interface ITurnierInstanzRepository : IRepository<TurnierInstanz>
     Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int instanzId, IReadOnlyList<TurnierRunde> neueRunden, CancellationToken ct = default);
     Task<IReadOnlyList<int>> GastgeberIdsAsync(int instanzId, CancellationToken ct = default);
     Task GastgeberErsetzenAsync(int instanzId, IReadOnlyCollection<int> mannschaftIds, CancellationToken ct = default);
+    Task<IReadOnlyList<int>> TitelverteidigerIdsAsync(int instanzId, CancellationToken ct = default);
+    /// <summary>#577: wie <see cref="GastgeberErsetzenAsync"/> für die Titelverteidiger.</summary>
+    Task TitelverteidigerErsetzenAsync(int instanzId, IReadOnlyCollection<int> mannschaftIds, CancellationToken ct = default);
     /// <summary>#679: der gültige <c>StaerkeSeed</c> des Turniers. Ist keiner gesetzt oder hat das Turnier kein Ergebnis
     /// (neuer Durchlauf), wird <paramref name="kandidat"/> gespeichert und zurückgegeben; sonst bleibt der Seed.</summary>
     Task<int> StaerkeSeedSichernAsync(int instanzId, int kandidat, CancellationToken ct = default);

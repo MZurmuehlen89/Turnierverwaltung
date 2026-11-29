@@ -8,9 +8,9 @@ namespace Fussballturnierverwaltung.Application.Auslosungen;
 /// <summary>Gastgeber (in Reihenfolge der Gastgeberliste) und Titelverteidiger eines Turniers samt ihren Namen — die
 /// Namen braucht die Meldung, wenn ein Gruppenkopf keinen Platz mehr in den Lostöpfen findet (#487).</summary>
 public sealed record GruppenkopfKandidaten(
-    IReadOnlyList<int> GastgeberIds, int? TitelverteidigerId, IReadOnlyDictionary<int, string> Namen)
+    IReadOnlyList<int> GastgeberIds, IReadOnlyList<int> TitelverteidigerIds, IReadOnlyDictionary<int, string> Namen)
 {
-    public static GruppenkopfKandidaten Keine { get; } = new([], null, new Dictionary<int, string>());
+    public static GruppenkopfKandidaten Keine { get; } = new([], [], new Dictionary<int, string>());
 }
 
 public interface IAuslosungRepository : IRepository<Auslosung>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="Fussballturnierverwaltung.WinUi.Views.TurnierkopfPage"
     x:Name="Root"
@@ -165,11 +165,24 @@
                     <Grid ColumnDefinitions="*,24,*">
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="Titelverteidiger" FontSize="12" Margin="0,0,0,3" />
-                            <ComboBox ItemsSource="{Binding TitelGastgeber.TitelverteidigerOptionenGefiltert}"
-                                      SelectedItem="{Binding TitelGastgeber.Titelverteidiger, Mode=TwoWay}"
-                                      DisplayMemberPath="Anzeige" IsTextSearchEnabled="True"
-                                      HorizontalAlignment="Stretch" Margin="0,0,0,6" />
-                            <TextBlock Text="Optional, vorgefiltert nach dem Auslosungsfilter. Kommt bei Runden mit „Titelverteidiger in Topf 1“ unabhängig vom Ranglistenplatz in Topf 1."
+                            <ItemsRepeater ItemsSource="{Binding TitelGastgeber.TitelverteidigerZeilen}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                            <ComboBox Grid.Column="0" ItemsSource="{Binding ElementName=Root, Path=DataContext.TitelGastgeber.TitelverteidigerKandidaten}"
+                                                      SelectedItem="{Binding Mannschaft, Mode=TwoWay}"
+                                                      DisplayMemberPath="Name" IsTextSearchEnabled="True"
+                                                      HorizontalAlignment="Stretch" Margin="0,0,8,0" />
+                                            <Button Grid.Column="1" Content="✕"
+                                                    Command="{Binding ElementName=Root, Path=DataContext.TitelGastgeber.TitelverteidigerEntfernenCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                            <Button Content="Titelverteidiger hinzufügen" Command="{Binding TitelGastgeber.TitelverteidigerHinzufuegenCommand}"
+                                    HorizontalAlignment="Left" Margin="0,0,0,6" />
+                            <TextBlock Text="Optional, vorgefiltert nach dem Auslosungsfilter. Meist einer, z. B. auch Sieger des Wettbewerbs und Sieger des kleineren Pokals. Kommen bei Runden mit einer Topfregel mit Titelverteidiger unabhängig vom Ranglistenplatz in Topf 1."
                                        FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
                         </StackPanel>
 

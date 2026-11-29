@@ -63,7 +63,7 @@ public partial class RundenFormularViewModel : ObservableObject
     private static readonly HashSet<string> AuslosungFelder =
     [
         nameof(Rundenart), nameof(PaarungFestVorgegeben), nameof(VorgegebeneAuslosungsart),
-        nameof(StandardRangliste), nameof(TitelverteidigerInTopf1), nameof(EinGegnerJeTopf)
+        nameof(StandardRangliste), nameof(Topfregel), nameof(EinGegnerJeTopf)
     ];
 
     [ObservableProperty] private bool _auslosungOffen;
@@ -78,7 +78,7 @@ public partial class RundenFormularViewModel : ObservableObject
             PaarungFestVorgegeben ? "Paarung fest vorgegeben" : null,
             VorgegebeneAuslosungsart?.Wert is not null ? VorgegebeneAuslosungsart.Anzeige : null,
             StandardRangliste?.Wert is not null ? StandardRangliste.Anzeige : null,
-            TitelverteidigerInTopf1 ? "Titelverteidiger in Topf 1" : null,
+            Topfregel != Topfregel.NachRangliste ? TopfregelOption.Fuer(Topfregel).Anzeige : null,
             IstTopfLiga && EinGegnerJeTopf ? "ein Gegner je Topf" : null,
             IstGruppenphase && VorgegebeneGruppenposition.Wert != Gruppenposition.NachTopf
                 ? VorgegebeneGruppenposition.Ausgewaehlt?.Anzeige : null,
@@ -109,7 +109,7 @@ public partial class RundenFormularViewModel : ObservableObject
         nameof(GruppenAnzahl), nameof(AnzahlSpieltage), nameof(MitRueckspiel), nameof(AuswaertstorRegelAktiv), nameof(NeutralerSpielort),
         nameof(Ueberraschungsfaktor), nameof(Spielbedeutung), nameof(Punktevortrag),
         nameof(Regelwerk), nameof(PaarungFestVorgegeben), nameof(VorgegebeneAuslosungsart),
-        nameof(StandardRangliste), nameof(TitelverteidigerInTopf1), nameof(EinGegnerJeTopf)
+        nameof(StandardRangliste), nameof(Topfregel), nameof(LaenderRangliste), nameof(MeisterTopLaenderAnzahl), nameof(EinGegnerJeTopf)
     ];
 
     [ObservableProperty] private string _name = "";
@@ -162,10 +162,17 @@ public partial class RundenFormularViewModel : ObservableObject
     [ObservableProperty] private VorgegebeneAuslosungsartOption _vorgegebeneAuslosungsart = RundeZeile.KeineAuslosungsartVorgabe;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TitelverteidigerInTopf1Aktivierbar))]
+    [NotifyPropertyChangedFor(nameof(TopfregelAktivierbar))]
     private StandardRanglisteOption _standardRangliste = RundeZeile.KeineStandardRangliste;
 
-    [ObservableProperty] private bool _titelverteidigerInTopf1;
+    // Topfregel (#577): ersetzt den Haken „Titelverteidiger in Topf 1“. Länder-Rangliste und Anzahl gehören nur zur dritten Regel.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TopfregelAuswahl))]
+    [NotifyPropertyChangedFor(nameof(MitMeisterRegel))]
+    private Topfregel _topfregel;
+
+    [ObservableProperty] private LaenderRanglisteOption _laenderRangliste = RundeZeile.KeineLaenderRangliste;
+    [ObservableProperty] private int? _meisterTopLaenderAnzahl;
 
     private void FelderAusZeile(RundeZeile? zeile)
     {
@@ -186,7 +193,9 @@ public partial class RundenFormularViewModel : ObservableObject
         PaarungFestVorgegeben = zeile?.PaarungFestVorgegeben ?? false;
         VorgegebeneAuslosungsart = zeile?.VorgegebeneAuslosungsart ?? RundeZeile.KeineAuslosungsartVorgabe;
         StandardRangliste = zeile?.StandardRangliste ?? RundeZeile.KeineStandardRangliste;
-        TitelverteidigerInTopf1 = zeile?.TitelverteidigerInTopf1 ?? false;
+        Topfregel = zeile?.Topfregel ?? Topfregel.NachRangliste;
+        LaenderRangliste = zeile?.LaenderRangliste ?? RundeZeile.KeineLaenderRangliste;
+        MeisterTopLaenderAnzahl = zeile?.MeisterTopLaenderAnzahl;
         RegelVorgabenAusZeile(zeile);
         VorgegebeneGruppenposition.Zeigen(
             zeile?.VorgegebeneGruppenposition ?? Gruppenposition.NachTopf, Rundenart, AuslosungsartFuerGruppenposition);
@@ -217,7 +226,11 @@ public partial class RundenFormularViewModel : ObservableObject
             zeile.VorgegebeneAuslosungsart = VorgegebeneAuslosungsart;
         if (StandardRangliste is not null)
             zeile.StandardRangliste = StandardRangliste;
-        zeile.TitelverteidigerInTopf1 = TitelverteidigerInTopf1;
+        zeile.Topfregel = Topfregel;
+        // null kommt nur transient aus der ComboBox (Auswahl beim ItemsSource-Wechsel nicht gefunden) — nie übernehmen.
+        if (LaenderRangliste is not null)
+            zeile.LaenderRangliste = LaenderRangliste;
+        zeile.MeisterTopLaenderAnzahl = MeisterTopLaenderAnzahl;
     }
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -244,7 +257,11 @@ public partial class RundenFormularViewModel : ObservableObject
     public bool IstKoRundenart => Rundenart.IstKoRunde();
     public bool AuswaertstorAktivierbar => MitRueckspiel && IstKoRundenart;
 
-    public bool TitelverteidigerInTopf1Aktivierbar => StandardRangliste?.Wert is not null;
+    /// <summary>Ohne Standard-Rangliste gibt es keine automatische Topfbildung — die Topfregel ist dann gesperrt (#577).</summary>
+    public bool TopfregelAktivierbar => StandardRangliste?.Wert is not null;
+
+    /// <summary>Länder-Rangliste und Anzahl der Top-Länder gehören nur zur Regel „Titelverteidiger und Meister der Top-Länder“.</summary>
+    public bool MitMeisterRegel => Topfregel == Topfregel.TitelverteidigerUndMeisterTopLaender;
 
     /// <summary>Fachlicher Standard-Vorschlag ceil(log2(n)) für <see cref="AnzahlSpieltage"/> (Issue #329 Teil D) —
     /// nur eine Anzeige-Hilfe, <see cref="AnzahlSpieltage"/> bleibt frei editierbar.</summary>
@@ -504,14 +521,18 @@ public partial class RundenFormularViewModel : ObservableObject
 
         // Siehe RundenartAuswahl: null kommt nur transient aus der ComboBox und ist keine Nutzerauswahl.
         if (value is null) AusZeileWiederherstellen(zeile => StandardRangliste ??= zeile.StandardRangliste);
-        // Ohne Standard-Rangliste gibt es keine automatische Topfbildung, in die der Titelverteidiger käme.
-        else if (value.Wert is null) TitelverteidigerInTopf1 = false;
+        // Ohne Standard-Rangliste gibt es keine automatische Topfbildung, in die ein Titelverteidiger käme.
+        else if (value.Wert is null) Topfregel = Topfregel.NachRangliste;
     }
 
     /// <summary>Genau eine Option je Rangliste (Referenzabgleich der ComboBox). Eine nicht (mehr) bekannte
     /// Rangliste erscheint als "keine".</summary>
     public StandardRanglisteOption StandardRanglisteOptionFuer(int? ranglisteId) =>
         StandardRanglistenOptionen.FirstOrDefault(o => o.Wert == ranglisteId && ranglisteId is not null) ?? RundeZeile.KeineStandardRangliste;
+
+    /// <summary>Wie <see cref="StandardRanglisteOptionFuer"/> für die Länder-Rangliste der Topfregel (#577).</summary>
+    public LaenderRanglisteOption LaenderRanglisteOptionFuer(int? ranglisteId) =>
+        LaenderRanglistenOptionen.FirstOrDefault(o => o.Wert == ranglisteId && ranglisteId is not null) ?? RundeZeile.KeineLaenderRangliste;
 
     // ── Auswahllisten aus den Stammdaten ──────────────────────────────────────
 
@@ -542,6 +563,11 @@ public partial class RundenFormularViewModel : ObservableObject
     [ObservableProperty]
     private IReadOnlyList<StandardRanglisteOption> _standardRanglistenOptionen = [RundeZeile.KeineStandardRangliste];
 
+    [ObservableProperty]
+    private IReadOnlyList<LaenderRanglisteOption> _laenderRanglistenOptionen = [RundeZeile.KeineLaenderRangliste];
+
+    public IReadOnlyList<TopfregelOption> TopfregelOptionen => TopfregelOption.Alle;
+
     /// <summary>Lädt die Auswahllisten für Regelwerk und Standard-Rangliste, sofern noch nicht geschehen.</summary>
     public async Task StammdatenSicherstellenAsync()
     {
@@ -556,6 +582,15 @@ public partial class RundenFormularViewModel : ObservableObject
                     .OrderBy(r => r.Name)
                     .ThenByDescending(r => r.Datum)
                     .Select(r => new StandardRanglisteOption($"{r.Name} ({r.Datum:dd.MM.yyyy})", r.Id))
+            ];
+        if (LaenderRanglistenOptionen.Count == 1)
+            LaenderRanglistenOptionen =
+            [
+                RundeZeile.KeineLaenderRangliste,
+                .. (await _ranglisteService.LaenderRanglistenOhneEintraegeAbrufenAsync())
+                    .OrderBy(r => r.Name)
+                    .ThenByDescending(r => r.Datum)
+                    .Select(r => new LaenderRanglisteOption($"{r.Name} ({r.Datum:dd.MM.yyyy})", r.Id))
             ];
     }
 
@@ -584,6 +619,17 @@ public partial class RundenFormularViewModel : ObservableObject
         {
             if (value is not null) Spielbedeutung = value.Wert;
             else NachComboBoxResetWiederherstellen(() => OnPropertyChanged(nameof(SpielbedeutungAuswahl)));
+        }
+    }
+
+    /// <summary>Wie <see cref="SpielbedeutungAuswahl"/> für die Topfregel (#577).</summary>
+    public TopfregelOption? TopfregelAuswahl
+    {
+        get => TopfregelOption.Fuer(Topfregel);
+        set
+        {
+            if (value is not null) Topfregel = value.Wert;
+            else NachComboBoxResetWiederherstellen(() => OnPropertyChanged(nameof(TopfregelAuswahl)));
         }
     }
 

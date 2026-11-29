@@ -187,6 +187,32 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
         }
     }
 
+    // ── Topfregel (#577) ──────────────────────────────────────────────────────
+
+    /// <summary>Klappt den Bereich „Auslosung“ auf, in dem Standard-Rangliste und Topfregel liegen.</summary>
+    public void AuslosungBereichOeffnen() => Aufklappen("Runden.AuslosungBereich");
+
+    /// <summary>Ob die Auswahl der Topfregel freigegeben ist (gesperrt ohne Standard-Rangliste).</summary>
+    public bool TopfregelFreigegeben => fenster.FindById("Runden.Topfregel").IsEnabled;
+
+    /// <summary>Angezeigte Topfregel der gezeigten Runde.</summary>
+    public string Topfregel =>
+        fenster.FindById("Runden.Topfregel").AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
+
+    public void TopfregelWaehlen(string topfregel) =>
+        fenster.FindById("Runden.Topfregel").AsComboBox().SelectItem(topfregel);
+
+    public void StandardRanglisteWaehlen(string anzeige) =>
+        fenster.FindById("Runden.StandardRangliste").AsComboBox().SelectItem(anzeige);
+
+    public void LaenderRanglisteWaehlen(string anzeige) =>
+        fenster.FindById("Runden.LaenderRangliste").AsComboBox().SelectItem(anzeige);
+
+    public void MeisterAnzahlSetzen(int anzahl) => WertSetzen("MeisterTopLaenderAnzahl", anzahl.ToString());
+
+    /// <summary>Ob Länder-Rangliste und Anzahl der Top-Länder im Formular stehen (nur bei der dritten Topfregel).</summary>
+    public bool MeisterRegelSichtbar => fenster.TryFindById("Runden.LaenderRangliste") is not null;
+
     public void SpielbedeutungWaehlen(string spielbedeutung) =>
         fenster.FindById("Runden.Spielbedeutung").AsComboBox().SelectItem(spielbedeutung);
 

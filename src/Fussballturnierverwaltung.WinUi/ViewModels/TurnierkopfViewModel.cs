@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Diagnose;
@@ -321,7 +321,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Filter.Setzen(null, null, MannschaftsartFilter.Alle);
         StandardRegelwerk = _keinStandardRegelwerk;
         DynamischeTeamstaerke = false;
-        TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, null);
+        TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, []);
         LogoDaten = null;
         Quoten.Leeren();
         TitelGastgeber.GastgeberSetzen(Filter.Wert, []);
@@ -342,7 +342,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Filter.Setzen(instanz.VerbandId, instanz.LandId, instanz.MannschaftsartFilter);
         StandardRegelwerk = StandardRegelwerkOptionen.FirstOrDefault(o => o.Wert?.Id == instanz.StandardRegelwerkId) ?? _keinStandardRegelwerk;
         DynamischeTeamstaerke = instanz.DynamischeTeamstaerkeAktiv;
-        TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, instanz.TitelverteidigerId);
+        // Die Titelverteidiger kommen mit dem Detail (DetailLadenAsync); bis dahin keine des vorigen Turniers zeigen.
+        TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, []);
         Status.GespeichertenSetzen(instanz.Status);
         LogoDaten = instanz.Logo;
         // Die Quoten lädt erst DetailLadenAsync; bis dahin keine Zeilen des vorigen Turniers prüfen (#595).
@@ -377,6 +378,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             var detail = await _service.FindenNachIdMitRundenAsync(instanz.Id);
             StandardOptionenAnRundenPassen(detail);
             var ersteRundeEingang = detail?.Runden.OrderBy(r => r.Reihenfolge).FirstOrDefault()?.EingangsMannschaftsanzahl;
+            TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? []);
             TitelGastgeber.GastgeberSetzen(Filter.Wert, detail?.Gastgeber.Select(g => g.MannschaftId).ToList() ?? []);
             await Quoten.LadenAsync(instanz.Id, ersteRundeEingang);
         }
@@ -470,7 +472,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Enddatum: ParseJahr(Enddatum), Status: Status.Wert,
         VerbandId: Filter.VerbandId, LandId: Filter.LandId, MannschaftsartFilter: Filter.Mannschaftsart,
         StandardRegelwerkId: StandardRegelwerk.Wert?.Id, Logo: LogoDaten,
-        TitelverteidigerId: TitelGastgeber.TitelverteidigerId, Variante: Variante,
+        TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,
         GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke));
 
     private async Task<TurnierInstanz?> AktualisierenAsync()
@@ -486,7 +488,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             Enddatum: ParseJahr(Enddatum), Status: instanz.Status,
             VerbandId: Filter.VerbandId, LandId: Filter.LandId, MannschaftsartFilter: Filter.Mannschaftsart,
             StandardRegelwerkId: StandardRegelwerk.Wert?.Id, Logo: LogoDaten,
-            TitelverteidigerId: TitelGastgeber.TitelverteidigerId, Variante: Variante,
+            TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,
             GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke);
         await _service.VollAktualisierenAsync(instanz.Id, eingabe);
         await Quoten.ErsetzenAsync(instanz.Id, quoten);

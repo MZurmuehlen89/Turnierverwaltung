@@ -109,6 +109,26 @@ public static class SeedVorlagenAbgleich
         runde.VorgegebeneAuslosungsregeln.Any(r =>
             r is AuslosungsRegelArt.HeimrechtFuerUnterklassige or AuslosungsRegelArt.HeimrechtFuerUnterenTopf);
 
+    /// <summary>Issue #577: übernimmt die Topfregel samt Länder-Rangliste und Anzahl aus dem Seed, wo die Runde noch auf
+    /// „Nach Rangliste“ steht (der Haken „Titelverteidiger in Topf 1“ wurde von der Migration übernommen). Liefert die
+    /// Zahl der umgestellten Runden.</summary>
+    public static int TopfregelUebernehmen(TurnierInstanz vorlage, TurnierInstanz soll)
+    {
+        int umgestellt = 0;
+        foreach (var sollRunde in soll.Runden.Where(r => r.Topfregel != Topfregel.NachRangliste))
+        {
+            var runde = Gegenstueck(vorlage, sollRunde);
+            if (runde is null || runde.Topfregel != Topfregel.NachRangliste || runde.Rundenart != sollRunde.Rundenart) continue;
+            if (runde.StandardRanglisteId is null) continue;
+
+            runde.Topfregel               = sollRunde.Topfregel;
+            runde.MeisterTopLaenderAnzahl = sollRunde.MeisterTopLaenderAnzahl;
+            runde.LaenderRanglisteId      = sollRunde.LaenderRanglisteId;
+            umgestellt++;
+        }
+        return umgestellt;
+    }
+
     /// <summary>Issue #469: übernimmt „ein Gegner je Topf“ aus dem Seed, wo die Runde noch auf dem Standard (2)
     /// steht. Liefert die Zahl der umgestellten Runden.</summary>
     public static int GegnerJeTopfUebernehmen(TurnierInstanz vorlage, TurnierInstanz soll)

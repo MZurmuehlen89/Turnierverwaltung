@@ -18,7 +18,7 @@ public class AuslosungServiceGruppenkoepfeTests
     public AuslosungServiceGruppenkoepfeTests()
     {
         _service = AuslosungDienste.Service(_repo);
-        _repo.Kandidaten = new GruppenkopfKandidaten([GASTGEBER], null, new Dictionary<int, string> { [GASTGEBER] = "Luxemburg" });
+        _repo.Kandidaten = new GruppenkopfKandidaten([GASTGEBER], [], new Dictionary<int, string> { [GASTGEBER] = "Luxemburg" });
     }
 
     // Drei Gruppen zu je drei Teams, der Gastgeber führt Gruppe B an.

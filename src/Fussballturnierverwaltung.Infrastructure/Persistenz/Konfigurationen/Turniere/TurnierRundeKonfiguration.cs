@@ -45,12 +45,18 @@ public class TurnierRundeKonfiguration : IEntityTypeConfiguration<TurnierRunde>
             .OnDelete(DeleteBehavior.Restrict)
             .IsRequired(false);
 
-        builder.Property(r => r.TitelverteidigerInTopf1).IsRequired().HasDefaultValue(false);
+        builder.Property(r => r.Topfregel).IsRequired().HasDefaultValue(Topfregel.NachRangliste);
         builder.Property(r => r.GegnerJeTopf).IsRequired().HasDefaultValue(2);
 
         builder.HasOne(r => r.StandardRangliste)
             .WithMany()
             .HasForeignKey(r => r.StandardRanglisteId)
+            .OnDelete(DeleteBehavior.SetNull)
+            .IsRequired(false);
+
+        builder.HasOne(r => r.LaenderRangliste)
+            .WithMany()
+            .HasForeignKey(r => r.LaenderRanglisteId)
             .OnDelete(DeleteBehavior.SetNull)
             .IsRequired(false);
 

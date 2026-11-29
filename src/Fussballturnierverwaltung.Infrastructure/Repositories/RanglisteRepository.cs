@@ -61,6 +61,28 @@ public class RanglisteRepository(TurnierverwaltungDbContext context)
             .AsSplitQuery()
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<int?>> MeisterJeLandAsync(int laenderRanglisteId, CancellationToken ct = default)
+    {
+        var laender = await Context.LandRanglistenEintraege
+            .AsNoTracking()
+            .Where(e => e.RanglisteId == laenderRanglisteId)
+            .OrderBy(e => e.Rang)
+            .Select(e => new { e.LandId, e.Land.RanglisteId })
+            .ToListAsync(ct);
+
+        var ligaIds = laender.Where(l => l.RanglisteId != null).Select(l => l.RanglisteId!.Value).Distinct().ToList();
+        // Platz 1 je Liga-Rangliste; bei Gleichstand der erste Eintrag (kleinste Id).
+        var meisterJeLiga = (await Context.RanglistenEintraege
+                .AsNoTracking()
+                .Where(e => ligaIds.Contains(e.RanglisteId))
+                .Select(e => new { e.RanglisteId, e.MannschaftId, e.Rang, e.Id })
+                .ToListAsync(ct))
+            .GroupBy(e => e.RanglisteId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(e => e.Rang).ThenBy(e => e.Id).First().MannschaftId);
+
+        return [.. laender.Select(l => l.RanglisteId is { } liga && meisterJeLiga.TryGetValue(liga, out var m) ? (int?)m : null)];
+    }
+
     /// <summary>Löst vorher die Verweise der Verbände auf ihre Vereinsrangliste — dieser Fremdschlüssel hat kein
     /// ON DELETE SET NULL (siehe VerbandKonfiguration, #574).</summary>
     public override async Task LoeschenAsync(Rangliste entitaet, CancellationToken ct = default)

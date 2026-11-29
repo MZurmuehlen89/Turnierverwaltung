@@ -111,7 +111,7 @@ public class AuslosungsVorbereitung(
             return (new Dictionary<int, int>(), false, []);
 
         var kandidaten = await repository.GruppenkopfKandidatenAsync(auslosung.TurnierInstanzId, ct);
-        var koepfe     = Gruppenkoepfe.Bestimmen(runde, kandidaten.GastgeberIds, kandidaten.TitelverteidigerId);
+        var koepfe     = Gruppenkoepfe.Bestimmen(runde, kandidaten.GastgeberIds, kandidaten.TitelverteidigerIds);
         var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(koepfe, auslosung.Lostoepfe, runde.EingangsMannschaftsanzahl);
         return (koepfe, geaendert, [.. ohnePlatz.Select(id => kandidaten.Namen.GetValueOrDefault(id, $"Mannschaft {id}"))]);
     }

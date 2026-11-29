@@ -1111,9 +1111,6 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("TitelverteidigerId")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Variante")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1131,8 +1128,6 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.HasIndex("LandId");
 
                     b.HasIndex("StandardRegelwerkId");
-
-                    b.HasIndex("TitelverteidigerId");
 
                     b.HasIndex("VerbandId");
 
@@ -1181,6 +1176,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("text")
                         .UseCollation("deutsch");
 
+                    b.Property<int?>("LaenderRanglisteId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MeisterTopLaenderAnzahl")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("MitRueckspiel")
                         .HasColumnType("boolean");
 
@@ -1223,10 +1224,10 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<int?>("TitelverteidigerGruppe")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("TitelverteidigerInTopf1")
+                    b.Property<int>("Topfregel")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("TurnierInstanzId")
                         .HasColumnType("integer");
@@ -1250,6 +1251,8 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.HasKey("Id");
 
+                    b.HasIndex("LaenderRanglisteId");
+
                     b.HasIndex("RegelwerkId");
 
                     b.HasIndex("StandardRanglisteId");
@@ -1258,6 +1261,30 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .IsUnique();
 
                     b.ToTable("TurnierRunden", (string)null);
+                });
+
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.TurnierTitelverteidiger", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MannschaftId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TurnierInstanzId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MannschaftId");
+
+                    b.HasIndex("TurnierInstanzId", "MannschaftId")
+                        .IsUnique();
+
+                    b.ToTable("TurnierTitelverteidiger", (string)null);
                 });
 
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.Uebergangsregel", b =>
@@ -1793,11 +1820,6 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasForeignKey("StandardRegelwerkId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten.Mannschaft", "Titelverteidiger")
-                        .WithMany()
-                        .HasForeignKey("TitelverteidigerId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten.Verband", "Verband")
                         .WithMany()
                         .HasForeignKey("VerbandId")
@@ -1807,13 +1829,16 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.Navigation("StandardRegelwerk");
 
-                    b.Navigation("Titelverteidiger");
-
                     b.Navigation("Verband");
                 });
 
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.TurnierRunde", b =>
                 {
+                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten.Rangliste", "LaenderRangliste")
+                        .WithMany()
+                        .HasForeignKey("LaenderRanglisteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.Regelwerk", "Regelwerk")
                         .WithMany()
                         .HasForeignKey("RegelwerkId")
@@ -1830,9 +1855,30 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("LaenderRangliste");
+
                     b.Navigation("Regelwerk");
 
                     b.Navigation("StandardRangliste");
+
+                    b.Navigation("TurnierInstanz");
+                });
+
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.TurnierTitelverteidiger", b =>
+                {
+                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten.Mannschaft", "Mannschaft")
+                        .WithMany()
+                        .HasForeignKey("MannschaftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.TurnierInstanz", "TurnierInstanz")
+                        .WithMany("Titelverteidiger")
+                        .HasForeignKey("TurnierInstanzId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mannschaft");
 
                     b.Navigation("TurnierInstanz");
                 });
@@ -1945,6 +1991,8 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Navigation("SimulationsLaeufe");
 
                     b.Navigation("Spiele");
+
+                    b.Navigation("Titelverteidiger");
 
                     b.Navigation("VerbandsQuoten");
                 });

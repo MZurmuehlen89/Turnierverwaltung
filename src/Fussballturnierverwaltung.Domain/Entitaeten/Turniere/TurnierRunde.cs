@@ -76,9 +76,16 @@ public class TurnierRunde : BasisEntitaet
     public int? StandardRanglisteId { get; set; }
     public Rangliste? StandardRangliste { get; set; }
 
-    // Titelverteidiger (TurnierInstanz.Titelverteidiger) unabhängig vom Ranglistenplatz in Topf 1 setzen —
-    // UEFA-Champions-League-Ligaphase ab 2024/25 (Issue #349). Nur wirksam mit Standard-Rangliste.
-    public bool TitelverteidigerInTopf1 { get; set; }
+    // Topfregel (#577, vorher der Haken TitelverteidigerInTopf1 aus #349): wer vorab in Topf 1 kommt. Nur wirksam mit
+    // Standard-Rangliste; ohne sie gilt NachRangliste.
+    public Topfregel Topfregel { get; set; } = Topfregel.NachRangliste;
+
+    // Nur bei TitelverteidigerUndMeisterTopLaender (#577): die Meister der ersten N Länder der Länder-Rangliste
+    // (Rangliste mit Art Laender, #729) kommen neben den Titelverteidigern in Topf 1. Meister = Platz 1 der
+    // Liga-Rangliste des Landes (Land.Rangliste, #583).
+    public int? MeisterTopLaenderAnzahl { get; set; }
+    public int? LaenderRanglisteId { get; set; }
+    public Rangliste? LaenderRangliste { get; set; }
 
     // Gegner je Topf in einer TopfLiga (Issue #469): 2 = aus jedem Topf ein Heim- und ein Auswärtsgegner
     // (UCL/UEL-Ligaphase ab 2024/25), 1 = aus jedem Topf ein Gegner, die Töpfe 1/2, 3/4, … bilden Paare mit je

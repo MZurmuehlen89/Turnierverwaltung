@@ -27,7 +27,9 @@ public class TeilnehmerpoolVorbelegung(
             Kandidaten(teilnehmer),
             detail.TurnierRunde?.EingangsMannschaftsanzahl ?? 0,
             await RangAsync(ranglisteId),
-            LostopfBefuellung.VorabInTopf1(detail, instanz));
+            await LostopfBefuellung.VorabInTopf1Async(
+                detail, instanz, ranglisteService,
+                teilnehmer.Select(t => t.MannschaftId).OfType<int>().ToHashSet()));
     }
 
     /// <summary>Platz je Mannschaft in der Rangliste der Automatik; ohne Rangliste leer.</summary>

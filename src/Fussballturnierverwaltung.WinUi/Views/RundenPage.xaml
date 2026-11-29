@@ -340,11 +340,30 @@
                                         <TextBlock Text="Beim Anlegen der Auslosung werden die Lostöpfe nach dieser Rangliste befüllt. Nach derselben Rangliste entscheiden das Rangfolge-Kriterium „Koeffizient (Rangliste)“ und – über ihre Abschnitte – „Heimrecht für Unterklassige“."
                                                    FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,3,0,0" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" Margin="0,22,0,0">
-                                        <CheckBox Content="Titelverteidiger in Topf 1" IsChecked="{Binding Formular.TitelverteidigerInTopf1, Mode=TwoWay}"
-                                                  IsEnabled="{Binding Formular.TitelverteidigerInTopf1Aktivierbar}" Margin="0,0,0,4" />
-                                        <TextBlock Text="Unabhängig vom Ranglistenplatz (Titelverteidiger im Turnierkopf hinterlegen)."
-                                                   FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="28,0,0,0" />
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Topfregel" FontSize="12" Margin="0,0,0,3" />
+                                        <ComboBox AutomationProperties.AutomationId="Runden.Topfregel"
+                                                  ItemsSource="{Binding Formular.TopfregelOptionen}"
+                                                  SelectedItem="{Binding Formular.TopfregelAuswahl, Mode=TwoWay}"
+                                                  IsEnabled="{Binding Formular.TopfregelAktivierbar}"
+                                                  DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="Wer vorab in Topf 1 kommt, unabhängig vom Ranglistenplatz (Titelverteidiger im Turnierkopf hinterlegen). Ohne Standard-Rangliste gesperrt."
+                                                   FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <StackPanel Visibility="{Binding Formular.MitMeisterRegel, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+                                            <TextBlock Text="Länder-Rangliste" FontSize="12" Margin="0,0,0,3" />
+                                            <ComboBox AutomationProperties.AutomationId="Runden.LaenderRangliste"
+                                                      ItemsSource="{Binding Formular.LaenderRanglistenOptionen}"
+                                                      SelectedItem="{Binding Formular.LaenderRangliste, Mode=TwoWay}"
+                                                      views:Feldmarkierung.Meldungen="{Binding AusgewaehlteRunde.Meldungen}" views:Feldmarkierung.Feld="LaenderRanglisteId"
+                                                      DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch" />
+                                            <TextBlock Text="Meister der Top-Länder (Anzahl)" FontSize="12" Margin="0,8,0,3" />
+                                            <TextBox AutomationProperties.AutomationId="Runden.MeisterTopLaenderAnzahl"
+                                                     Text="{Binding Formular.MeisterTopLaenderAnzahl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullableIntZuText}}"
+                                                     views:Feldmarkierung.Meldungen="{Binding AusgewaehlteRunde.Meldungen}" views:Feldmarkierung.Feld="MeisterTopLaenderAnzahl"
+                                                     PlaceholderText="z. B. 6" HorizontalAlignment="Stretch" />
+                                            <TextBlock Text="Der Meister jedes dieser Länder (Platz 1 seiner Liga-Rangliste) kommt neben den Titelverteidigern in Topf 1; ist er schon Titelverteidiger oder nimmt er nicht teil, rückt das nächste Land nach."
+                                                       FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </Grid>
 

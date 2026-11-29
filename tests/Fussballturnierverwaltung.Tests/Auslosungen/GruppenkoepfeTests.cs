@@ -16,7 +16,8 @@ public class GruppenkoepfeTests
         new()
         {
             Rundenart = Rundenart.Gruppenphase, GruppenAnzahl = 3, GastgeberGruppen = [.. gastgeberGruppen],
-            TitelverteidigerGruppe = titelverteidigerGruppe, TitelverteidigerInTopf1 = tvInTopf1
+            TitelverteidigerGruppe = titelverteidigerGruppe,
+            Topfregel = tvInTopf1 ? Topfregel.TitelverteidigerUndRangliste : Topfregel.NachRangliste
         };
 
     // ── Bestimmen und Topf 1 ──────────────────────────────────────────────────
@@ -24,7 +25,7 @@ public class GruppenkoepfeTests
     [Fact]
     public void Bestimmen_GastgeberInReihenfolgeDerListe_UeberzaehligeOhneGruppe()
     {
-        var koepfe = Gruppenkoepfe.Bestimmen(Gruppenphase([1, 2, 4]), [10, 11, 12, 13], titelverteidigerId: null);
+        var koepfe = Gruppenkoepfe.Bestimmen(Gruppenphase([1, 2, 4]), [10, 11, 12, 13], titelverteidigerIds: []);
 
         koepfe.Should().BeEquivalentTo(new Dictionary<int, int> { [10] = 0, [11] = 1, [12] = 3 });
     }
@@ -32,7 +33,7 @@ public class GruppenkoepfeTests
     [Fact]
     public void Bestimmen_TitelverteidigerIstGastgeber_GastgeberGruppeZaehlt()
     {
-        var koepfe = Gruppenkoepfe.Bestimmen(Gruppenphase([1], titelverteidigerGruppe: 3), [10], titelverteidigerId: 10);
+        var koepfe = Gruppenkoepfe.Bestimmen(Gruppenphase([1], titelverteidigerGruppe: 3), [10], titelverteidigerIds: [10]);
 
         koepfe.Should().BeEquivalentTo(new Dictionary<int, int> { [10] = 0 });
     }
@@ -43,18 +44,27 @@ public class GruppenkoepfeTests
         var runde = Gruppenphase([1], 2);
         runde.Rundenart = Rundenart.KoRunde;
 
-        Gruppenkoepfe.Bestimmen(runde, [10], 20).Should().BeEmpty();
+        Gruppenkoepfe.Bestimmen(runde, [10], [20]).Should().BeEmpty();
     }
 
     [Fact]
     public void VorabInTopf1_GruppenkoepfeKommenInTopf1() =>
-        Gruppenkoepfe.VorabInTopf1(Gruppenphase([1], 2), [10], 20).Should().Equal(10, 20);
+        Topf1Vorgabe.Bestimmen(Gruppenphase([1], 2), [10], [20], []).Should().Equal(10, 20);
 
     [Fact]
     public void VorabInTopf1_TitelverteidigerOhneGruppe_NurMitHaken()
     {
-        Gruppenkoepfe.VorabInTopf1(Gruppenphase([1]), [10], 20).Should().Equal(10);
-        Gruppenkoepfe.VorabInTopf1(Gruppenphase([1], tvInTopf1: true), [10], 20).Should().Equal(10, 20);
+        Topf1Vorgabe.Bestimmen(Gruppenphase([1]), [10], [20], []).Should().Equal(10);
+        Topf1Vorgabe.Bestimmen(Gruppenphase([1], tvInTopf1: true), [10], [20], []).Should().Equal(10, 20);
+    }
+
+    [Fact]
+    public void Bestimmen_MehrereTitelverteidiger_NurDerErsteBekommtDieGruppe()
+    {
+        // #577 K10: bei mehreren Titelverteidigern (CL alt: Sieger CL + EL) gilt die feste Gruppe für den ersten.
+        var koepfe = Gruppenkoepfe.Bestimmen(Gruppenphase([1], titelverteidigerGruppe: 3), [10], [20, 21]);
+
+        koepfe.Should().BeEquivalentTo(new Dictionary<int, int> { [10] = 0, [20] = 2 });
     }
 
     // ── Einlegen ──────────────────────────────────────────────────────────────

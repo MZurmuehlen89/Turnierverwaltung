@@ -23,6 +23,7 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
                 .ThenInclude(r => r.TabellenBereiche)
             .Include(ti => ti.StandardRegelwerk)
             .Include(ti => ti.Gastgeber)
+            .Include(ti => ti.Titelverteidiger)
             .AsSplitQuery()
             .FirstOrDefaultAsync(ti => ti.Id == id, ct);
 
@@ -83,6 +84,30 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
         await Context.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<int>> TitelverteidigerIdsAsync(int instanzId, CancellationToken ct = default)
+        => await Context.TurnierTitelverteidiger
+            .Where(t => t.TurnierInstanzId == instanzId)
+            .OrderBy(t => t.Id)
+            .Select(t => t.MannschaftId)
+            .ToListAsync(ct);
+
+    /// <summary>Issue #577: gleicht die Titelverteidiger per Schlüssel-Diff ab; neue Einträge bekommen aufsteigende
+    /// Ids und stehen damit in der Reihenfolge der Eingabe hinter den bestehenden.</summary>
+    public async Task TitelverteidigerErsetzenAsync(int instanzId, IReadOnlyCollection<int> mannschaftIds, CancellationToken ct = default)
+    {
+        var soll = mannschaftIds.ToHashSet();
+        var alte = await Context.TurnierTitelverteidiger
+            .Where(t => t.TurnierInstanzId == instanzId)
+            .ToListAsync(ct);
+
+        Context.TurnierTitelverteidiger.RemoveRange(alte.Where(t => !soll.Contains(t.MannschaftId)));
+        var vorhanden = alte.Select(t => t.MannschaftId).ToHashSet();
+        foreach (var id in mannschaftIds.Where(id => !vorhanden.Contains(id)).Distinct())
+            Context.TurnierTitelverteidiger.Add(new TurnierTitelverteidiger { TurnierInstanzId = instanzId, MannschaftId = id });
+
+        await Context.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int instanzId, IReadOnlyList<TurnierRunde> neueRunden, CancellationToken ct = default)
     {
         var alte = await Context.TurnierRunden
@@ -120,7 +145,9 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             alt.TitelverteidigerGruppe = neu.TitelverteidigerGruppe;
             alt.KombinationstabelleJson   = neu.KombinationstabelleJson;
             alt.StandardRanglisteId = neu.StandardRanglisteId;
-            alt.TitelverteidigerInTopf1   = neu.TitelverteidigerInTopf1;
+            alt.Topfregel                 = neu.Topfregel;
+            alt.MeisterTopLaenderAnzahl   = neu.MeisterTopLaenderAnzahl;
+            alt.LaenderRanglisteId        = neu.LaenderRanglisteId;
             alt.GegnerJeTopf              = neu.GegnerJeTopf;
             TabellenBereicheAbgleichen(alt, neu);
         }

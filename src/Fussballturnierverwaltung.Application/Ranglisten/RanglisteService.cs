@@ -19,6 +19,10 @@ public class RanglisteService(
     public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenOhneEintraegeAbrufenAsync(CancellationToken ct = default)
         => (await repository.AlleFindenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
 
+    /// <summary>Nur die Länder-Ranglisten, ohne Einträge — für die Topfregel „Meister der Top-Länder“ einer Runde (#577).</summary>
+    public async Task<IReadOnlyList<Rangliste>> LaenderRanglistenOhneEintraegeAbrufenAsync(CancellationToken ct = default)
+        => (await repository.AlleFindenAsync(ct)).Where(r => r.Art == RanglistenArt.Laender).ToList();
+
     /// <summary>Nur die Mannschafts-Ranglisten mit Einträgen — für Lostöpfe (#729).</summary>
     public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenAbrufenAsync(CancellationToken ct = default)
         => (await repository.AlleFindenMitEintraegenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
@@ -26,6 +30,10 @@ public class RanglisteService(
     /// <summary>Liga je Verein aus den Ligapyramiden — Untertitel im Spielkopf bei nationalen Vereinsduellen (#384).</summary>
     public async Task<Ligazugehoerigkeit> LigazugehoerigkeitAbrufenAsync(CancellationToken ct = default)
         => Ligazugehoerigkeit.Aus(await repository.LigapyramidenDerLaenderAsync(ct));
+
+    /// <summary>Meister je Land in Reihenfolge der Länder-Rangliste (#577), siehe <see cref="IRanglisteRepository.MeisterJeLandAsync"/>.</summary>
+    public Task<IReadOnlyList<int?>> MeisterJeLandAbrufenAsync(int laenderRanglisteId, CancellationToken ct = default)
+        => repository.MeisterJeLandAsync(laenderRanglisteId, ct);
 
     public Task<Rangliste?> FindenNachIdAsync(int id, CancellationToken ct = default)
         => repository.FindenNachIdMitEintraegenAsync(id, ct);

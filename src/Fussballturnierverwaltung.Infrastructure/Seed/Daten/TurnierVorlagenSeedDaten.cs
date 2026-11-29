@@ -955,6 +955,14 @@ public static class TurnierVorlagenSeedDaten
         var gruppenphase = Runde(1, "Gruppenphase", Rundenart.Gruppenphase, 32, 16, gruppen: 8, regelwerkId: rId);
         // Töpfe nach Klub-Koeffizient (Issue #471), wie die Ligaphase der 36er-Vorlagen.
         gruppenphase.StandardRanglisteId = RlId(rangliste, KlubKoeffizientSeedDaten.RANGLISTE);
+        // CL bis 2023/24 (#577): Topf 1 = Titelverteidiger (CL- und EL-Sieger) und die Meister der sechs besten Länder
+        // der UEFA-Länderwertung (#729). Ohne diese Rangliste bleibt es bei der Rangliste allein.
+        if (RlId(rangliste, LaenderwertungSeedDaten.RANGLISTE) is { } laenderRangliste)
+        {
+            gruppenphase.Topfregel               = Topfregel.TitelverteidigerUndMeisterTopLaender;
+            gruppenphase.MeisterTopLaenderAnzahl = 6;
+            gruppenphase.LaenderRanglisteId      = laenderRangliste;
+        }
         v.Runden.Add(gruppenphase);
         v.Runden.Add(Runde(2, "Achtelfinale",  Rundenart.KoRunde,      16,  8, mitRueckspiel: true, regelwerkId: rId,
                            auslosungsart: Auslosungsart.GruppensiegerGegenGruppenzweite));
@@ -972,19 +980,19 @@ public static class TurnierVorlagenSeedDaten
     private static TurnierInstanz UefaChampionsLeague36TeamsModern(
         IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband, IReadOnlyDictionary<string, int>? rangliste) =>
         UefaClubwettbewerbModern(rw, verband, rangliste, "UEFA Champions League", "36 Teams · ab 2024/25",
-            titelverteidigerInTopf1: true, gegnerJeTopf: 2);
+            topfregel: Topfregel.TitelverteidigerUndRangliste, gegnerJeTopf: 2);
 
     private static TurnierInstanz UefaEuropaLeague36Teams(
         IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband, IReadOnlyDictionary<string, int>? rangliste) =>
         UefaClubwettbewerbModern(rw, verband, rangliste, "UEFA Europa League", "36 Teams · ab 2024/25",
-            titelverteidigerInTopf1: false, gegnerJeTopf: 2);
+            topfregel: Topfregel.NachRangliste, gegnerJeTopf: 2);
 
     // Conference League: 6 Gegner aus 6 Töpfen à 6, die Töpfe 1/2, 3/4, 5/6 bilden Paare mit je einem Heim- und
     // einem Auswärtsgegner (Issue #469). Bestehende Datenbanken: TurnierVorlagenNachruestung.GegnerJeTopfUebernehmen.
     private static TurnierInstanz UefaConferenceLeague36Teams(
         IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband, IReadOnlyDictionary<string, int>? rangliste) =>
         UefaClubwettbewerbModern(rw, verband, rangliste, "UEFA Conference League", "36 Teams · ab 2024/25",
-            titelverteidigerInTopf1: false, gegnerJeTopf: 1);
+            topfregel: Topfregel.NachRangliste, gegnerJeTopf: 1);
 
     // Gemeinsame Struktur für CL/EL/ECL seit 2024/25 (Issue #25-Nachlieferung, freigegeben durch #29):
     // Ligaphase (36 Teams, je 8 Gegner statt voller Punktrunde) → Platz 1–8 direkt ins Achtelfinale,
@@ -993,7 +1001,7 @@ public static class TurnierVorlagenSeedDaten
     // Übergangsregeln (statt linearer Eingangs-/Ausgangszahl) eingeführt wurden.
     private static TurnierInstanz UefaClubwettbewerbModern(
         IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband, IReadOnlyDictionary<string, int>? rangliste,
-        string name, string variante, bool titelverteidigerInTopf1, int gegnerJeTopf)
+        string name, string variante, Topfregel topfregel, int gegnerJeTopf)
     {
         var v = new TurnierInstanz
         {
@@ -1018,7 +1026,7 @@ public static class TurnierVorlagenSeedDaten
         // Töpfe der Ligaphase nach Klub-Koeffizient (Issue #349): seit #381 die Rangliste des Seed-Stands, gefunden über
         // ihren Namen.
         liga.StandardRanglisteId = RlId(rangliste, KlubKoeffizientSeedDaten.RANGLISTE);
-        liga.TitelverteidigerInTopf1    = titelverteidigerInTopf1;
+        liga.Topfregel                  = topfregel;
         liga.GegnerJeTopf               = gegnerJeTopf;
         var playoff       = Runde(2, "Playoff-Runde",   Rundenart.KoRunde,         16,  8, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.NachToepfen);
         var achtelfinale  = Runde(3, "Achtelfinale",    Rundenart.KoRunde,         16,  8, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.NachToepfen);

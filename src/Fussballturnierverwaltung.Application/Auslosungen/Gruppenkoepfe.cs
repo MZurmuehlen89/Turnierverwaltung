@@ -13,29 +13,18 @@ public static class Gruppenkoepfe
 {
     /// <summary>Gruppe (ab 0) je Mannschafts-Id. Die Gastgeber bekommen die Gastgeber-Gruppen in der Reihenfolge der
     /// Gastgeberliste, überzählige Gastgeber keine. Der Titelverteidiger bekommt seine Gruppe nur, wenn er nicht
-    /// selbst Gastgeber ist.</summary>
+    /// selbst Gastgeber ist; bei mehreren Titelverteidigern (#577) gilt die Gruppe für den ersten.</summary>
     public static IReadOnlyDictionary<int, int> Bestimmen(
-        TurnierRunde runde, IReadOnlyList<int> gastgeberIds, int? titelverteidigerId)
+        TurnierRunde runde, IReadOnlyList<int> gastgeberIds, IReadOnlyList<int> titelverteidigerIds)
     {
         var gruppeJeMannschaft = new Dictionary<int, int>();
         if (runde.Rundenart != Rundenart.Gruppenphase) return gruppeJeMannschaft;
 
         foreach (var (gastgeber, gruppe) in gastgeberIds.Zip(runde.GastgeberGruppen))
             gruppeJeMannschaft.TryAdd(gastgeber, gruppe - 1);
-        if (titelverteidigerId is { } tv && runde.TitelverteidigerGruppe is { } tvGruppe)
-            gruppeJeMannschaft.TryAdd(tv, tvGruppe - 1);
+        if (titelverteidigerIds.Count > 0 && runde.TitelverteidigerGruppe is { } tvGruppe)
+            gruppeJeMannschaft.TryAdd(titelverteidigerIds[0], tvGruppe - 1);
         return gruppeJeMannschaft;
-    }
-
-    /// <summary>Wer beim automatischen Befüllen vorab in Topf 1 kommt: die festen Gruppenköpfe und — mit „Titelverteidiger
-    /// in Topf 1“ — der Titelverteidiger.</summary>
-    public static IReadOnlyList<int> VorabInTopf1(TurnierRunde runde, IReadOnlyList<int> gastgeberIds, int? titelverteidigerId)
-    {
-        var koepfe = Bestimmen(runde, gastgeberIds, titelverteidigerId);
-        var vorab  = gastgeberIds.Where(koepfe.ContainsKey).ToList();
-        if (titelverteidigerId is { } tv && (koepfe.ContainsKey(tv) || runde.TitelverteidigerInTopf1) && !vorab.Contains(tv))
-            vorab.Add(tv);
-        return vorab;
     }
 
     /// <summary>Legt die Gruppenköpfe, die noch in keinem Lostopf liegen, in den ersten Topf — solange die Töpfe

@@ -39,5 +39,8 @@ public class FakeRanglisteRepository : IRanglisteRepository
     public Task<IReadOnlyList<Rangliste>> LigapyramidenDerLaenderAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Rangliste>>([.. _ranglisten.Where(r => r.Abschnitte.Count > 0)]);
 
+    public Task<IReadOnlyList<int?>> MeisterJeLandAsync(int laenderRanglisteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<int?>>([]);
+
     public Task SpeichernAenderungenAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

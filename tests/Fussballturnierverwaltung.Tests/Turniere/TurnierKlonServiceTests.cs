@@ -33,7 +33,8 @@ public class TurnierKlonServiceTests
         {
             Id = 1, Name = "EM 2024", Beschreibung = "Testbeschreibung", Variante = "4 Teams", SaisonOderJahr = "2024",
             Kategorie = TurnierKategorie.Kontinentalmeisterschaft, ZielMannschaftsanzahl = 4,
-            Status = TurnierStatus.Abgeschlossen, StandardRegelwerkId = 1, TitelverteidigerId = 42
+            Status = TurnierStatus.Abgeschlossen, StandardRegelwerkId = 1,
+            Titelverteidiger = [new TurnierTitelverteidiger { MannschaftId = 42 }]
         };
         var halbfinale = new TurnierRunde
         {
@@ -41,7 +42,8 @@ public class TurnierKlonServiceTests
             Rundenart = Rundenart.KoRunde, EingangsMannschaftsanzahl = 4, AusgangsMannschaftsanzahl = 2, RegelwerkId = 1,
             VorgegebeneAuslosungsart = Auslosungsart.NachToepfen,
             VorgegebeneGruppenposition = Gruppenposition.AlleGelost,
-            StandardRanglisteId = 7, TitelverteidigerInTopf1 = true, GegnerJeTopf = 1, NeutralerSpielort = true,
+            StandardRanglisteId = 7, Topfregel = Topfregel.TitelverteidigerUndMeisterTopLaender, MeisterTopLaenderAnzahl = 6,
+            LaenderRanglisteId = 9, GegnerJeTopf = 1, NeutralerSpielort = true,
             TabellenBereiche = [new TabellenBereich { PlatzVon = 2, PlatzBis = 2, Art = TabellenBereichArt.Relegation, Bezeichnung = "Relegation" }]
         };
         var finale = new TurnierRunde
@@ -181,7 +183,9 @@ public class TurnierKlonServiceTests
 
         var halbfinale = klon.Runden.Single(r => r.Name == "Halbfinale");
         halbfinale.StandardRanglisteId.Should().Be(7);
-        halbfinale.TitelverteidigerInTopf1.Should().BeTrue();
+        halbfinale.Topfregel.Should().Be(Topfregel.TitelverteidigerUndMeisterTopLaender);
+        halbfinale.MeisterTopLaenderAnzahl.Should().Be(6);
+        halbfinale.LaenderRanglisteId.Should().Be(9);
         halbfinale.GegnerJeTopf.Should().Be(1);
         halbfinale.NeutralerSpielort.Should().BeTrue();
         klon.Runden.Single(r => r.Name == "Finale").StandardRanglisteId.Should().BeNull();
@@ -225,7 +229,7 @@ public class TurnierKlonServiceTests
 
         var klon = await service.KlonenAsync(quellId, "EM 2028", "2028", TurnierStatus.Geplant);
 
-        klon.TitelverteidigerId.Should().BeNull();
+        klon.Titelverteidiger.Should().BeEmpty();
     }
 
     [Fact]

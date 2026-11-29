@@ -18,7 +18,7 @@ public record TurnierInstanzVollAktualisierenEingabe(
     MannschaftsartFilter MannschaftsartFilter = MannschaftsartFilter.Alle,
     int? StandardRegelwerkId = null,
     byte[]? Logo = null,
-    int? TitelverteidigerId = null,
+    IReadOnlyList<int>? TitelverteidigerIds = null,
     string Variante = "",
     IReadOnlyList<int>? GastgeberIds = null,
     bool DynamischeTeamstaerkeAktiv = false);
@@ -37,7 +37,7 @@ public record TurnierInstanzErstellenEingabe(
     MannschaftsartFilter MannschaftsartFilter = MannschaftsartFilter.Alle,
     int? StandardRegelwerkId = null,
     byte[]? Logo = null,
-    int? TitelverteidigerId = null,
+    IReadOnlyList<int>? TitelverteidigerIds = null,
     string Variante = "",
     IReadOnlyList<int>? GastgeberIds = null,
     bool DynamischeTeamstaerkeAktiv = false);
@@ -66,7 +66,9 @@ public record TurnierRundeEingabe(
     Auslosungsart? VorgegebeneAuslosungsart = null,
     string? KombinationstabelleJson = null,
     int? StandardRanglisteId = null,
-    bool TitelverteidigerInTopf1 = false,
+    Topfregel Topfregel = Topfregel.NachRangliste,
+    int? MeisterTopLaenderAnzahl = null,
+    int? LaenderRanglisteId = null,
     bool NeutralerSpielort = false,
     int Ueberraschungsfaktor = 0,
     Spielbedeutung Spielbedeutung = Spielbedeutung.Normal,
@@ -80,8 +82,11 @@ public record TurnierRundeEingabe(
 {
     /// <summary>Lässt weg, was bei dieser Runde nichts bewirkt, im Formular aber stehen geblieben sein kann:
     /// die Spieltag-Konfiguration außerhalb des Schweizer Systems, die Gruppenanzahl außerhalb der Gruppenphase,
-    /// Tabellenbereiche bei Runden ohne Tabelle, „Titelverteidiger in Topf 1“ ohne Standard-Rangliste, „Gegner je Topf“ außerhalb der TopfLiga
+    /// Tabellenbereiche bei Runden ohne Tabelle, die Topfregel ohne Standard-Rangliste (dann NachRangliste) bzw. Länder-Rangliste und Anzahl außerhalb der dritten Regel, „Gegner je Topf“ außerhalb der TopfLiga
     /// und „Paarung fest vorgegeben“ beim Schweizer System (#627).</summary>
+    private bool MitMeisterRegel =>
+        StandardRanglisteId is not null && Topfregel == Topfregel.TitelverteidigerUndMeisterTopLaender;
+
     public TurnierRundeEingabe OhneUnwirksameAngaben() => this with
     {
         KonfigurationJson = Rundenart == Rundenart.SchweizerSystem ? KonfigurationJson : null,
@@ -90,7 +95,9 @@ public record TurnierRundeEingabe(
         GastgeberGruppen = Rundenart == Rundenart.Gruppenphase ? GastgeberGruppen : null,
         TitelverteidigerGruppe = Rundenart == Rundenart.Gruppenphase ? TitelverteidigerGruppe : null,
         TabellenBereiche = TabellenZonen.HatTabelle(Rundenart) ? TabellenBereiche : null,
-        TitelverteidigerInTopf1 = StandardRanglisteId is not null && TitelverteidigerInTopf1,
+        Topfregel = StandardRanglisteId is not null ? Topfregel : Topfregel.NachRangliste,
+        MeisterTopLaenderAnzahl = MitMeisterRegel ? MeisterTopLaenderAnzahl : null,
+        LaenderRanglisteId = MitMeisterRegel ? LaenderRanglisteId : null,
         GegnerJeTopf = Rundenart == Rundenart.TopfLiga ? GegnerJeTopf : 2,
         PaarungFestVorgegeben = PaarungFestVorgegeben && VorbelegungsZustaendigkeit.FesteVorgabeSperrGrund(Rundenart) is null,
         Punktevortrag = TabellenZonen.HatTabelle(Rundenart) ? Punktevortrag : Punktevortrag.Keine

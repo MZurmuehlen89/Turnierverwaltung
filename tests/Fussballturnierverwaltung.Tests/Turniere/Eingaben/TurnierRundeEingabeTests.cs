@@ -11,7 +11,7 @@ public class TurnierRundeEingabeTests
     private static TurnierRundeEingabe Eingabe(Rundenart rundenart, int? ranglistenQuelleId = null) => new(
         "Runde", rundenart, EingangsMannschaftsanzahl: 16, AusgangsMannschaftsanzahl: 8, RegelwerkId: null,
         KonfigurationJson: KONFIGURATION, GruppenAnzahl: 4,
-        StandardRanglisteId: ranglistenQuelleId, TitelverteidigerInTopf1: true, GegnerJeTopf: 1);
+        StandardRanglisteId: ranglistenQuelleId, Topfregel: Topfregel.TitelverteidigerUndRangliste, GegnerJeTopf: 1);
 
     [Fact]
     public void OhneUnwirksameAngaben_SchweizerSystem_BehaeltDieSpieltagKonfiguration() =>
@@ -36,12 +36,37 @@ public class TurnierRundeEingabeTests
         Eingabe(rundenart).OhneUnwirksameAngaben().GruppenAnzahl.Should().BeNull();
 
     [Fact]
-    public void OhneUnwirksameAngaben_MitStandardRangliste_BehaeltTitelverteidigerInTopf1() =>
-        Eingabe(Rundenart.Liga, ranglistenQuelleId: 7).OhneUnwirksameAngaben().TitelverteidigerInTopf1.Should().BeTrue();
+    public void OhneUnwirksameAngaben_MitStandardRangliste_BehaeltDieTopfregel() =>
+        Eingabe(Rundenart.Liga, ranglistenQuelleId: 7).OhneUnwirksameAngaben().Topfregel.Should().Be(Topfregel.TitelverteidigerUndRangliste);
 
     [Fact]
-    public void OhneUnwirksameAngaben_OhneStandardRangliste_VerwirftTitelverteidigerInTopf1() =>
-        Eingabe(Rundenart.Liga).OhneUnwirksameAngaben().TitelverteidigerInTopf1.Should().BeFalse();
+    public void OhneUnwirksameAngaben_OhneStandardRangliste_FaelltAufNachRanglisteZurueck() =>
+        Eingabe(Rundenart.Liga).OhneUnwirksameAngaben().Topfregel.Should().Be(Topfregel.NachRangliste);
+
+    [Fact]
+    public void OhneUnwirksameAngaben_AusserDerDrittenRegel_VerwirftLaenderRanglisteUndAnzahl()
+    {
+        var eingabe = Eingabe(Rundenart.Liga, ranglistenQuelleId: 7) with { MeisterTopLaenderAnzahl = 6, LaenderRanglisteId = 3 };
+
+        var bereinigt = eingabe.OhneUnwirksameAngaben();
+
+        bereinigt.MeisterTopLaenderAnzahl.Should().BeNull();
+        bereinigt.LaenderRanglisteId.Should().BeNull();
+    }
+
+    [Fact]
+    public void OhneUnwirksameAngaben_DritteRegel_BehaeltLaenderRanglisteUndAnzahl()
+    {
+        var eingabe = Eingabe(Rundenart.Liga, ranglistenQuelleId: 7) with
+        {
+            Topfregel = Topfregel.TitelverteidigerUndMeisterTopLaender, MeisterTopLaenderAnzahl = 6, LaenderRanglisteId = 3
+        };
+
+        var bereinigt = eingabe.OhneUnwirksameAngaben();
+
+        bereinigt.MeisterTopLaenderAnzahl.Should().Be(6);
+        bereinigt.LaenderRanglisteId.Should().Be(3);
+    }
 
     [Fact]
     public void OhneUnwirksameAngaben_TopfLiga_BehaeltGegnerJeTopf() =>

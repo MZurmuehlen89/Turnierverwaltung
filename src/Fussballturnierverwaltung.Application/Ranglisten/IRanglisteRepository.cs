@@ -20,5 +20,10 @@ public interface IRanglisteRepository : IRepository<Rangliste>
     /// genau dieses Landes, ohne Mannschaften und ohne Änderungsverfolgung (Issue #384).</summary>
     Task<IReadOnlyList<Rangliste>> LigapyramidenDerLaenderAsync(CancellationToken ct = default);
 
+    /// <summary>Der Meister je Land in der Reihenfolge der Länder-Rangliste <paramref name="laenderRanglisteId"/> (#577):
+    /// Platz 1 der Liga-Rangliste des Landes (<c>Land.Rangliste</c>). <c>null</c> für ein Land ohne Liga-Rangliste oder
+    /// mit leerer Rangliste; leer, wenn es die Länder-Rangliste nicht gibt.</summary>
+    Task<IReadOnlyList<int?>> MeisterJeLandAsync(int laenderRanglisteId, CancellationToken ct = default);
+
     Task SpeichernAenderungenAsync(CancellationToken ct = default);
 }

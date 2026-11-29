@@ -104,6 +104,17 @@ public class TurnierValidator
 
         if (Gruppenkoepfe.Widerspruch(r.GastgeberGruppen ?? [], r.TitelverteidigerGruppe, r.GruppenAnzahl) is { } kopfFehler)
             yield return new($"Runde '{r.Name}': {kopfFehler}", Zeile: index);
+
+        // #577: die dritte Topfregel (nur mit Standard-Rangliste wirksam) braucht Länder-Rangliste und Anzahl.
+        if (r.StandardRanglisteId is not null && r.Topfregel == Topfregel.TitelverteidigerUndMeisterTopLaender)
+        {
+            if (r.LaenderRanglisteId is null)
+                yield return new($"Runde '{r.Name}': Die Topfregel „Titelverteidiger und Meister der Top-Länder“ braucht eine Länder-Rangliste.",
+                    nameof(r.LaenderRanglisteId), index);
+            if (r.MeisterTopLaenderAnzahl is not >= 1)
+                yield return new($"Runde '{r.Name}': Die Anzahl der Top-Länder muss mindestens 1 sein.",
+                    nameof(r.MeisterTopLaenderAnzahl), index);
+        }
     }
 
     // ── Rundenkette ─────────────────────────────────────────────────────────

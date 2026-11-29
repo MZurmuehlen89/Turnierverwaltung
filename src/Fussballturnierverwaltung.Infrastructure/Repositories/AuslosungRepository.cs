@@ -44,15 +44,16 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
             .OrderBy(g => g.Id)
             .Select(g => g.MannschaftId)
             .ToListAsync(ct);
-        var titelverteidigerId = await Context.TurnierInstanzen
-            .Where(i => i.Id == turnierInstanzId)
-            .Select(i => i.TitelverteidigerId)
-            .FirstOrDefaultAsync(ct);
-        var ids = titelverteidigerId is { } tv ? [.. gastgeberIds, tv] : gastgeberIds;
+        var titelverteidigerIds = await Context.TurnierTitelverteidiger
+            .Where(t => t.TurnierInstanzId == turnierInstanzId)
+            .OrderBy(t => t.Id)
+            .Select(t => t.MannschaftId)
+            .ToListAsync(ct);
+        var ids = gastgeberIds.Concat(titelverteidigerIds).ToList();
         var namen = await Context.Mannschaften
             .Where(m => ids.Contains(m.Id))
             .ToDictionaryAsync(m => m.Id, m => m.Name, ct);
-        return new GruppenkopfKandidaten(gastgeberIds, titelverteidigerId, namen);
+        return new GruppenkopfKandidaten(gastgeberIds, titelverteidigerIds, namen);
     }
 
     public async Task<Auslosung?> FindenAbgeschlosseneNachRundeAsync(

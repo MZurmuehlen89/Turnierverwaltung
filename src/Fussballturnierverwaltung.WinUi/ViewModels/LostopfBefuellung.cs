@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -42,7 +43,10 @@ public class LostopfBefuellung(
             return await NachProfigrenzeBefuellenAsync(detail, rangliste, rangProMannschaft, verfuegbar);
 
         var instanz = await instanzService.FindenNachIdMitRundenAsync(detail.TurnierInstanzId);
-        var vorabInTopf1 = VorabInTopf1(detail, instanz);
+        var teilnehmerKreis = verfuegbar.Select(t => t.SpielendeMannschaftId)
+            .Concat(detail.Lostoepfe.SelectMany(l => l.Eintraege).Select(e => e.MannschaftId))
+            .OfType<int>().ToHashSet();
+        var vorabInTopf1 = await VorabInTopf1Async(detail, instanz, ranglisteService, teilnehmerKreis);
         var teamsZuVerteilen = TeamsZuVerteilen(detail, verfuegbar, rangProMannschaft, vorabInTopf1);
         if (teamsZuVerteilen.Count == 0)
             return "Keine verfügbaren Mannschaften zum Zuordnen.";
@@ -102,13 +106,25 @@ public class LostopfBefuellung(
         }
     }
 
-    /// <summary>Titelverteidiger (#349) und feste Gruppenköpfe (#487) kommen vorab in Topf 1 — beim Befüllen wie im
-    /// Vorschlag des Teilnehmerpools (#576).</summary>
-    internal static IReadOnlyList<int> VorabInTopf1(Auslosung detail, TurnierInstanz? instanz) =>
-        detail.TurnierRunde is not { } runde || instanz is null
-            ? []
-            : Gruppenkoepfe.VorabInTopf1(
-                runde, [.. instanz.Gastgeber.OrderBy(g => g.Id).Select(g => g.MannschaftId)], instanz.TitelverteidigerId);
+    /// <summary>Wer nach der Topfregel der Runde (#577) vorab in Topf 1 kommt — beim Befüllen wie im Vorschlag des
+    /// Teilnehmerpools (#576). Die Meister der Top-Länder holt sie nur bei der dritten Regel aus der Datenbank.
+    /// <paramref name="teilnehmerIds"/>: Teilnehmerkreis der Runde, <c>null</c> = unbekannt.</summary>
+    internal static async Task<IReadOnlyList<int>> VorabInTopf1Async(
+        Auslosung detail, TurnierInstanz? instanz, RanglisteService ranglisteService, IReadOnlySet<int>? teilnehmerIds)
+    {
+        if (detail.TurnierRunde is not { } runde || instanz is null) return [];
+
+        IReadOnlyList<int?> meisterJeLand =
+            runde is { Topfregel: Topfregel.TitelverteidigerUndMeisterTopLaender, LaenderRanglisteId: { } laenderRangliste }
+                ? await ranglisteService.MeisterJeLandAbrufenAsync(laenderRangliste)
+                : [];
+        return Topf1Vorgabe.Bestimmen(
+            runde,
+            [.. instanz.Gastgeber.OrderBy(g => g.Id).Select(g => g.MannschaftId)],
+            [.. instanz.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId)],
+            meisterJeLand,
+            teilnehmerIds);
+    }
 
     /// <summary>Noch verfügbare Mannschaften in Setzreihenfolge (vorab für Topf 1, dann Gruppenplatz, dann Rang, dann Name) — höchstens
     /// so viele, wie der Runde noch fehlen. Ein Platzhalter zählt mit der Mannschaft, die ihn sicher besetzt (#483),

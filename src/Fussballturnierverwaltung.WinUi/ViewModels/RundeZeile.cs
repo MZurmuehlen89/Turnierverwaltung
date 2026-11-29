@@ -15,6 +15,7 @@ public partial class RundeZeile : ObservableObject
     public static readonly RegelwerkOption KeinRegelwerk = new("— Turnierstandard —", null);
     public static readonly VorgegebeneAuslosungsartOption KeineAuslosungsartVorgabe = new("— frei wählbar —", null);
     public static readonly StandardRanglisteOption KeineStandardRangliste = new("— keine —", null);
+    public static readonly LaenderRanglisteOption KeineLaenderRangliste = new("— keine —", null);
 
     public int? Id { get; set; }
 
@@ -34,7 +35,9 @@ public partial class RundeZeile : ObservableObject
     [ObservableProperty] private bool _paarungFestVorgegeben;
     [ObservableProperty] private VorgegebeneAuslosungsartOption _vorgegebeneAuslosungsart = KeineAuslosungsartVorgabe;
     [ObservableProperty] private StandardRanglisteOption _standardRangliste = KeineStandardRangliste;
-    [ObservableProperty] private bool _titelverteidigerInTopf1;
+    [ObservableProperty] private Topfregel _topfregel = Topfregel.NachRangliste;
+    [ObservableProperty] private LaenderRanglisteOption _laenderRangliste = KeineLaenderRangliste;
+    [ObservableProperty] private int? _meisterTopLaenderAnzahl;
     [ObservableProperty] private int _gegnerJeTopf = 2;
 
     // Issue #372: im Editor nicht bearbeitbar (stammt aus dem Seed), wird beim Speichern unverändert durchgereicht.

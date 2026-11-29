@@ -71,11 +71,12 @@ public class TurnierInstanzService(
             LandId                = instanzEingabe.LandId,
             MannschaftsartFilter  = instanzEingabe.MannschaftsartFilter,
             StandardRegelwerkId   = instanzEingabe.StandardRegelwerkId,
-            TitelverteidigerId    = instanzEingabe.TitelverteidigerId,
             DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv
         };
         foreach (var gastgeberId in (instanzEingabe.GastgeberIds ?? []).Distinct())
             instanz.Gastgeber.Add(new TurnierGastgeber { MannschaftId = gastgeberId });
+        foreach (var titelverteidigerId in (instanzEingabe.TitelverteidigerIds ?? []).Distinct())
+            instanz.Titelverteidiger.Add(new TurnierTitelverteidiger { MannschaftId = titelverteidigerId });
 
         await repository.HinzufuegenAsync(instanz, ct);
         logger.LogInformation("TurnierInstanz '{Name}' ({Saison}) angelegt.", instanz.Name, instanz.SaisonOderJahr);
@@ -111,11 +112,12 @@ public class TurnierInstanzService(
             LandId                = instanzEingabe.LandId,
             MannschaftsartFilter  = instanzEingabe.MannschaftsartFilter,
             StandardRegelwerkId   = instanzEingabe.StandardRegelwerkId,
-            TitelverteidigerId    = instanzEingabe.TitelverteidigerId,
             DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv
         };
         foreach (var gastgeberId in (instanzEingabe.GastgeberIds ?? []).Distinct())
             instanz.Gastgeber.Add(new TurnierGastgeber { MannschaftId = gastgeberId });
+        foreach (var titelverteidigerId in (instanzEingabe.TitelverteidigerIds ?? []).Distinct())
+            instanz.Titelverteidiger.Add(new TurnierTitelverteidiger { MannschaftId = titelverteidigerId });
 
         for (int i = 0; i < rundenEingaben.Count; i++)
             instanz.Runden.Add(RundeAusEingabe(rundenEingaben[i], i + 1));
@@ -151,11 +153,12 @@ public class TurnierInstanzService(
         instanz.LandId               = eingabe.LandId;
         instanz.MannschaftsartFilter = eingabe.MannschaftsartFilter;
         instanz.StandardRegelwerkId  = eingabe.StandardRegelwerkId;
-        instanz.TitelverteidigerId   = eingabe.TitelverteidigerId;
         instanz.DynamischeTeamstaerkeAktiv = eingabe.DynamischeTeamstaerkeAktiv;
         await repository.AktualisierenAsync(instanz, ct);
         if (eingabe.GastgeberIds is not null)
             await repository.GastgeberErsetzenAsync(id, eingabe.GastgeberIds, ct);
+        if (eingabe.TitelverteidigerIds is not null)
+            await repository.TitelverteidigerErsetzenAsync(id, eingabe.TitelverteidigerIds, ct);
         logger.LogInformation("TurnierInstanz '{Name}' (ID {Id}) aktualisiert.", instanz.Name, id);
     }
 
@@ -250,7 +253,9 @@ public class TurnierInstanzService(
         TitelverteidigerGruppe       = e.TitelverteidigerGruppe,
         KombinationstabelleJson      = e.KombinationstabelleJson,
         StandardRanglisteId   = e.StandardRanglisteId,
-        TitelverteidigerInTopf1      = e.TitelverteidigerInTopf1,
+        Topfregel                    = e.Topfregel,
+        MeisterTopLaenderAnzahl      = e.MeisterTopLaenderAnzahl,
+        LaenderRanglisteId           = e.LaenderRanglisteId,
         GegnerJeTopf                 = e.GegnerJeTopf,
         TabellenBereiche             = [.. (e.TabellenBereiche ?? []).OrderBy(b => b.PlatzVon).Select(b => new TabellenBereich
         {
