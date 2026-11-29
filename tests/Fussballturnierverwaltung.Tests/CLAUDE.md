@@ -134,10 +134,10 @@ simply re-run.
   Follow a run with `gh run watch <id> --exit-status`, download evidence with `gh run download <id> -n gui-tests-belege-<Teil>`.
   `concurrency` groups by ref and event: a new push cancels the previous push run, a manual run cancels only an
   earlier manual run on the same ref — start the second of two manual runs only after the first has finished.
-- **Parallel full run (#732):** without a filter the workflow runs the classes in **4 jobs** (matrix `teil`; split by
+- **Parallel full run (#732):** without a filter the workflow runs the classes in **6 jobs** (matrix `teil`; split by
   the measured seconds in `build/gui-laufzeiten.json`, refresh it with `GuiTests-Aufteilen.ps1 -Aktualisieren`). Job
   `Abgleich` fails when a class ran in no job or in two. A red job is re-run alone; with a manual filter only job 1
-  runs. Number of parts: matrix list *and* script default `-Teile 4`.
+  runs. Number of parts: matrix list *and* script default `-Teile 6`.
 - GUI job: starts the pre-installed but disabled service `postgresql-x64-17` and runs `build/PostgreSQL-Einrichten.ps1`
   (admin password `root` from the image readme); on failure `artifacts/guitest/laeufe/` is
   uploaded as artifact `gui-tests-belege-<Teil>` (screenshots, log tails, app log). The job logs the screen resolution and

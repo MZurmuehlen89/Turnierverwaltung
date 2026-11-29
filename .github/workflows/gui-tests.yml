@@ -4,10 +4,10 @@
 # Kein self-hosted Runner (#609 verworfen): Ein Fremd-PR kann den Workflow ändern und so eigenen Code auf dem
 # Runner-Rechner ausführen.
 #
-# Parallel (#732): Der Komplettlauf teilt die Testklassen auf 4 Jobs mit je eigenem Runner, Desktop, PostgreSQL und
+# Parallel (#732): Der Komplettlauf teilt die Testklassen auf 6 Jobs mit je eigenem Runner, Desktop, PostgreSQL und
 # eigener Testdatenbank. Die Aufteilung macht build/GuiTests-Aufteilen.ps1 nach gemessener Laufzeit
 # (build/gui-laufzeiten.json); der Job „Abgleich“ prüft, dass jede Klasse genau einmal gelaufen ist. Die Zahl der
-# Teile steht an einer Stelle: die Liste in der Matrix (Standard des Skripts: 4) – beide ändern, wenn man sie ändert.
+# Teile steht an einer Stelle: die Liste in der Matrix (Standard des Skripts: 6) – beide ändern, wenn man sie ändert.
 name: GUI-Tests
 
 on:
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       xunit_argumente:
-        description: 'Filter für den xunit-Runner, z. B. "-class Fussballturnierverwaltung.GuiTests.MannschaftsPflegeTests" (leer = alle, aufgeteilt auf 4 Jobs)'
+        description: 'Filter für den xunit-Runner, z. B. "-class Fussballturnierverwaltung.GuiTests.MannschaftsPflegeTests" (leer = alle, aufgeteilt auf 6 Jobs)'
         required: false
         default: ''
 
@@ -41,8 +41,8 @@ jobs:
       # Ein roter Teil bricht die anderen nicht ab: Man sieht alle Fehler eines Laufs und wiederholt nur den roten Job
       fail-fast: false
       matrix:
-        # Mit Filter (manueller Lauf) genügt ein Job, ohne Filter wird auf 4 aufgeteilt
-        teil: ${{ fromJSON(inputs.xunit_argumente == '' && '[1,2,3,4]' || '[1]') }}
+        # Mit Filter (manueller Lauf) genügt ein Job, ohne Filter wird auf 6 aufgeteilt
+        teil: ${{ fromJSON(inputs.xunit_argumente == '' && '[1,2,3,4,5,6]' || '[1]') }}
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

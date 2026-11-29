@@ -32,7 +32,7 @@
 #>
 param(
     [ValidateRange(1, 16)]
-    [int]$Teile = 4,
+    [int]$Teile = 6,
     [int]$Teil = 0,
     [switch]$Uebersicht,
     [string]$Aktualisieren
