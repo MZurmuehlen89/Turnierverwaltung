@@ -51,7 +51,7 @@ public sealed class LoeschenAtomarPostgresTests(PostgresDatenbank datenbank) : I
         await NeuAnlegenAsync();
         await using var context = datenbank.NeuerContext();
         await context.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Spiele\"', 'Id'), 100)", Ct);
-        Spiel Neu(int nummer, Spiel? hinspiel = null) => new()
+        static Spiel Neu(int nummer, Spiel? hinspiel = null) => new()
         {
             TurnierInstanzId = RuecknahmeTestdaten.INSTANZ, TurnierRundeId = 3, Spielnummer = nummer,
             IstRueckspiel = hinspiel is not null, Hinspiel = hinspiel,
