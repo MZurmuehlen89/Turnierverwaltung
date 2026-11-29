@@ -83,7 +83,11 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
         UebernehmenAllerCommand.NotifyCanExecuteChanged();
     }
 
-    private int? Reihenfolge(RundeZeile? runde) => runde is null ? null : _rundenVm.Runden.IndexOf(runde) + 1;
+    private int? Reihenfolge(RundeZeile? runde)
+    {
+        var index = runde is null ? -1 : _rundenVm.Runden.IndexOf(runde);
+        return index < 0 ? null : index + 1;
+    }
 
     private void AuswahlAktualisieren()
     {

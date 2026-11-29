@@ -21,4 +21,8 @@ public class EingehendeRegelMarkeTests
     [Fact]
     public void BlockEinerAnderenZielrunde_Zaehlt_Nicht() =>
         UebergangsVorschlaege.HatEingehendeRegel(2, [new UebergangsblockKopf(1, 3)]).Should().BeFalse();
+
+    [Fact]
+    public void BlockMitGleicherQuelleUndZiel_IstKeineRegel() =>
+        UebergangsVorschlaege.HatEingehendeRegel(2, [new UebergangsblockKopf(2, 2)]).Should().BeFalse();
 }

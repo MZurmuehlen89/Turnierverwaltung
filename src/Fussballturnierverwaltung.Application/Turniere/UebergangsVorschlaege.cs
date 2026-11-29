@@ -30,7 +30,8 @@ public static class UebergangsVorschlaege
     /// <summary>Ob die Runde eine eingehende Regel hat (Marke „Regel“, #724): ein Block zählt erst mit Quelle – ein
     /// frisch angelegter ohne Quelle ist noch keine vollständige Regel. Die erste Runde hat nie eine.</summary>
     public static bool HatEingehendeRegel(int zielReihenfolge, IEnumerable<UebergangsblockKopf> bloecke) =>
-        zielReihenfolge > 1 && bloecke.Any(b => b.QuellReihenfolge is not null && b.ZielReihenfolge == zielReihenfolge);
+        zielReihenfolge > 1 && bloecke.Any(b => b.QuellReihenfolge is not null && b.ZielReihenfolge == zielReihenfolge
+                         && b.QuellReihenfolge != b.ZielReihenfolge);
 
     /// <summary>Ein Platz der Quellrunde, den eine Regel weitergeben kann. Bei Rundenart Gruppenphase ist
     /// <see cref="Beste"/> ein Platz der gruppenübergreifenden Rangfolge („die n besten Dritten“, ohne Gruppe).</summary>
