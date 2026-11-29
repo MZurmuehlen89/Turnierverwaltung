@@ -4,8 +4,14 @@
        Schwellwerte der Sonar-Regeln in build/SonarLint.xml. Die Hilfswerkzeuge unter tools/ bleiben außen vor. -->
   <!-- Pfade mit "/": die Unit-Tests werden in der CI auf Linux gebaut (#525) -->
   <PropertyGroup Condition="!$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
+    <!-- Standard: an. Der Bau der GUI-Testvariante schaltet sie mit -p:AnalyseAktiv=false ab (#732, spart Bauzeit pro
+         Job); die Analyse läuft dann im Commit-Hook-Build und im Review (Skill issue-abschluss) -->
     <AnalyseAktiv>true</AnalyseAktiv>
-    <!-- Befunde je Projekt als SARIF unter analyse/ (nicht eingecheckt), Auswertung siehe CLAUDE.md -->
+  </PropertyGroup>
+
+  <!-- Befunde je Projekt als SARIF unter analyse/ (nicht eingecheckt), Auswertung siehe CLAUDE.md. Ohne Analyse kein
+       ErrorLog: Das MakeDir-Target unten läuft dann nicht, und der Compiler legt den Ordner nicht selbst an -->
+  <PropertyGroup Condition="'$(AnalyseAktiv)' == 'true' And !$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
     <ErrorLog>$(MSBuildThisFileDirectory)analyse/$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
   </PropertyGroup>
 

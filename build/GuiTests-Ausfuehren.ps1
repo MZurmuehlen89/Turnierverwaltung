@@ -14,6 +14,9 @@
 .PARAMETER OhneBau
     Die Testvariante nicht neu bauen (spart rund eine Minute, wenn sich an der App nichts geändert hat).
 
+.PARAMETER MitAnalyse
+    Beim Bau der Testvariante die statische Analyse (Sonar, Roslynator) eingeschaltet lassen. Standard: aus (#732).
+
 .PARAMETER XunitArgumente
     Weitere Argumente für den xunit-Runner, z. B. "-class Fussballturnierverwaltung.GuiTests.NavigationSmokeTests".
 
@@ -24,6 +27,7 @@
 #>
 param(
     [switch]$OhneBau,
+    [switch]$MitAnalyse,
     [Parameter(ValueFromRemainingArguments)]
     [string[]]$XunitArgumente = @()
 )
@@ -34,8 +38,12 @@ $artefakte = Join-Path $repo 'artifacts\guitest'
 
 if (-not $OhneBau) {
     Write-Host 'Baue die Testvariante der App (ungepackt, eigenständig) ...'
+    # Ohne Sonar/Roslynator (#732): Die Befunde dieses Baus liest niemand; die Analyse läuft im Commit-Hook-Build
+    # und im Review (Skill issue-abschluss). -MitAnalyse schaltet sie für den Ausnahmefall wieder zu.
+    $analyse = if ($MitAnalyse) { 'true' } else { 'false' }
     dotnet build (Join-Path $repo 'src\Fussballturnierverwaltung.WinUi') -p:Platform=x64 `
-        -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true --artifacts-path $artefakte -v q -nologo
+        -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -p:AnalyseAktiv=$analyse `
+        --artifacts-path $artefakte -v q -nologo
     if ($LASTEXITCODE -ne 0) { throw "Bau der Testvariante fehlgeschlagen (Exitcode $LASTEXITCODE)." }
 }
 

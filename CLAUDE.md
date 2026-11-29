@@ -95,7 +95,9 @@ class — so a behaviour change can be traced to one of the two. No behaviour ch
 ## Static Analysis
 
 `SonarAnalyzer.CSharp` and `Roslynator.Analyzers` run on every build of the projects under `src/` and `tests/`
-(#498) — never as errors, the build does not fail on findings.
+(#498) — never as errors, the build does not fail on findings. Exception: the build of the GUI test variant
+(`build/GuiTests-Ausfuehren.ps1`) runs with `-p:AnalyseAktiv=false` (#732, saves build time per CI job); the findings of
+changed files are read before the review: `pwsh build/Analyse-Auswerten.ps1 -Seit main` (skill `issue-abschluss`).
 
 | File | Purpose |
 |---|---|

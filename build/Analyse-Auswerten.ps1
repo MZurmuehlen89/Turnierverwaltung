@@ -13,7 +13,9 @@
 param(
     [string[]] $Regel,
     # Auch Befunde der Stufe "note" (suggestion) zählen, nicht nur Warnungen
-    [switch] $MitHinweisen
+    [switch] $MitHinweisen,
+    # Nur Befunde in Dateien, die gegenüber diesem Git-Stand geändert sind (Review, #732), z. B. -Seit main
+    [string] $Seit
 )
 
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -45,9 +47,14 @@ $befunde = foreach ($datei in $dateien) {
 }
 $befunde = $befunde | Sort-Object Regel, Datei, Zeile, Meldung -Unique
 
-if ($Regel) {
-    $befunde | Where-Object Regel -in $Regel |
-        ForEach-Object { '{0,-8} {1}:{2}  {3}' -f $_.Regel, $_.Datei, $_.Zeile, $_.Meldung }
+if ($Seit) {
+    $geaendert = @(git -C $wurzel diff --name-only $Seit) | ForEach-Object { $_.Replace('/', '\') }
+    $befunde = $befunde | Where-Object { $_.Datei -in $geaendert }
+}
+
+if ($Regel -or $Seit) {
+    $treffer = if ($Regel) { $befunde | Where-Object Regel -in $Regel } else { $befunde }
+    $treffer | ForEach-Object { '{0,-8} {1}:{2}  {3}' -f $_.Regel, $_.Datei, $_.Zeile, $_.Meldung }
 }
 else {
     $befunde | Group-Object Regel, Stufe | Sort-Object Count -Descending |
