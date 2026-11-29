@@ -15,6 +15,27 @@ public class LigapyramideNachruestungTests
 {
     private const string RANGLISTE = "Ligapyramide Deutschland 2025/26";
 
+    // Bestand mit dem früheren Fehler: Datum DateOnly.MinValue wird ergänzt, ein anderes Datum bleibt.
+    [Fact]
+    public async Task PyramideMitDatumMinValue_BekommtDasSeedDatum_EinGesetztesBleibt()
+    {
+        var optionen = NeueDatenbank();
+        await SeedLaufAsync(optionen);
+        await using (var ctx = new TurnierverwaltungDbContext(optionen))
+        {
+            (await ctx.Ranglisten.SingleAsync(r => r.Name == "Ligapyramide England 2024/25")).Datum = DateOnly.MinValue;
+            (await ctx.Ranglisten.SingleAsync(r => r.Name == "Ligapyramide Spanien 2024/25")).Datum = new DateOnly(2030, 1, 1);
+            await ctx.SaveChangesAsync();
+        }
+
+        var protokoll = await SeedLaufAsync(optionen);
+
+        protokoll.Select(p => p.Text).Should().Equal("Ligapyramiden: fehlendes Datum ergänzt.");
+        await using var pruef = new TurnierverwaltungDbContext(optionen);
+        (await pruef.Ranglisten.SingleAsync(r => r.Name == "Ligapyramide England 2024/25")).Datum.Should().Be(new DateOnly(2025, 6, 1));
+        (await pruef.Ranglisten.SingleAsync(r => r.Name == "Ligapyramide Spanien 2024/25")).Datum.Should().Be(new DateOnly(2030, 1, 1));
+    }
+
     [Fact]
     public async Task LeereDatenbank_PyramideMitAllenDeutschenVereinenAbschnittenUndProfigrenze()
     {

@@ -60,6 +60,11 @@ public static class LigapyramidenSeedDaten
         ["Ligapyramide Australien 2024/25"] = "Macarthur FC",
     };
 
+    // Stichtage der Abschlusstabellen. Müssen VOR `Alle` stehen: statische Felder laufen in Textreihenfolge, dahinter
+    // blieben sie beim Aufbau von `Alle` auf DateOnly.MinValue (Datenbank: „-infinity“).
+    private static readonly DateOnly _saisonende2024_25 = new(2025, 6, 1);
+    private static readonly DateOnly _saisonende2024 = new(2025, 1, 1);
+
     public static IReadOnlyList<Pyramide> Alle { get; } = [Deutschland(), England(), Spanien(), Italien(), Frankreich(), .. ErsteLigen2024_25(),
         .. LigenAusserhalbEuropas()];
 
@@ -103,7 +108,6 @@ public static class LigapyramidenSeedDaten
     // Abschlusstabellen 2024/25 — über sie wurden die Plätze der Europapokale 2025/26 vergeben. Ligen mit Meister- und
     // Abstiegsrunde nach ihrer Endplatzierung. Nur Vereine, die der Seed kennt (Nutzerentscheid #580).
     private const string QUELLE_2024_25 = "Abschlusstabellen 2024/25 (englische Wikipedia), abgerufen am 01.11.2026";
-    private static readonly DateOnly _saisonende2024_25 = new(2025, 6, 1);
 
     private static IEnumerable<Pyramide> ErsteLigen2024_25()
     {
@@ -237,7 +241,6 @@ public static class LigapyramidenSeedDaten
     // Meisterschaftsrunde ohne Play-offs. Reserveteams (Wellington Phoenix Reserves) bleiben Lücken wie in Deutschland.
     private const string QUELLE_AUSSEREUROPA =
         "Abschlusstabellen 2024 bzw. 2024/25 (englische Wikipedia), abgerufen am 03.11.2026";
-    private static readonly DateOnly _saisonende2024 = new(2025, 1, 1);
 
     private static IEnumerable<Pyramide> LigenAusserhalbEuropas()
     {

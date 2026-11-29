@@ -18,6 +18,12 @@ public class LigapyramidenSeedDatenTests
             .Select(m => (Land: _landIds.Single(l => l.Value == m.LandId).Key, m.Name))
             .ToHashSet();
 
+    // Statische Felder laufen in Textreihenfolge: stand ein Datum hinter `Alle`, blieb es DateOnly.MinValue (in der
+    // Datenbank „-infinity“), und die Ranglistenseite scheiterte beim Öffnen am DateTimeOffset.
+    [Fact]
+    public void JedePyramideHatEinEchtesDatum() =>
+        LigapyramidenSeedDaten.Alle.Where(p => p.Datum.Year < 2000).Select(p => p.Name).Should().BeEmpty();
+
     [Fact]
     public void JedesLandHatHoechstensEinePyramide() =>
         LigapyramidenSeedDaten.Alle.Select(p => p.Land).Should().OnlyHaveUniqueItems();

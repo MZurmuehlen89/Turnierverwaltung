@@ -22,6 +22,27 @@ internal static class LigapyramideNachruestung
                 angelegt++;
         if (angelegt > 0)
             protokollieren(angelegt, "Ligapyramiden nachgerüstet.");
+
+        int repariert = await DatenReparierenAsync(context, ct);
+        if (repariert > 0)
+            protokollieren(repariert, "Ligapyramiden: fehlendes Datum ergänzt.");
+    }
+
+    // Ältere Seed-Läufe legten manche Pyramiden mit Datum DateOnly.MinValue an (Reihenfolge der statischen Felder, in der
+    // Datenbank „-infinity“); die Ranglistenseite scheiterte daran. Nur dieses Datum wird ersetzt, ein vom Nutzer
+    // gesetztes bleibt.
+    private static async Task<int> DatenReparierenAsync(TurnierverwaltungDbContext context, CancellationToken ct)
+    {
+        var datumJeName = LigapyramidenSeedDaten.Alle.ToDictionary(p => p.Name, p => p.Datum);
+        var namen = datumJeName.Keys.ToList();
+        var defekte = await context.Ranglisten
+            .Where(r => r.Datum == DateOnly.MinValue && namen.Contains(r.Name))
+            .ToListAsync(ct);
+        foreach (var rangliste in defekte)
+            rangliste.Datum = datumJeName[rangliste.Name];
+        if (defekte.Count > 0)
+            await context.SaveChangesAsync(ct);
+        return defekte.Count;
     }
 
     private static async Task<bool> NachruestenAsync(
