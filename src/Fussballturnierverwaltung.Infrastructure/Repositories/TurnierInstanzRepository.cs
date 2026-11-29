@@ -220,10 +220,6 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
         var baum = await Context.TurnierBaeume
             .Include(b => b.Knoten)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == id, ct);
-        var spielIds = (await Context.Spiele
-            .Where(s => s.TurnierInstanzId == id)
-            .Select(s => s.Id)
-            .ToListAsync(ct)).ToHashSet();
 
         await InTransaktionSpeichernUndLoeschenAsync(
             () =>
@@ -238,11 +234,6 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             },
             ct);
 
-        if (baum is not null) TurnierBaumLoeschung.AusKontextNehmen(Context, baum);
-        new SpielRepository(Context).AusKontextNehmen(spielIds);
-        // Remove erfasst auch die geladenen abhängigen Objekte (Runden, Auslosungen, Quoten …), die die Datenbank per
-        // Kaskade gelöscht hat; AcceptAllChanges nimmt sie ohne weiteren Speichervorgang aus dem Kontext.
-        Context.TurnierInstanzen.Remove(instanz);
-        Context.ChangeTracker.AcceptAllChanges();
+        KaskadeImKontext.AusKontextNehmen(Context, instanz);
     }
 }

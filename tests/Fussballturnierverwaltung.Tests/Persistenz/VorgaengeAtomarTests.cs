@@ -42,15 +42,12 @@ public class VorgaengeAtomarTests
 
     [Fact]
     public Task K6_Simuliertes_Ergebnis_gibt_es_nie_ohne_Ereignisse() => JedenVorgangScheiternLassenAsync(
-        async c =>
-        {
-            (await c.Spiele.SingleAsync(s => s.Id == 2, Ct)).AuswaertsMannschaftId = 2;
-        },
+        async c => (await c.Spiele.SingleAsync(s => s.Id == 2, Ct)).AuswaertsMannschaftId = 2,
         c => SimulationsDienste.Service(c, new Zufallsquelle(4711)).SpielSimulierenAsync(2, new Random(1), Ct),
         async (c, gelungen) =>
         {
             var spiel = await c.Spiele.Include(s => s.Ergebnis).Include(s => s.Ereignisse).SingleAsync(s => s.Id == 2, Ct);
-            spiel.Ereignisse.Any().Should().Be(spiel.Ergebnis is not null);
+            (spiel.Ereignisse.Count > 0).Should().Be(spiel.Ergebnis is not null);
             if (gelungen) spiel.Ergebnis.Should().NotBeNull();
         });
 

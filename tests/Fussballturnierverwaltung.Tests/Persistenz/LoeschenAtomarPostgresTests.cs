@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,43 @@ public sealed class LoeschenAtomarPostgresTests(PostgresDatenbank datenbank) : I
         (await neu.TurnierInstanzen.AnyAsync(Ct)).Should().BeFalse();
         (await neu.TurnierBaeume.AnyAsync(Ct)).Should().BeFalse();
         (await neu.Spiele.AnyAsync(Ct)).Should().BeFalse();
+    }
+
+    /// <summary>Das Aufräumen im Kontext läuft nach dem Commit und darf nicht mehr scheitern — auch nicht, wenn von
+    /// einer Übergangsregel nur die Zielrunde geladen ist (Restrict, so lädt sie der Runden-Editor, #186).</summary>
+    [Fact]
+    public async Task Turnier_loeschen_mit_nur_teilweise_geladener_Uebergangsregel()
+    {
+        datenbank.VerfuegbarOderUeberspringen();
+        await NeuAnlegenAsync();
+        await using var context = datenbank.NeuerContext();
+        await new UebergangsregelRepository(context).AlleNachQuellRundeIdAsync(1, Ct);
+
+        await new TurnierInstanzRepository(context).LoeschenMitSpielen(RuecknahmeTestdaten.INSTANZ, Ct);
+
+        context.ChangeTracker.Entries().Should().BeEmpty();
+        (await DatenbankAbbildAsync()).Should().NotContain(z => z.StartsWith("TurnierInstanz#") || z.StartsWith("Uebergangsregel#"));
+    }
+
+    [Fact]
+    public async Task Hin_und_Rueckspiele_bekommen_ihre_Ids_in_der_Reihenfolge_des_Anlegens()
+    {
+        datenbank.VerfuegbarOderUeberspringen();
+        await NeuAnlegenAsync();
+        await using var context = datenbank.NeuerContext();
+        await context.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Spiele\"', 'Id'), 100)", Ct);
+        Spiel Neu(int nummer, Spiel? hinspiel = null) => new()
+        {
+            TurnierInstanzId = RuecknahmeTestdaten.INSTANZ, TurnierRundeId = 3, Spielnummer = nummer,
+            IstRueckspiel = hinspiel is not null, Hinspiel = hinspiel,
+        };
+        var hinspiele = Enumerable.Range(1, 20).Select(n => Neu(n)).ToList();
+        var rueckspiele = hinspiele.Select((h, i) => Neu(21 + i, h)).ToList();
+
+        await new SpielRepository(context).HinzufuegenMehrfachAsync([.. hinspiele, .. rueckspiele], Ct);
+
+        hinspiele.Concat(rueckspiele).Select(s => s.Id).Should().BeInAscendingOrder();
+        rueckspiele.Select(s => s.HinspielId).Should().Equal(hinspiele.Select(h => (int?)h.Id));
     }
 
     [Theory]
