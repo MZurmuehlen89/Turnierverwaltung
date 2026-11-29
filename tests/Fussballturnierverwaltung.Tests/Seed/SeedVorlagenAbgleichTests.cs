@@ -157,6 +157,93 @@ public class SeedVorlagenAbgleichTests
         SeedVorlagenAbgleich.FehlendeTabellenBereiche(bestand, soll).Should().BeEmpty();
     }
 
+    // ── Topfregel (Issue #577, Testlücke #731) ─────────────────────────────────
+
+    private const int KLUB_RANGLISTE_ID = 501;
+    private const int LAENDER_RANGLISTE_ID = 502;
+    private const string CL32 = "32 Teams · ohne Auswärtstorregel · 2021–2024";
+
+    [Fact]
+    public void TopfregelUebernehmen_ChampionsLeague32AufAltemStand_UebernimmtRegelAnzahlUndLaenderRangliste()
+    {
+        var (bestand, soll) = MitRanglisten("UEFA Champions League", CL32);
+        var runde = Gruppenphase(bestand);
+        runde.Topfregel = Topfregel.NachRangliste;
+        runde.MeisterTopLaenderAnzahl = null;
+        runde.LaenderRanglisteId = null;
+
+        SeedVorlagenAbgleich.TopfregelUebernehmen(bestand, soll).Should().Be(1);
+
+        runde.Topfregel.Should().Be(Topfregel.TitelverteidigerUndMeisterTopLaender);
+        runde.MeisterTopLaenderAnzahl.Should().Be(6);
+        runde.LaenderRanglisteId.Should().Be(LAENDER_RANGLISTE_ID);
+    }
+
+    [Fact]
+    public void TopfregelUebernehmen_ChampionsLeague36_StelltAltenStandAufTitelverteidigerUmUndLaesstFertigenStehen()
+    {
+        var (bestand, soll) = MitRanglisten("UEFA Champions League", "36 Teams · ab 2024/25");
+        var runde = Ligaphase(bestand);
+        runde.Topfregel = Topfregel.NachRangliste;
+
+        SeedVorlagenAbgleich.TopfregelUebernehmen(bestand, soll).Should().Be(1);
+        runde.Topfregel.Should().Be(Topfregel.TitelverteidigerUndRangliste);
+        runde.MeisterTopLaenderAnzahl.Should().BeNull();
+
+        SeedVorlagenAbgleich.TopfregelUebernehmen(bestand, soll).Should().Be(0);
+        runde.Topfregel.Should().Be(Topfregel.TitelverteidigerUndRangliste);
+    }
+
+    [Fact]
+    public void TopfregelUebernehmen_BewussteNutzerwahl_BleibtUnberuehrt()
+    {
+        var (bestand, soll) = MitRanglisten("UEFA Champions League", CL32);
+        var runde = Gruppenphase(bestand);
+        runde.Topfregel = Topfregel.TitelverteidigerUndRangliste;
+        runde.MeisterTopLaenderAnzahl = null;
+        runde.LaenderRanglisteId = null;
+
+        SeedVorlagenAbgleich.TopfregelUebernehmen(bestand, soll).Should().Be(0);
+
+        runde.Topfregel.Should().Be(Topfregel.TitelverteidigerUndRangliste);
+        runde.MeisterTopLaenderAnzahl.Should().BeNull();
+        runde.LaenderRanglisteId.Should().BeNull();
+    }
+
+    [Fact]
+    public void TopfregelUebernehmen_RundeOhneStandardRangliste_BleibtUnberuehrt()
+    {
+        var (bestand, soll) = MitRanglisten("UEFA Champions League", CL32);
+        var runde = Gruppenphase(bestand);
+        runde.Topfregel = Topfregel.NachRangliste;
+        runde.StandardRanglisteId = null;
+
+        SeedVorlagenAbgleich.TopfregelUebernehmen(bestand, soll).Should().Be(0);
+
+        runde.Topfregel.Should().Be(Topfregel.NachRangliste);
+    }
+
+    private static (TurnierInstanz Bestand, TurnierInstanz Soll) MitRanglisten(string name, string variante)
+    {
+        Dictionary<string, int> ranglisten = new()
+        {
+            ["UEFA-Klub-Koeffizient (Kassies)"] = KLUB_RANGLISTE_ID,
+            ["UEFA-Länderwertung (Kassies)"] = LAENDER_RANGLISTE_ID,
+        };
+        TurnierInstanz AusSeed() => TurnierVorlagenSeedDaten.Erstellen(ranglisteLookup: ranglisten)
+            .Single(v => v.Name == name && v.Variante == variante);
+
+        var bestand = AusSeed();
+        bestand.Id = VORLAGE_ID;
+        int rundenId = 100;
+        foreach (var runde in bestand.Runden)
+        {
+            runde.Id = rundenId++;
+            runde.TurnierInstanzId = VORLAGE_ID;
+        }
+        return (bestand, AusSeed());
+    }
+
     // ── Gegner je Topf (Issue #469) ────────────────────────────────────────────
 
     [Fact]

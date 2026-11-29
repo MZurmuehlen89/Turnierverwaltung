@@ -71,16 +71,17 @@ public class RanglisteRepository(TurnierverwaltungDbContext context)
             .ToListAsync(ct);
 
         var ligaIds = laender.Where(l => l.RanglisteId != null).Select(l => l.RanglisteId!.Value).Distinct().ToList();
-        // Platz 1 je Liga-Rangliste; bei Gleichstand der erste Eintrag (kleinste Id).
-        var meisterJeLiga = (await Context.RanglistenEintraege
+        // Platz 1 je Liga-Rangliste und Land, nur aus Vereinen des Landes (ein Klub eines Nachbarlandes in der
+        // Pyramide, etwa Cardiff, ist nicht Meister Englands); bei Gleichstand der erste Eintrag (kleinste Id).
+        var meisterJeLigaUndLand = (await Context.RanglistenEintraege
                 .AsNoTracking()
                 .Where(e => ligaIds.Contains(e.RanglisteId))
-                .Select(e => new { e.RanglisteId, e.MannschaftId, e.Rang, e.Id })
+                .Select(e => new { e.RanglisteId, e.MannschaftId, e.Mannschaft.LandId, e.Rang, e.Id })
                 .ToListAsync(ct))
-            .GroupBy(e => e.RanglisteId)
+            .GroupBy(e => (e.RanglisteId, e.LandId))
             .ToDictionary(g => g.Key, g => g.OrderBy(e => e.Rang).ThenBy(e => e.Id).First().MannschaftId);
 
-        return [.. laender.Select(l => l.RanglisteId is { } liga && meisterJeLiga.TryGetValue(liga, out var m) ? (int?)m : null)];
+        return [.. laender.Select(l => l.RanglisteId is { } liga && meisterJeLigaUndLand.TryGetValue((liga, l.LandId), out var m) ? (int?)m : null)];
     }
 
     /// <summary>Löst vorher die Verweise der Verbände auf ihre Vereinsrangliste — dieser Fremdschlüssel hat kein
