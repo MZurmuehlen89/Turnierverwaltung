@@ -38,9 +38,17 @@ public class AuslosungsartVorgabeTests
         AuslosungsartVorgabe.StartFuer(Runde(Rundenart.TopfLiga), Auslosungsart.Zufall)
             .Should().Be(Auslosungsart.TopfZuordnung);
 
+    // #562: gespeichert wird die Zahl – „Benutzerdefiniert“ (5) ist entfallen, „Manuell“ muss bei 6 bleiben.
+    [Fact]
+    public void Auslosungsarten_BenutzerdefiniertEntfallen_ManuellBleibtBeiSechs()
+    {
+        Enum.GetNames<Auslosungsart>().Should().NotContain("Benutzerdefiniert");
+        ((int)Auslosungsart.Manuell).Should().Be(6);
+        Enum.GetValues<Auslosungsart>().Cast<int>().Should().NotContain(5);
+    }
+
     [Theory]
     [InlineData(Auslosungsart.Zufall, false)]
-    [InlineData(Auslosungsart.Benutzerdefiniert, false)]
     [InlineData(Auslosungsart.NachToepfen, true)]
     [InlineData(Auslosungsart.TopfZuordnung, true)]
     public void ErlaubtMehrereToepfe_NurMitTopfStruktur(Auslosungsart art, bool erwartet) =>

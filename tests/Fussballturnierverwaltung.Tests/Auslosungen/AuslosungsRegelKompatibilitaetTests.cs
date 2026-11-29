@@ -63,7 +63,6 @@ public class AuslosungsRegelKompatibilitaetTests
     [InlineData(Auslosungsart.Zufall)]
     [InlineData(Auslosungsart.NachToepfen)]
     [InlineData(Auslosungsart.NachSetzliste)]
-    [InlineData(Auslosungsart.Benutzerdefiniert)]
     [InlineData(Auslosungsart.Manuell)]
     public void Freilos_ImSchweizerSystem_WirktImmer(Auslosungsart art)
     {
@@ -134,7 +133,6 @@ public class AuslosungsRegelKompatibilitaetTests
 
     [Theory]
     [InlineData(Auslosungsart.Zufall)]
-    [InlineData(Auslosungsart.Benutzerdefiniert)]
     public void HeimrechtFuerUnterenTopf_OhneMehrereToepfe_Gesperrt(Auslosungsart art) =>
         AuslosungsRegelKompatibilitaet.SperrGrund(AuslosungsRegelArt.HeimrechtFuerUnterenTopf, art, Rundenart.KoRunde, false)
             .Should().Contain("nur einen Lostopf");
@@ -205,7 +203,6 @@ public class AuslosungsRegelKompatibilitaetTests
         { AuslosungsRegelArt.HeimrechtNachLos, Auslosungsart.Zufall, null, true, null },
         { AuslosungsRegelArt.FreilosMoeglich, Auslosungsart.TopfZuordnung, Rundenart.Gruppenphase, true, FREILOS_GRUPPENPHASE },
         { AuslosungsRegelArt.FreilosMoeglich, Auslosungsart.TopfZuordnung, Rundenart.KoRunde, true, FREILOS_TOPFZUORDNUNG },
-        { AuslosungsRegelArt.FreilosMoeglich, Auslosungsart.Benutzerdefiniert, Rundenart.Finale, true, null },
         { AuslosungsRegelArt.Konfoederationsverteilung, Auslosungsart.Zufall, null, true, KONFOEDERATION },
         { AuslosungsRegelArt.Konfoederationsverteilung, Auslosungsart.Zufall, Rundenart.KoRunde, true, KONFOEDERATION },
         { AuslosungsRegelArt.Konfoederationsverteilung, Auslosungsart.NachToepfen, Rundenart.Gruppenphase, false, null },

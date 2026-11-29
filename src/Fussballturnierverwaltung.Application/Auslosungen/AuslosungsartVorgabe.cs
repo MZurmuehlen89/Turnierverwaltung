@@ -26,9 +26,9 @@ public static class AuslosungsartVorgabe
         return KompatibleArten(runde.Rundenart).DefaultIfEmpty(Auslosungsart.Zufall).First();
     }
 
-    /// <summary>Zufall/Benutzerdefiniert kennen keine Topf-Struktur und sind auf genau 1 Lostopf begrenzt (Issue #134).</summary>
+    /// <summary>Zufall kennt keine Topf-Struktur und ist auf genau 1 Lostopf begrenzt (Issue #134).</summary>
     public static bool ErlaubtMehrereToepfe(Auslosungsart art) =>
-        art is not (Auslosungsart.Zufall or Auslosungsart.Benutzerdefiniert);
+        art != Auslosungsart.Zufall;
 
     /// <summary>Anzahl Lostöpfe nach dem Wechsel auf <paramref name="art"/>: 1, wo nur ein Topf erlaubt ist. Arten
     /// mit Topf-Struktur bekommen statt eines einzelnen Topfs die Zahl, die sie brauchen; zwei oder mehr gewählte

@@ -7,6 +7,6 @@ public enum Auslosungsart
     NachToepfen,
     TopfZuordnung,
     GruppensiegerGegenGruppenzweite,
-    Benutzerdefiniert,
-    Manuell
+    // Wert 6 bleibt fest: gespeichert wird die Zahl, der frühere Wert 5 (Benutzerdefiniert, #562) ist entfallen.
+    Manuell = 6
 }

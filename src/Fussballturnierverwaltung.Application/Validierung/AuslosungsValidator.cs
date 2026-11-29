@@ -156,15 +156,12 @@ public class AuslosungsValidator
                          "(die Töpfe 1/2, 3/4, … bilden Paare).";
     }
 
-    /// <summary>Zufall/Benutzerdefiniert: höchstens 1 Lostopf (keine Topf-Struktur, eine Urne).</summary>
+    /// <summary>Zufall: höchstens 1 Lostopf (keine Topf-Struktur, eine Urne).</summary>
     private static IEnumerable<string> EineUrnePruefen(Auslosung auslosung, List<Lostopf> lostoepfe)
     {
-        if (auslosung.Auslosungsart is not (Auslosungsart.Zufall or Auslosungsart.Benutzerdefiniert) ||
-            lostoepfe.Count <= 1)
+        if (auslosung.Auslosungsart != Auslosungsart.Zufall || lostoepfe.Count <= 1)
             yield break;
-
-        var artName = auslosung.Auslosungsart == Auslosungsart.Zufall ? "Zufällig" : "Benutzerdefiniert";
-        yield return $"Auslosungsart '{artName}' erfordert genau 1 Lostopf (keine Topf-Struktur). " +
+        yield return $"Auslosungsart 'Zufällig' erfordert genau 1 Lostopf (keine Topf-Struktur). " +
                      "Bitte zusammenführen oder Auslosungsart wechseln.";
     }
 
@@ -219,10 +216,10 @@ public class AuslosungsValidator
         var artName = auslosung.Auslosungsart == Auslosungsart.NachToepfen
             ? "Nach Töpfen" : "Gruppensieger vs. Zweite";
         if (lostoepfe.Count < 2)
-            yield return $"Auslosungsart '{artName}' erfordert mindestens 2 Lostöpfe " +
+            yield return $"Auslosungsart 'Zufällig' erfordert mindestens 2 Lostöpfe " +
                          "(je zwei Töpfe werden gegeneinander gelost).";
         else if (lostoepfe.Count % 2 != 0)
-            yield return $"Auslosungsart '{artName}' erfordert eine gerade Anzahl Lostöpfe " +
+            yield return $"Auslosungsart 'Zufällig' erfordert eine gerade Anzahl Lostöpfe " +
                          $"(gefunden: {lostoepfe.Count}) — sonst bleibt der letzte Topf unverlost.";
     }
 

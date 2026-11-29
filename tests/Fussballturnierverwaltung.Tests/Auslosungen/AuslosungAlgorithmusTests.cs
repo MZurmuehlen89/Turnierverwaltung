@@ -205,21 +205,6 @@ public class AuslosungAlgorithmusTests
     }
 
     [Fact]
-    public async Task Gruppenphase_Benutzerdefiniert_VerhaltWieZufall()
-    {
-        // Benutzerdefiniert fällt auf Zufall-Algorithmus zurück
-        var teams = Enumerable.Range(1, 4).Select(Team).ToList();
-        var topf  = Topf(1, 1, teams.Select(t => Eintrag(t)).ToArray());
-        AuslosungMit(Rundenart.Gruppenphase, Auslosungsart.Benutzerdefiniert,
-                     gruppenAnzahl: 2, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(4);
-        ergebnisse.Should().AllSatisfy(e => IstGruppenZuordnung(e).Should().BeTrue());
-    }
-
-    [Fact]
     public async Task Gruppenphase_KeinGleichesLand_TeamsAusGleichesLandNichtInSelberGruppe()
     {
         // 4 Teams: je 2 aus Land 10, je 2 aus Land 20 → Constraint: getrennte Gruppen
@@ -428,23 +413,6 @@ public class AuslosungAlgorithmusTests
             e.AuswaertsMannschaftId.Should().NotBeNull();
         });
         AlleTeamIds(ergebnisse).Should().BeEquivalentTo(Enumerable.Range(1, 8));
-    }
-
-    [Fact]
-    public async Task KoRunde_Benutzerdefiniert_ErzeugtPaarungen()
-    {
-        var teams = Enumerable.Range(1, 4).Select(Team).ToList();
-        var topf  = Topf(1, 1, teams.Select(t => Eintrag(t)).ToArray());
-        AuslosungMit(Rundenart.KoRunde, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(2);
-        ergebnisse.Should().AllSatisfy(e =>
-        {
-            e.HeimMannschaftId.Should().NotBeNull();
-            e.AuswaertsMannschaftId.Should().NotBeNull();
-        });
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -735,21 +703,6 @@ public class AuslosungAlgorithmusTests
         AlleTeamIds(ergebnisse).Should().BeEquivalentTo(Enumerable.Range(1, 6));
     }
 
-    [Fact]
-    public async Task Liga_Benutzerdefiniert_ErzeugtGruppenZuordnung_AlleTeamsInEinerGruppe()
-    {
-        var teams = Enumerable.Range(1, 6).Select(Team).ToList();
-        var topf  = Topf(1, 1, teams.Select(t => Eintrag(t)).ToArray());
-        AuslosungMit(Rundenart.Liga, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(6);
-        ergebnisse.Should().AllSatisfy(e => IstGruppenZuordnung(e).Should().BeTrue());
-        ergebnisse.GroupBy(e => e.PaarungsNummer).Should().HaveCount(1);
-        AlleTeamIds(ergebnisse).Should().BeEquivalentTo(Enumerable.Range(1, 6));
-    }
-
     // ══════════════════════════════════════════════════════════════════════════
     // TOPFLIGA — nur Topf-Zuordnung (Issue #347; andere Arten sperrt AuslosungsKompatibilitaet)
     // ══════════════════════════════════════════════════════════════════════════
@@ -893,23 +846,6 @@ public class AuslosungAlgorithmusTests
 
     // Die Topf-Zuordnung ist für das Schweizer System gesperrt (#627, AuslosungsKompatibilitaetTests).
 
-    [Fact]
-    public async Task SchweizerSystem_Benutzerdefiniert_ErzeugtPaarungen()
-    {
-        var teams = Enumerable.Range(1, 8).Select(Team).ToList();
-        var topf  = Topf(1, 1, teams.Select(t => Eintrag(t)).ToArray());
-        AuslosungMit(Rundenart.SchweizerSystem, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(4);
-        ergebnisse.Should().AllSatisfy(e =>
-        {
-            e.HeimMannschaftId.Should().NotBeNull();
-            e.AuswaertsMannschaftId.Should().NotBeNull();
-        });
-    }
-
     // ══════════════════════════════════════════════════════════════════════════
     // FINALE — fehlende Auslosungsarten
     // ══════════════════════════════════════════════════════════════════════════
@@ -933,19 +869,6 @@ public class AuslosungAlgorithmusTests
         var topf1 = Topf(1, 1, Eintrag(Team(1)));
         var topf2 = Topf(2, 2, Eintrag(Team(2)));
         AuslosungMit(Rundenart.Finale, Auslosungsart.NachToepfen, lostoepfe: [topf1, topf2]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(1);
-        ergebnisse[0].HeimMannschaftId.Should().NotBeNull();
-        ergebnisse[0].AuswaertsMannschaftId.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Finale_Benutzerdefiniert_EinePaarung()
-    {
-        var topf = Topf(1, 1, Eintrag(Team(1)), Eintrag(Team(2)));
-        AuslosungMit(Rundenart.Finale, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
 
         var ergebnisse = await Ausfuehren();
 
@@ -992,19 +915,6 @@ public class AuslosungAlgorithmusTests
         var topf2 = Topf(2, 2, Eintrag(Team(2)));
         AuslosungMit(Rundenart.SpielUmPlatzDrei, Auslosungsart.GruppensiegerGegenGruppenzweite,
                      lostoepfe: [topf1, topf2]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(1);
-        ergebnisse[0].HeimMannschaftId.Should().NotBeNull();
-        ergebnisse[0].AuswaertsMannschaftId.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task SpielUmPlatzDrei_Benutzerdefiniert_EinePaarung()
-    {
-        var topf = Topf(1, 1, Eintrag(Team(1)), Eintrag(Team(2)));
-        AuslosungMit(Rundenart.SpielUmPlatzDrei, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
 
         var ergebnisse = await Ausfuehren();
 

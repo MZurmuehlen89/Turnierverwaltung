@@ -20,7 +20,6 @@ public static class AuslosungAnzeigeTexte
         Auslosungsart.NachToepfen                     => "Nach Töpfen",
         Auslosungsart.TopfZuordnung                   => "Topf-Zuordnung (UCL)",
         Auslosungsart.GruppensiegerGegenGruppenzweite => "Gruppensieger vs. Zweite",
-        Auslosungsart.Benutzerdefiniert               => "Benutzerdefiniert",
         Auslosungsart.Manuell                         => "Manuell",
         _                                             => a.ToString()
     };
@@ -96,10 +95,6 @@ public static class AuslosungAnzeigeTexte
             "Gruppensieger werden den Zweitplatzierten einer anderen Gruppe zugelost, " +
             "wobei Teams aus derselben Gruppe nicht aufeinandertreffen dürfen. " +
             "Typisch für K.O.-Runden nach einer Gruppenphase (z. B. WM-Achtelfinale, UEFA-Playoff).",
-        Auslosungsart.Benutzerdefiniert =>
-            "Teams werden manuell den Losplätzen zugewiesen — keine automatische Verlosung. " +
-            "Für besondere Anforderungen oder wenn keine andere Methode passt. " +
-            "Kennt keine Topf-Struktur — auf 1 Lostopf begrenzt.",
         Auslosungsart.Manuell =>
             "Ziehung von Hand: Du ziehst Team für Team selbst, das Programm sagt den nächsten Schritt an und lässt " +
             "nur Ziele zu, mit denen die Auslosung regelkonform aufgeht — z. B. zum Nachstellen einer realen " +

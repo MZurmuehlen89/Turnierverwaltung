@@ -27,7 +27,6 @@ public class AuslosungsKompatibilitaetTests
     [InlineData(Auslosungsart.Zufall, Rundenart.TopfLiga)]
     [InlineData(Auslosungsart.NachToepfen, Rundenart.TopfLiga)]
     [InlineData(Auslosungsart.NachSetzliste, Rundenart.TopfLiga)]
-    [InlineData(Auslosungsart.Benutzerdefiniert, Rundenart.TopfLiga)]
     public void InkompatibleKombination_IstNichtKompatibelUndLiefertGrund(Auslosungsart art, Rundenart rundenart)
     {
         AuslosungsKompatibilitaet.IstKompatibel(rundenart, art).Should().BeFalse();

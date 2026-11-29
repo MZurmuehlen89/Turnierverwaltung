@@ -124,16 +124,6 @@ public class AuslosungsValidatorTests
     }
 
     [Fact]
-    public void Gruppenphase_Benutzerdefiniert_IstGueltig()
-    {
-        var topf = Topf(1, 1, Enumerable.Range(1, 6).Select(Eintrag).ToArray());
-        var a    = Auslosung(Rundenart.Gruppenphase, Auslosungsart.Benutzerdefiniert,
-                             gruppenAnzahl: 3, lostoepfe: [topf]);
-
-        _validator.Validieren(a, AlleEintraege(a)).IstGueltig.Should().BeTrue();
-    }
-
-    [Fact]
     public void KoRunde_Zufall_IstGueltig()
     {
         var topf = Topf(1, 1, Enumerable.Range(1, 8).Select(Eintrag).ToArray());
@@ -168,15 +158,6 @@ public class AuslosungsValidatorTests
         var topf2 = Topf(2, 2, Enumerable.Range(5, 4).Select(Eintrag).ToArray());
         var a     = Auslosung(Rundenart.KoRunde, Auslosungsart.GruppensiegerGegenGruppenzweite,
                               lostoepfe: [topf1, topf2]);
-
-        _validator.Validieren(a, AlleEintraege(a)).IstGueltig.Should().BeTrue();
-    }
-
-    [Fact]
-    public void KoRunde_Benutzerdefiniert_IstGueltig()
-    {
-        var topf = Topf(1, 1, Enumerable.Range(1, 4).Select(Eintrag).ToArray());
-        var a    = Auslosung(Rundenart.KoRunde, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf]);
 
         _validator.Validieren(a, AlleEintraege(a)).IstGueltig.Should().BeTrue();
     }
@@ -509,19 +490,6 @@ public class AuslosungsValidatorTests
         var topf1 = Topf(1, 1, Eintrag(1), Eintrag(2));
         var topf2 = Topf(2, 2, Eintrag(3), Eintrag(4));
         var a     = Auslosung(Rundenart.KoRunde, Auslosungsart.Zufall, lostoepfe: [topf1, topf2]);
-
-        var ergebnis = _validator.Validieren(a, AlleEintraege(a));
-
-        ergebnis.IstUngueltig.Should().BeTrue();
-        ergebnis.Fehler.Should().ContainMatch("*1 Lostopf*");
-    }
-
-    [Fact]
-    public void Benutzerdefiniert_MehrereToepfe_WirdAbgelehnt()
-    {
-        var topf1 = Topf(1, 1, Eintrag(1), Eintrag(2));
-        var topf2 = Topf(2, 2, Eintrag(3), Eintrag(4));
-        var a     = Auslosung(Rundenart.KoRunde, Auslosungsart.Benutzerdefiniert, lostoepfe: [topf1, topf2]);
 
         var ergebnis = _validator.Validieren(a, AlleEintraege(a));
 
