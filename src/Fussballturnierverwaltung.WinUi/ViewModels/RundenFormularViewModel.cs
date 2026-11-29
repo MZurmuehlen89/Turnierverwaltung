@@ -525,6 +525,13 @@ public partial class RundenFormularViewModel : ObservableObject
         else if (value.Wert is null) Topfregel = Topfregel.NachRangliste;
     }
 
+    /// <summary>Wie <see cref="OnStandardRanglisteChanged"/>: null aus dem ComboBox-Reset ist keine Nutzerauswahl (#731).</summary>
+    partial void OnLaenderRanglisteChanged(LaenderRanglisteOption value)
+    {
+        if (_populiertGerade > 0) return;
+        if (value is null) AusZeileWiederherstellen(zeile => LaenderRangliste ??= zeile.LaenderRangliste);
+    }
+
     /// <summary>Genau eine Option je Rangliste (Referenzabgleich der ComboBox). Eine nicht (mehr) bekannte
     /// Rangliste erscheint als "keine".</summary>
     public StandardRanglisteOption StandardRanglisteOptionFuer(int? ranglisteId) =>
