@@ -11,19 +11,21 @@ namespace Fussballturnierverwaltung.Tests.Persistenz;
 /// <c>ExecuteDelete</c> am Kontext vorbei, das kennt der InMemory-Provider nicht.</summary>
 public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : IClassFixture<PostgresDatenbank>
 {
-    private static readonly CancellationToken _ct = TestContext.Current.CancellationToken;
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private async Task<int> TurnierAnlegenAsync()
     {
         await using var context = datenbank.NeuerContext();
         var turnier = new TurnierInstanz { Name = "Löschprobe", SaisonOderJahr = "2026" };
         var runde = new TurnierRunde { TurnierInstanz = turnier, Name = "Runde 1", Reihenfolge = 1 };
-        context.Add(new Spiel
+        var hinspiel = new Spiel
         {
             TurnierInstanz = turnier, TurnierRunde = runde, Spielnummer = 1, Ergebnis = new SpielErgebnis { HeimToreRegulaer = 1 },
             Ereignisse = [new SpielEreignis { Minute = 10 }],
-        });
-        await context.SaveChangesAsync(_ct);
+        };
+        var rueckspiel = new Spiel { TurnierInstanz = turnier, TurnierRunde = runde, Spielnummer = 2, Hinspiel = hinspiel };
+        context.Add(new Spiel { TurnierInstanz = turnier, TurnierRunde = runde, Spielnummer = 3, HeimQuellSpiel = rueckspiel });
+        await context.SaveChangesAsync(Ct);
         return turnier.Id;
     }
 
@@ -33,7 +35,7 @@ public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : 
             .Include(t => t.Spiele).ThenInclude(s => s.Ergebnis)
             .Include(t => t.Spiele).ThenInclude(s => s.Ereignisse)
             .AsSplitQuery()
-            .SingleAsync(t => t.Id == id, _ct);
+            .SingleAsync(t => t.Id == id, Ct);
 
     [Fact]
     public async Task Loeschen_scheitert_in_letzter_Phase_Speicher_entspricht_Datenbank()
@@ -46,10 +48,10 @@ public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : 
         var turnier = await MitSpielenLadenAsync(context, id);
 
         fehler.Ausloesen();
-        (await Assert.ThrowsAsync<DbUpdateException>(() => new TurnierInstanzRepository(context).LoeschenMitSpielen(id, _ct)))
+        (await Assert.ThrowsAsync<DbUpdateException>(() => new TurnierInstanzRepository(context).LoeschenMitSpielen(id, Ct)))
             .Message.Should().Be(SpeicherFehler.MELDUNG);
 
-        (await context.SaveChangesAsync(_ct)).Should().Be(0);
+        (await context.SaveChangesAsync(Ct)).Should().Be(0);
         await using var neu = datenbank.NeuerContext();
         await MitSpielenLadenAsync(neu, id);
         Objektnetz.Abbild(context).Should().Equal(Objektnetz.Abbild(neu));
@@ -65,10 +67,10 @@ public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : 
         await using var context = datenbank.NeuerContext();
         await MitSpielenLadenAsync(context, id);
 
-        await new TurnierInstanzRepository(context).LoeschenMitSpielen(id, _ct);
+        await new TurnierInstanzRepository(context).LoeschenMitSpielen(id, Ct);
 
         await using var neu = datenbank.NeuerContext();
-        (await neu.TurnierInstanzen.AnyAsync(t => t.Id == id, _ct)).Should().BeFalse();
+        (await neu.TurnierInstanzen.AnyAsync(t => t.Id == id, Ct)).Should().BeFalse();
         context.ChangeTracker.Entries().Should().BeEmpty();
     }
 }

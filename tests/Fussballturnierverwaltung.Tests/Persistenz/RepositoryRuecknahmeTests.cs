@@ -42,6 +42,7 @@ public class RepositoryRuecknahmeTests
 
         new("Regelwerk ändern", RegelwerkAendernAsync),
         new("Rangliste ändern", RanglisteAendernAsync),
+        new("Rangliste löschen", RanglisteLoeschenAsync),
         new("Übergangsregeln ersetzen", UebergangsregelnErsetzenAsync),
 
         new("Spiele anlegen", c => new SpielRepository(c).HinzufuegenMehrfachAsync(
@@ -130,6 +131,12 @@ public class RepositoryRuecknahmeTests
         await repository.SpeichernAenderungenAsync();
     }
 
+    private static async Task RanglisteLoeschenAsync(TurnierverwaltungDbContext context)
+    {
+        var repository = new RanglisteRepository(context);
+        await repository.LoeschenAsync((await repository.FindenNachIdAsync(RANGLISTE))!);
+    }
+
     private static async Task UebergangsregelnErsetzenAsync(TurnierverwaltungDbContext context)
     {
         var runden = await context.TurnierRunden.ToListAsync();
@@ -202,6 +209,8 @@ public class RepositoryRuecknahmeTests
             Id = RANGLISTE, Name = "Rangliste",
             Eintraege = [new RanglistenEintrag { MannschaftId = 1, Rang = 1 }, new RanglistenEintrag { MannschaftId = 2, Rang = 2 }],
         });
+        // Ein Verweis, den das Löschen der Rangliste löst.
+        context.ChangeTracker.Entries<Verband>().Single(e => e.Entity.Id == 1).Entity.VereinsRanglisteId = RANGLISTE;
     }
 
     private static void TurnierAnlegen(TurnierverwaltungDbContext context)
@@ -218,6 +227,7 @@ public class RepositoryRuecknahmeTests
             context.Add(new TurnierRunde
             {
                 Id = i, TurnierInstanzId = INSTANZ, Name = $"Runde {i}", Reihenfolge = i, Rundenart = Rundenart.KoRunde, RegelwerkId = REGELWERK,
+                StandardRanglisteId = RANGLISTE,
                 TabellenBereiche = [new TabellenBereich { PlatzVon = 1, PlatzBis = 1 }, new TabellenBereich { PlatzVon = 2, PlatzBis = 2 }],
             });
         context.AddRange(
