@@ -22,15 +22,7 @@ public class AuslosungsRegelnViewModel
 
     // Eine abgeschlossene oder abgebrochene Auslosung lässt keine Regeländerung zu (Service, #626/#706) – die Schalter
     // bieten sie gar nicht an.
-    private const string ABGESCHLOSSEN_HINWEIS = "Auslosung ist abgeschlossen – zum Ändern zurücksetzen";
-    private const string ABGEBROCHEN_HINWEIS   = "Auslosung ist abgebrochen – Regeln sind nicht mehr änderbar";
-
-    private string? StatusSperrHinweis => _status switch
-    {
-        AuslosungsStatus.Abgeschlossen => ABGESCHLOSSEN_HINWEIS,
-        AuslosungsStatus.Abgebrochen   => ABGEBROCHEN_HINWEIS,
-        _                              => null
-    };
+    private string? StatusSperrHinweis => AuslosungAnzeigeTexte.RegelnGesperrtHinweis(_status);
 
     /// <summary>Schalter oder ihre Sperren haben sich geändert.</summary>
     public event Action? Geaendert;

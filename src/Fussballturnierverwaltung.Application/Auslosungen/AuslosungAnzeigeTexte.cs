@@ -35,6 +35,15 @@ public static class AuslosungAnzeigeTexte
         _                              => s.ToString()
     };
 
+    /// <summary>Hinweis, warum die Regeln einer Auslosung in diesem Status nicht änderbar sind (#626/#706);
+    /// <c>null</c>, wenn sie änderbar sind.</summary>
+    public static string? RegelnGesperrtHinweis(AuslosungsStatus s) => s switch
+    {
+        AuslosungsStatus.Abgeschlossen => "Auslosung ist abgeschlossen – zum Ändern zurücksetzen",
+        AuslosungsStatus.Abgebrochen   => "Auslosung ist abgebrochen – Regeln sind nicht mehr änderbar",
+        _                              => null
+    };
+
     public static string RegelBeschreibung(AuslosungsRegelArt art) => art switch
     {
         AuslosungsRegelArt.KeinGleichesLand =>
