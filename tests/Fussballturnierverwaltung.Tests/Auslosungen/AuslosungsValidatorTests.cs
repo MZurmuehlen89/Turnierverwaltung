@@ -508,6 +508,7 @@ public class AuslosungsValidatorTests
 
         ergebnis.IstUngueltig.Should().BeTrue();
         ergebnis.Fehler.Should().ContainMatch("*mindestens 2 Lostöpfe*");
+        ergebnis.Fehler.Should().ContainMatch("*Nach Töpfen*");
     }
 
     [Fact]

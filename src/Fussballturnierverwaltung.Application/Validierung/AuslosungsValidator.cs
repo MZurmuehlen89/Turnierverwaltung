@@ -161,7 +161,7 @@ public class AuslosungsValidator
     {
         if (auslosung.Auslosungsart != Auslosungsart.Zufall || lostoepfe.Count <= 1)
             yield break;
-        yield return $"Auslosungsart 'Zufällig' erfordert genau 1 Lostopf (keine Topf-Struktur). " +
+        yield return "Auslosungsart 'Zufällig' erfordert genau 1 Lostopf (keine Topf-Struktur). " +
                      "Bitte zusammenführen oder Auslosungsart wechseln.";
     }
 
@@ -216,10 +216,10 @@ public class AuslosungsValidator
         var artName = auslosung.Auslosungsart == Auslosungsart.NachToepfen
             ? "Nach Töpfen" : "Gruppensieger vs. Zweite";
         if (lostoepfe.Count < 2)
-            yield return $"Auslosungsart 'Zufällig' erfordert mindestens 2 Lostöpfe " +
+            yield return $"Auslosungsart '{artName}' erfordert mindestens 2 Lostöpfe " +
                          "(je zwei Töpfe werden gegeneinander gelost).";
         else if (lostoepfe.Count % 2 != 0)
-            yield return $"Auslosungsart 'Zufällig' erfordert eine gerade Anzahl Lostöpfe " +
+            yield return $"Auslosungsart '{artName}' erfordert eine gerade Anzahl Lostöpfe " +
                          $"(gefunden: {lostoepfe.Count}) — sonst bleibt der letzte Topf unverlost.";
     }
 
