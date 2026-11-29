@@ -33,8 +33,10 @@ public class SpielErgebnisService(
 
     /// <param name="platzhalterAufloesen">Issue #386: <c>false</c> nur für Massensimulationen, die die Vorwärts-Auflösung
     /// (<see cref="PlatzhalterAutomatischAufloesenAsync"/>) einmal je Block statt je Spiel selbst anstoßen.</param>
+    /// <param name="ereignisse">Die Ereignisse des simulierten Spiels, im selben Speichervorgang wie das Ergebnis (#740).</param>
     public async Task ErgebnisErfassenAsync(
-        int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default, bool platzhalterAufloesen = true)
+        int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default, bool platzhalterAufloesen = true,
+        IReadOnlyCollection<SpielEreignis>? ereignisse = null)
     {
         var spiel = await spielRepository.FindenNachIdMitRundeUndHinspielAsync(spielId, ct)
             ?? throw new InvalidOperationException($"Spiel {spielId} nicht gefunden.");
@@ -43,13 +45,12 @@ public class SpielErgebnisService(
         bool ueberschreibt = spiel.Ergebnis is not null;
 
         // Ein neues Hinspiel-Ergebnis entzieht einem bereits gespielten Rückspiel die Grundlage seiner
-        // Gesamtwertung (Sieger, ggf. Verlängerung) — dessen Ergebnis wird daher zurückgesetzt.
+        // Gesamtwertung (Sieger, ggf. Verlängerung) — dessen Ergebnis wird daher zurückgesetzt,
+        // im selben Speichervorgang: Sonst ginge es auch verloren, wenn das neue Ergebnis scheitert (#740).
         var rueckspielIds = HinRueckspielWertung.IstKoHinspiel(spiel, spiel.TurnierRunde)
             ? await RueckspieleMitErgebnisAsync([spiel], ct)
             : [];
-        await spielRepository.ErgebnisseLoeschenAsync(rueckspielIds, ct);
-
-        await spielRepository.ErgebnisSetzenAsync(spielId, ergebnis, ct);
+        await spielRepository.ErgebnisSetzenAsync(spielId, ergebnis, ereignisse ?? [], rueckspielIds, ct);
 
         // Ohne Platzhalter-Auflösung ruft nur die Simulation auf — dort je Spiel eine Zeile würde das
         // Ablaufprotokoll (#413) bei einer Massensimulation fluten.

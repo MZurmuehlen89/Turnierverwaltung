@@ -577,22 +577,19 @@ public class SimulationsService(
             MitChancendaten: true,
             Wiederholung: sim.Wiederholung);
 
-        await ergebnisService.ErgebnisErfassenAsync(spiel.Id, eingabe, ct, platzhalterAufloesen: false);
-
-        if (sim.Ereignisse.Any())
+        var dbEreignisse = sim.Ereignisse.Select(e => new SpielEreignis
         {
-            var dbEreignisse = sim.Ereignisse.Select(e => new SpielEreignis
-            {
-                SpielId      = spiel.Id,
-                Minute          = e.Minute,
-                Nachspielminute = e.Nachspielminute,
-                EreignisArt  = e.Art,
-                MannschaftId = e.IstHeim ? spiel.HeimMannschaftId : spiel.AuswaertsMannschaftId,
-                Beschreibung = e.Beschreibung,
-                Chancenart   = e.Chancenart,
-                ImWiederholungsspiel = e.ImWiederholungsspiel
-            });
-            await spielRepository.EreignisseHinzufuegenAsync(spiel.Id, dbEreignisse, ct);
-        }
+            SpielId      = spiel.Id,
+            Minute          = e.Minute,
+            Nachspielminute = e.Nachspielminute,
+            EreignisArt  = e.Art,
+            MannschaftId = e.IstHeim ? spiel.HeimMannschaftId : spiel.AuswaertsMannschaftId,
+            Beschreibung = e.Beschreibung,
+            Chancenart   = e.Chancenart,
+            ImWiederholungsspiel = e.ImWiederholungsspiel
+        }).ToList();
+
+        await ergebnisService.ErgebnisErfassenAsync(
+            spiel.Id, eingabe, ct, platzhalterAufloesen: false, ereignisse: dbEreignisse);
     }
 }

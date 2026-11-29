@@ -40,17 +40,27 @@ On every startup the WinUi app calls `DatenbankWartungService.PruefenUndErgaenze
 
 ## Zirkuläre Referenzen im Turnierbaum
 
-**`TurnierBaumKnoten`** has circular self-references (Eltern/LinkerKind/RechterKind) and a circular reference back to `TurnierBaum.WurzelKnotenId`. EF Core is configured with `OnDelete(DeleteBehavior.NoAction)` throughout. When deleting a `TurnierBaum`, the repository must null out all references first, then delete nodes, then delete the tree (three SaveChanges calls — see `TurnierBaumRepository.LoeschenMitKnotenAsync`).
+**`TurnierBaumKnoten`** has circular self-references (Eltern/LinkerKind/RechterKind) and a circular reference back to `TurnierBaum.WurzelKnotenId`. EF Core is configured with `OnDelete(DeleteBehavior.NoAction)` throughout. When deleting a `TurnierBaum`, the repository must null out all references first, then delete nodes, then delete the tree (one transaction, #740 — steps in `TurnierBaumLoeschung`, used by `TurnierBaumRepository.LoeschenMitKnotenAsync` and `TurnierInstanzRepository.LoeschenMitSpielen`).
 
 **`AuslosungRepository`** similarly manages a two-phase save: insert all `TurnierBaumKnoten` without links first, then update with parent/child IDs.
 
 ## Gescheitertes Speichern (#559, #713, #739)
 
-**Repositories speichern nur über `GenericRepository.SpeichernOderVerwerfenAsync(aendern, ct)`, nie direkt über `Context.SaveChangesAsync`.** Scheitert die Änderung oder das Speichern, nimmt die Methode **alle** offenen Änderungen im Kontext zurück (`AenderungenVerwerfen`) und wirft die Ausnahme unverändert weiter; die Kontexte sind je Seite gemeinsam, sonst schriebe das nächste Speichern die verworfene Änderung mit. Die Abfragen laufen davor, im `aendern` steht nur die Änderung selbst. Bei mehrphasigem Speichern bekommt jede Phase einen eigenen Aufruf: Zurückgenommen wird nur die gescheiterte, frühere stehen schon in der Datenbank (keine Transaktion, #740).
+**Repositories speichern nur über `GenericRepository.SpeichernOderVerwerfenAsync(aendern, ct)` oder `InTransaktionSpeichernUndLoeschenAsync` (nächster Abschnitt), nie direkt über `Context.SaveChangesAsync`.** Scheitert die Änderung oder das Speichern, nimmt die Methode **alle** offenen Änderungen im Kontext zurück (`AenderungenVerwerfen`) und wirft die Ausnahme unverändert weiter; die Kontexte sind je Seite gemeinsam, sonst schriebe das nächste Speichern die verworfene Änderung mit. Die Abfragen laufen davor, im `aendern` steht nur die Änderung selbst.
 
 Gelöschte Einträge gehen über `Detached` nach `Unchanged`: Beim direkten Wechsel füllt EF die Sammlung des Elternobjekts nicht wieder auf. Ausnahme: Einträge mit geladenen Abhängigen (z. B. Verband mit Ländern) gehen direkt nach `Unchanged`, denn ihr Lösen wirft „association severed“ und überdeckte die ursprüngliche Ausnahme. `ChangeTracker.Entries()` nur einmal je Rücknahme aufrufen (Änderungssuche über den ganzen Kontext, sonst quadratische Laufzeit). Kein `ChangeTracker.Clear()` – Seiten halten nachverfolgte Objekte. Nach `ExecuteDelete` die gelöschten Objekte aus dem Kontext nehmen (`SpielRepository.AusKontextNehmen`).
 
 Tests: `GenericRepositoryRuecknahmeTests`, `RepositoryRuecknahmeTests` (eine neue speichernde Methode dort als Fall ergänzen; verglichen wird über `Objektnetz`), `TurnierLoeschenPostgresTests`.
+
+## Zusammengehörende Schritte (#740)
+
+**Zuerst ein einziger Speichervorgang:** EF speichert ihn in einer Transaktion, und die Rücknahme oben reicht. Neue Objekte, die aufeinander verweisen, über die Navigation verknüpfen statt erst die Id abzuwarten (Rückspiel → `Hinspiel`); Ergebnis, Ereignisse und zurückgesetzte Rückspiele speichert `ErgebnisSetzenAsync` zusammen.
+
+**Nur wo `ExecuteDelete` dazukommt:** `InTransaktionSpeichernUndLoeschenAsync(aendern, loeschen, ct)`. Es speichert mit `acceptAllChangesOnSuccess: false` und ruft `AcceptAllChanges` erst nach dem Commit auf; sonst gälten die Änderungen nach einem Rollback als gespeichert und die Rücknahme ließe sie stehen. In `loeschen` nur `ExecuteDelete` (kein zweites `SaveChanges`). Gelöschte Objekte erst **nach** dem Aufruf aus dem Kontext nehmen, vor dem Commit kann noch ein Rollback kommen. InMemory kennt keine Transaktionen: dort ein einziger Speichervorgang mit `RemoveRange`; `LoeschenMitSpielen` läuft nur gegen PostgreSQL.
+
+**Bewusst nicht atomar:** der Neuaufbau des Turnierbaums (abgeleitet; ein halber Baum weicht vom Plan ab und wird beim nächsten Aufbau ersetzt).
+
+Tests: `LoeschenAtomarPostgresTests` und `VorgaengeAtomarTests` lassen nacheinander jeden Schritt scheitern.
 
 ## Seed-Bildmaterial (#633)
 

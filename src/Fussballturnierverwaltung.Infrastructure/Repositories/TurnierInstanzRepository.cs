@@ -208,46 +208,41 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             alt.TabellenBereiche.Add(bereich);
     }
 
-    // Löscht in der richtigen Reihenfolge:
+    // Löscht in einer Transaktion (#740), in der richtigen Reihenfolge:
     //   1. TurnierBaum (zirkuläre Knoten-Refs → Knoten → Baum)
     //   2. Spiele (non-nullable TurnierInstanzId mit NoAction; SQL Server erlaubte keinen
     //      zweiten Cascade-Pfad neben TurnierInstanz→TurnierRunde→Spiel, mit PostgreSQL (#49) unverändert)
     //   3. TurnierInstanz (cascadet TurnierRunden)
     public async Task LoeschenMitSpielen(int id, CancellationToken ct = default)
     {
+        var instanz = await Context.TurnierInstanzen.FindAsync([id], ct);
+        if (instanz is null) return;
         var baum = await Context.TurnierBaeume
             .Include(b => b.Knoten)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == id, ct);
-
-        if (baum is not null)
-        {
-            await SpeichernOderVerwerfenAsync(() =>
-            {
-                baum.WurzelKnotenId = null;
-                foreach (var k in baum.Knoten)
-                {
-                    k.ElternKnotenId      = null;
-                    k.LinkerKindKnotenId  = null;
-                    k.RechterKindKnotenId = null;
-                }
-            }, ct);
-            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten), ct);
-            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaeume.Remove(baum), ct);
-        }
-
         var spielIds = (await Context.Spiele
             .Where(s => s.TurnierInstanzId == id)
             .Select(s => s.Id)
             .ToListAsync(ct)).ToHashSet();
-        await Context.Spiele
-            .Where(s => s.TurnierInstanzId == id)
-            .ExecuteDeleteAsync(ct);
-        // ExecuteDelete läuft am Change-Tracker vorbei. Blieben geladene Spiele im Kontext, bräche das Löschen des
-        // Turniers ab („association severed“), obwohl seine Spiele in der Datenbank schon weg sind (#739).
-        new SpielRepository(Context).AusKontextNehmen(spielIds);
 
-        var instanz = await Context.TurnierInstanzen.FindAsync([id], ct);
-        if (instanz is null) return;
-        await SpeichernOderVerwerfenAsync(() => Context.TurnierInstanzen.Remove(instanz), ct);
+        await InTransaktionSpeichernUndLoeschenAsync(
+            () =>
+            {
+                if (baum is not null) TurnierBaumLoeschung.VerweiseLoesen(baum);
+            },
+            async () =>
+            {
+                if (baum is not null) await TurnierBaumLoeschung.ZeilenLoeschenAsync(Context, baum.Id, ct);
+                await Context.Spiele.Where(s => s.TurnierInstanzId == id).ExecuteDeleteAsync(ct);
+                await Context.TurnierInstanzen.Where(i => i.Id == id).ExecuteDeleteAsync(ct);
+            },
+            ct);
+
+        if (baum is not null) TurnierBaumLoeschung.AusKontextNehmen(Context, baum);
+        new SpielRepository(Context).AusKontextNehmen(spielIds);
+        // Remove erfasst auch die geladenen abhängigen Objekte (Runden, Auslosungen, Quoten …), die die Datenbank per
+        // Kaskade gelöscht hat; AcceptAllChanges nimmt sie ohne weiteren Speichervorgang aus dem Kontext.
+        Context.TurnierInstanzen.Remove(instanz);
+        Context.ChangeTracker.AcceptAllChanges();
     }
 }

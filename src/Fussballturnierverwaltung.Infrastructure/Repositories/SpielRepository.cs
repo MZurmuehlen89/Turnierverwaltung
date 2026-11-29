@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Microsoft.EntityFrameworkCore;
@@ -93,7 +94,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .ToListAsync(ct)).ToHashSet();
         if (spielIds.Count == 0) return;
 
-        await BaumKnotenLoesenAsync(turnierRundeId, ct);
+        var knoten = await BaumKnotenMitSpielDerRundeAsync(turnierRundeId, ct);
 
         // Issue #320-Folgefund: Folgerunden-Spiele, die per Übergangsregel über HeimQuellSpielId/
         // AuswaertsQuellSpielId (Self-Referencing FK, NoAction) auf eines dieser Spiele verweisen, müssen
@@ -105,14 +106,22 @@ public class SpielRepository(TurnierverwaltungDbContext context)
                         (s.AuswaertsQuellSpielId != null && spielIds.Contains(s.AuswaertsQuellSpielId.Value)))
             .ToListAsync(ct);
 
-        if (abhaengigeSpiele.Count > 0)
-            await SpeichernOderVerwerfenAsync(() => QuellverweiseLoesen(abhaengigeSpiele, spielIds), ct);
+        void VerweiseLoesen()
+        {
+            foreach (var k in knoten)
+                k.SpielId = null;
+            QuellverweiseLoesen(abhaengigeSpiele, spielIds);
+        }
 
         if (!Context.Database.IsRelational())
         {
-            // Der InMemory-Provider der Tests kennt kein ExecuteDelete.
+            // Der InMemory-Provider der Tests kennt weder ExecuteDelete noch Transaktionen.
             var spiele = await Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ToListAsync(ct);
-            await SpeichernOderVerwerfenAsync(() => Context.Spiele.RemoveRange(spiele), ct);
+            await SpeichernOderVerwerfenAsync(() =>
+            {
+                VerweiseLoesen();
+                Context.Spiele.RemoveRange(spiele);
+            }, ct);
             return;
         }
 
@@ -121,7 +130,10 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         // unter 1 ms Ausführung, 144 Spiele der Ligaphase über 1 s). Ergebnisse und Ereignisse löscht die
         // Datenbank per Kaskade mit. ExecuteDelete läuft am Change-Tracker vorbei — die gelöschten Zeilen
         // müssen deshalb ausdrücklich aus dem Kontext (Stale-Bug, siehe #103).
-        await Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ExecuteDeleteAsync(ct);
+        await InTransaktionSpeichernUndLoeschenAsync(
+            VerweiseLoesen,
+            () => Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ExecuteDeleteAsync(ct),
+            ct);
         AusKontextNehmen(spielIds);
     }
 
@@ -136,23 +148,15 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         }
     }
 
-    /// <summary>Löst die Turnierbaum-Knoten von den Spielen der Runde (TurnierBaumKnoten.SpielId, FK NoAction),
-    /// damit diese gelöscht werden können.</summary>
-    private async Task BaumKnotenLoesenAsync(int turnierRundeId, CancellationToken ct)
-    {
-        // Bewusst kein ExecuteUpdateAsync (umgeht den Change-Tracker) - falls ein betroffener
+    /// <summary>Die Turnierbaum-Knoten der Spiele dieser Runde. Ihr Verweis (TurnierBaumKnoten.SpielId, FK NoAction)
+    /// muss gelöst sein, bevor die Spiele gelöscht werden.</summary>
+    private Task<List<TurnierBaumKnoten>> BaumKnotenMitSpielDerRundeAsync(int turnierRundeId, CancellationToken ct)
+        // Bewusst geladen statt per ExecuteUpdateAsync gelöst (umgeht den Change-Tracker) - falls ein betroffener
         // TurnierBaumKnoten im selben Scope bereits geladen/getrackt ist (z.B. durch die Turnierbaum-Aktualisierung
         // im selben Request), würde die In-Memory-Instanz sonst nicht aktualisiert (Stale-Bug, siehe #103).
-        var knoten = await Context.TurnierBaumKnotenMenge
+        => Context.TurnierBaumKnotenMenge
             .Where(k => k.SpielId != null && k.Spiel!.TurnierRundeId == turnierRundeId)
             .ToListAsync(ct);
-
-        await SpeichernOderVerwerfenAsync(() =>
-        {
-            foreach (var k in knoten)
-                k.SpielId = null;
-        }, ct);
-    }
 
     /// <summary>Nimmt in der Datenbank bereits gelöschte Spiele samt Ergebnissen und Ereignissen aus dem
     /// Kontext. Ein erneutes Laden genügt dafür nicht: eine Abfrage liefert die gelöschten Zeilen nur nicht
@@ -192,24 +196,28 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .Include(s => s.Ergebnis)
             .FirstOrDefaultAsync(s => s.Id == id, ct);
 
-    public async Task ErgebnisSetzenAsync(int spielId, SpielErgebnis ergebnis, CancellationToken ct = default)
+    public async Task ErgebnisSetzenAsync(
+        int spielId, SpielErgebnis ergebnis, IReadOnlyCollection<SpielEreignis> ereignisse,
+        IReadOnlyCollection<int> zurueckzusetzendeSpielIds, CancellationToken ct = default)
     {
         var spiel = await Context.Spiele
             .Include(s => s.Ergebnis)
             .Include(s => s.Ereignisse)
             .FirstOrDefaultAsync(s => s.Id == spielId, ct);
         if (spiel is null) return;
+        var zurueckzusetzende = await MitErgebnisLadenAsync(zurueckzusetzendeSpielIds, ct);
 
         await SpeichernOderVerwerfenAsync(() =>
         {
-            if (spiel.Ergebnis is not null)
-                Context.SpielErgebnisse.Remove(spiel.Ergebnis);
-
-            if (spiel.Ereignisse.Count > 0)
-                Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
+            foreach (var anderes in zurueckzusetzende)
+                ErgebnisEntfernen(anderes);
+            ErgebnisEntfernen(spiel);
 
             ergebnis.SpielId = spielId;
             Context.SpielErgebnisse.Add(ergebnis);
+            foreach (var ereignis in ereignisse)
+                ereignis.SpielId = spielId;
+            Context.SpielEreignisse.AddRange(ereignisse);
             spiel.Status = SpielStatus.Abgeschlossen;
         }, ct);
     }
@@ -219,25 +227,32 @@ public class SpielRepository(TurnierverwaltungDbContext context)
 
     public async Task ErgebnisseLoeschenAsync(IReadOnlyCollection<int> spielIds, CancellationToken ct = default)
     {
-        if (spielIds.Count == 0) return;
-
-        var spiele = await Context.Spiele
-            .Include(s => s.Ergebnis)
-            .Include(s => s.Ereignisse)
-            .Where(s => spielIds.Contains(s.Id) && s.Ergebnis != null)
-            .ToListAsync(ct);
+        var spiele = await MitErgebnisLadenAsync(spielIds, ct);
         if (spiele.Count == 0) return;
 
         await SpeichernOderVerwerfenAsync(() =>
         {
             foreach (var spiel in spiele)
-            {
-                Context.SpielErgebnisse.Remove(spiel.Ergebnis!);
-                if (spiel.Ereignisse.Count > 0)
-                    Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
-                spiel.Status = SpielStatus.Geplant;
-            }
+                ErgebnisEntfernen(spiel);
         }, ct);
+    }
+
+    private async Task<List<Spiel>> MitErgebnisLadenAsync(IReadOnlyCollection<int> spielIds, CancellationToken ct)
+        => spielIds.Count == 0
+            ? []
+            : await Context.Spiele
+                .Include(s => s.Ergebnis)
+                .Include(s => s.Ereignisse)
+                .Where(s => spielIds.Contains(s.Id) && s.Ergebnis != null)
+                .ToListAsync(ct);
+
+    private void ErgebnisEntfernen(Spiel spiel)
+    {
+        if (spiel.Ergebnis is not null)
+            Context.SpielErgebnisse.Remove(spiel.Ergebnis);
+        if (spiel.Ereignisse.Count > 0)
+            Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
+        spiel.Status = SpielStatus.Geplant;
     }
 
     public async Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default)
@@ -265,15 +280,6 @@ public class SpielRepository(TurnierverwaltungDbContext context)
 
         return spiel;
     }
-
-    public Task EreignisseHinzufuegenAsync(
-        int spielId, IEnumerable<SpielEreignis> ereignisse, CancellationToken ct = default)
-        => SpeichernOderVerwerfenAsync(() =>
-        {
-            foreach (var e in ereignisse)
-                e.SpielId = spielId;
-            Context.SpielEreignisse.AddRange(ereignisse);
-        }, ct);
 
     public async Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default)
         => await Context.Spiele

@@ -12,6 +12,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using static Fussballturnierverwaltung.Tests.Persistenz.RuecknahmeTestdaten;
 
 namespace Fussballturnierverwaltung.Tests.Persistenz;
 
@@ -19,15 +20,9 @@ namespace Fussballturnierverwaltung.Tests.Persistenz;
 /// gemeinsamen) Kontext keine Änderung offen, und der Speicherstand entspricht der Datenbank.</summary>
 public class RepositoryRuecknahmeTests
 {
-    private const int INSTANZ = 1;
-    private const int AUSLOSUNG = 1;
-    private const int REGELWERK = 1;
-    private const int RANGLISTE = 1;
-    private const int BAUM = 1;
+    private sealed record Fall(string Name, Func<TurnierverwaltungDbContext, Task> Ausfuehren);
 
-    private sealed record Fall(string Name, Func<TurnierverwaltungDbContext, Task> Ausfuehren, int Speichervorgang = 1);
-
-    // ── Fälle: je Methode einer, bei mehrphasigem Speichern einer je Phase ────────────────────────
+    // ── Fälle: je Methode einer (mehrschrittiges Löschen: LoeschenAtomarPostgresTests) ────────────────────────
 
     private static readonly IReadOnlyList<Fall> _faelle =
     [
@@ -47,30 +42,23 @@ public class RepositoryRuecknahmeTests
 
         new("Spiele anlegen", c => new SpielRepository(c).HinzufuegenMehrfachAsync(
             [new Spiel { TurnierInstanzId = INSTANZ, TurnierRundeId = 1, Spielnummer = 10 }])),
-        new("Spielplan löschen, Baumknoten lösen", c => new SpielRepository(c).AlleNachRundeLoeschenAsync(1)),
-        new("Spielplan löschen, Folgespiele lösen", c => new SpielRepository(c).AlleNachRundeLoeschenAsync(1), 2),
-        new("Spielplan löschen, Spiele löschen", c => new SpielRepository(c).AlleNachRundeLoeschenAsync(1), 3),
-        new("Ergebnis setzen", c => new SpielRepository(c).ErgebnisSetzenAsync(1, new SpielErgebnis { HeimToreRegulaer = 5 })),
+        new("Spielplan löschen", c => new SpielRepository(c).AlleNachRundeLoeschenAsync(1)),
+        new("Ergebnis setzen", c => new SpielRepository(c).ErgebnisSetzenAsync(2,
+            new SpielErgebnis { HeimToreRegulaer = 5 }, [new SpielEreignis { Minute = 80 }], [1])),
         new("Ergebnis löschen", c => new SpielRepository(c).ErgebnisLoeschenAsync(1)),
-        new("Ereignisse anlegen", c => new SpielRepository(c).EreignisseHinzufuegenAsync(1, [new SpielEreignis { Minute = 80 }])),
         new("Platzhalter korrigieren", c => new SpielRepository(c).PlatzhalterKorrigierenAsync(
             [new PlatzhalterKorrektur(2, null, "Sieger A", 2, null)])),
         new("Spiele ändern", SpieleAendernAsync),
 
         new("Baumknoten anlegen", c => new TurnierBaumRepository(c).KnotenSpeichernAsync([new TurnierBaumKnoten { TurnierBaumId = BAUM, Runde = 3 }])),
         new("Baumknoten verknüpfen", KnotenVerknuepfenAsync),
-        new("Turnierbaum löschen, Verweise lösen", c => new TurnierBaumRepository(c).LoeschenMitKnotenAsync(BAUM)),
-        new("Turnierbaum löschen, Knoten löschen", c => new TurnierBaumRepository(c).LoeschenMitKnotenAsync(BAUM), 2),
-        new("Turnierbaum löschen, Baum löschen", c => new TurnierBaumRepository(c).LoeschenMitKnotenAsync(BAUM), 3),
+        new("Turnierbaum löschen", c => new TurnierBaumRepository(c).LoeschenMitKnotenAsync(BAUM)),
 
         new("Stärke-Seed sichern", c => new TurnierInstanzRepository(c).StaerkeSeedSichernAsync(INSTANZ, 99)),
         new("Gastgeber ersetzen", c => new TurnierInstanzRepository(c).GastgeberErsetzenAsync(INSTANZ, [2])),
         new("Titelverteidiger ersetzen", c => new TurnierInstanzRepository(c).TitelverteidigerErsetzenAsync(INSTANZ, [2])),
         new("Runden ersetzen, weniger Runden", c => new TurnierInstanzRepository(c).RundenErsetzenAsync(INSTANZ, [NeueRunde(1)])),
         new("Runden ersetzen, mehr Runden", c => new TurnierInstanzRepository(c).RundenErsetzenAsync(INSTANZ, [.. Enumerable.Range(1, 4).Select(NeueRunde)])),
-        new("Turnier löschen, Baumverweise lösen", c => new TurnierInstanzRepository(c).LoeschenMitSpielen(INSTANZ)),
-        new("Turnier löschen, Knoten löschen", c => new TurnierInstanzRepository(c).LoeschenMitSpielen(INSTANZ), 2),
-        new("Turnier löschen, Baum löschen", c => new TurnierInstanzRepository(c).LoeschenMitSpielen(INSTANZ), 3),
     ];
 
     /// <summary>Jeder Fall einmal auf einem leeren Kontext und einmal, wenn die Seite schon alles geladen hat.</summary>
@@ -91,13 +79,13 @@ public class RepositoryRuecknahmeTests
     {
         var fall = _faelle.Single(f => f.Name == name);
         var datenbank = Guid.NewGuid().ToString();
-        await using (var anlegen = NeuerContext(datenbank)) await TestdatenAnlegenAsync(anlegen);
+        await using (var anlegen = NeuerContext(datenbank)) await RuecknahmeTestdaten.AnlegenAsync(anlegen);
 
         var fehler = new SpeicherFehler();
         await using var context = NeuerContext(datenbank, fehler);
         if (allesGeladen) await Objektnetz.LadenAsync(context);
 
-        fehler.Ausloesen(fall.Speichervorgang);
+        fehler.Ausloesen();
         (await Assert.ThrowsAsync<DbUpdateException>(() => fall.Ausfuehren(context))).Message.Should().Be(SpeicherFehler.MELDUNG);
 
         (await context.SaveChangesAsync(TestContext.Current.CancellationToken)).Should().Be(0, "das nächste Speichern darf nichts mitschreiben");
@@ -178,87 +166,4 @@ public class RepositoryRuecknahmeTests
         TurnierInstanzId = INSTANZ, Name = $"Neu {reihenfolge}", Reihenfolge = reihenfolge, Rundenart = Rundenart.KoRunde,
         TabellenBereiche = [new TabellenBereich { PlatzVon = 5, PlatzBis = 6, Bezeichnung = "Neu" }],
     };
-
-    private static async Task TestdatenAnlegenAsync(TurnierverwaltungDbContext context)
-    {
-        StammdatenAnlegen(context);
-        TurnierAnlegen(context);
-        await context.SaveChangesAsync();
-        await TurnierbaumAnlegenAsync(context);
-    }
-
-    private static void StammdatenAnlegen(TurnierverwaltungDbContext context)
-    {
-        for (int i = 1; i <= 3; i++)
-            context.Add(new Mannschaft
-            {
-                Id = i, Name = $"FC {i}", Kurzname = $"FC{i}",
-                Land = new Land
-                {
-                    Id = i, Name = $"Land {i}", Kurzname = $"L{i}", FifaCode = $"L{i}",
-                    Verband = new Verband { Id = i, Name = $"Verband {i}", Kurzname = $"V{i}" },
-                },
-            });
-        context.Add(new Regelwerk
-        {
-            Id = REGELWERK, Name = "Standard", PunkteRegeln = [new PunkteRegel { PunkteFuerSieg = 3 }],
-            Entscheidungsverfahren = [new EntscheidungsVerfahren { Reihenfolge = 1, VerfahrenArt = VerfahrenArt.Elfmeterschiessen }],
-        });
-        context.Add(new Rangliste
-        {
-            Id = RANGLISTE, Name = "Rangliste",
-            Eintraege = [new RanglistenEintrag { MannschaftId = 1, Rang = 1 }, new RanglistenEintrag { MannschaftId = 2, Rang = 2 }],
-        });
-        // Ein Verweis, den das Löschen der Rangliste löst.
-        context.ChangeTracker.Entries<Verband>().Single(e => e.Entity.Id == 1).Entity.VereinsRanglisteId = RANGLISTE;
-    }
-
-    private static void TurnierAnlegen(TurnierverwaltungDbContext context)
-    {
-        context.Add(new TurnierInstanz
-        {
-            Id = INSTANZ, Name = "Test", SaisonOderJahr = "2026", StandardRegelwerkId = REGELWERK,
-            VerbandsQuoten = [new VerbandsQuote { VerbandId = 1, Anzahl = 1 }, new VerbandsQuote { VerbandId = 2, Anzahl = 2 }],
-            LandesQuoten = [new LandesQuote { LandId = 1, Anzahl = 1 }, new LandesQuote { LandId = 2, Anzahl = 2 }],
-            Gastgeber = [new TurnierGastgeber { MannschaftId = 1 }],
-            Titelverteidiger = [new TurnierTitelverteidiger { MannschaftId = 1 }],
-        });
-        for (int i = 1; i <= 3; i++)
-            context.Add(new TurnierRunde
-            {
-                Id = i, TurnierInstanzId = INSTANZ, Name = $"Runde {i}", Reihenfolge = i, Rundenart = Rundenart.KoRunde, RegelwerkId = REGELWERK,
-                StandardRanglisteId = RANGLISTE,
-                TabellenBereiche = [new TabellenBereich { PlatzVon = 1, PlatzBis = 1 }, new TabellenBereich { PlatzVon = 2, PlatzBis = 2 }],
-            });
-        context.AddRange(
-            new Uebergangsregel { QuellRundeId = 1, ZielRundeId = 2, PlatzierungVon = 1, PlatzierungBis = 1 },
-            new Uebergangsregel { QuellRundeId = 2, ZielRundeId = 3, PlatzierungVon = 2, PlatzierungBis = 2 });
-        context.AddRange(
-            new Spiel
-            {
-                Id = 1, TurnierInstanzId = INSTANZ, TurnierRundeId = 1, Spielnummer = 1, HeimMannschaftId = 1, AuswaertsMannschaftId = 2,
-                Status = SpielStatus.Abgeschlossen, Ergebnis = new SpielErgebnis { HeimToreRegulaer = 1, SiegerMannschaftId = 1 },
-                Ereignisse = [new SpielEreignis { Minute = 10, MannschaftId = 1 }, new SpielEreignis { Minute = 20, MannschaftId = 2 }],
-            },
-            new Spiel { Id = 2, TurnierInstanzId = INSTANZ, TurnierRundeId = 2, Spielnummer = 2, HeimMannschaftId = 1, HeimQuellSpielId = 1 });
-        context.Add(new Auslosung
-        {
-            Id = AUSLOSUNG, Name = "Auslosung", TurnierInstanzId = INSTANZ, TurnierRundeId = 1, Status = AuslosungsStatus.Abgeschlossen,
-            Ergebnisse = [new AuslosungsErgebnis { PaarungsNummer = 1, HeimMannschaftId = 1, AuswaertsMannschaftId = 2 }],
-        });
-    }
-
-    /// <summary>Zweistufig wie in der App, weil die Fremdschlüssel zwischen Eltern- und Kindknoten in beide Richtungen zeigen.</summary>
-    private static async Task TurnierbaumAnlegenAsync(TurnierverwaltungDbContext context)
-    {
-        var baum = new TurnierBaum { Id = BAUM, TurnierInstanzId = INSTANZ };
-        var wurzel = new TurnierBaumKnoten { TurnierBaum = baum, Runde = 2, SpielId = 2 };
-        var kind = new TurnierBaumKnoten { TurnierBaum = baum, Runde = 1, SpielId = 1 };
-        context.AddRange(baum, wurzel, kind);
-        await context.SaveChangesAsync();
-        baum.WurzelKnotenId = wurzel.Id;
-        wurzel.LinkerKindKnotenId = kind.Id;
-        kind.ElternKnotenId = wurzel.Id;
-        await context.SaveChangesAsync();
-    }
 }

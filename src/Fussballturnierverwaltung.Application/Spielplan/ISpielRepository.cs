@@ -29,7 +29,11 @@ public interface ISpielRepository : IRepository<Spiel>
     Task AlleNachRundeLoeschenAsync(int turnierRundeId, CancellationToken ct = default);
 
     Task<Spiel?> FindenNachIdMitErgebnisAsync(int id, CancellationToken ct = default);
-    Task ErgebnisSetzenAsync(int spielId, SpielErgebnis ergebnis, CancellationToken ct = default);
+    /// <summary>Setzt Ergebnis und Ereignisse des Spiels (beides ersetzt die bisherigen) und entfernt in
+    /// demselben Speichervorgang die Ergebnisse von <paramref name="zurueckzusetzendeSpielIds"/> (#740).</summary>
+    Task ErgebnisSetzenAsync(
+        int spielId, SpielErgebnis ergebnis, IReadOnlyCollection<SpielEreignis> ereignisse,
+        IReadOnlyCollection<int> zurueckzusetzendeSpielIds, CancellationToken ct = default);
     Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default);
 
     /// <summary>Löscht Ergebnis und Ereignisse mehrerer Spiele mit einer Abfrage und einem Speichern (Issue #386) —
@@ -40,7 +44,6 @@ public interface ISpielRepository : IRepository<Spiel>
     Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default);
 
     /// <summary>Fügt SpielEreignisse zu einem bereits gespeicherten Spiel hinzu.</summary>
-    Task EreignisseHinzufuegenAsync(int spielId, IEnumerable<SpielEreignis> ereignisse, CancellationToken ct = default);
 
     /// <summary>Lädt Spiel mit TurnierRunde (AuswaertstorRegelAktiv) und Hinspiel-Ergebnis (für Auswärtstorregel).</summary>
     Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default);

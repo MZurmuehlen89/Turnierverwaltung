@@ -53,42 +53,22 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
 
         if (baum is null) return;
 
-        // Schritt 1: Zirkuläre Referenzen auflösen
-        await SpeichernOderVerwerfenAsync(() =>
-        {
-            baum.WurzelKnotenId = null;
-            foreach (var knoten in baum.Knoten)
-            {
-                knoten.ElternKnotenId        = null;
-                knoten.LinkerKindKnotenId    = null;
-                knoten.RechterKindKnotenId   = null;
-            }
-        }, ct);
-
-        // Schritt 2: Knoten löschen
-        await KnotenLoeschenAsync(baum, ct);
-
-        // Schritt 3: Baum löschen
-        await SpeichernOderVerwerfenAsync(() => Context.TurnierBaeume.Remove(baum), ct);
-    }
-
-    private async Task KnotenLoeschenAsync(TurnierBaum baum, CancellationToken ct)
-    {
         if (!Context.Database.IsRelational())
         {
-            // Der InMemory-Provider der Tests kennt kein ExecuteDelete.
-            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten), ct);
+            // Der InMemory-Provider der Tests kennt weder ExecuteDelete noch Transaktionen.
+            await SpeichernOderVerwerfenAsync(() =>
+            {
+                TurnierBaumLoeschung.VerweiseLoesen(baum);
+                Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten);
+                Context.TurnierBaeume.Remove(baum);
+            }, ct);
             return;
         }
 
-        // Eine Anweisung für alle Knoten (#390): der SQL Server kompiliert jedes einzelne
-        // "DELETE … WHERE Id = @p" auf dieser Tabelle bei jeder Ausführung neu (gemessen rund 95–125 ms für
-        // 23 Knoten gegenüber 3–9 ms für ebenso viele Einfügungen, dasselbe Muster wie bei Spielen in #414).
-        // ExecuteDelete läuft am Change-Tracker vorbei — die gelöschten Knoten müssen deshalb ausdrücklich aus
-        // dem Kontext und aus der Sammlung des Baums (Stale-Bug, siehe #103).
-        await Context.TurnierBaumKnotenMenge.Where(k => k.TurnierBaumId == baum.Id).ExecuteDeleteAsync(ct);
-        foreach (var knoten in baum.Knoten)
-            Context.Entry(knoten).State = EntityState.Detached;
-        baum.Knoten.Clear();
+        await InTransaktionSpeichernUndLoeschenAsync(
+            () => TurnierBaumLoeschung.VerweiseLoesen(baum),
+            () => TurnierBaumLoeschung.ZeilenLoeschenAsync(Context, baum.Id, ct),
+            ct);
+        TurnierBaumLoeschung.AusKontextNehmen(Context, baum);
     }
 }

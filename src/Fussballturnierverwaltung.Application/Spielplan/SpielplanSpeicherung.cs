@@ -2,11 +2,11 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 
 namespace Fussballturnierverwaltung.Application.Spielplan;
 
-/// <summary>Speichert generierte Spiele; Rückspiele erhalten die HinspielId ihres zuvor gespeicherten Hinspiels.</summary>
+/// <summary>Speichert generierte Spiele; Rückspiele verweisen auf ihr Hinspiel.</summary>
 internal static class SpielplanSpeicherung
 {
     /// <summary>Speichert das Ergebnis eines Generators — mit Hin- und Rückspielen erst die Hinspiele, dann die
-    /// Rückspiele, jeweils in Spiel-Reihenfolge.</summary>
+    /// Rückspiele, jeweils in Spiel-Reihenfolge, in einem Speichervorgang.</summary>
     public static Task ErgebnisSpeichernAsync(ISpielRepository spielRepository, SpielplanErgebnis ergebnis, CancellationToken ct)
     {
         if (!ergebnis.HatHinUndRueckspiele)
@@ -24,18 +24,15 @@ internal static class SpielplanSpeicherung
         return HinUndRueckspieleSpeichernAsync(spielRepository, hinspiele, rueckspiele, ct);
     }
 
-    /// <summary>Speichert erst <paramref name="hinspiele"/> (ohne Rückspiele: alle Spiele) — dabei vergibt die
-    /// Datenbank die Ids —, dann die Rückspiele mit der HinspielId ihres Hinspiels. Ohne Rückspiele bleibt es bei
-    /// einem Speichervorgang.</summary>
-    public static async Task HinUndRueckspieleSpeichernAsync(
+    /// <summary>Speichert <paramref name="hinspiele"/> (ohne Rückspiele: alle Spiele) und die Rückspiele in einem
+    /// Speichervorgang, damit es nie Hinspiele ohne Rückspiele gibt (#740). Die HinspielId vergibt EF über den
+    /// Verweis <see cref="Spiel.Hinspiel"/>.</summary>
+    public static Task HinUndRueckspieleSpeichernAsync(
         ISpielRepository spielRepository, IReadOnlyList<Spiel> hinspiele,
         IReadOnlyList<(Spiel Hinspiel, Spiel Rueckspiel)> rueckspiele, CancellationToken ct)
     {
-        await spielRepository.HinzufuegenMehrfachAsync(hinspiele, ct);
-        if (rueckspiele.Count == 0) return;
-
         foreach (var (hinspiel, rueckspiel) in rueckspiele)
-            rueckspiel.HinspielId = hinspiel.Id;
-        await spielRepository.HinzufuegenMehrfachAsync([.. rueckspiele.Select(r => r.Rueckspiel)], ct);
+            rueckspiel.Hinspiel = hinspiel;
+        return spielRepository.HinzufuegenMehrfachAsync([.. hinspiele, .. rueckspiele.Select(r => r.Rueckspiel)], ct);
     }
 }

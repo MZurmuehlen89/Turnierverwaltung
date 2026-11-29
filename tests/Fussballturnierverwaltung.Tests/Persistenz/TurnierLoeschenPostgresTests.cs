@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fussballturnierverwaltung.Tests.Persistenz;
 
-/// <summary>Letzte Phase von <see cref="TurnierInstanzRepository.LoeschenMitSpielen"/> (#739): Die Spiele löscht sie per
-/// <c>ExecuteDelete</c> am Kontext vorbei, das kennt der InMemory-Provider nicht.</summary>
+/// <summary>Turnier löschen, während seine per Hin- und Quellspiel verbundenen Spiele geladen sind (#739). Fehler
+/// mittendrin prüft <see cref="LoeschenAtomarPostgresTests"/>.</summary>
 public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : IClassFixture<PostgresDatenbank>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -36,28 +36,6 @@ public sealed class TurnierLoeschenPostgresTests(PostgresDatenbank datenbank) : 
             .Include(t => t.Spiele).ThenInclude(s => s.Ereignisse)
             .AsSplitQuery()
             .SingleAsync(t => t.Id == id, Ct);
-
-    [Fact]
-    public async Task Loeschen_scheitert_in_letzter_Phase_Speicher_entspricht_Datenbank()
-    {
-        datenbank.VerfuegbarOderUeberspringen();
-        int id = await TurnierAnlegenAsync();
-        var fehler = new SpeicherFehler();
-        await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
-            .UseNpgsql(datenbank.Verbindung).AddInterceptors(fehler).Options);
-        var turnier = await MitSpielenLadenAsync(context, id);
-
-        fehler.Ausloesen();
-        (await Assert.ThrowsAsync<DbUpdateException>(() => new TurnierInstanzRepository(context).LoeschenMitSpielen(id, Ct)))
-            .Message.Should().Be(SpeicherFehler.MELDUNG);
-
-        (await context.SaveChangesAsync(Ct)).Should().Be(0);
-        await using var neu = datenbank.NeuerContext();
-        await MitSpielenLadenAsync(neu, id);
-        Objektnetz.Abbild(context).Should().Equal(Objektnetz.Abbild(neu));
-        turnier.Runden.Should().ContainSingle();
-        turnier.Spiele.Should().BeEmpty();
-    }
 
     [Fact]
     public async Task Loeschen_gelingt_auch_mit_geladenen_Spielen()
