@@ -55,30 +55,29 @@ public class UebergangsregelRepository(TurnierverwaltungDbContext context)
         var alteRegelSchluessel = alteRegeln
             .ToDictionary(r => (r.QuellRundeId, r.ZielRundeId, r.GruppeIndex, r.PlatzierungVon, r.PlatzierungBis, r.AnzahlBeste));
 
-        var neueRegelSchluessel = new HashSet<(int Quell, int Ziel, int? GruppeIndex, int Von, int Bis, int? AnzahlBeste)>();
-        foreach (var e in neueRegeln)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            (int Quell, int Ziel, int? GruppeIndex, int Von, int Bis, int? AnzahlBeste) schluessel =
-                (idNachReihenfolge[e.QuellReihenfolge], idNachReihenfolge[e.ZielReihenfolge], e.GruppeIndex, e.PlatzierungVon, e.PlatzierungBis, e.AnzahlBeste);
-            neueRegelSchluessel.Add(schluessel);
-            if (!alteRegelSchluessel.ContainsKey(schluessel))
-                Context.Uebergangsregeln.Add(new Uebergangsregel
-                {
-                    QuellRundeId   = schluessel.Quell,
-                    ZielRundeId    = schluessel.Ziel,
-                    GruppeIndex    = schluessel.GruppeIndex,
-                    PlatzierungVon = schluessel.Von,
-                    PlatzierungBis = schluessel.Bis,
-                    AnzahlBeste    = schluessel.AnzahlBeste
-                });
-        }
+            var neueRegelSchluessel = new HashSet<(int Quell, int Ziel, int? GruppeIndex, int Von, int Bis, int? AnzahlBeste)>();
+            foreach (var e in neueRegeln)
+            {
+                (int Quell, int Ziel, int? GruppeIndex, int Von, int Bis, int? AnzahlBeste) schluessel =
+                    (idNachReihenfolge[e.QuellReihenfolge], idNachReihenfolge[e.ZielReihenfolge], e.GruppeIndex, e.PlatzierungVon, e.PlatzierungBis, e.AnzahlBeste);
+                neueRegelSchluessel.Add(schluessel);
+                if (!alteRegelSchluessel.ContainsKey(schluessel))
+                    Context.Uebergangsregeln.Add(new Uebergangsregel
+                    {
+                        QuellRundeId   = schluessel.Quell,
+                        ZielRundeId    = schluessel.Ziel,
+                        GruppeIndex    = schluessel.GruppeIndex,
+                        PlatzierungVon = schluessel.Von,
+                        PlatzierungBis = schluessel.Bis,
+                        AnzahlBeste    = schluessel.AnzahlBeste
+                    });
+            }
 
-        var entfernteRegeln = alteRegeln
-            .Where(r => !neueRegelSchluessel.Contains((r.QuellRundeId, r.ZielRundeId, r.GruppeIndex, r.PlatzierungVon, r.PlatzierungBis, r.AnzahlBeste)))
-            .ToList();
-        Context.Uebergangsregeln.RemoveRange(entfernteRegeln);
-
-        await Context.SaveChangesAsync(ct);
+            Context.Uebergangsregeln.RemoveRange(alteRegeln
+                .Where(r => !neueRegelSchluessel.Contains((r.QuellRundeId, r.ZielRundeId, r.GruppeIndex, r.PlatzierungVon, r.PlatzierungBis, r.AnzahlBeste))));
+        }, ct);
 
         return await Context.Uebergangsregeln
             .Where(r => rundenIds.Contains(r.QuellRundeId))

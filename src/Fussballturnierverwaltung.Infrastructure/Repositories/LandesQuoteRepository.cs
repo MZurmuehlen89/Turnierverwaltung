@@ -26,24 +26,25 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
         var ergebnis = new List<LandesQuote>(neueQuoten.Count);
         var neueSchluessel = new HashSet<(int, int?, int?, bool)>();
 
-        foreach (var neu in neueQuoten)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            neueSchluessel.Add(Schluessel(neu));
-            if (alteNachSchluessel.TryGetValue(Schluessel(neu), out var bestehend))
+            foreach (var neu in neueQuoten)
             {
-                bestehend.Anzahl = neu.Anzahl;
-                ergebnis.Add(bestehend);
+                neueSchluessel.Add(Schluessel(neu));
+                if (alteNachSchluessel.TryGetValue(Schluessel(neu), out var bestehend))
+                {
+                    bestehend.Anzahl = neu.Anzahl;
+                    ergebnis.Add(bestehend);
+                }
+                else
+                {
+                    Context.LandesQuoten.Add(neu);
+                    ergebnis.Add(neu);
+                }
             }
-            else
-            {
-                Context.LandesQuoten.Add(neu);
-                ergebnis.Add(neu);
-            }
-        }
 
-        Context.LandesQuoten.RemoveRange(alte.Where(q => !neueSchluessel.Contains(Schluessel(q))));
-
-        await Context.SaveChangesAsync(ct);
+            Context.LandesQuoten.RemoveRange(alte.Where(q => !neueSchluessel.Contains(Schluessel(q))));
+        }, ct);
         return ergebnis;
     }
 

@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Domain;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Fussballturnierverwaltung.Infrastructure.Repositories;
 
@@ -27,8 +28,9 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         => SpeichernOderVerwerfenAsync(() => Context.Set<T>().Remove(entitaet), ct);
 
     /// <summary>Wendet die Änderung an und speichert. Scheitert das, werden alle offenen Änderungen im Kontext
-    /// zurückgenommen und die Ausnahme geht unverändert weiter.</summary>
-    private async Task SpeichernOderVerwerfenAsync(Action aendern, CancellationToken ct)
+    /// zurückgenommen und die Ausnahme geht unverändert weiter. Alle Repository-Methoden speichern hierüber (#739);
+    /// ihre Abfragen laufen vorher, damit nur die Änderung selbst im try steht.</summary>
+    protected async Task SpeichernOderVerwerfenAsync(Action aendern, CancellationToken ct)
     {
         // Die Änderung gehört mit in den try: Sind abhängige Datensätze geladen, lehnt EF ein Restrict beim Remove schon hier ab.
         try
@@ -48,38 +50,45 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
 
     private void AenderungenVerwerfen()
     {
-        foreach (var eintrag in Context.ChangeTracker.Entries().ToList())
+        // Nur einmal lesen: Entries() sucht bei jedem Aufruf im ganzen Kontext nach Änderungen. Je gelöschtem Objekt
+        // aufgerufen, dauerte die Rücknahme bei 80 Spielen mit je 30 Ereignissen über 7 s (#739).
+        var eintraege = Context.ChangeTracker.Entries().ToList();
+        var geloeschte = eintraege.Where(e => e.State == EntityState.Deleted).ToList();
+
+        foreach (var eintrag in eintraege.Where(e => e.State == EntityState.Added))
+            eintrag.State = EntityState.Detached;
+
+        foreach (var eintrag in eintraege.Where(e => e.State is EntityState.Modified or EntityState.Deleted))
+            eintrag.CurrentValues.SetValues(eintrag.OriginalValues);
+
+        foreach (var eintrag in eintraege.Where(e => e.State == EntityState.Modified))
+            eintrag.State = EntityState.Unchanged;
+
+        GeloeschteWiederherstellen(geloeschte, FremdschluesselZiele(eintraege));
+    }
+
+    /// <summary>Beim direkten Wechsel Deleted → Unchanged füllt EF die Sammlung des Elternobjekts nicht wieder auf,
+    /// auch nicht beim Neuladen; erst der Umweg über Detached stellt die Beziehung wieder her (#713). Nicht bei
+    /// Einträgen mit geladenen abhängigen Datensätzen: Ihr Lösen wirft („association severed“) und überdeckte die
+    /// ursprüngliche Ausnahme (#559, Verband mit geladenen Ländern).</summary>
+    private static void GeloeschteWiederherstellen(
+        IEnumerable<EntityEntry> geloeschte, HashSet<(IEntityType Typ, int Id)> fremdschluesselZiele)
+    {
+        foreach (var eintrag in geloeschte)
         {
-            if (eintrag.State == EntityState.Added)
-            {
+            if (!fremdschluesselZiele.Contains((eintrag.Metadata, ((BasisEntitaet)eintrag.Entity).Id)))
                 eintrag.State = EntityState.Detached;
-            }
-            else if (eintrag.State is EntityState.Modified or EntityState.Deleted)
-            {
-                var warGeloescht = eintrag.State == EntityState.Deleted;
-                eintrag.CurrentValues.SetValues(eintrag.OriginalValues);
-                // Beim direkten Wechsel Deleted → Unchanged füllt EF die Sammlung des Elternobjekts nicht wieder auf,
-                // auch nicht beim Neuladen; erst der Umweg über Detached stellt die Beziehung wieder her (#713).
-                // Nicht bei Einträgen mit geladenen abhängigen Datensätzen: Ihr Lösen wirft („association severed“)
-                // und überdeckte die ursprüngliche Ausnahme (#559, Verband mit geladenen Ländern).
-                if (warGeloescht && !HatGeladeneAbhaengige(eintrag)) eintrag.State = EntityState.Detached;
-                eintrag.State = EntityState.Unchanged;
-            }
+            eintrag.State = EntityState.Unchanged;
         }
     }
 
-    /// <summary>Ob ein anderer nachverfolgter Eintrag per Fremdschlüssel auf <paramref name="eintrag"/> zeigt — auch ohne
-    /// Sammlung am Elternobjekt.</summary>
-    private bool HatGeladeneAbhaengige(EntityEntry eintrag)
-    {
-        var andere = Context.ChangeTracker.Entries().Where(e => e.State != EntityState.Detached).ToList();
-        foreach (var fremdschluessel in eintrag.Metadata.GetReferencingForeignKeys())
-        {
-            var schluessel = fremdschluessel.PrincipalKey.Properties.Select(p => eintrag.Property(p.Name).CurrentValue).ToList();
-            if (andere.Any(e => e.Metadata == fremdschluessel.DeclaringEntityType
-                && fremdschluessel.Properties.Select(p => e.Property(p.Name).CurrentValue).SequenceEqual(schluessel)))
-                return true;
-        }
-        return false;
-    }
+    /// <summary>Alle Objekte, auf die ein nachverfolgter Eintrag per Fremdschlüssel zeigt — auch ohne Sammlung am
+    /// Elternobjekt. Jede Entität ist eine <see cref="BasisEntitaet"/>, jeder Fremdschlüssel zeigt auf deren Id.</summary>
+    private static HashSet<(IEntityType Typ, int Id)> FremdschluesselZiele(IEnumerable<EntityEntry> eintraege)
+        => [.. from eintrag in eintraege
+               where eintrag.State != EntityState.Detached
+               from fremdschluessel in eintrag.Metadata.GetForeignKeys()
+               let id = eintrag.Property(fremdschluessel.Properties[0]).CurrentValue as int?
+               where id is not null
+               select (fremdschluessel.PrincipalEntityType, id.Value)];
 }

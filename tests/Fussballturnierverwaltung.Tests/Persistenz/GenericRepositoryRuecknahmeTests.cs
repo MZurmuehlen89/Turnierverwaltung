@@ -6,7 +6,6 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Auslosungen;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Fussballturnierverwaltung.Tests.Persistenz;
 
@@ -16,16 +15,6 @@ public class GenericRepositoryRuecknahmeTests
 {
     private const int AUSLOSUNG_ID = 1;
     private const int LOSTOPF_ID = 1;
-
-    /// <summary>Wirft in <c>SavingChangesAsync</c> eine <see cref="DbUpdateException"/>, solange <see cref="Aktiv"/> gesetzt ist.</summary>
-    private sealed class SpeicherFehler : SaveChangesInterceptor
-    {
-        public bool Aktiv { get; set; }
-
-        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-            => Aktiv ? throw new DbUpdateException("Speichern scheitert (Test)") : base.SavingChangesAsync(eventData, result, cancellationToken);
-    }
 
     private sealed class Aufbau
     {
@@ -90,10 +79,9 @@ public class GenericRepositoryRuecknahmeTests
         var a = await AufbauenAsync();
         var service = AuslosungDienste.Service(a.Repository);
 
-        a.Fehler.Aktiv = true;
+        a.Fehler.Ausloesen();
         await Assert.ThrowsAsync<DbUpdateException>(
             () => service.RegelDeaktivierenAsync(AUSLOSUNG_ID, AuslosungsRegelArt.KeinGleichesLand));
-        a.Fehler.Aktiv = false;
 
         Assert.True((await LadenAsync(a)).Regeln.Single().IstAktiv);
         await NameSpeichernAsync(a);
@@ -108,10 +96,9 @@ public class GenericRepositoryRuecknahmeTests
         var a = await AufbauenAsync();
         var service = AuslosungDienste.Service(a.Repository);
 
-        a.Fehler.Aktiv = true;
+        a.Fehler.Ausloesen();
         await Assert.ThrowsAsync<DbUpdateException>(
             () => service.RegelHinzufuegenOderAktivierenAsync(AUSLOSUNG_ID, AuslosungsRegelArt.KeineGleicheGruppe, "keine gleiche Gruppe"));
-        a.Fehler.Aktiv = false;
 
         Assert.Single((await LadenAsync(a)).Regeln);
         await NameSpeichernAsync(a);
@@ -126,9 +113,8 @@ public class GenericRepositoryRuecknahmeTests
         var a = await AufbauenAsync();
         var service = AuslosungDienste.Service(a.Repository);
 
-        a.Fehler.Aktiv = true;
+        a.Fehler.Ausloesen();
         await Assert.ThrowsAsync<DbUpdateException>(() => service.LostopfLeerenAsync(AUSLOSUNG_ID, LOSTOPF_ID));
-        a.Fehler.Aktiv = false;
 
         Assert.Single((await LadenAsync(a)).Lostoepfe.Single().Eintraege);
         await NameSpeichernAsync(a);
@@ -143,10 +129,9 @@ public class GenericRepositoryRuecknahmeTests
         var a = await AufbauenAsync();
         var verbaende = new GenericRepository<Verband>(a.Context);
 
-        a.Fehler.Aktiv = true;
+        a.Fehler.Ausloesen();
         await Assert.ThrowsAsync<DbUpdateException>(
             () => verbaende.HinzufuegenAsync(new Verband { Name = "Gescheitert", Kurzname = "GES" }));
-        a.Fehler.Aktiv = false;
         await verbaende.HinzufuegenAsync(new Verband { Name = "Zweiter", Kurzname = "ZWE" });
 
         await using var neu = NeuerContext(a.Datenbank);

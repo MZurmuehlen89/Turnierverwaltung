@@ -27,25 +27,25 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
         var ergebnis = new List<VerbandsQuote>(neueQuoten.Count);
         var neueVerbandIds = new HashSet<int>();
 
-        foreach (var neu in neueQuoten)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            neueVerbandIds.Add(neu.VerbandId);
-            if (alteNachVerband.TryGetValue(neu.VerbandId, out var bestehend))
+            foreach (var neu in neueQuoten)
             {
-                bestehend.Anzahl = neu.Anzahl;
-                ergebnis.Add(bestehend);
+                neueVerbandIds.Add(neu.VerbandId);
+                if (alteNachVerband.TryGetValue(neu.VerbandId, out var bestehend))
+                {
+                    bestehend.Anzahl = neu.Anzahl;
+                    ergebnis.Add(bestehend);
+                }
+                else
+                {
+                    Context.VerbandsQuoten.Add(neu);
+                    ergebnis.Add(neu);
+                }
             }
-            else
-            {
-                Context.VerbandsQuoten.Add(neu);
-                ergebnis.Add(neu);
-            }
-        }
 
-        var entfernte = alte.Where(q => !neueVerbandIds.Contains(q.VerbandId)).ToList();
-        Context.VerbandsQuoten.RemoveRange(entfernte);
-
-        await Context.SaveChangesAsync(ct);
+            Context.VerbandsQuoten.RemoveRange(alte.Where(q => !neueVerbandIds.Contains(q.VerbandId)));
+        }, ct);
         return ergebnis;
     }
 }

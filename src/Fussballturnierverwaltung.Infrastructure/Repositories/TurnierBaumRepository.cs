@@ -32,21 +32,18 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
             .Include(b => b.Knoten)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == turnierInstanzId, ct);
 
-    public async Task KnotenSpeichernAsync(IEnumerable<TurnierBaumKnoten> knoten, CancellationToken ct = default)
-    {
-        await Context.TurnierBaumKnotenMenge.AddRangeAsync(knoten, ct);
-        await Context.SaveChangesAsync(ct);
-    }
+    public Task KnotenSpeichernAsync(IEnumerable<TurnierBaumKnoten> knoten, CancellationToken ct = default)
+        => SpeichernOderVerwerfenAsync(() => Context.TurnierBaumKnotenMenge.AddRange(knoten), ct);
 
-    public async Task VerknuepfungenAktualisierenAsync(
+    public Task VerknuepfungenAktualisierenAsync(
         TurnierBaum baum, IEnumerable<TurnierBaumKnoten> knoten, CancellationToken ct = default)
-    {
-        // Knoten-Verknüpfungen aktualisieren
-        Context.TurnierBaumKnotenMenge.UpdateRange(knoten);
-        // Wurzelknoten am Baum setzen
-        Context.TurnierBaeume.Update(baum);
-        await Context.SaveChangesAsync(ct);
-    }
+        => SpeichernOderVerwerfenAsync(() =>
+        {
+            // Knoten-Verknüpfungen aktualisieren
+            Context.TurnierBaumKnotenMenge.UpdateRange(knoten);
+            // Wurzelknoten am Baum setzen
+            Context.TurnierBaeume.Update(baum);
+        }, ct);
 
     public async Task LoeschenMitKnotenAsync(int turnierBaumId, CancellationToken ct = default)
     {
@@ -57,21 +54,22 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
         if (baum is null) return;
 
         // Schritt 1: Zirkuläre Referenzen auflösen
-        baum.WurzelKnotenId = null;
-        foreach (var knoten in baum.Knoten)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            knoten.ElternKnotenId        = null;
-            knoten.LinkerKindKnotenId    = null;
-            knoten.RechterKindKnotenId   = null;
-        }
-        await Context.SaveChangesAsync(ct);
+            baum.WurzelKnotenId = null;
+            foreach (var knoten in baum.Knoten)
+            {
+                knoten.ElternKnotenId        = null;
+                knoten.LinkerKindKnotenId    = null;
+                knoten.RechterKindKnotenId   = null;
+            }
+        }, ct);
 
         // Schritt 2: Knoten löschen
         await KnotenLoeschenAsync(baum, ct);
 
         // Schritt 3: Baum löschen
-        Context.TurnierBaeume.Remove(baum);
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() => Context.TurnierBaeume.Remove(baum), ct);
     }
 
     private async Task KnotenLoeschenAsync(TurnierBaum baum, CancellationToken ct)
@@ -79,8 +77,7 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
         if (!Context.Database.IsRelational())
         {
             // Der InMemory-Provider der Tests kennt kein ExecuteDelete.
-            Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten);
-            await Context.SaveChangesAsync(ct);
+            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten), ct);
             return;
         }
 

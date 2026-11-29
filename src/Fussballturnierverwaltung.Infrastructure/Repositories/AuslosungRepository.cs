@@ -103,16 +103,18 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
 
         if (auslosung is null) return;
 
-        Context.AuslosungsErgebnisse.RemoveRange(auslosung.Ergebnisse);
-
-        foreach (var e in ergebnisse)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            e.AuslosungId = auslosungId;
-            await Context.AuslosungsErgebnisse.AddAsync(e, ct);
-        }
+            Context.AuslosungsErgebnisse.RemoveRange(auslosung.Ergebnisse);
 
-        auslosung.Status = AuslosungsStatus.Abgeschlossen;
-        await Context.SaveChangesAsync(ct);
+            foreach (var e in ergebnisse)
+            {
+                e.AuslosungId = auslosungId;
+                Context.AuslosungsErgebnisse.Add(e);
+            }
+
+            auslosung.Status = AuslosungsStatus.Abgeschlossen;
+        }, ct);
     }
 
     public async Task ErgebnisseLoeschenUndZuruecksetzenAsync(int auslosungId, CancellationToken ct = default)
@@ -123,8 +125,10 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
 
         if (auslosung is null) return;
 
-        Context.AuslosungsErgebnisse.RemoveRange(auslosung.Ergebnisse);
-        auslosung.Status = AuslosungsStatus.Vorbereitung;
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            Context.AuslosungsErgebnisse.RemoveRange(auslosung.Ergebnisse);
+            auslosung.Status = AuslosungsStatus.Vorbereitung;
+        }, ct);
     }
 }

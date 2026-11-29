@@ -95,5 +95,5 @@ public class RanglisteRepository(TurnierverwaltungDbContext context)
     }
 
     public Task SpeichernAenderungenAsync(CancellationToken ct = default)
-        => Context.SaveChangesAsync(ct);
+        => SpeichernOderVerwerfenAsync(() => { }, ct);
 }

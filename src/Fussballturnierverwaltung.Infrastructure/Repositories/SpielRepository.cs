@@ -82,11 +82,8 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         return vorgaenger + dieseRunde + 1;
     }
 
-    public async Task HinzufuegenMehrfachAsync(IEnumerable<Spiel> spiele, CancellationToken ct = default)
-    {
-        await Context.Spiele.AddRangeAsync(spiele, ct);
-        await Context.SaveChangesAsync(ct);
-    }
+    public Task HinzufuegenMehrfachAsync(IEnumerable<Spiel> spiele, CancellationToken ct = default)
+        => SpeichernOderVerwerfenAsync(() => Context.Spiele.AddRange(spiele), ct);
 
     public async Task AlleNachRundeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
     {
@@ -108,22 +105,14 @@ public class SpielRepository(TurnierverwaltungDbContext context)
                         (s.AuswaertsQuellSpielId != null && spielIds.Contains(s.AuswaertsQuellSpielId.Value)))
             .ToListAsync(ct);
 
-        foreach (var abhaengiges in abhaengigeSpiele)
-        {
-            if (abhaengiges.HeimQuellSpielId.HasValue && spielIds.Contains(abhaengiges.HeimQuellSpielId.Value))
-                abhaengiges.HeimQuellSpielId = null;
-            if (abhaengiges.AuswaertsQuellSpielId.HasValue && spielIds.Contains(abhaengiges.AuswaertsQuellSpielId.Value))
-                abhaengiges.AuswaertsQuellSpielId = null;
-        }
-
         if (abhaengigeSpiele.Count > 0)
-            await Context.SaveChangesAsync(ct);
+            await SpeichernOderVerwerfenAsync(() => QuellverweiseLoesen(abhaengigeSpiele, spielIds), ct);
 
         if (!Context.Database.IsRelational())
         {
             // Der InMemory-Provider der Tests kennt kein ExecuteDelete.
-            Context.Spiele.RemoveRange(await Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ToListAsync(ct));
-            await Context.SaveChangesAsync(ct);
+            var spiele = await Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ToListAsync(ct);
+            await SpeichernOderVerwerfenAsync(() => Context.Spiele.RemoveRange(spiele), ct);
             return;
         }
 
@@ -134,6 +123,17 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         // müssen deshalb ausdrücklich aus dem Kontext (Stale-Bug, siehe #103).
         await Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ExecuteDeleteAsync(ct);
         AusKontextNehmen(spielIds);
+    }
+
+    private static void QuellverweiseLoesen(IEnumerable<Spiel> abhaengigeSpiele, HashSet<int> spielIds)
+    {
+        foreach (var abhaengiges in abhaengigeSpiele)
+        {
+            if (abhaengiges.HeimQuellSpielId.HasValue && spielIds.Contains(abhaengiges.HeimQuellSpielId.Value))
+                abhaengiges.HeimQuellSpielId = null;
+            if (abhaengiges.AuswaertsQuellSpielId.HasValue && spielIds.Contains(abhaengiges.AuswaertsQuellSpielId.Value))
+                abhaengiges.AuswaertsQuellSpielId = null;
+        }
     }
 
     /// <summary>Löst die Turnierbaum-Knoten von den Spielen der Runde (TurnierBaumKnoten.SpielId, FK NoAction),
@@ -147,10 +147,11 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .Where(k => k.SpielId != null && k.Spiel!.TurnierRundeId == turnierRundeId)
             .ToListAsync(ct);
 
-        foreach (var k in knoten)
-            k.SpielId = null;
-
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            foreach (var k in knoten)
+                k.SpielId = null;
+        }, ct);
     }
 
     /// <summary>Nimmt in der Datenbank bereits gelöschte Spiele samt Ergebnissen und Ereignissen aus dem
@@ -199,16 +200,18 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .FirstOrDefaultAsync(s => s.Id == spielId, ct);
         if (spiel is null) return;
 
-        if (spiel.Ergebnis is not null)
-            Context.SpielErgebnisse.Remove(spiel.Ergebnis);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            if (spiel.Ergebnis is not null)
+                Context.SpielErgebnisse.Remove(spiel.Ergebnis);
 
-        if (spiel.Ereignisse.Count > 0)
-            Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
+            if (spiel.Ereignisse.Count > 0)
+                Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
 
-        ergebnis.SpielId = spielId;
-        await Context.SpielErgebnisse.AddAsync(ergebnis, ct);
-        spiel.Status = SpielStatus.Abgeschlossen;
-        await Context.SaveChangesAsync(ct);
+            ergebnis.SpielId = spielId;
+            Context.SpielErgebnisse.Add(ergebnis);
+            spiel.Status = SpielStatus.Abgeschlossen;
+        }, ct);
     }
 
     public Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default)
@@ -225,14 +228,16 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .ToListAsync(ct);
         if (spiele.Count == 0) return;
 
-        foreach (var spiel in spiele)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            Context.SpielErgebnisse.Remove(spiel.Ergebnis!);
-            if (spiel.Ereignisse.Count > 0)
-                Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
-            spiel.Status = SpielStatus.Geplant;
-        }
-        await Context.SaveChangesAsync(ct);
+            foreach (var spiel in spiele)
+            {
+                Context.SpielErgebnisse.Remove(spiel.Ergebnis!);
+                if (spiel.Ereignisse.Count > 0)
+                    Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
+                spiel.Status = SpielStatus.Geplant;
+            }
+        }, ct);
     }
 
     public async Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default)
@@ -261,14 +266,14 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         return spiel;
     }
 
-    public async Task EreignisseHinzufuegenAsync(
+    public Task EreignisseHinzufuegenAsync(
         int spielId, IEnumerable<SpielEreignis> ereignisse, CancellationToken ct = default)
-    {
-        foreach (var e in ereignisse)
-            e.SpielId = spielId;
-        await Context.SpielEreignisse.AddRangeAsync(ereignisse, ct);
-        await Context.SaveChangesAsync(ct);
-    }
+        => SpeichernOderVerwerfenAsync(() =>
+        {
+            foreach (var e in ereignisse)
+                e.SpielId = spielId;
+            Context.SpielEreignisse.AddRange(ereignisse);
+        }, ct);
 
     public async Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default)
         => await Context.Spiele
@@ -341,16 +346,18 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .Where(s => spielIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id, ct);
 
-        foreach (var korrektur in korrekturen)
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            if (!spiele.TryGetValue(korrektur.SpielId, out var spiel)) continue;
+            foreach (var korrektur in korrekturen)
+            {
+                if (!spiele.TryGetValue(korrektur.SpielId, out var spiel)) continue;
 
-            spiel.HeimMannschaftId         = korrektur.HeimMannschaftId;
-            spiel.HeimPlatzhalterName      = korrektur.HeimMannschaftId is null ? korrektur.HeimPlatzhalterName : null;
-            spiel.AuswaertsMannschaftId    = korrektur.AuswaertsMannschaftId;
-            spiel.AuswaertsPlatzhalterName = korrektur.AuswaertsMannschaftId is null ? korrektur.AuswaertsPlatzhalterName : null;
-        }
-        await Context.SaveChangesAsync(ct);
+                spiel.HeimMannschaftId         = korrektur.HeimMannschaftId;
+                spiel.HeimPlatzhalterName      = korrektur.HeimMannschaftId is null ? korrektur.HeimPlatzhalterName : null;
+                spiel.AuswaertsMannschaftId    = korrektur.AuswaertsMannschaftId;
+                spiel.AuswaertsPlatzhalterName = korrektur.AuswaertsMannschaftId is null ? korrektur.AuswaertsPlatzhalterName : null;
+            }
+        }, ct);
     }
 
     public async Task AktualisierenMehrfachAsync(IReadOnlyCollection<Spiel> spiele, CancellationToken ct = default)
@@ -359,10 +366,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
 
         // Bereits verfolgte Spiele nicht per Update() anfassen: das schriebe alle Spalten statt nur der geänderten
         // (gemessen: 16 Spiele 137 ms statt rund 40 ms).
-        foreach (var spiel in spiele)
-            if (Context.Entry(spiel).State == EntityState.Detached)
-                Context.Spiele.Update(spiel);
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            foreach (var spiel in spiele)
+                if (Context.Entry(spiel).State == EntityState.Detached)
+                    Context.Spiele.Update(spiel);
+        }, ct);
     }
 
     public async Task<IReadOnlyList<int>> TurnierInstanzIdsAsync(IReadOnlyList<int> spielIds, CancellationToken ct = default)

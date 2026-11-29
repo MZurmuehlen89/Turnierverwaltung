@@ -62,8 +62,7 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
         if (instanz.StaerkeSeed is int vorhanden && hatErgebnis)
             return vorhanden;
 
-        instanz.StaerkeSeed = kandidat;
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() => instanz.StaerkeSeed = kandidat, ct);
         return kandidat;
     }
 
@@ -76,12 +75,14 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .Where(g => g.TurnierInstanzId == instanzId)
             .ToListAsync(ct);
 
-        Context.TurnierGastgeber.RemoveRange(alte.Where(g => !soll.Contains(g.MannschaftId)));
         var vorhanden = alte.Select(g => g.MannschaftId).ToHashSet();
-        foreach (var id in soll.Where(id => !vorhanden.Contains(id)))
-            Context.TurnierGastgeber.Add(new TurnierGastgeber { TurnierInstanzId = instanzId, MannschaftId = id });
 
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            Context.TurnierGastgeber.RemoveRange(alte.Where(g => !soll.Contains(g.MannschaftId)));
+            foreach (var id in soll.Where(id => !vorhanden.Contains(id)))
+                Context.TurnierGastgeber.Add(new TurnierGastgeber { TurnierInstanzId = instanzId, MannschaftId = id });
+        }, ct);
     }
 
     public async Task<IReadOnlyList<int>> TitelverteidigerIdsAsync(int instanzId, CancellationToken ct = default)
@@ -100,12 +101,14 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .Where(t => t.TurnierInstanzId == instanzId)
             .ToListAsync(ct);
 
-        Context.TurnierTitelverteidiger.RemoveRange(alte.Where(t => !soll.Contains(t.MannschaftId)));
         var vorhanden = alte.Select(t => t.MannschaftId).ToHashSet();
-        foreach (var id in mannschaftIds.Where(id => !vorhanden.Contains(id)).Distinct())
-            Context.TurnierTitelverteidiger.Add(new TurnierTitelverteidiger { TurnierInstanzId = instanzId, MannschaftId = id });
 
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() =>
+        {
+            Context.TurnierTitelverteidiger.RemoveRange(alte.Where(t => !soll.Contains(t.MannschaftId)));
+            foreach (var id in mannschaftIds.Where(id => !vorhanden.Contains(id)).Distinct())
+                Context.TurnierTitelverteidiger.Add(new TurnierTitelverteidiger { TurnierInstanzId = instanzId, MannschaftId = id });
+        }, ct);
     }
 
     public async Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int instanzId, IReadOnlyList<TurnierRunde> neueRunden, CancellationToken ct = default)
@@ -116,68 +119,34 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .OrderBy(r => r.Reihenfolge)
             .ToListAsync(ct);
 
-        // Update existing rounds in-place to preserve IDs referenced by Auslosungen
-        int gemeinsam = Math.Min(alte.Count, neueRunden.Count);
-        for (int i = 0; i < gemeinsam; i++)
+        var entfernte = alte.Skip(neueRunden.Count).ToList();
+        var entfernteIds = entfernte.Select(r => r.Id).ToHashSet();
+
+        // Uebergangsregeln, die eine entfernte Runde als Zielrunde referenzieren, muessen explizit
+        // mitgeloescht werden: die Quellrunden-Beziehung cascadet bereits ueber die DB-Konfiguration
+        // (OnDelete Cascade), die Zielrunden-Beziehung ist bewusst Restrict und wird von EF nicht
+        // automatisch mitgezogen. Ohne diesen Cleanup wirft SaveChangesAsync eine "association ...
+        // severed but the relationship is required"-Exception fuer jede in diesem DbContext bereits
+        // getrackte Uebergangsregel, die noch auf die entfernte Zielrunde zeigt — z.B. weil der
+        // "Ausgehende Übergangsregeln"-Bereich (Issue #186) sie beim Betrachten der Quellrunde geladen hat.
+        // Geladen wird vor der ersten Änderung: Scheitert die Abfrage, ist noch nichts zurückzunehmen (#739).
+        var betroffeneZielregeln = entfernte.Count == 0
+            ? []
+            : await Context.Uebergangsregeln.Where(u => entfernteIds.Contains(u.ZielRundeId)).ToListAsync(ct);
+
+        await SpeichernOderVerwerfenAsync(() =>
         {
-            var alt = alte[i];
-            var neu = neueRunden[i];
-            alt.Name                      = neu.Name;
-            alt.Reihenfolge               = neu.Reihenfolge;
-            alt.Rundenart                 = neu.Rundenart;
-            alt.EingangsMannschaftsanzahl = neu.EingangsMannschaftsanzahl;
-            alt.AusgangsMannschaftsanzahl = neu.AusgangsMannschaftsanzahl;
-            alt.GruppenAnzahl             = neu.GruppenAnzahl;
-            alt.RegelwerkId               = neu.RegelwerkId;
-            alt.MitRueckspiel             = neu.MitRueckspiel;
-            alt.AuswaertstorRegelAktiv    = neu.AuswaertstorRegelAktiv;
-            alt.NeutralerSpielort         = neu.NeutralerSpielort;
-            alt.Ueberraschungsfaktor      = neu.Ueberraschungsfaktor;
-            alt.Spielbedeutung            = neu.Spielbedeutung;
-            alt.Punktevortrag             = neu.Punktevortrag;
-            alt.KonfigurationJson         = neu.KonfigurationJson;
-            alt.EingangUeberUebergangsregeln = neu.EingangUeberUebergangsregeln;
-            alt.PaarungFestVorgegeben     = neu.PaarungFestVorgegeben;
-            alt.VorgegebeneAuslosungsart  = neu.VorgegebeneAuslosungsart;
-            alt.VorgegebeneAuslosungsregeln = [.. neu.VorgegebeneAuslosungsregeln];
-            alt.VorgegebeneGruppenposition = neu.VorgegebeneGruppenposition;
-            alt.GastgeberGruppen = [.. neu.GastgeberGruppen];
-            alt.TitelverteidigerGruppe = neu.TitelverteidigerGruppe;
-            alt.KombinationstabelleJson   = neu.KombinationstabelleJson;
-            alt.StandardRanglisteId = neu.StandardRanglisteId;
-            alt.Topfregel                 = neu.Topfregel;
-            alt.MeisterTopLaenderAnzahl   = neu.MeisterTopLaenderAnzahl;
-            alt.LaenderRanglisteId        = neu.LaenderRanglisteId;
-            alt.GegnerJeTopf              = neu.GegnerJeTopf;
-            TabellenBereicheAbgleichen(alt, neu);
-        }
+            // Update existing rounds in-place to preserve IDs referenced by Auslosungen
+            foreach (var (alt, neu) in alte.Zip(neueRunden))
+                RundeUebernehmen(alt, neu);
 
-        // Add rounds if the new list is longer
-        for (int i = alte.Count; i < neueRunden.Count; i++)
-            Context.TurnierRunden.Add(neueRunden[i]);
+            // Add rounds if the new list is longer
+            Context.TurnierRunden.AddRange(neueRunden.Skip(alte.Count));
 
-        // Delete rounds that no longer exist (FK violation here = correct — round has active Auslosung)
-        if (alte.Count > neueRunden.Count)
-        {
-            var entfernte = alte.Skip(neueRunden.Count).ToList();
-            var entfernteIds = entfernte.Select(r => r.Id).ToHashSet();
-
-            // Uebergangsregeln, die eine entfernte Runde als Zielrunde referenzieren, muessen explizit
-            // mitgeloescht werden: die Quellrunden-Beziehung cascadet bereits ueber die DB-Konfiguration
-            // (OnDelete Cascade), die Zielrunden-Beziehung ist bewusst Restrict und wird von EF nicht
-            // automatisch mitgezogen. Ohne diesen Cleanup wirft SaveChangesAsync eine "association ...
-            // severed but the relationship is required"-Exception fuer jede in diesem DbContext bereits
-            // getrackte Uebergangsregel, die noch auf die entfernte Zielrunde zeigt — z.B. weil der
-            // "Ausgehende Übergangsregeln"-Bereich (Issue #186) sie beim Betrachten der Quellrunde geladen hat.
-            var betroffeneZielregeln = await Context.Uebergangsregeln
-                .Where(u => entfernteIds.Contains(u.ZielRundeId))
-                .ToListAsync(ct);
+            // Delete rounds that no longer exist (FK violation here = correct — round has active Auslosung)
             Context.Uebergangsregeln.RemoveRange(betroffeneZielregeln);
-
             Context.TurnierRunden.RemoveRange(entfernte);
-        }
-
-        await Context.SaveChangesAsync(ct);
+        }, ct);
 
         // Positionsgleich zu neueRunden zurückgeben, jetzt mit echten Ids (bestehende Runden über
         // alte[i], neu hinzugefügte Runden über neueRunden[i] — EF befüllt deren Id nach SaveChanges).
@@ -185,6 +154,38 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
         for (int i = 0; i < neueRunden.Count; i++)
             ergebnis.Add(i < alte.Count ? alte[i] : neueRunden[i]);
         return ergebnis;
+    }
+
+    private void RundeUebernehmen(TurnierRunde alt, TurnierRunde neu)
+    {
+        alt.Name                      = neu.Name;
+        alt.Reihenfolge               = neu.Reihenfolge;
+        alt.Rundenart                 = neu.Rundenart;
+        alt.EingangsMannschaftsanzahl = neu.EingangsMannschaftsanzahl;
+        alt.AusgangsMannschaftsanzahl = neu.AusgangsMannschaftsanzahl;
+        alt.GruppenAnzahl             = neu.GruppenAnzahl;
+        alt.RegelwerkId               = neu.RegelwerkId;
+        alt.MitRueckspiel             = neu.MitRueckspiel;
+        alt.AuswaertstorRegelAktiv    = neu.AuswaertstorRegelAktiv;
+        alt.NeutralerSpielort         = neu.NeutralerSpielort;
+        alt.Ueberraschungsfaktor      = neu.Ueberraschungsfaktor;
+        alt.Spielbedeutung            = neu.Spielbedeutung;
+        alt.Punktevortrag             = neu.Punktevortrag;
+        alt.KonfigurationJson         = neu.KonfigurationJson;
+        alt.EingangUeberUebergangsregeln = neu.EingangUeberUebergangsregeln;
+        alt.PaarungFestVorgegeben     = neu.PaarungFestVorgegeben;
+        alt.VorgegebeneAuslosungsart  = neu.VorgegebeneAuslosungsart;
+        alt.VorgegebeneAuslosungsregeln = [.. neu.VorgegebeneAuslosungsregeln];
+        alt.VorgegebeneGruppenposition = neu.VorgegebeneGruppenposition;
+        alt.GastgeberGruppen = [.. neu.GastgeberGruppen];
+        alt.TitelverteidigerGruppe = neu.TitelverteidigerGruppe;
+        alt.KombinationstabelleJson   = neu.KombinationstabelleJson;
+        alt.StandardRanglisteId = neu.StandardRanglisteId;
+        alt.Topfregel                 = neu.Topfregel;
+        alt.MeisterTopLaenderAnzahl   = neu.MeisterTopLaenderAnzahl;
+        alt.LaenderRanglisteId        = neu.LaenderRanglisteId;
+        alt.GegnerJeTopf              = neu.GegnerJeTopf;
+        TabellenBereicheAbgleichen(alt, neu);
     }
 
     // Issue #420: positionsgleich wie die Runden selbst — bestehende Bereiche werden überschrieben, überzählige
@@ -220,27 +221,33 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
 
         if (baum is not null)
         {
-            baum.WurzelKnotenId = null;
-            foreach (var k in baum.Knoten)
+            await SpeichernOderVerwerfenAsync(() =>
             {
-                k.ElternKnotenId      = null;
-                k.LinkerKindKnotenId  = null;
-                k.RechterKindKnotenId = null;
-            }
-            await Context.SaveChangesAsync(ct);
-            Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten);
-            await Context.SaveChangesAsync(ct);
-            Context.TurnierBaeume.Remove(baum);
-            await Context.SaveChangesAsync(ct);
+                baum.WurzelKnotenId = null;
+                foreach (var k in baum.Knoten)
+                {
+                    k.ElternKnotenId      = null;
+                    k.LinkerKindKnotenId  = null;
+                    k.RechterKindKnotenId = null;
+                }
+            }, ct);
+            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaumKnotenMenge.RemoveRange(baum.Knoten), ct);
+            await SpeichernOderVerwerfenAsync(() => Context.TurnierBaeume.Remove(baum), ct);
         }
 
+        var spielIds = (await Context.Spiele
+            .Where(s => s.TurnierInstanzId == id)
+            .Select(s => s.Id)
+            .ToListAsync(ct)).ToHashSet();
         await Context.Spiele
             .Where(s => s.TurnierInstanzId == id)
             .ExecuteDeleteAsync(ct);
+        // ExecuteDelete läuft am Change-Tracker vorbei. Blieben geladene Spiele im Kontext, bräche das Löschen des
+        // Turniers ab („association severed“), obwohl seine Spiele in der Datenbank schon weg sind (#739).
+        new SpielRepository(Context).AusKontextNehmen(spielIds);
 
         var instanz = await Context.TurnierInstanzen.FindAsync([id], ct);
         if (instanz is null) return;
-        Context.TurnierInstanzen.Remove(instanz);
-        await Context.SaveChangesAsync(ct);
+        await SpeichernOderVerwerfenAsync(() => Context.TurnierInstanzen.Remove(instanz), ct);
     }
 }

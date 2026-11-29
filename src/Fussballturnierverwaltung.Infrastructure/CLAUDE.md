@@ -44,9 +44,13 @@ On every startup the WinUi app calls `DatenbankWartungService.PruefenUndErgaenze
 
 **`AuslosungRepository`** similarly manages a two-phase save: insert all `TurnierBaumKnoten` without links first, then update with parent/child IDs.
 
-## Gescheitertes Speichern (#559, #713)
+## Gescheitertes Speichern (#559, #713, #739)
 
-`GenericRepository.HinzufuegenAsync/AktualisierenAsync/LoeschenAsync` nehmen bei einem Speicherfehler **alle** offenen Änderungen im Kontext zurück (`AenderungenVerwerfen`) und werfen die Ausnahme unverändert weiter; die Kontexte sind je Seite gemeinsam, sonst schriebe das nächste Speichern die verworfene Änderung mit. Gelöschte Einträge gehen über `Detached` nach `Unchanged`: Beim direkten Wechsel füllt EF die Sammlung des Elternobjekts nicht wieder auf. Ausnahme: Einträge mit geladenen Abhängigen (z. B. Verband mit Ländern) gehen direkt nach `Unchanged`, denn ihr Lösen wirft „association severed“ und überdeckte die ursprüngliche Ausnahme. Kein `ChangeTracker.Clear()` – Seiten halten nachverfolgte Objekte. Repository-Methoden mit eigenem `SaveChangesAsync` haben diese Rücknahme nicht. Tests: `GenericRepositoryRuecknahmeTests`.
+**Repositories speichern nur über `GenericRepository.SpeichernOderVerwerfenAsync(aendern, ct)`, nie direkt über `Context.SaveChangesAsync`.** Scheitert die Änderung oder das Speichern, nimmt die Methode **alle** offenen Änderungen im Kontext zurück (`AenderungenVerwerfen`) und wirft die Ausnahme unverändert weiter; die Kontexte sind je Seite gemeinsam, sonst schriebe das nächste Speichern die verworfene Änderung mit. Die Abfragen laufen davor, im `aendern` steht nur die Änderung selbst. Bei mehrphasigem Speichern bekommt jede Phase einen eigenen Aufruf: Zurückgenommen wird nur die gescheiterte, frühere stehen schon in der Datenbank (keine Transaktion, #740).
+
+Gelöschte Einträge gehen über `Detached` nach `Unchanged`: Beim direkten Wechsel füllt EF die Sammlung des Elternobjekts nicht wieder auf. Ausnahme: Einträge mit geladenen Abhängigen (z. B. Verband mit Ländern) gehen direkt nach `Unchanged`, denn ihr Lösen wirft „association severed“ und überdeckte die ursprüngliche Ausnahme. `ChangeTracker.Entries()` nur einmal je Rücknahme aufrufen (Änderungssuche über den ganzen Kontext, sonst quadratische Laufzeit). Kein `ChangeTracker.Clear()` – Seiten halten nachverfolgte Objekte. Nach `ExecuteDelete` die gelöschten Objekte aus dem Kontext nehmen (`SpielRepository.AusKontextNehmen`).
+
+Tests: `GenericRepositoryRuecknahmeTests`, `RepositoryRuecknahmeTests` (eine neue speichernde Methode dort als Fall ergänzen; verglichen wird über `Objektnetz`), `TurnierLoeschenPostgresTests`.
 
 ## Seed-Bildmaterial (#633)
 
