@@ -68,6 +68,18 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         }
     }
 
-    private static bool HatGeladeneAbhaengige(EntityEntry eintrag)
-        => eintrag.Collections.Any(c => c.CurrentValue?.Cast<object>().Any() == true);
+    /// <summary>Ob ein anderer nachverfolgter Eintrag per Fremdschlüssel auf <paramref name="eintrag"/> zeigt — auch ohne
+    /// Sammlung am Elternobjekt.</summary>
+    private bool HatGeladeneAbhaengige(EntityEntry eintrag)
+    {
+        var andere = Context.ChangeTracker.Entries().Where(e => e.State != EntityState.Detached).ToList();
+        foreach (var fremdschluessel in eintrag.Metadata.GetReferencingForeignKeys())
+        {
+            var schluessel = fremdschluessel.PrincipalKey.Properties.Select(p => eintrag.Property(p.Name).CurrentValue).ToList();
+            if (andere.Any(e => e.Metadata == fremdschluessel.DeclaringEntityType
+                && fremdschluessel.Properties.Select(p => e.Property(p.Name).CurrentValue).SequenceEqual(schluessel)))
+                return true;
+        }
+        return false;
+    }
 }
