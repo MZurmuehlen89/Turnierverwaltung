@@ -76,7 +76,7 @@ public class AuslosungsRegelnViewModel
         {
             // Der Schalter zeigt wieder den gespeicherten Stand (#705): Gegenregeln werden erst nach erfolgreichem
             // Speichern abgehakt, also steht nur der angeklickte Schalter auf dem ungespeicherten Wert. Neu laden
-            // brächte nichts — der DbContext hält die fehlgeschlagene Änderung weiter nachverfolgt (Identity Resolution).
+            // ist nicht nötig: Das Repository hat die fehlgeschlagene Änderung zurückgenommen (#713).
             _regeln.FirstOrDefault(r => r.Regelart == art)?.OhneSpeichernSetzen(!aktiv);
             Geaendert?.Invoke();
             _fehlerMelden(ex.Message);

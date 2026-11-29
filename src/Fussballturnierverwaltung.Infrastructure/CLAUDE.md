@@ -44,6 +44,10 @@ On every startup the WinUi app calls `DatenbankWartungService.PruefenUndErgaenze
 
 **`AuslosungRepository`** similarly manages a two-phase save: insert all `TurnierBaumKnoten` without links first, then update with parent/child IDs.
 
+## Gescheitertes Speichern (#559, #713)
+
+`GenericRepository.HinzufuegenAsync/AktualisierenAsync/LoeschenAsync` nehmen bei einem Speicherfehler **alle** offenen Änderungen im Kontext zurück (`AenderungenVerwerfen`) und werfen die Ausnahme unverändert weiter; die Kontexte sind je Seite gemeinsam, sonst schriebe das nächste Speichern die verworfene Änderung mit. Gelöschte Einträge gehen über `Detached` nach `Unchanged`: Beim direkten Wechsel füllt EF die Sammlung des Elternobjekts nicht wieder auf. Ausnahme: Einträge mit geladenen Abhängigen (z. B. Verband mit Ländern) gehen direkt nach `Unchanged`, denn ihr Lösen wirft „association severed“ und überdeckte die ursprüngliche Ausnahme. Kein `ChangeTracker.Clear()` – Seiten halten nachverfolgte Objekte. Repository-Methoden mit eigenem `SaveChangesAsync` haben diese Rücknahme nicht. Tests: `GenericRepositoryRuecknahmeTests`.
+
 ## Seed-Bildmaterial (#633)
 
 Only the flag-icons flags (MIT, `THIRD-PARTY-NOTICES.md`) are in the repo (`Seed/Bildmaterial/Flaggen/`). Crests,
