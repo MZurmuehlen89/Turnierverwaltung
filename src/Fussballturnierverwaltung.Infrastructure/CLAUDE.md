@@ -53,3 +53,10 @@ copyrighted: they live in the private repo `Turnierverwaltung-Bildmaterial`, clo
 then in `Privat`. Never commit such images to this repo — new ones go into the private repo. CI and fresh clones have
 no `Privat` folder, so tests must not depend on it: build the seed via `SeedTestDienst` (tests), whose image source
 returns an image for every request (`KeineBilder` for the case without images).
+
+## Aus dem Seed gestrichene Vereine (#592)
+
+Die Nachrüstung legt nur an, was fehlt. Streicht man einen Verein aus `VereinsmannschaftenSeedDaten`, trägt man ihn
+zusätzlich in `VereinsDublettenBereinigung.Entfernte` ein (mit den früheren Seed-Werten): der Start löscht ihn in
+bestehenden Datenbanken, aber nur unverändert und unverwendet. Die Verweisprüfung (`IstVerwendet`) listet alle
+Fremdschlüssel auf `Mannschaften` von Hand – bei einer neuen Tabelle mit Verweis dort ergänzen.
