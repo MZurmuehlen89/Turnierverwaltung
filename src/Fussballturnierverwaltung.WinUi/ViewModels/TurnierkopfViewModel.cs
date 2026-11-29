@@ -325,6 +325,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         LogoDaten = null;
         Quoten.Leeren();
         TitelGastgeber.GastgeberSetzen(Filter.Wert, []);
+        TitelGastgeber.NeuesTurnier();
     }
 
     // Verband und Land setzt der Filter atomar (siehe AuslosungsfilterViewModel.AuslosungsfilterSetzen) —
@@ -378,7 +379,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             var detail = await _service.FindenNachIdMitRundenAsync(instanz.Id);
             StandardOptionenAnRundenPassen(detail);
             var ersteRundeEingang = detail?.Runden.OrderBy(r => r.Reihenfolge).FirstOrDefault()?.EingangsMannschaftsanzahl;
-            TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? []);
+            TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? [], vollstaendig: detail is not null);
             TitelGastgeber.GastgeberSetzen(Filter.Wert, detail?.Gastgeber.Select(g => g.MannschaftId).ToList() ?? []);
             await Quoten.LadenAsync(instanz.Id, ersteRundeEingang);
         }

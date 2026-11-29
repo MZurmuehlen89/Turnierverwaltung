@@ -146,12 +146,19 @@ public partial class TitelGastgeberViewModel : ObservableObject
     [RelayCommand]
     private void GastgeberEntfernen(GastgeberZeile zeile) => _gastgeber.Entfernen(zeile);
 
-    public List<int> TitelverteidigerIds() => _titelverteidiger.Ids();
+    // Die Titelverteidiger kommen erst mit dem Detail des Turniers. Bis dahin (oder wenn das Laden scheiterte) ist die
+    // Liste nicht maßgeblich: null heißt „unverändert lassen“, sonst löschte ein Speichern die gespeicherten Einträge.
+    private bool _titelverteidigerVollstaendig;
+
+    public List<int>? TitelverteidigerIds() => _titelverteidigerVollstaendig ? _titelverteidiger.Ids() : null;
     public List<int> GastgeberIds() => _gastgeber.Ids();
 
     /// <summary>Befüllt die Titelverteidiger beim Laden eines Turniers; meldet keine Änderung.</summary>
-    public void TitelverteidigerSetzen(Auslosungsfilter filter, IEnumerable<int> mannschaftIds) =>
+    public void TitelverteidigerSetzen(Auslosungsfilter filter, IEnumerable<int> mannschaftIds, bool vollstaendig = false)
+    {
+        _titelverteidigerVollstaendig = vollstaendig;
         Befuellen(filter, () => _titelverteidiger.Setzen(mannschaftIds));
+    }
 
     /// <summary>Befüllt die Gastgeber beim Laden eines Turniers; meldet keine Änderung.</summary>
     public void GastgeberSetzen(Auslosungsfilter filter, IEnumerable<int> mannschaftIds) =>
@@ -185,6 +192,9 @@ public partial class TitelGastgeberViewModel : ObservableObject
             _    => $"{titel}: {mannschaften.Count}"
         };
     }
+
+    /// <summary>Die Titelverteidiger eines neuen Turniers sind vollständig: es gibt noch keine gespeicherten.</summary>
+    public void NeuesTurnier() => _titelverteidigerVollstaendig = true;
 
     public void AufklappzustandSetzen() => Offen = TitelverteidigerZeilen.Count > 0 || GastgeberZeilen.Count > 0;
 

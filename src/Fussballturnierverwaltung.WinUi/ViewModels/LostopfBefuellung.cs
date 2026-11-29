@@ -43,9 +43,13 @@ public class LostopfBefuellung(
             return await NachProfigrenzeBefuellenAsync(detail, rangliste, rangProMannschaft, verfuegbar);
 
         var instanz = await instanzService.FindenNachIdMitRundenAsync(detail.TurnierInstanzId);
-        var teilnehmerKreis = verfuegbar.Select(t => t.SpielendeMannschaftId)
-            .Concat(detail.Lostoepfe.SelectMany(l => l.Eintraege).Select(e => e.MannschaftId))
-            .OfType<int>().ToHashSet();
+        // Mit offenen Platzhaltern steht der Teilnehmerkreis noch nicht fest: ein Meister hinter einem Platzhalter
+        // darf nicht als Nichtteilnehmer übersprungen werden.
+        IReadOnlySet<int>? teilnehmerKreis = verfuegbar.Any(t => t.SpielendeMannschaftId is null)
+            ? null
+            : verfuegbar.Select(t => t.SpielendeMannschaftId)
+                .Concat(detail.Lostoepfe.SelectMany(l => l.Eintraege).Select(e => e.MannschaftId))
+                .OfType<int>().ToHashSet();
         var vorabInTopf1 = await VorabInTopf1Async(detail, instanz, ranglisteService, teilnehmerKreis);
         var teamsZuVerteilen = TeamsZuVerteilen(detail, verfuegbar, rangProMannschaft, vorabInTopf1);
         if (teamsZuVerteilen.Count == 0)

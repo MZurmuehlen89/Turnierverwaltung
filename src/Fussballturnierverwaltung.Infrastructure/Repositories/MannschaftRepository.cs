@@ -10,6 +10,15 @@ namespace Fussballturnierverwaltung.Infrastructure.Repositories;
 public class MannschaftRepository(TurnierverwaltungDbContext context)
     : GenericRepository<Mannschaft>(context), IMannschaftRepository
 {
+    /// <summary>Entfernt vorher die Einträge als Titelverteidiger (#577): der Fremdschlüssel ist wie bei den Gastgebern
+    /// Restrict, bisher setzte das Löschen der Mannschaft den Titelverteidiger eines Turniers auf null.</summary>
+    public override async Task LoeschenAsync(Mannschaft entitaet, CancellationToken ct = default)
+    {
+        var eintraege = await Context.TurnierTitelverteidiger.Where(t => t.MannschaftId == entitaet.Id).ToListAsync(ct);
+        Context.TurnierTitelverteidiger.RemoveRange(eintraege);
+        await base.LoeschenAsync(entitaet, ct);
+    }
+
     public async Task<IReadOnlyList<Mannschaft>> AlleFindenMitLandAsync(CancellationToken ct = default)
         => await Context.Mannschaften
             .Include(m => m.Land)
