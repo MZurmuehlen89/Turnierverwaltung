@@ -92,15 +92,6 @@ jobs:
           & "$env:PGBIN\psql.exe" -h localhost -U turnierverwaltung -w -d turnierverwaltung -tAc "SELECT current_user"
           if ($LASTEXITCODE -ne 0) { throw 'Anmeldung als turnierverwaltung über pgpass.conf scheitert.' }
 
-      # Nur im ersten Job: Die Framework-Tests hängen nicht an der Aufteilung
-      - name: Framework-Tests
-        if: matrix.teil == 1
-        run: >
-          dotnet test --project tests/GuiTest.Framework.Tests
-          --results-directory $env:ERGEBNISSE
-          --report-xunit-trx --report-xunit-trx-filename framework-tests.trx
-          --report-xunit-markdown --report-xunit-markdown-filename framework-tests.md
-
       - name: GUI-Tests
         env:
           # Über eine Umgebungsvariable statt direkt eingesetzt, damit die Eingabe nicht als Skriptcode läuft
@@ -117,8 +108,6 @@ jobs:
       - name: Zusammenfassung
         if: always()
         run: |
-          $framework = Join-Path $env:ERGEBNISSE 'framework-tests.md'
-          if (Test-Path $framework) { Get-Content $framework | Add-Content $env:GITHUB_STEP_SUMMARY }
           $gui = Join-Path $env:ERGEBNISSE "gui-tests-$env:TEIL.md"
           if (Test-Path $gui) { Get-Content $gui | Add-Content $env:GITHUB_STEP_SUMMARY }
 
@@ -140,6 +129,47 @@ jobs:
           name: gui-tests-belege-${{ matrix.teil }}
           overwrite: true
           path: artifacts/guitest/laeufe/
+          if-no-files-found: ignore
+
+  # Die Framework-Tests brauchen weder Desktop noch Datenbank und hängen nicht an der Aufteilung: eigener Job, damit
+  # sie keinen der GUI-Jobs verlängern (im ersten Parallellauf kosteten sie Teil 1 rund 40 s, #732)
+  framework-tests:
+    name: Framework-Tests
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Framework-Tests
+        run: >
+          dotnet test --project tests/GuiTest.Framework.Tests
+          --results-directory $env:GITHUB_WORKSPACE\TestResults
+          --report-xunit-trx --report-xunit-trx-filename framework-tests.trx
+          --report-xunit-markdown --report-xunit-markdown-filename framework-tests.md
+
+      - name: Zusammenfassung
+        if: always()
+        run: |
+          $md = Join-Path $env:GITHUB_WORKSPACE 'TestResults\framework-tests.md'
+          if (Test-Path $md) { Get-Content $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+
+      - name: Ergebnisse hochladen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: framework-tests
+          overwrite: true
+          path: TestResults/*.trx
           if-no-files-found: ignore
 
   # Fasst die Laufzeiten aller Jobs zusammen und prüft, dass jede Testklasse genau einmal gelaufen ist (nur beim
