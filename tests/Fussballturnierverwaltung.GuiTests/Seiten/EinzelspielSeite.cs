@@ -130,15 +130,15 @@ public sealed class EinzelspielSeite(Window fenster)
             ? string.Empty
             : $"Knopf „Wiederholungsspiel simulieren“ {(vorhanden ? "fehlt" : "steht da")}; danach gelesen: "
               + $"Regelwerk: {LesenOderGrund(GewaehltesRegelwerk)}; „Mit Rückspiel“: {LesenOderGrund(MitRueckspielZustand)}; "
-              + $"Knöpfe der Leiste: {LesenOderGrund(KnoepfeDerLeiste)}";
+              + $"Sichtbare Knöpfe der Leiste (ohne Überlaufmenü): {LesenOderGrund(KnoepfeDerLeiste)}";
 
     private string GewaehltesRegelwerk() =>
-        fenster.FindById("Einzelspiel.Regelwerk").AsComboBox().SelectedItem is { } eintrag
+        fenster.TryFindById("Einzelspiel.Regelwerk")?.AsComboBox().SelectedItem is { } eintrag
             ? string.Join(" | ", eintrag.DisplayedTexts())
-            : "keines";
+            : "keines oder Auswahl nicht zu sehen";
 
     private string MitRueckspielZustand() =>
-        fenster.FindById("Einzelspiel.MitRueckspiel").Patterns.Toggle.Pattern.ToggleState.Value.ToString();
+        fenster.TryFindById("Einzelspiel.MitRueckspiel")?.Patterns.Toggle.Pattern.ToggleState.Value.ToString() ?? "nicht zu sehen";
 
     private string KnoepfeDerLeiste() =>
         string.Join(", ", fenster.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
