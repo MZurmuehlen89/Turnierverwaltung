@@ -19,7 +19,7 @@ public class VerbindungsabbruchTests
     {
         await using var server = new AnmeldungsTestServer(ABBRUCH);
 
-        var fehler = await OeffnenAsync(server).Should().ThrowAsync<NpgsqlException>();
+        var fehler = await FluentActions.Awaiting(() => OeffnenAsync(server)).Should().ThrowAsync<NpgsqlException>();
 
         fehler.Which.InnerException.Should().BeOfType<IOException>()
             .Which.InnerException.Should().BeOfType<SocketException>()
@@ -32,17 +32,17 @@ public class VerbindungsabbruchTests
     {
         await using var server = new AnmeldungsTestServer(PostgresErrorCodes.InvalidPassword);
 
-        var fehler = await OeffnenAsync(server).Should().ThrowAsync<PostgresException>();
+        var fehler = await FluentActions.Awaiting(() => OeffnenAsync(server)).Should().ThrowAsync<PostgresException>();
 
         fehler.Which.SqlState.Should().Be(PostgresErrorCodes.InvalidPassword);
         server.Verbindungen.Should().Be(1);
     }
 
-    private static Func<Task> OeffnenAsync(AnmeldungsTestServer server) => async () =>
+    private static async Task OeffnenAsync(AnmeldungsTestServer server)
     {
         await using var verbindung = new NpgsqlConnection(server.Ziel.ConnectionString);
         await verbindung.OpenAsync();
-    };
+    }
 
     // ── Verbindungsprüfung ────────────────────────
 
