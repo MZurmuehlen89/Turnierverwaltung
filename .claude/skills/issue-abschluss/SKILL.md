@@ -5,7 +5,7 @@ description: Abschluss eines Issues: /code-review high, Definition-of-Done-Block
 
 # Issue-Abschluss
 
-1. **Vor dem Push:** erst die statische Analyse für die geänderten Dateien auswerten (der Commit-Hook-Build hat sie geschrieben; der GUI-Testbau läuft ohne Analyzer, #732): `pwsh build/Analyse-Auswerten.ps1 -Seit main` (mit `-MitHinweisen` auch `suggestion`). Befunde in geänderten Zeilen gehören in die Review-Sichtung. Dann `/code-review high` auf die noch nicht gepushten Änderungen; Funde beheben oder mit Grund überspringen. Reine Doku-Pushes sind ausgenommen.
+1. **Vor dem Push:** erst die statische Analyse für die geänderten Dateien auswerten (der Commit-Hook-Build hat sie geschrieben; der GUI-Testbau läuft ohne Analyzer, #732): `pwsh build/Analyse-Auswerten.ps1 -Seit main` (mit `-MitHinweisen` auch `suggestion`). Befunde in geänderten Zeilen gehören in die Review-Sichtung. Dann `/code-review high` auf die noch nicht gepushten Änderungen; Funde beheben oder mit Grund überspringen. Reine Doku-Pushes sind ausgenommen. **Nicht vorher nachfragen** („soll ich das Review ausführen?“) – einfach starten.
 2. **Push erst ohne offene Arbeit** (Hook blockiert bei uncommitteten Änderungen). Auf den grünen Komplettlauf der GUI-Tests warten.
 3. **Dokumentation am Fundort nachziehen:** die `CLAUDE.md` am Ort der geänderten Kernlogik; die Root-`CLAUDE.md` nur bei einer neuen **schichtübergreifenden** Regel (dann eine Zeile + Verweis). Messreihen bleiben im Issue. Eine neue Unter-`CLAUDE.md` nur für Ordner mit ≥ ~1 KB nicht offensichtlicher Regeln, nicht auf Vorrat. Außerdem GUI-Abdeckung (#529), Meilenstein-Beschreibung, Seed.
 4. **Folge-Themen** als eigene Issues anlegen (Präfix, Labels, Phase), nicht nur als Satz im Kommentar.
