@@ -199,7 +199,8 @@ public partial class RundenFormularViewModel : ObservableObject
         RegelVorgabenAusZeile(zeile);
         VorgegebeneGruppenposition.Zeigen(
             zeile?.VorgegebeneGruppenposition ?? Gruppenposition.NachTopf, Rundenart, AuslosungsartFuerGruppenposition);
-        Gruppenkoepfe.Zeigen(zeile?.GastgeberGruppen ?? [], zeile?.TitelverteidigerGruppe, GruppenAnzahl);
+        Gruppenkoepfe.Zeigen(
+            zeile?.GastgeberGruppen ?? [], zeile?.TitelverteidigerGruppe, GruppenAnzahl, zeile?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben);
     }
 
     private void FelderInZeile(RundeZeile zeile)

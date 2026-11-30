@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
@@ -12,6 +13,10 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// Übergangsregel-Zeilen referenzieren sie per Objektidentität.</summary>
 public partial class RundeZeile : ObservableObject
 {
+    /// <summary>Wie die Gruppen dieser Runde heißen (#710) – abgeleitet aus der Listenposition, nicht gespeichert und
+    /// keine Nutzereingabe; setzt <see cref="RundenViewModel"/>.</summary>
+    public Gruppenbezeichnung Bezeichnung { get; set; } = Gruppenbezeichnung.Buchstaben;
+
     public static readonly RegelwerkOption KeinRegelwerk = new("— Turnierstandard —", null);
     public static readonly VorgegebeneAuslosungsartOption KeineAuslosungsartVorgabe = new("— frei wählbar —", null);
     public static readonly StandardRanglisteOption KeineStandardRangliste = new("— keine —", null);

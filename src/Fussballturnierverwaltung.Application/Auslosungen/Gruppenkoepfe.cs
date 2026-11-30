@@ -46,34 +46,38 @@ public static class Gruppenkoepfe
         return (eingelegt.Count > 0, [.. fehlende.Skip(eingelegt.Count)]);
     }
 
-    public static string Buchstabe(int gruppe) => GruppenHerkunft.Buchstabe(gruppe);
+    /// <summary>Gruppen als Text in der Bezeichnung der Runde (#710): „A, B, D“ bzw. „1, 2, 4“.</summary>
+    public static string AlsText(IEnumerable<int> gruppen, Gruppenbezeichnung bezeichnung = Gruppenbezeichnung.Buchstaben) =>
+        string.Join(", ", gruppen.Select(g => GruppenKennung.Kennung(g, bezeichnung)));
 
-    public static string AlsText(IEnumerable<int> gruppen) => string.Join(", ", gruppen.Select(Buchstabe));
-
-    /// <summary>Liest „A, B, D“ (auch „ABD“, „a b d“) als Gruppen ab 1. Leer ergibt eine leere Liste. Liefert
-    /// <c>null</c> und einen Fehlertext bei unbekannten Zeichen, doppelten Gruppen oder einer Gruppe jenseits von
-    /// <paramref name="gruppenAnzahl"/>.</summary>
-    public static IReadOnlyList<int>? AusText(string? text, int? gruppenAnzahl, out string? fehler)
+    /// <summary>Liest „A, B, D“ (auch „ABD“, „a b d“) als Gruppen ab 1 – bei <see cref="Gruppenbezeichnung.Nummern"/>
+    /// „1, 2, 4“ (durch Komma, Semikolon oder Leerzeichen getrennte Zahlen, „12“ ist Gruppe 12). Leer ergibt eine leere
+    /// Liste. Liefert <c>null</c> und einen Fehlertext bei unbekannten Zeichen, doppelten Gruppen oder einer Gruppe
+    /// jenseits von <paramref name="gruppenAnzahl"/>.</summary>
+    public static IReadOnlyList<int>? AusText(
+        string? text, int? gruppenAnzahl, out string? fehler, Gruppenbezeichnung bezeichnung = Gruppenbezeichnung.Buchstaben)
     {
         fehler = null;
         var gruppen = new List<int>();
-        foreach (char zeichen in (text ?? "").ToUpperInvariant())
+        var eintraege = bezeichnung == Gruppenbezeichnung.Nummern ? Zahlen(text) : Buchstaben(text);
+        foreach (string eintrag in eintraege)
         {
-            if (zeichen is ',' or ';' || char.IsWhiteSpace(zeichen)) continue;
-            if (zeichen is < 'A' or > 'Z')
+            if (!GruppeLesen(eintrag, bezeichnung, out int gruppe))
             {
-                fehler = $"„{zeichen}“ ist keine Gruppe — Gruppen als Buchstaben angeben, z. B. „A, B, D“.";
+                fehler = bezeichnung == Gruppenbezeichnung.Nummern
+                    ? $"„{eintrag}“ ist keine Gruppe — Gruppen als Zahlen angeben, z. B. „1, 2, 4“."
+                    : $"„{eintrag}“ ist keine Gruppe — Gruppen als Buchstaben angeben, z. B. „A, B, D“.";
                 return null;
             }
-            int gruppe = zeichen - 'A' + 1;
+            string name = GruppenKennung.Kennung(gruppe, bezeichnung);
             if (gruppen.Contains(gruppe))
             {
-                fehler = $"Gruppe {zeichen} ist doppelt angegeben.";
+                fehler = $"Gruppe {name} ist doppelt angegeben.";
                 return null;
             }
             if (gruppe > gruppenAnzahl)
             {
-                fehler = $"Gruppe {zeichen} gibt es bei {gruppenAnzahl} Gruppen nicht.";
+                fehler = $"Gruppe {name} gibt es bei {gruppenAnzahl} Gruppen nicht.";
                 return null;
             }
             gruppen.Add(gruppe);
@@ -81,13 +85,32 @@ public static class Gruppenkoepfe
         return gruppen;
     }
 
+    // Buchstaben stehen auch ohne Trenner nebeneinander („ABD“); jedes Zeichen ist eine Gruppe.
+    private static IEnumerable<string> Buchstaben(string? text) =>
+        (text ?? "").ToUpperInvariant().Where(z => z is not (',' or ';') && !char.IsWhiteSpace(z)).Select(z => z.ToString());
+
+    private static IEnumerable<string> Zahlen(string? text) =>
+        (text ?? "").Split([',', ';', ' ', '	'], StringSplitOptions.RemoveEmptyEntries);
+
+    private static bool GruppeLesen(string eintrag, Gruppenbezeichnung bezeichnung, out int gruppe)
+    {
+        gruppe = 0;
+        if (bezeichnung == Gruppenbezeichnung.Nummern)
+            return eintrag.All(char.IsAsciiDigit) && int.TryParse(eintrag, out gruppe) && gruppe > 0;
+
+        if (eintrag.Length == 1 && eintrag[0] is >= 'A' and <= 'Z') gruppe = eintrag[0] - 'A' + 1;
+        return gruppe > 0;
+    }
+
     /// <summary>Widersprüche zwischen den Vorgaben einer Runde, oder <c>null</c>.</summary>
-    public static string? Widerspruch(IReadOnlyList<int> gastgeberGruppen, int? titelverteidigerGruppe, int? gruppenAnzahl)
+    public static string? Widerspruch(
+        IReadOnlyList<int> gastgeberGruppen, int? titelverteidigerGruppe, int? gruppenAnzahl,
+        Gruppenbezeichnung bezeichnung = Gruppenbezeichnung.Buchstaben)
     {
         if (gastgeberGruppen.Concat(titelverteidigerGruppe is { } t ? [t] : []).Any(g => g < 1 || g > gruppenAnzahl))
             return $"Die Gruppenköpfe nennen eine Gruppe, die es bei {gruppenAnzahl ?? 0} Gruppen nicht gibt.";
         if (titelverteidigerGruppe is { } tv && gastgeberGruppen.Contains(tv))
-            return $"Gruppe {Buchstabe(tv)} ist für Gastgeber und Titelverteidiger zugleich vorgesehen.";
+            return $"{GruppenKennung.Name(tv, bezeichnung)} ist für Gastgeber und Titelverteidiger zugleich vorgesehen.";
         return null;
     }
 }

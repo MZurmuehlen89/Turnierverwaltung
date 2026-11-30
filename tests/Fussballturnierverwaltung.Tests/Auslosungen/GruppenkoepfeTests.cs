@@ -123,6 +123,40 @@ public class GruppenkoepfeTests
         meldung.Should().Match(fehler);
     }
 
+    // ── Nummern (#710) ────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("1, 2, 4", new[] { 1, 2, 4 })]
+    [InlineData("1;2 4", new[] { 1, 2, 4 })]
+    [InlineData("12", new[] { 12 })]
+    [InlineData(" ", new int[0])]
+    public void AusText_LiestZahlenBeiNummern(string text, int[] erwartet) =>
+        Gruppenkoepfe.AusText(text, 12, out _, Gruppenbezeichnung.Nummern).Should().Equal(erwartet);
+
+    [Theory]
+    [InlineData("A", "*als Zahlen*")]
+    [InlineData("1, 1", "*Gruppe 1 ist doppelt*")]
+    [InlineData("5", "*Gruppe 5 gibt es bei 4*")]
+    public void AusText_FehlerBeiNummern(string text, string fehler)
+    {
+        Gruppenkoepfe.AusText(text, 4, out var meldung, Gruppenbezeichnung.Nummern).Should().BeNull();
+        meldung.Should().Match(fehler);
+    }
+
+    [Fact]
+    public void AusText_ZahlBeiBuchstaben_NenntDieBuchstaben()
+    {
+        Gruppenkoepfe.AusText("1", 4, out var meldung).Should().BeNull();
+        meldung.Should().Match("*als Buchstaben*");
+    }
+
+    [Fact]
+    public void AlsText_Nummern() => Gruppenkoepfe.AlsText([1, 2, 4], Gruppenbezeichnung.Nummern).Should().Be("1, 2, 4");
+
+    [Fact]
+    public void Widerspruch_NenntDieGruppeAlsNummer() =>
+        Gruppenkoepfe.Widerspruch([2], 2, 4, Gruppenbezeichnung.Nummern).Should().Match("*Gruppe 2*zugleich*");
+
     [Fact]
     public void AlsText_Buchstaben() => Gruppenkoepfe.AlsText([1, 2, 4]).Should().Be("A, B, D");
 

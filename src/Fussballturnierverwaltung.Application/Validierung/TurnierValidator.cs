@@ -19,9 +19,11 @@ public class TurnierValidator
         if (runden.Count == 0)
             return ValidationErgebnis.MitFehlern("Ein Turnier muss mindestens eine Runde haben.");
 
+        // Die Gruppenbezeichnung hängt von den übrigen Gruppenphasen ab (#710) – nach Listenposition, Meldungen nennen sie so.
+        var arten = runden.Select(r => r.Rundenart).ToList();
         Feldfehler[] fehler =
         [
-            .. runden.SelectMany(RundeValidieren),
+            .. runden.SelectMany((r, i) => RundeValidieren(r, i, Gruppenbezeichnungen.Bestimmen(arten, i))),
             .. RundenuebergaengePruefen(runden),
             .. FinalePruefen(runden),
         ];
@@ -31,11 +33,11 @@ public class TurnierValidator
 
     // ── Einzelrunde ─────────────────────────────────────────────────────────
 
-    private static IEnumerable<Feldfehler> RundeValidieren(TurnierRundeEingabe r, int index) =>
+    private static IEnumerable<Feldfehler> RundeValidieren(TurnierRundeEingabe r, int index, Gruppenbezeichnung bezeichnung) =>
         [
             .. AnzahlenPruefen(r, index),
             .. KoAnzahlenPruefen(r, index),
-            .. ZusatzfelderPruefen(r, index),
+            .. ZusatzfelderPruefen(r, index, bezeichnung),
             .. TabellenBereicheValidieren(r, index),
         ];
 
@@ -87,7 +89,7 @@ public class TurnierValidator
 
     /// <summary>Auswärtstorregel, Überraschungsfaktor, Gruppenanzahl und feste Gruppenköpfe. Ein Widerspruch der
     /// Gruppenköpfe betrifft zwei Felder und die Gruppenanzahl – das Formular zeigt ihn selbst unter den Feldern.</summary>
-    private static IEnumerable<Feldfehler> ZusatzfelderPruefen(TurnierRundeEingabe r, int index)
+    private static IEnumerable<Feldfehler> ZusatzfelderPruefen(TurnierRundeEingabe r, int index, Gruppenbezeichnung bezeichnung)
     {
         // Markiert „Mit Rückspiel“: der Haken der Auswärtstorregel ist ohne Rückspiel gesperrt.
         if (r.AuswaertstorRegelAktiv && !r.MitRueckspiel)
@@ -102,7 +104,7 @@ public class TurnierValidator
             yield return new($"Runde '{r.Name}': Gruppenphase erfordert mindestens 2 Gruppen (GruppenAnzahl war: {r.GruppenAnzahl ?? 0}).",
                 nameof(r.GruppenAnzahl), index);
 
-        if (Gruppenkoepfe.Widerspruch(r.GastgeberGruppen ?? [], r.TitelverteidigerGruppe, r.GruppenAnzahl) is { } kopfFehler)
+        if (Gruppenkoepfe.Widerspruch(r.GastgeberGruppen ?? [], r.TitelverteidigerGruppe, r.GruppenAnzahl, bezeichnung) is { } kopfFehler)
             yield return new($"Runde '{r.Name}': {kopfFehler}", Zeile: index);
 
         // #577: die dritte Topfregel (nur mit Standard-Rangliste wirksam) braucht Länder-Rangliste und Anzahl.

@@ -139,10 +139,26 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         PruefenUndMelden();
     }
 
+    /// <summary>Die Gruppenbezeichnung jeder Runde folgt der Turnierregel nach Listenposition (#710): Gruppenköpfe, Regelzeilen
+    /// und Vorschlagstexte schreiben sich mit um. Die gespeicherten Gruppen bleiben gleich, das Umschreiben ist keine Änderung.</summary>
+    private void BezeichnungenNachziehen()
+    {
+        var arten = Runden.Select(z => z.Rundenart).ToList();
+        for (int i = 0; i < Runden.Count; i++)
+            Runden[i].Bezeichnung = Gruppenbezeichnungen.Bestimmen(arten, i);
+
+        foreach (var block in _alleUebergaenge)
+            foreach (var zeile in block.Zeilen)
+                zeile.Bezeichnung = block.QuellRunde?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben;
+
+        Formular.Gruppenkoepfe.BezeichnungSetzen(AusgewaehlteRunde?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben);
+    }
+
     /// <summary>Zieht nach, was aus Runden und Übergangsregeln abgeleitet ist: Validierungsfehler,
     /// Unstimmigkeits-Hinweise und die Regelanzeige des Editors (auch Name/Ausgang einer Runde betreffen sie).</summary>
     private void PruefenUndMelden()
     {
+        BezeichnungenNachziehen();
         PunkteuebernahmeAbgleichen();
         AktualisiereRundenFehler();
         UebergaengeGeaendertMelden();
@@ -326,6 +342,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         {
             _populiertGerade--;
         }
+        BezeichnungenNachziehen();
     }
 
     private RundeZeile RundeZuZeile(TurnierRunde r) => new()
@@ -377,6 +394,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         }
         // Ohne Abgleich der Punkteübernahme: die Übergangsregeln sind hier noch leer (werden danach geladen), der Abgleich
         // würde den gespeicherten Modus jeder Runde auf „keine“ zurücksetzen (#355, Handtest Schritt 4).
+        BezeichnungenNachziehen();
         AktualisiereRundenFehler();
         UebergaengeGeaendertMelden();
     }

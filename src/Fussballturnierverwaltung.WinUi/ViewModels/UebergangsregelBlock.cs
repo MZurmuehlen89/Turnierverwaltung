@@ -127,7 +127,9 @@ public partial class UebergangsregelBlock : ObservableObject
     private void ZeileBeobachten(UebergangsregelZeile zeile) =>
         zeile.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName != nameof(UebergangsregelZeile.Meldungen)) Geaendert?.Invoke();
+            if (e.PropertyName is not (nameof(UebergangsregelZeile.Meldungen) or nameof(UebergangsregelZeile.Bezeichnung)
+                                       or nameof(UebergangsregelZeile.GruppenLabel)))
+                Geaendert?.Invoke();
         };
 
     /// <summary>Hängt eine fertige Zeile an (Übernahme eines Vorschlags in einen vorhandenen Block, #167).</summary>

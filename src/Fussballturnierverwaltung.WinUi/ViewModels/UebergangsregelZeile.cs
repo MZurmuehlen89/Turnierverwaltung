@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 
@@ -13,6 +14,7 @@ public partial class UebergangsregelZeile : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstSieger))]
     [NotifyPropertyChangedFor(nameof(IstVerlierer))]
+    [NotifyPropertyChangedFor(nameof(GruppenLabel))]
     private int? _gruppeIndex;
 
     [ObservableProperty]
@@ -25,14 +27,21 @@ public partial class UebergangsregelZeile : ObservableObject
     [NotifyPropertyChangedFor(nameof(IstVerlierer))]
     private int _platzierungBis = 1;
 
-    [ObservableProperty] private int? _anzahlBeste;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GruppenLabel))]
+    private int? _anzahlBeste;
+
+    /// <summary>Wie die Gruppen der Quellrunde heißen (#710) – abgeleitet, keine Nutzereingabe.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GruppenLabel))]
+    private Gruppenbezeichnung _bezeichnung = Gruppenbezeichnung.Buchstaben;
 
     /// <summary>Prüffehler dieser Zeile (#601), gesetzt von <see cref="RundenMeldungen"/> – reine Anzeige.</summary>
     [ObservableProperty] private IReadOnlyList<Feldfehler> _meldungen = [];
 
     public string GruppenLabel => AnzahlBeste is { } n
         ? $"Beste {n}"
-        : GruppeIndex is null ? "—" : $"Gruppe {(char)('A' + GruppeIndex.Value - 1)}";
+        : GruppeIndex is null ? "—" : GruppenKennung.Name(GruppeIndex.Value, Bezeichnung);
 
     // K.o.-Quellrunde: pro Spiel kann immer nur Sieger ODER Verlierer weiterziehen, daher exklusiv
     // (radiobutton-artig) statt unabhängig — Abwahl ohne Gegenauswahl wird ignoriert (Checkbox springt

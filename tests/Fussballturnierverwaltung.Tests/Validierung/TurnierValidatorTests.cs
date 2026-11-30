@@ -19,6 +19,24 @@ public class TurnierValidatorTests
             GruppenAnzahl: gruppenAnzahl,
             EingangUeberUebergangsregeln: eingangUeberUebergangsregeln);
 
+    // #710: Die Meldung nennt die Gruppe so, wie die Runde sie anzeigt – Nummern in der ersten von zwei Gruppenphasen.
+    [Fact]
+    public void Gruppenkoepfe_Widerspruch_NenntDieGruppeNachDerTurnierregel()
+    {
+        var erste = Runde("Vorrunde", Rundenart.Gruppenphase, eingang: 24, ausgang: 12, gruppenAnzahl: 6) with
+        {
+            GastgeberGruppen = [1], TitelverteidigerGruppe = 1
+        };
+        var zweite = Runde("Zwischenrunde", Rundenart.Gruppenphase, eingang: 12, ausgang: 4, gruppenAnzahl: 2) with
+        {
+            GastgeberGruppen = [1], TitelverteidigerGruppe = 1
+        };
+
+        _validator.RundenValidieren([erste, zweite]).Fehler.Should()
+            .ContainMatch("*Vorrunde*Gruppe 1 ist*zugleich*")
+            .And.ContainMatch("*Zwischenrunde*Gruppe A ist*zugleich*");
+    }
+
     [Fact]
     public void GueltigeRundenKette_IstGueltig()
     {
