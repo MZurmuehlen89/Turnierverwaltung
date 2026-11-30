@@ -321,6 +321,10 @@ public static class TurnierVorlagenSeedDaten
             "Spiel um Platz 3 + Finale; 10 CONMEBOL-Teams + 2 Gäste, daher ohne Verbandsfilter",
         [("UEFA EM", EM_8_TEAMS_1984_BIS_1992)] = "Halbfinale → Finale + Spiel um Platz 3",
         [("FIFA WM", WM_16_TEAMS_1934_BIS_1938)] = "Direktes K.-o. ab 16 Teams",
+        // #710: die Vorrunde heißt jetzt Gruppe 1–4, der Text nannte noch die Schlüssel „1A/2B/1C/2D“.
+        [("FIFA WM", "16 Teams · 1974–1978")] =
+            "Gruppenphase (4×4) → Zwischenrunde (2 Vierergruppen: 1A/2B/1C/2D und 1B/2A/1D/2C) → " +
+            "Gruppensieger im Finale, Gruppenzweite im Spiel um Platz 3 (kein Halbfinale); 2 Punkte je Sieg",
         [("UEFA Conference League", "36 Teams · ab 2024/25")] = UefaLigaphaseBeschreibung("je 8 Gegner"),
     };
 
@@ -557,6 +561,8 @@ public static class TurnierVorlagenSeedDaten
     // Issue #465: 1974 und 1978 bildeten die Gruppenersten und -zweiten zwei fest besetzte Zwischenrunden-Gruppen;
     // deren Sieger spielten das Finale, die Zweiten um Platz 3 (kein Halbfinale). Die Platzhalter von Finale und Spiel
     // um Platz 3 beziehen sich auf die Zwischenrunde (nächstliegende Gruppenphase davor, #466).
+    // #710: Mit zwei Gruppenphasen heißen die Gruppen der Vorrunde Nummern (1–4), die der Zwischenrunde Buchstaben.
+    // „1A“ ist das Schlüsselformat („1. Gruppe A“, Platz 1 der Vorrundengruppe A); angezeigt wird „1. Gruppe 1“.
     private static TurnierInstanz FifaWm16Teams1974Bis1978(IReadOnlyDictionary<string, int>? rw)
     {
         var v = new TurnierInstanz
@@ -564,7 +570,8 @@ public static class TurnierVorlagenSeedDaten
             Status = TurnierStatus.Vorlage,
             Name = "FIFA WM",
             Variante = "16 Teams · 1974–1978",
-            Beschreibung = "Gruppenphase (4×4) → Zwischenrunde (2 Vierergruppen: 1A/2B/1C/2D und 1B/2A/1D/2C) → " +
+            Beschreibung = "Gruppenphase (4×4, Gruppen 1–4) → Zwischenrunde (2 Vierergruppen A und B: Gruppe A mit den Ersten der Gruppen 1 und 3 " +
+                           "sowie den Zweiten der Gruppen 2 und 4, Gruppe B umgekehrt) → " +
                            "Gruppensieger im Finale, Gruppenzweite im Spiel um Platz 3 (kein Halbfinale); 2 Punkte je Sieg",
             ZielMannschaftsanzahl = 16,
             Kategorie = TurnierKategorie.Weltmeisterschaft,
