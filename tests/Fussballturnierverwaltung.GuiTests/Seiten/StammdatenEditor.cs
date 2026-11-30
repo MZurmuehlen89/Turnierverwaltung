@@ -36,9 +36,12 @@ public sealed class StammdatenEditor(
     public void Speichern()
     {
         fenster.ActivateById("Befehlsleiste.Speichern");
-        Wait.Until(() => !SpeichernFreigegeben, Wait.DefaultTimeout, "Speichern gestartet (Knopf gesperrt)");
+        var meldungen = Meldungen;
+        // Scheitert das Speichern schnell, ist der Knopf schon wieder freigegeben – dann steht die Meldung da
+        Wait.Until(() => !SpeichernFreigegeben || meldungen.Speicherfehler.Length > 0, Wait.DefaultTimeout,
+            "Speichern gestartet (Knopf gesperrt)");
         hauptfenster.WarteBisRuhig();
-        new MeldungsLeiste(fenster, praefix).SpeicherfehlerMelden();
+        meldungen.SpeicherfehlerMelden();
     }
 
     /// <summary>Ob Speichern freigegeben ist, sobald es <paramref name="erwartet"/> ist – die Live-Prüfung sperrt es
@@ -111,8 +114,8 @@ public sealed class StammdatenEditor(
             try
             {
                 throw new InvalidOperationException(
-                    $"Dialog '{loeschdialog}' erschien trotz Sperre. Dialogtext: '{string.Join(" ", dialog.Element.DisplayedTexts())}'. " +
-                    $"Fehlermeldung der Seite: '{Fehlermeldung}'.");
+                    $"Dialog '{loeschdialog}' erschien trotz Sperre. Dialogtext: '{Diagnose.LesenOderGrund(() => string.Join(" ", dialog.Element.DisplayedTexts()))}'. " +
+                    $"Fehlermeldung der Seite: '{Diagnose.LesenOderGrund(() => Fehlermeldung)}'.");
             }
             finally { dialog.Close(); }
         }

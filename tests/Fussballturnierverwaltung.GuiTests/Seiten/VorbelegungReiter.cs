@@ -31,11 +31,11 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
     public string AbweichungVomAbschluss()
     {
         // Die Ausnahme erst hier abfangen: In ZuruecksetzenKnopf hielte das Warten in Zuruecksetzen() sie für „nicht abgeschlossen“
-        string knopf = LesenOderGrund(ZuruecksetzenKnopf);
+        string knopf = Diagnose.LesenOderGrund(ZuruecksetzenKnopf);
         return knopf == KNOPF_AKTIV
             ? string.Empty
-            : $"Knopf „Zurücksetzen“: {knopf}; danach gelesen: gewählte Runde: {LesenOderGrund(GewaehlteRunde)}; "
-              + $"Plätze: {LesenOderGrund(() => string.Join(", ", Plaetze))}";
+            : $"Knopf „Zurücksetzen“: {knopf}; danach gelesen: gewählte Runde: {Diagnose.LesenOderGrund(GewaehlteRunde)}; "
+              + $"Plätze: {Diagnose.LesenOderGrund(() => string.Join(", ", Plaetze))}";
     }
 
     private string ZuruecksetzenKnopf() =>
@@ -51,20 +51,6 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
             ? string.Join(", ", runden.ReadAllItems(e =>
                 e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.TextOf("Vorbelegung.RundenName") : null))
             : "Rundenliste fehlt";
-
-    /// <summary>Für die Fehlermeldung: Scheitert das Lesen, etwa weil die Oberfläche gerade neu aufgebaut wird, steht der
-    /// Grund im Text – eine Ausnahme würde den schon gelesenen Zustand des Knopfs verdecken (#733).</summary>
-    private static string LesenOderGrund(Func<string> lesen)
-    {
-        try
-        {
-            return lesen() is { Length: > 0 } text ? text : "keine";
-        }
-        catch (Exception e)
-        {
-            return $"nicht lesbar ({e.GetType().Name})";
-        }
-    }
 
     /// <summary>Wählt die Runde und wartet, bis ihre Plätze dastehen.</summary>
     public void RundeWaehlen(string runde)

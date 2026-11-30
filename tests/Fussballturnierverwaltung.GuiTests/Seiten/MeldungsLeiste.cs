@@ -20,13 +20,18 @@ public sealed class MeldungsLeiste(Window fenster, string praefix)
     /// <summary>Der Hinweis, der das Speichern nicht verhindert; leer, solange keiner angezeigt wird.</summary>
     public string Hinweis => Aufgeklappt(() => fenster.TryFindById($"{praefix}.Hinweis")?.NameOrEmpty() ?? string.Empty);
 
+    /// <summary>Wie <see cref="Fehlermeldung"/>, aber ohne Aufklappen: Ein Speicherfehler klappt die Leiste selbst auf,
+    /// ein bloßer Hinweis soll das Formular nicht verdecken (#703).</summary>
+    public string Speicherfehler => fenster.TryFindById($"{praefix}.Fehlermeldung")?.NameOrEmpty() ?? string.Empty;
+
     /// <summary>Wirft, wenn nach dem Speichern eine Fehlermeldung offen steht (#703: Ein abgelehntes Land fiel erst
-    /// Schritte später auf). Liest ohne Aufklappen – ein Speicherfehler klappt die Leiste selbst auf, ein bloßer Hinweis
-    /// soll das Formular nicht verdecken. Erst nach dem Ladezustand „Bereit“ aufrufen.</summary>
+    /// Schritte später auf). Erst nach dem Ladezustand „Bereit“ aufrufen. Das Warten wiederholt nur das Lesen, falls die
+    /// Oberfläche gerade neu aufgebaut wird; auch die leere Meldung ist ein Ergebnis.</summary>
     public void SpeicherfehlerMelden()
     {
-        if (fenster.TryFindById($"{praefix}.Fehlermeldung")?.NameOrEmpty() is { Length: > 0 } meldung)
-            throw new InvalidOperationException($"{praefix}: nicht gespeichert – {meldung}");
+        string meldung = Wait.UntilFound(() => Speicherfehler, Wait.DefaultTimeout, $"Meldungsleiste '{praefix}' lesbar");
+        if (meldung.Length > 0)
+            throw new InvalidOperationException($"{praefix}: Speichern meldete einen Fehler: {meldung}");
     }
 
     /// <summary>Klickt den Fehler <paramref name="fehler"/> an (#595): mit Feldbezug ein Knopf, der ins Feld springt;

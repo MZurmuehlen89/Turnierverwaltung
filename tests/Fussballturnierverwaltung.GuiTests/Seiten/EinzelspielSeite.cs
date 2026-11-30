@@ -129,8 +129,8 @@ public sealed class EinzelspielSeite(Window fenster)
         Wait.Within(() => WiederholungsspielKnopfVorhanden == vorhanden, Wait.DefaultTimeout)
             ? string.Empty
             : $"Knopf „Wiederholungsspiel simulieren“ {(vorhanden ? "fehlt" : "steht da")}; danach gelesen: "
-              + $"Regelwerk: {LesenOderGrund(GewaehltesRegelwerk)}; „Mit Rückspiel“: {LesenOderGrund(MitRueckspielZustand)}; "
-              + $"Sichtbare Knöpfe der Leiste (ohne Überlaufmenü): {LesenOderGrund(KnoepfeDerLeiste)}";
+              + $"Regelwerk: {Diagnose.LesenOderGrund(GewaehltesRegelwerk)}; „Mit Rückspiel“: {Diagnose.LesenOderGrund(MitRueckspielZustand)}; "
+              + $"Sichtbare Knöpfe der Leiste (ohne Überlaufmenü): {Diagnose.LesenOderGrund(KnoepfeDerLeiste)}";
 
     private string GewaehltesRegelwerk() =>
         fenster.TryFindById("Einzelspiel.Regelwerk")?.AsComboBox().SelectedItem is { } eintrag
@@ -145,20 +145,6 @@ public sealed class EinzelspielSeite(Window fenster)
             .Select(e => e.Properties.AutomationId.ValueOrDefault ?? string.Empty)
             .Where(id => id.StartsWith("Befehlsleiste.", StringComparison.Ordinal))
             .Select(id => id["Befehlsleiste.".Length..]));
-
-    // Scheitert das Lesen, etwa weil die Leiste gerade neu aufgebaut wird, steht der Grund im Text: Eine Ausnahme würde die
-    // eigentliche Abweichung verdecken (#704).
-    private static string LesenOderGrund(Func<string> lesen)
-    {
-        try
-        {
-            return lesen() is { Length: > 0 } text ? text : "keine";
-        }
-        catch (Exception e)
-        {
-            return $"nicht lesbar ({e.GetType().Name})";
-        }
-    }
 
     /// <summary>Ob der Knopf aktiv ist – erst wenn das Wiederholungsspiel ansteht.</summary>
     public bool WiederholungsspielKnopfAktiv => fenster.TryFindById(WIEDERHOLUNG_KNOPF)?.IsEnabled == true;

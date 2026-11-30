@@ -118,9 +118,12 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
     public void Speichern()
     {
         fenster.ActivateById("Befehlsleiste.Speichern");
-        Wait.Until(() => !SpeichernFreigegeben, Wait.DefaultTimeout, "Speichern gestartet (Knopf gesperrt)");
+        var meldungen = new MeldungsLeiste(fenster, "Mannschaften");
+        // Scheitert das Speichern schnell, ist der Knopf schon wieder freigegeben – dann steht die Meldung da
+        Wait.Until(() => !SpeichernFreigegeben || meldungen.Speicherfehler.Length > 0, Wait.DefaultTimeout,
+            "Speichern gestartet (Knopf gesperrt)");
         hauptfenster.WarteBisRuhig();
-        new MeldungsLeiste(fenster, "Mannschaften").SpeicherfehlerMelden();
+        meldungen.SpeicherfehlerMelden();
     }
 
     public void Abbrechen() => fenster.ActivateById("Befehlsleiste.Abbrechen");

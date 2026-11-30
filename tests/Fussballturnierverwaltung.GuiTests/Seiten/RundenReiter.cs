@@ -322,17 +322,16 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     }
 
     /// <summary>Speichert Runden und Übergangsregeln und wartet, bis der Reiter neu geladen hat (Speichern wieder
-    /// gesperrt). Eine Meldung der App bricht das Warten mit ihrem Text ab.</summary>
+    /// gesperrt). Lehnt die App das Speichern ab, scheitert der Aufruf mit ihrer Meldung – auch wenn sie erst nach dem
+    /// Sperren des Knopfs kommt (#703).</summary>
     public void Speichern()
     {
         fenster.ActivateById("Befehlsleiste.Speichern");
-        Wait.Until(() => !SpeichernFreigegeben || Fehlermeldung.Length > 0, Wait.DefaultTimeout, "Runden gespeichert");
-        if (Fehlermeldung.Length > 0)
-            throw new InvalidOperationException($"Runden nicht gespeichert: {Fehlermeldung}");
+        var meldungen = new MeldungsLeiste(fenster, "Runden");
+        Wait.Until(() => !SpeichernFreigegeben || meldungen.Speicherfehler.Length > 0, Wait.DefaultTimeout, "Runden gespeichert");
         hauptfenster.WarteBisRuhig();
+        meldungen.SpeicherfehlerMelden();
     }
-
-    private string Fehlermeldung => new MeldungsLeiste(fenster, "Runden").Fehlermeldung;
 
     private void WertSetzen(string feld, string wert) =>
         fenster.FindById($"Runden.{feld}").Patterns.Value.Pattern.SetValue(wert);
