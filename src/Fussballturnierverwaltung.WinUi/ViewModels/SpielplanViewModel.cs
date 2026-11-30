@@ -903,8 +903,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private async Task GruppenTabellenLadenAsync(int rundeId)
     {
-        if (Runden.FirstOrDefault(r => r.Id == rundeId) is { } runde)
-            await _kontext.GruppenTabellenLadenAsync(runde, Runden);
+        // Ohne Runde in der Liste (Reload mitten im Instanzwechsel) lädt der Kontext mit der Id und zeigt Buchstaben.
+        var runde = Runden.FirstOrDefault(r => r.Id == rundeId) ?? new TurnierRunde { Id = rundeId };
+        await _kontext.GruppenTabellenLadenAsync(runde, Runden);
 
         if (AusgewaehlteGruppe is { } aktuelleGruppe)
             AusgewaehlteGruppe = _kontext.Gruppe(aktuelleGruppe.GruppenNummer);

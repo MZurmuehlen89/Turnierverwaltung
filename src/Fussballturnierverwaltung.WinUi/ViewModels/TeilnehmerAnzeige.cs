@@ -25,10 +25,10 @@ public record TeilnehmerAnzeige(int? MannschaftId, string Name, string? Kuerzel,
 {
     public bool IstPlatzhalter => !MannschaftId.HasValue;
 
-    /// <summary>Die Mannschaft — eigene oder die hinter dem Platzhalter —, sonst der Platzhaltername.</summary>
     /// <summary>Sortierschlüssel: Platzhalter nach ihrem Schlüssel, damit „Gruppe 10“ nicht vor „Gruppe 2“ steht (#710).</summary>
     public string SortierName => QualifikantName ?? Name;
 
+    /// <summary>Die Mannschaft — eigene oder die hinter dem Platzhalter —, sonst der Platzhalter (Anzeigetext, sonst Name).</summary>
     public string AnzeigeName => QualifikantName ?? PlatzhalterText ?? Name;
 
     /// <summary>Der Platzhalter für die Anzeige: Anzeigetext, sonst der Name.</summary>
