@@ -101,8 +101,9 @@ xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contai
   (`DoubleClick`/`RightClick` — the Vorbelegung places a team by double-click and removes it via a right-click menu, #531).
 - On failure, screenshot and log tail land in `artifacts/guitest/laeufe/<run>/fehlschlaege/`.
 - `Wait` retries on `COMException`, `ElementNotAvailableException` and UIA `TimeoutException` (#741); triggering actions go through `ElementQueries.TriggerOnce` (never repeated). Failed app start: `app-start-*.png` in `fehlschlaege/`.
-- "Page loaded" = expected page title and `Hauptfenster.Befehlsleiste` ItemStatus `Bereit` stable for 300 ms — never
-  `Sleep`. AutomationId convention: see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`.
+- "Page loaded" = page title and `Hauptfenster.Befehlsleiste` ItemStatus `Bereit` stable 300 ms — no `Sleep`. That
+  misses the bar rebuild (120 ms debounce): wait for its buttons (#704).
+  AutomationId convention: see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`.
 
 **Where to run** (user decision 27.10.2026): GUI test runs go to **GitHub Actions by default** (see CI below) — they
 do not block the user's machine and need no prior announcement. Local runs (`build/GuiTests-Ausfuehren.ps1`) only
