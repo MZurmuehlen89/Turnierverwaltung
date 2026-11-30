@@ -75,11 +75,44 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Der Hinweis zum Vorschlag der gewählten Runde, leer ohne Hinweis.</summary>
     public string VorschlagHinweis => fenster.TextOf("Runden.VorschlagHinweis");
 
-    /// <summary>Übernimmt die erste Option des Vorschlags der gewählten Runde („Übernehmen“).</summary>
-    public void VorschlagUebernehmen()
+    /// <summary>Wartet, bis der Vorschlag der gewählten Runde genau <paramref name="anzahl"/> Optionen zeigt (#723).</summary>
+    public bool VorschlagOptionenAbwarten(int anzahl) => Wait.Within(() => Vorschlagstexte.Count == anzahl, Wait.DefaultTimeout);
+
+    /// <summary>Die Herkunftsangaben der Vorschlags-Optionen der gewählten Runde in Reihenfolge (#723).</summary>
+    public IReadOnlyList<string> VorschlagHerkuenfte =>
+        [.. fenster.FindAllById("Runden.VorschlagHerkunft").Select(e => e.Name ?? string.Empty)];
+
+    /// <summary>Übernimmt die Option <paramref name="position"/> (ab 0) des Vorschlags der gewählten Runde („Übernehmen“);
+    /// ab der zweiten wartet es vorher, bis die Option da ist.</summary>
+    public void VorschlagUebernehmen(int position = 0)
     {
         Aufklappen("Runden.UebergaengeBereich");
-        fenster.ActivateById("Runden.VorschlagUebernehmen");
+        if (position == 0)
+        {
+            fenster.ActivateById("Runden.VorschlagUebernehmen");
+            return;
+        }
+        Wait.Within(() => fenster.FindAllById("Runden.VorschlagUebernehmen").Count > position, Wait.DefaultTimeout);
+        fenster.FindAllById("Runden.VorschlagUebernehmen")[position].Activate();
+    }
+
+    /// <summary>„Selbst anlegen“ am Vorschlag der gewählten Runde: öffnet ein leeres Regelformular (#723).</summary>
+    public void VorschlagSelbstAnlegen()
+    {
+        Aufklappen("Runden.UebergaengeBereich");
+        fenster.ActivateById("Runden.VorschlagSelbstAnlegen");
+    }
+
+    /// <summary>Die im offenen Regelformular gewählte Quellrunde; leer, wenn keine gewählt ist (#723).</summary>
+    public string RegelQuelle =>
+        fenster.FindById("Runden.RegelQuelle").AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
+
+    /// <summary>Verwirft die ungespeicherten Änderungen des Reiters („Abbrechen“) und wartet, bis Speichern wieder gesperrt ist.</summary>
+    public void Abbrechen()
+    {
+        fenster.ActivateById("Befehlsleiste.Abbrechen");
+        Wait.Until(() => !SpeichernFreigegeben, Wait.DefaultTimeout, "Änderungen verworfen");
+        hauptfenster.WarteBisRuhig();
     }
 
     /// <summary>Ob der Ribbon-Knopf „Vorschläge übernehmen“ freigegeben ist, sobald er <paramref name="erwartet"/> ist.</summary>
