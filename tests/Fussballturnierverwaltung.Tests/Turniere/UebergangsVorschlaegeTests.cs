@@ -243,4 +243,28 @@ public class UebergangsVorschlaegeTests
 
         option.Herkuenfte.Should().Equal("Rechenregel");
     }
+
+    [Fact]
+    public void K10_AndersGeschnittenVorhandeneRegel_VorlageBietetNurDenRestAn()
+    {
+        var vorlage = Muster("EM", LigaUndHalbfinale(),
+            Regel(1, 2, null, 1, 1), Regel(1, 2, null, 2, 2), Regel(1, 2, null, 3, 4));
+
+        var option = EinzigeOption(
+            UebergangsVorschlaege.Berechnen(LigaUndHalbfinale(), [Regel(1, 2, null, 1, 2)], [vorlage]), ziel: 2);
+
+        option.Regeln.Should().Equal(Regel(1, 2, null, 3, 4));
+        option.Herkuenfte.Should().Equal("EM");
+    }
+
+    [Fact]
+    public void K10_TeilweiseUeberlappendeVorlagenregel_WirdNichtAngeboten()
+    {
+        var vorlage = Muster("EM", LigaUndHalbfinale(), Regel(1, 2, null, 1, 3), Regel(1, 2, null, 4, 4));
+
+        var option = EinzigeOption(
+            UebergangsVorschlaege.Berechnen(LigaUndHalbfinale(), [Regel(1, 2, null, 1, 2)], [vorlage]), ziel: 2);
+
+        option.Herkuenfte.Should().Equal("Rechenregel");
+    }
 }

@@ -94,12 +94,22 @@ public static class UebergangsVorschlaege
     {
         foreach (var vorlage in vorlagen.Where(v => v.PasstBis(runden, zielIndex)))
         {
+            // Verglichen wird auf Plätzen, nicht auf der Regelform (#721): eine Vorlagenregel, deren Plätze die
+            // vorhandenen Regeln der Zielrunde schon ganz abdecken, entfällt – egal wie diese geschnitten sind.
             var rest = vorlage.Regeln
-                .Where(r => r.ZielReihenfolge == zielIndex + 1 && !vorhandeneRegeln.Contains(r))
+                .Where(r => r.ZielReihenfolge == zielIndex + 1 && !SchonAbgedeckt(r, vorhandeneRegeln))
                 .ToList();
             if (rest.Count > 0 && rest.Sum(Mannschaften) <= luecke && !BrauchtVergebenePlaetze(rest, vorhandeneRegeln))
                 yield return new VorschlagsOption(rest, [vorlage.Name]);
         }
+    }
+
+    private static bool SchonAbgedeckt(
+        UebergangsregelPositionsEingabe regel, IReadOnlyList<UebergangsregelPositionsEingabe> vorhandeneRegeln)
+    {
+        var abgedeckt = VergebenePlaetze(
+            vorhandeneRegeln.Where(v => v.ZielReihenfolge == regel.ZielReihenfolge).ToList(), regel.QuellReihenfolge);
+        return PlaetzeDerRegel(regel).All(abgedeckt.Contains);
     }
 
     private static bool BrauchtVergebenePlaetze(
