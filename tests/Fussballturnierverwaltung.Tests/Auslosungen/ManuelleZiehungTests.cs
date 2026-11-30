@@ -3,6 +3,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using static Fussballturnierverwaltung.Tests.Auslosungen.AuslosungTestdaten;
 
@@ -297,6 +298,86 @@ public class ManuelleZiehungTests
         Ziehe(z, 3);
 
         Grund(z, 1).Should().StartWith("Konföderationsverteilung: Gruppe A");
+    }
+
+    // ── Gruppenbezeichnung (#710, #744) ───────────────────────────────────────
+
+    private static LostopfEintrag Platzhalter(int id, string name) => new() { Id = id, PlatzhalterName = name };
+
+    // Reihenfolge der Auslosungsrunde (Id 7) und die der anderen Gruppenphase bestimmen die Bezeichnung;
+    // NeueAuslosung setzt sie nicht (0), AlleRunden müssen die Runde über ihre Id finden.
+    private static ManuelleZiehung StartenMitRunden(
+        IEnumerable<Lostopf> toepfe, int eigeneReihenfolge, TurnierRunde andere,
+        Gruppenposition position = Gruppenposition.NachTopf, Qualifikanten? qualifikanten = null)
+    {
+        var auslosung = NeueAuslosung(Rundenart.Gruppenphase, Auslosungsart.Manuell, toepfe, gruppenAnzahl: 2);
+        auslosung.Gruppenposition = position;
+        auslosung.TurnierRunde.Reihenfolge = eigeneReihenfolge;
+        var vorbereitung = new LosVorbereitung(Regeln(), _keineGruppen, _keineKoepfe, [auslosung.TurnierRunde, andere]);
+        return ManuelleZiehung.Starten(auslosung, vorbereitung, qualifikanten ?? Qualifikanten.Keine);
+    }
+
+    private static TurnierRunde AndereRunde(int id, int reihenfolge, Rundenart art) =>
+        new() { Id = id, Name = $"Runde {id}", Reihenfolge = reihenfolge, Rundenart = art };
+
+    private static Lostopf[] ZwischenrundenToepfe() =>
+        [Topf(1, Platzhalter(1, "1. Gruppe A"), Platzhalter(2, "1. Gruppe B"))];
+
+    private static void ZiehePlatzhalterInBeideGruppen(ManuelleZiehung z)
+    {
+        z.Waehlen(0);
+        z.Waehlen(1);
+        z.Waehlen(1);
+        z.Waehlen(2);
+    }
+
+    [Fact]
+    public void Zwischenrunde_PlatzhalterMitNummern_ErgebnisBehaeltDenSchluessel()
+    {
+        var z = StartenMitRunden(ZwischenrundenToepfe(), eigeneReihenfolge: 2,
+            AndereRunde(6, 1, Rundenart.Gruppenphase));
+
+        z.Teilnehmer.Select(t => t.Name).Should().Equal("1. Gruppe 1", "1. Gruppe 2");
+        z.Teilnehmer.Select(t => t.PlatzhalterText).Should().Equal("1. Gruppe 1", "1. Gruppe 2");
+        z.Gruppen.Select(g => g.Name).Should().Equal("Gruppe A", "Gruppe B");
+        z.Waehlen(0);
+        z.Ansage.Text.Should().Be("1. Gruppe 1 – ziehe die Gruppe");
+        z.Waehlen(1);
+        z.Waehlen(1);
+        z.Waehlen(2);
+
+        z.IstFertig.Should().BeTrue();
+        z.Ergebnis().Select(p => (p.PaarungsNummer, p.HeimPlatzhalterName, p.HeimMannschaftId))
+            .Should().Equal((1, "1. Gruppe A", (int?)null), (2, "1. Gruppe B", null));
+    }
+
+    [Fact]
+    public void Zwischenrunde_MitQualifikant_ZeigtDieMannschaftUndBehaeltDenSchluessel()
+    {
+        var qualifikanten = new Qualifikanten(
+            new Dictionary<string, Mannschaft> { ["1. Gruppe A"] = Team(30) }, AnzahlOffen: 1);
+        var z = StartenMitRunden(ZwischenrundenToepfe(), eigeneReihenfolge: 2,
+            AndereRunde(6, 1, Rundenart.Gruppenphase), qualifikanten: qualifikanten);
+
+        z.Teilnehmer.Select(t => t.Name).Should().Equal("Team 30", "1. Gruppe 2");
+        z.Teilnehmer.Select(t => t.PlatzhalterText).Should().Equal("1. Gruppe 1", "1. Gruppe 2");
+        ZiehePlatzhalterInBeideGruppen(z);
+
+        z.IstFertig.Should().BeTrue();
+        z.Ergebnis().Select(p => (p.PaarungsNummer, p.HeimPlatzhalterName, p.HeimMannschaftId))
+            .Should().Equal((1, "1. Gruppe A", (int?)null), (2, "1. Gruppe B", null));
+    }
+
+    [Fact]
+    public void Vorrunde_MitZweiGruppenphasen_NenntDieGruppenNachNummern()
+    {
+        var z = StartenMitRunden([TopfMitTeams(1, 1, 2), TopfMitTeams(2, 3, 2)],
+            eigeneReihenfolge: 1, AndereRunde(8, 2, Rundenart.Gruppenphase), Gruppenposition.AlleGelost);
+
+        z.Gruppen.Select(g => g.Name).Should().Equal("Gruppe 1", "Gruppe 2");
+        Ziehe(z, 1);
+        z.Waehlen(1);
+        z.Ansage.Text.Should().Be("Team 1 kommt in Gruppe 1 – ziehe die Position");
     }
 
     // ── Liga ──────────────────────────────────────────────────────────────────

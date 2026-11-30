@@ -31,6 +31,12 @@ public class VorbelegungsRasterTests
             new RasterGruppe(4, "Gruppe D", 4));
     }
 
+    // #744: mit Nummern heißen die Gruppen „Gruppe 1…n“ (#710).
+    [Fact]
+    public void Gruppen_GruppenphaseMitNummern_BenenntNachNummern() =>
+        VorbelegungsRaster.Gruppen(Rundenart.Gruppenphase, gruppenAnzahl: 2, teamAnzahl: 8, Gruppenbezeichnung.Nummern)
+            .Should().Equal(new RasterGruppe(1, "Gruppe 1", 4), new RasterGruppe(2, "Gruppe 2", 4));
+
     [Fact]
     public void Gruppen_GruppenphaseMitRest_RundetDiePlaetzeJeGruppeAb() =>
         VorbelegungsRaster.Gruppen(Rundenart.Gruppenphase, gruppenAnzahl: 4, teamAnzahl: 18)
