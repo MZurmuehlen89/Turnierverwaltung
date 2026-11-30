@@ -11,7 +11,7 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// XAML gebunden — das <see cref="AuslosungViewModel"/> baut auf <see cref="Geaendert"/> hin sein Ribbon neu.</summary>
 public class AuslosungsRegelnViewModel
 {
-    private readonly AuslosungService _auslosungService;
+    private readonly RegelSchalterSpeicherung _speicherung;
     private readonly Func<DbContextReentrancySchutz> _dbContextSchutz;
     private readonly Action<string?> _fehlerMelden;
 
@@ -32,7 +32,7 @@ public class AuslosungsRegelnViewModel
     public AuslosungsRegelnViewModel(
         AuslosungService auslosungService, Func<DbContextReentrancySchutz> dbContextSchutz, Action<string?> fehlerMelden)
     {
-        _auslosungService = auslosungService;
+        _speicherung = new RegelSchalterSpeicherung(auslosungService);
         _dbContextSchutz = dbContextSchutz;
         _fehlerMelden = fehlerMelden;
     }
@@ -67,32 +67,19 @@ public class AuslosungsRegelnViewModel
     private async Task RegelSpeichernAsync(int auslosungId, AuslosungsRegelArt art, bool aktiv)
     {
         using var schutz = await _dbContextSchutz().BetretenAsync();
-        try
-        {
-            if (aktiv) await RegelAktivierenAsync(auslosungId, art);
-            else await _auslosungService.RegelDeaktivierenAsync(auslosungId, art);
-        }
-        catch (Exception ex)
-        {
-            // Der Schalter zeigt wieder den gespeicherten Stand (#705): Gegenregeln werden erst nach erfolgreichem
-            // Speichern abgehakt, also steht nur der angeklickte Schalter auf dem ungespeicherten Wert. Neu laden
-            // ist nicht nötig: Das Repository hat die fehlgeschlagene Änderung zurückgenommen (#713).
-            _regeln.FirstOrDefault(r => r.Regelart == art)?.OhneSpeichernSetzen(!aktiv);
-            Geaendert?.Invoke();
-            _fehlerMelden(ex.Message);
-        }
-    }
+        var angehakt = _regeln.Where(r => r.IstAktiv).Select(r => r.Regelart).ToList();
+        var ergebnis = await _speicherung.SpeichernAsync(auslosungId, art, aktiv, angehakt);
 
-    private async Task RegelAktivierenAsync(int auslosungId, AuslosungsRegelArt art)
-    {
-        // Nacheinander statt parallel speichern — ein DbContext verträgt keine zwei gleichzeitigen Operationen.
-        foreach (var andere in _regeln.Where(r =>
-                     r.IstAktiv && AuslosungsRegelKompatibilitaet.SchliessenSichAus(art, r.Regelart)).ToList())
-        {
-            await _auslosungService.RegelDeaktivierenAsync(auslosungId, andere.Regelart);
-            andere.OhneSpeichernSetzen(false);
-        }
-        await _auslosungService.RegelHinzufuegenOderAktivierenAsync(auslosungId, art, AuslosungsRegelKompatibilitaet.AnzeigeName(art));
+        foreach (var abgehakt in ergebnis.Abgehakt)
+            _regeln.FirstOrDefault(r => r.Regelart == abgehakt)?.OhneSpeichernSetzen(false);
+        if (ergebnis.Gespeichert) return;
+
+        // Der Schalter zeigt wieder den gespeicherten Stand (#705): Gegenregeln werden erst nach erfolgreichem
+        // Speichern abgehakt, also steht nur der angeklickte Schalter auf dem ungespeicherten Wert. Neu laden
+        // ist nicht nötig: Das Repository hat die fehlgeschlagene Änderung zurückgenommen (#713).
+        _regeln.FirstOrDefault(r => r.Regelart == art)?.OhneSpeichernSetzen(!aktiv);
+        Geaendert?.Invoke();
+        _fehlerMelden(ergebnis.Fehlermeldung);
     }
 
     // Unpassende Regeln bleiben sichtbar, werden aber ausgegraut und begründet (#331) — Quelle ist dieselbe Matrix,
