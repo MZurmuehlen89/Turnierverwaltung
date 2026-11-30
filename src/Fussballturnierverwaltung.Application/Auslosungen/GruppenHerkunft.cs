@@ -28,7 +28,8 @@ public static class GruppenHerkunft
         return null;
     }
 
-    /// <summary>Gruppenkennung zur Gruppennummer (1 = „A“) — dieselbe Konvention wie in den Platzhalternamen.</summary>
+    /// <summary>Gruppenkennung zur Gruppennummer (1 = „A“) — das <b>Schlüsselformat</b> der Platzhalternamen. Nie
+    /// direkt für Anzeigen verwenden: dafür <see cref="GruppenKennung"/> (#710).</summary>
     public static string Buchstabe(int gruppenNr) =>
         gruppenNr <= 26 ? ((char)('A' + gruppenNr - 1)).ToString() : $"G{gruppenNr}";
 }

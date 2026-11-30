@@ -86,9 +86,7 @@ public class AuslosungsVorbereitung(
             return gruppeJeMannschaft;
 
         var aktuelleRunde = alleRunden.FirstOrDefault(r => r.Id == auslosung.TurnierRundeId);
-        var gruppenphase  = aktuelleRunde is null ? null : alleRunden
-            .Where(r => r.Rundenart == Rundenart.Gruppenphase && r.Reihenfolge < aktuelleRunde.Reihenfolge)
-            .MaxBy(r => r.Reihenfolge);
+        var gruppenphase  = aktuelleRunde is null ? null : Gruppenbezeichnungen.VorhergehendeGruppenphase(aktuelleRunde, alleRunden);
         if (gruppenphase is null) return gruppeJeMannschaft;
 
         var gruppenAuslosung = await repository.FindenAbgeschlosseneNachRundeAsync(

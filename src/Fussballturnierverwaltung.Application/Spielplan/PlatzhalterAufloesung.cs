@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Tabelle;
@@ -247,10 +248,7 @@ public class PlatzhalterAufloesung(
     // Bei mehreren Gruppenphase-Runden im selben Turnier (z.B. "Gruppenphase 1" + "Gruppenphase 2") ist die
     // nächstgelegene VORHERGEHENDE Gruppenphase gemeint, nicht immer die erste.
     private static TurnierRunde? VorhergehendeGruppenphase(Zielrunde ziel) =>
-        ziel.AlleRunden
-            .Where(r => r.Rundenart == Rundenart.Gruppenphase && r.Reihenfolge < ziel.Runde.Reihenfolge)
-            .OrderByDescending(r => r.Reihenfolge)
-            .FirstOrDefault();
+        Gruppenbezeichnungen.VorhergehendeGruppenphase(ziel.Runde, ziel.AlleRunden);
 
     private async Task<int?> GruppenRangAufloesenAsync(
         PlatzhalterBezug.GruppenRang bezug, Zielrunde ziel, Sicht sicht, CancellationToken ct)
