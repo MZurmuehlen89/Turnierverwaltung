@@ -165,6 +165,10 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
         return tabellen.ToDictionary(t => t.Key, t => (IReadOnlyList<string>)t.Value);
     }
 
+    /// <summary>Die noch nicht aufgelösten Plätze der Gruppentabellen („1. Gruppe 1“), wie sie unter den Tabellen stehen (#397).</summary>
+    public IReadOnlyList<string> OffenePlaetze() =>
+        [.. fenster.FindAllById("Tabelle.OffenerPlatz").Select(p => p.NameOrEmpty())];
+
     // ── Zwischen Gruppen blättern (#544) ──────────────────────────────────────
 
     /// <summary>Filtert den Spielplan auf die Gruppe, deren Tabellenkopf <paramref name="bezeichnung"/> trägt

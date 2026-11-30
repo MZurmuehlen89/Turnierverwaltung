@@ -78,7 +78,8 @@
                                 <TextBlock Grid.Column="0" Text="–" FontSize="12"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding}" FontSize="12" FontStyle="Italic"
-                                           TextWrapping="WrapWholeWords" VerticalAlignment="Center" />
+                                           TextWrapping="WrapWholeWords" VerticalAlignment="Center"
+                                           AutomationProperties.AutomationId="Tabelle.OffenerPlatz" />
                                 <TextBlock Grid.Column="2" Text="0" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="3" Text="0:0" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="4" Text="0" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
