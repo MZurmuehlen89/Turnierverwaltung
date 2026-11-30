@@ -102,7 +102,7 @@ xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contai
 - On failure, screenshot and log tail land in `artifacts/guitest/laeufe/<run>/fehlschlaege/`.
 - `Wait` retries on `COMException`, `ElementNotAvailableException` and UIA `TimeoutException` (#741); triggering actions go through `ElementQueries.TriggerOnce` (never repeated). Failed app start: `app-start-*.png` in `fehlschlaege/`.
 - "Page loaded" = page title and `Hauptfenster.Befehlsleiste` ItemStatus `Bereit` stable 300 ms — no `Sleep`. That
-  misses the bar rebuild (120 ms debounce): wait for its buttons (#704).
+  misses the bar rebuild (120 ms): wait for its buttons (#704).
   AutomationId convention: see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`.
 
 **Where to run** (user decision 27.10.2026): GUI test runs go to **GitHub Actions by default** (see CI below) — they
