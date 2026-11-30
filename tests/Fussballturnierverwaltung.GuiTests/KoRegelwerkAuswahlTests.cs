@@ -52,7 +52,7 @@ public sealed class KoRegelwerkAuswahlTests(TurnierverwaltungApp app) : IClassFi
 
         // K.-o.-Runde im Turnierstandard hinzufügen und speichern – ohne das Turnier neu zu laden.
         var runden = turniere.Runden();
-        runden.Anlegen("K.-o.", "K.o.-Runde", 8, 1);
+        runden.Anlegen(HALBFINALE, "K.o.-Runde", 4, 2);
         runden.Speichern();
 
         // Danach kommen nur noch Regelwerke mit Verfahren in Frage, und „Kein Standard“ entfällt.
