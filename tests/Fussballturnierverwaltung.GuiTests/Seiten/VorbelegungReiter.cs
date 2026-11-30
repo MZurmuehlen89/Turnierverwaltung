@@ -30,11 +30,12 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
     /// und Plätze danach können schon einen neueren Stand zeigen.</summary>
     public string AbweichungVomAbschluss()
     {
-        string knopf = ZuruecksetzenKnopf();
+        // Die Ausnahme erst hier abfangen: In ZuruecksetzenKnopf hielte das Warten in Zuruecksetzen() sie für „nicht abgeschlossen“
+        string knopf = LesenOderGrund(ZuruecksetzenKnopf);
         return knopf == KNOPF_AKTIV
             ? string.Empty
-            : $"Knopf „Zurücksetzen“ {knopf}; danach gelesen: gewählte Runde {LesenOderGrund(GewaehlteRunde)}, "
-              + $"Plätze {LesenOderGrund(() => string.Join(", ", Plaetze))}";
+            : $"Knopf „Zurücksetzen“: {knopf}; danach gelesen: gewählte Runde: {LesenOderGrund(GewaehlteRunde)}; "
+              + $"Plätze: {LesenOderGrund(() => string.Join(", ", Plaetze))}";
     }
 
     private string ZuruecksetzenKnopf() =>
@@ -46,8 +47,10 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
         };
 
     private string GewaehlteRunde() =>
-        string.Join(", ", fenster.TryFindById("Vorbelegung.Runden")?.ReadAllItems(e =>
-            e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.TextOf("Vorbelegung.RundenName") : null) ?? []);
+        fenster.TryFindById("Vorbelegung.Runden") is { } runden
+            ? string.Join(", ", runden.ReadAllItems(e =>
+                e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.TextOf("Vorbelegung.RundenName") : null))
+            : "Rundenliste fehlt";
 
     /// <summary>Für die Fehlermeldung: Scheitert das Lesen, etwa weil die Oberfläche gerade neu aufgebaut wird, steht der
     /// Grund im Text – eine Ausnahme würde den schon gelesenen Zustand des Knopfs verdecken (#733).</summary>
@@ -55,11 +58,11 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
     {
         try
         {
-            return lesen() is { Length: > 0 } text ? $"[{text}]" : "[keine]";
+            return lesen() is { Length: > 0 } text ? text : "keine";
         }
         catch (Exception e)
         {
-            return $"[nicht lesbar: {e.GetType().Name}]";
+            return $"nicht lesbar ({e.GetType().Name})";
         }
     }
 
