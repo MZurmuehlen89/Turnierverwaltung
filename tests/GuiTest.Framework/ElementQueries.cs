@@ -64,13 +64,29 @@ public static class ElementQueries
         try
         {
             if (!element.IsEnabled) return false;
-            PrimaryAction(element);
+            TriggerOnce(() => PrimaryAction(element));
             return true;
         }
         catch (Exception e) when (e is PropertyNotSupportedException or Win32Exception or ElementNotEnabledException)
         {
             // Replaced or disabled in the meantime — the next attempt looks it up again
             return false;
+        }
+    }
+
+    /// <summary>Runs a triggering action exactly once. A UIA timeout here does not mean the action failed: the
+    /// application may have executed it and only answered late, so repeating it could click twice (#741). The
+    /// <see cref="InvalidOperationException"/> passes <see cref="Wait"/> straight through.</summary>
+    internal static void TriggerOnce(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (TimeoutException e)
+        {
+            throw new InvalidOperationException(
+                "UIA timeout while triggering the element; not repeated because the action may already have taken effect.", e);
         }
     }
 

@@ -15,6 +15,10 @@ public sealed record AppLaunchOptions(string ExecutablePath)
 
     public TimeSpan StartupTimeout { get; init; } = TimeSpan.FromSeconds(60);
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>Where a full-screen PNG is saved when the start fails — there is no window to photograph yet, and
+    /// the screen shows what kept the application from appearing (#741). Null: no screenshot.</summary>
+    public string? StartupFailureScreenshotPath { get; init; }
 }
 
 /// <summary>A running instance of the application under test, driven through UI Automation (UIA3). Disposing
@@ -71,6 +75,7 @@ public sealed class AppSession : IDisposable
         }
         catch
         {
+            TryCaptureDesktop(options.StartupFailureScreenshotPath);
             automation.Dispose();
             process.Dispose();
             Kill(processId);
@@ -115,9 +120,10 @@ public sealed class AppSession : IDisposable
             CurrentMainWindow().Close();
         }
         catch (Exception e) when (e is COMException or ElementNotAvailableException or ArgumentException
-                                      or MethodNotSupportedException)
+                                      or MethodNotSupportedException or TimeoutException)
         {
-            // Window already gone or not responding, or the process exited just now (ArgumentException from the
+            // Window already gone or not responding (TimeoutException: FlaUI turns the COM timeout 0x80131505 into
+            // one, #741), or the process exited just now (ArgumentException from the
             // attach) — the wait below lets it finish, the kill takes over otherwise. MethodNotSupported: the window is
             // being torn down, e.g. the test closed the main window itself and the app is exiting (StartfensterTests,
             // CI run 43725409496).
@@ -154,6 +160,21 @@ public sealed class AppSession : IDisposable
             },
             timeout,
             "main window of the application under test");
+    }
+
+    /// <summary>Saves the whole screen. Never throws, so it cannot replace the exception of the failed start.</summary>
+    private static void TryCaptureDesktop(string? path)
+    {
+        if (path is null) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            Capture.Screen().ToFile(path);
+        }
+        catch (Exception)
+        {
+            // Evidence only — the start failure itself is what gets reported
+        }
     }
 
     /// <summary>Ends the application by process id. Never throws, so it cannot hide the exception that made the

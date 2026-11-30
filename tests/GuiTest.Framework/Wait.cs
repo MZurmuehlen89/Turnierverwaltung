@@ -83,7 +83,10 @@ public static class Wait
         {
             return probe();
         }
-        catch (Exception e) when (e is COMException or ElementNotAvailableException)
+        // FlaUI.Core.Tools.Com.Call turns a COM timeout (0x80131505) into a TimeoutException (#741). A nested Wait that
+        // has run out (WaitTimeoutException derives from TimeoutException) must still pass straight through.
+        catch (Exception e) when (e is COMException or ElementNotAvailableException
+                                      or (TimeoutException and not WaitTimeoutException))
         {
             lastError = e;
             return null;

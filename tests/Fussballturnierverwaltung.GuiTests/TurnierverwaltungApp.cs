@@ -23,6 +23,7 @@ public sealed class TurnierverwaltungApp : IDisposable
         _sitzung = AppSession.Launch(new AppLaunchOptions(GuiTestUmgebung.AppPfad)
         {
             StartupTimeout = _startZeit,
+            StartupFailureScreenshotPath = Path.Combine(_belegOrdner, "app-start.png"),
             Environment = new Dictionary<string, string>
             {
                 ["ConnectionStrings__Standard"] = datenbank.Verbindung,
