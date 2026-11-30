@@ -30,7 +30,7 @@ public class ElementQueriesTests
     // ── Neuaufbau der Befehlsleiste (#675) ───────────────────────────────
 
     [Fact]
-    public void ActivateById_NichtAnklickbar_SuchtNeuUndAktiviert()
+    public void AttemptActivation_NichtAnklickbar_SuchtNeuUndAktiviert()
     {
         int versuche = 0;
 
@@ -43,7 +43,7 @@ public class ElementQueriesTests
     }
 
     [Fact]
-    public void ActivateById_DauerhaftNichtAnklickbar_NenntDieAusnahmeBeimTimeout()
+    public void AttemptActivation_DauerhaftNichtAnklickbar_NenntDieAusnahmeBeimTimeout()
     {
         var aktion = () => Wait.Until(
             () => ElementQueries.AttemptActivation(() => throw new NoClickablePointException()),
