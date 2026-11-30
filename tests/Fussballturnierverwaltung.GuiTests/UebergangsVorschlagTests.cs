@@ -120,8 +120,9 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.VorschlagOptionenAbwarten(2).Should().BeTrue("Vorlage und Rechenregel ergeben zwei Optionen");
         runden.VorschlagTextAbwarten(0).Should().Be("Ligaphase: Platz 9–24");
         runden.VorschlagTextAbwarten(1).Should().Be("Ligaphase: Platz 1–16");
-        runden.VorschlagHerkuenfte[0].Should().Contain("UEFA Champions League");
-        runden.VorschlagHerkuenfte[1].Should().Contain("Rechenregel");
+        var herkuenfte = runden.VorschlagHerkuenfteAbwarten(2);
+        herkuenfte[0].Should().Contain("UEFA Champions League");
+        herkuenfte[1].Should().Contain("Rechenregel");
         runden.MarkeAbwarten(PLAYOFFS, "Vorschlag · Fehler").Should().Be("Vorschlag · Fehler", "keine Option ist vorgewählt, die Lücke im Eingang ist ein Fehler");
         runden.VorschlaegeUebernehmenFreigabeAbwarten(false).Should().BeFalse("keine Option ist eindeutig");
 

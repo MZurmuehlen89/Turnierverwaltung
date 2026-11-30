@@ -78,9 +78,12 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Wartet, bis der Vorschlag der gewählten Runde genau <paramref name="anzahl"/> Optionen zeigt (#723).</summary>
     public bool VorschlagOptionenAbwarten(int anzahl) => Wait.Within(() => Vorschlagstexte.Count == anzahl, Wait.DefaultTimeout);
 
-    /// <summary>Die Herkunftsangaben der Vorschlags-Optionen der gewählten Runde in Reihenfolge (#723).</summary>
-    public IReadOnlyList<string> VorschlagHerkuenfte =>
-        [.. fenster.FindAllById("Runden.VorschlagHerkunft").Select(e => e.Name ?? string.Empty)];
+    /// <summary>Die Herkunftsangaben der Vorschlags-Optionen der gewählten Runde in Reihenfolge, sobald es <paramref name="anzahl"/> sind (#723).</summary>
+    public IReadOnlyList<string> VorschlagHerkuenfteAbwarten(int anzahl)
+    {
+        Wait.Within(() => fenster.FindAllById("Runden.VorschlagHerkunft").Count == anzahl, Wait.DefaultTimeout);
+        return [.. fenster.FindAllById("Runden.VorschlagHerkunft").Select(e => e.Name ?? string.Empty)];
+    }
 
     /// <summary>Übernimmt die Option <paramref name="position"/> (ab 0) des Vorschlags der gewählten Runde („Übernehmen“);
     /// ab der zweiten wartet es vorher, bis die Option da ist.</summary>
@@ -92,7 +95,8 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
             fenster.ActivateById("Runden.VorschlagUebernehmen");
             return;
         }
-        Wait.Within(() => fenster.FindAllById("Runden.VorschlagUebernehmen").Count > position, Wait.DefaultTimeout);
+        Wait.Until(() => fenster.FindAllById("Runden.VorschlagUebernehmen").Count > position, Wait.DefaultTimeout,
+            $"Option {position + 1} des Vorschlags");
         fenster.FindAllById("Runden.VorschlagUebernehmen")[position].Activate();
     }
 
