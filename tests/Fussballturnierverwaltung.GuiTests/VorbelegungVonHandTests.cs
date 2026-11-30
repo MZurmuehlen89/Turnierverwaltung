@@ -15,7 +15,10 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
     {
         string name = EindeutigerName();
         var vorbelegung = RundenAufbauen(app.Hauptfenster, name).Vorbelegung();
+        string vorher = vorbelegung.AbweichungVomAbschluss();
         vorbelegung.RundeWaehlen(HALBFINALE);
+        string offen = vorbelegung.AbweichungVomAbschluss();
+        $"K4PROBE ohne Runde: {vorher} || offen: {offen}".Should().BeEmpty();
         vorbelegung.Plaetze.Should().Equal(Enumerable.Repeat(VorbelegungReiter.FREI, 4));
         vorbelegung.Verfuegbar.Should().BeEquivalentTo(KreuzPaarungen);
 
