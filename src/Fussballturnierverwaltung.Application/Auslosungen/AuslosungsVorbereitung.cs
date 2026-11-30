@@ -34,7 +34,7 @@ public class AuslosungsVorbereitung(
         await pruefung.PruefenAsync(auslosung, alleRunden, ct);
 
         var (regeln, gruppeJeMannschaft) = await RegelnErmittelnAsync(auslosung, alleRunden, ct);
-        return new LosVorbereitung(regeln, gruppeJeMannschaft, gruppenkoepfe);
+        return new LosVorbereitung(regeln, gruppeJeMannschaft, gruppenkoepfe, alleRunden);
     }
 
     // Ein Gastgeber, der erst nach dem Anlegen der Töpfe eingetragen wurde, kommt spätestens hier hinein (#487).

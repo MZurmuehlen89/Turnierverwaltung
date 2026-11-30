@@ -693,7 +693,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private ZiehungsVorlage ZiehungsVorlageAus(Auslosung detail) =>
         Ergebnis.IstGegnerMatrixergebnis
-            ? new(GegnerMatrixBuilder.Aufbauen(detail, _qualifikanten), null)
+            ? new(GegnerMatrixBuilder.Aufbauen(detail, _qualifikanten, InstanzRunden), null)
             : new(null, ZiehungsReihenfolge.Aufbauen(detail.Lostoepfe, detail.Ergebnisse, _zufallsquelle.Erzeugen()));
 
     private async Task TurnierbaumUndSeitenlisteAktualisierenAsync(int turnierInstanzId)
@@ -703,12 +703,15 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         await AktualisiereSeitenlisteAsync();
     }
 
+    private Gruppenbezeichnung GruppenbezeichnungDerAuslosung() =>
+        _auslosungDetail?.TurnierRunde is { } runde ? Gruppenbezeichnungen.Bestimmen(runde, InstanzRunden) : Gruppenbezeichnung.Buchstaben;
+
     private async Task ZiehungZeigenAsync(ZiehungsVorlage vorlage, bool manuell)
     {
         if (vorlage.Matrizen is not null)
             await new LigaphasenZiehungsAblauf(Ziehung, vorlage.Matrizen, _zufallsquelle.Erzeugen()).AbspielenAsync(manuell);
         else if (vorlage.Schritte is not null)
-            await new GruppenKoZiehungsAblauf(Ziehung, vorlage.Schritte, Arbeitsbereich.Lostoepfe, _qualifikanten)
+            await new GruppenKoZiehungsAblauf(Ziehung, vorlage.Schritte, Arbeitsbereich.Lostoepfe, _qualifikanten, GruppenbezeichnungDerAuslosung())
                 .AbspielenAsync(manuell);
     }
 
@@ -964,7 +967,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             await Teilnehmerpool.ZeigenAsync(detail, teilnehmer.Teilnehmer, Arbeitsbereich.RanglisteIdFuer(detail), Mannschaftsart);
             ToepfeAnPoolAnpassen(detail);
             _regeln.Zeigen(detail, InstanzRunden);
-            Ergebnis.Zeigen(detail, _qualifikanten);
+            Ergebnis.Zeigen(detail, _qualifikanten, InstanzRunden);
             KopfdatenZeigen(detail);
 
             DetailAktiv    = true;
@@ -1060,6 +1063,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         if (_teilnehmer is null) return;
         Arbeitsbereich.BefuellenSperren(!Teilnehmerpool.Erfuellt);
+        var runde = InstanzRunden.FirstOrDefault(r => r.Id == detail.TurnierRundeId);
+        Arbeitsbereich.PlatzhalterText = name => runde is null ? name : PlatzhalterAnzeige.Text(name, runde, InstanzRunden);
         Arbeitsbereich.Zeigen(detail, _teilnehmer with { Teilnehmer = Teilnehmerpool.FuerToepfe(_teilnehmer.Teilnehmer) }, Mannschaftsart);
     }
 

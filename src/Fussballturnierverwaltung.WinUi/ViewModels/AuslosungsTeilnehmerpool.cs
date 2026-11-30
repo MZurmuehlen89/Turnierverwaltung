@@ -50,6 +50,7 @@ public class AuslosungsTeilnehmerpool(
 
         var verbandKurznamen = qualifikanten.JePlatzhalter.Count > 0 ? await VerbandKurznamenAsync() : null;
         var teilnehmer = platzhalter
+            .Select(t => t.MitPlatzhalterText(name => PlatzhalterAnzeige.Text(name, runde!, instanzRunden)))
             .Select(t => qualifikanten.Fuer(t.Name) is { } m
                 ? t.MitQualifikant(m, verbandKurznamen?.GetValueOrDefault(m.Land?.VerbandId ?? 0))
                 : t)

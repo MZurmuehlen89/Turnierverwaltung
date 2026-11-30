@@ -74,7 +74,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
     // Ein Platzhalter behält seinen Schlüssel, wenn die Mannschaft dahinter feststeht oder wieder offen ist (#483) —
     // ohne diesen Vergleich bliebe der alte Eintrag stehen.
     private static bool GleicherQualifikant(TeilnehmerAnzeige ist, TeilnehmerAnzeige soll) =>
-        ist.QualifikantId == soll.QualifikantId;
+        ist.QualifikantId == soll.QualifikantId && ist.PlatzhalterText == soll.PlatzhalterText;
 
     /// <summary>Die Mannschaften hinter den Platzhaltern der gezeigten Auslosung.</summary>
     private Qualifikanten _qualifikanten = Qualifikanten.Keine;
@@ -231,7 +231,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
                 .Where(t => t.MannschaftId.HasValue
                     ? !zugeordneteMannschaftIds.Contains(t.MannschaftId.Value)
                     : !zugeordnetePlatzhalter.Contains(t.Name))
-                .OrderBy(t => t.AnzeigeName)
+                .OrderBy(t => t.SortierName)
                 .ToList(),
             TeilnehmerSchluessel,
             GleicherQualifikant);
@@ -241,6 +241,9 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
         Filter.OptionenAbgleichen(mannschaftsart);
         GefilterteTeilnehmerAbgleichen();
     }
+
+    /// <summary>Anzeigetext der Platzhalter in den Töpfen (#710); setzt die Auslosung mit ihrer Runde.</summary>
+    public Func<string?, string?> PlatzhalterText { get; set; } = name => name;
 
     private void LostoepfeAbgleichen(Auslosung detail)
     {
@@ -259,7 +262,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
                 topf.Teilnehmer,
                 detail.Lostoepfe.First(l => l.Id == topf.Id).Eintraege
                     .OrderBy(e => e.Id)
-                    .Select(e => TeilnehmerAnzeige.AusEintrag(e, _qualifikanten))
+                    .Select(e => TeilnehmerAnzeige.AusEintrag(e, _qualifikanten).MitPlatzhalterText(name => PlatzhalterText(name)))
                     .ToList(),
                 t => t.EintragId,
                 GleicherQualifikant);

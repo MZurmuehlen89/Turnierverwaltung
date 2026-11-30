@@ -17,7 +17,7 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// besetzt (<paramref name="qualifikanten"/>, #483).</summary>
 internal sealed class GruppenKoZiehungsAblauf(
     ZiehungViewModel anzeige, List<ZiehungsSchritt> schritte, IEnumerable<LostopfViewModel> lostoepfe,
-    Qualifikanten qualifikanten)
+    Qualifikanten qualifikanten, Gruppenbezeichnung bezeichnung)
 {
     /// <summary>Eine Liga hat nur eine Gruppe: sie bleibt durchgehend im Fokus, der Schritt "Ziel" entfällt.</summary>
     private bool _eineGruppe;
@@ -69,11 +69,11 @@ internal sealed class GruppenKoZiehungsAblauf(
             t => new AnimationsTopfSlot { EintragId = t.EintragId, Name = t.AnzeigeName, Wappen = t.Wappen }))
     };
 
-    private static AnimationsGruppe GruppenAnzeige(int nummer, int plaetze) => new()
+    private AnimationsGruppe GruppenAnzeige(int nummer, int plaetze) => new()
     {
         GruppenNummer = nummer,
-        GruppenName   = $"Gruppe {GruppenHerkunft.Buchstabe(nummer)}",
-        Kurzname      = GruppenHerkunft.Buchstabe(nummer),
+        GruppenName   = GruppenKennung.Name(nummer, bezeichnung),
+        Kurzname      = GruppenKennung.Kennung(nummer, bezeichnung),
         Slots         = new ObservableCollection<AnimationsGruppenSlot>(
             Enumerable.Range(1, plaetze).Select(p => new AnimationsGruppenSlot { Position = p }))
     };

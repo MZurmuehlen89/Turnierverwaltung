@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -5,7 +6,8 @@ namespace Fussballturnierverwaltung.Application.Auslosungen;
 
 /// <summary>Ein Team der Ziehung von Hand: sein Lostopf-Eintrag, der Topf (ab 0) und der Name, unter dem es in
 /// Ansagen und Sperrgründen erscheint — die Mannschaft, auch hinter einem Platzhalter (#483).</summary>
-public sealed record ZiehungsTeilnehmer(int Index, LostopfEintrag Eintrag, int TopfIndex, string Name);
+public sealed record ZiehungsTeilnehmer(
+    int Index, LostopfEintrag Eintrag, int TopfIndex, string Name, string? PlatzhalterText = null);
 
 public sealed record ZiehungsTopf(string Name, IReadOnlyList<int> Teilnehmer);
 
@@ -156,7 +158,7 @@ public sealed class ManuelleZiehung
     public static ManuelleZiehung Starten(Auslosung auslosung, LosVorbereitung vorbereitung, Qualifikanten qualifikanten)
     {
         var runde   = auslosung.TurnierRunde ?? throw new InvalidOperationException("Die Auslosung hat keine Runde.");
-        var kontext = KontextAufbauen(auslosung, vorbereitung.Regeln, vorbereitung.GruppeJeMannschaft, qualifikanten);
+        var kontext = KontextAufbauen(auslosung, vorbereitung, qualifikanten);
         if (kontext.Teilnehmer.Count == 0)
             throw new InvalidOperationException("Die Lostöpfe sind leer — es gibt nichts zu ziehen.");
 
@@ -166,7 +168,7 @@ public sealed class ManuelleZiehung
                 kontext, runde.GruppenAnzahl ?? throw new InvalidOperationException(
                     "Gruppenphase-Auslosung: Die Runde hat keine Gruppenanzahl definiert."),
                 GruppenpositionKompatibilitaet.Wirksam(auslosung.Auslosungsart, auslosung.Gruppenposition),
-                vorbereitung.Gruppenkoepfe),
+                vorbereitung.Gruppenkoepfe, vorbereitung.GruppenbezeichnungFuer(runde)),
             Rundenart.Liga => () => new ReihenfolgeZiehung(kontext),
             Rundenart.TopfLiga => throw new InvalidOperationException(
                 AuslosungsKompatibilitaet.InkompatibilitaetsGrund(runde.Rundenart, Auslosungsart.Manuell)),
@@ -183,9 +185,10 @@ public sealed class ManuelleZiehung
     }
 
     private static ZiehungsKontext KontextAufbauen(
-        Auslosung auslosung, RegelKontext regeln, IReadOnlyDictionary<int, string> gruppeJeMannschaft,
-        Qualifikanten qualifikanten)
+        Auslosung auslosung, LosVorbereitung vorbereitung, Qualifikanten qualifikanten)
     {
+        var regeln             = vorbereitung.Regeln;
+        var gruppeJeMannschaft = vorbereitung.GruppeJeMannschaft;
         var teilnehmer = new List<ZiehungsTeilnehmer>();
         var slots      = new List<TeilnehmerSlot>();
         var toepfe     = new List<ZiehungsTopf>();
@@ -196,9 +199,13 @@ public sealed class ManuelleZiehung
             foreach (var eintrag in lostopf.Eintraege.OrderBy(e => e.Id))
             {
                 indizes.Add(teilnehmer.Count);
+                // Angezeigt wird der Platzhalter nach der Gruppenbezeichnung der Quellrunde (#710), gespeichert bleibt der Schlüssel.
+                string? platzhalterText = auslosung.TurnierRunde is { } runde
+                    ? PlatzhalterAnzeige.Text(eintrag.PlatzhalterName, runde, vorbereitung.AlleRunden ?? [])
+                    : eintrag.PlatzhalterName;
                 string name = eintrag.Mannschaft?.Name ?? qualifikanten.Fuer(eintrag.PlatzhalterName)?.Name
-                              ?? eintrag.PlatzhalterName ?? "?";
-                teilnehmer.Add(new ZiehungsTeilnehmer(teilnehmer.Count, eintrag, rang, name));
+                              ?? platzhalterText ?? "?";
+                teilnehmer.Add(new ZiehungsTeilnehmer(teilnehmer.Count, eintrag, rang, name, platzhalterText));
             }
             toepfe.Add(new ZiehungsTopf(lostopf.Name, indizes));
         }

@@ -91,7 +91,7 @@
                                   SelectionMode="Single">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" FontSize="12" Padding="0,4" TextWrapping="Wrap"
+                                    <TextBlock Text="{Binding AnzeigeName}" FontSize="12" Padding="0,4" TextWrapping="Wrap"
                                                AutomationProperties.AutomationId="Vorbelegung.TeilnehmerName" />
                                 </DataTemplate>
                             </ListView.ItemTemplate>

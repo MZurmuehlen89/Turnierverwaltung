@@ -94,7 +94,7 @@ public partial class HandZiehungViewModel : ObservableObject
     private HandZiehungTeam TeamAnzeige(ZiehungsTeilnehmer t, Qualifikanten qualifikanten)
     {
         var mannschaft  = t.Eintrag.Mannschaft ?? qualifikanten.Fuer(t.Eintrag.PlatzhalterName);
-        var platzhalter = t.Eintrag.MannschaftId is null && t.Eintrag.PlatzhalterName != t.Name ? t.Eintrag.PlatzhalterName : null;
+        var platzhalter = t.Eintrag.MannschaftId is null && mannschaft is not null ? t.PlatzhalterText ?? t.Eintrag.PlatzhalterName : null;
         return new HandZiehungTeam(t.Index, t.Name, platzhalter, MannschaftsIcon.Fuer(mannschaft), Waehlen);
     }
 

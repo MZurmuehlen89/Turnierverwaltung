@@ -13,17 +13,17 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 internal static class SpielZeilenMapper
 {
     /// <summary>Zeilen in der gelieferten Reihenfolge.</summary>
-    public static List<SpielZeile> Zeilen(IReadOnlyList<Spiel> spiele, TurnierRunde? runde)
+    public static List<SpielZeile> Zeilen(IReadOnlyList<Spiel> spiele, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var paarungsNummern = KoPaarungen.PaarungsNummern(spiele);
-        return spiele.Select(s => Zeile(s, runde, paarungsNummern[s.Id])).ToList();
+        return spiele.Select(s => Zeile(s, runde, alleRunden, paarungsNummern[s.Id])).ToList();
     }
 
     /// <summary>Zeilen des Spielplans: mit Gruppe und Platzhalter-Vorschau, K.-o.-Runden mit Hin-/Rückspiel
     /// nach Paarung statt nach Spielnummer — Hin- und Rückspiel stehen direkt untereinander, unter dem
     /// Rückspiel das Gesamtergebnis (Issue #340, Vorbild kicker.de-Paarungsansicht).</summary>
     public static List<SpielZeile> SpielplanZeilen(
-        IReadOnlyList<Spiel> spiele, TurnierRunde? runde,
+        IReadOnlyList<Spiel> spiele, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden,
         IReadOnlyDictionary<int, int> teamGruppeMap,
         IReadOnlyDictionary<int, (string? Heim, string? Auswaerts)> vorschau)
     {
@@ -47,7 +47,7 @@ internal static class SpielZeilenMapper
             var hinspielErgebnis = nachPaarung && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
-            zeilen.Add(Zeile(s, runde, paarung, teamGruppeMap, vorschau, hinspielErgebnis, paarungsStart));
+            zeilen.Add(Zeile(s, runde, alleRunden, paarung, teamGruppeMap, vorschau, hinspielErgebnis, paarungsStart));
         }
         return zeilen;
     }
@@ -56,7 +56,7 @@ internal static class SpielZeilenMapper
     /// mit seiner Runde (<see cref="Spiel.TurnierRunde"/> muss geladen sein). K.-o.-Spiele tragen statt des
     /// Paarungs-Kürzels nur „Hinspiel“/„Rückspiel“ — die Paarungsnummer ergibt sich erst aus allen Spielen der
     /// Runde, und die Runde steht ohnehin daneben. Unter dem Rückspiel das Gesamtergebnis wie im Spielplan.</summary>
-    public static List<SpielZeile> MannschaftsZeilen(IReadOnlyList<Spiel> spiele)
+    public static List<SpielZeile> MannschaftsZeilen(IReadOnlyList<Spiel> spiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var hinspielErgebnisse = spiele
             .Where(s => !s.IstRueckspiel && s.Ergebnis is not null)
@@ -68,19 +68,21 @@ internal static class SpielZeilenMapper
             var hinspielErgebnis = istKo && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
-            return Zeile(s, s.TurnierRunde, paarungsNummer: 0, hinspielErgebnis: hinspielErgebnis,
+            return Zeile(s, s.TurnierRunde, alleRunden, paarungsNummer: 0, hinspielErgebnis: hinspielErgebnis,
                 mannschaftsansicht: true);
         }).ToList();
     }
 
     private static SpielZeile Zeile(
-        Spiel s, TurnierRunde? runde, int paarungsNummer,
+        Spiel s, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden, int paarungsNummer,
         IReadOnlyDictionary<int, int>? teamGruppeMap = null,
         IReadOnlyDictionary<int, (string? Heim, string? Auswaerts)>? vorschau = null,
         SpielErgebnis? hinspielErgebnis = null, bool istPaarungsStart = false, bool mannschaftsansicht = false)
     {
         (string? Heim, string? Auswaerts) vor = default;
         vorschau?.TryGetValue(s.Id, out vor);
+        var art = runde is null ? Gruppenbezeichnung.Buchstaben : Gruppenbezeichnungen.Bestimmen(runde, alleRunden);
+        string? Platzhalter(string? name) => runde is null ? name : PlatzhalterAnzeige.Text(name, runde, alleRunden);
         string? heimVorschau = s.HeimMannschaftId is null ? vor.Heim : null;
         string? auswaertsVorschau = s.AuswaertsMannschaftId is null ? vor.Auswaerts : null;
 
@@ -91,9 +93,9 @@ internal static class SpielZeilenMapper
             Spieltag = s.Spieltag,
             KoLabel = mannschaftsansicht ? HinRueckLabel(s, runde) : KoSpielLabel.Fuer(s, runde, paarungsNummer),
             HeimName = s.HeimMannschaft?.Name ?? (heimVorschau is not null ? $"({heimVorschau})" : null)
-                       ?? s.HeimPlatzhalterName ?? "?",
+                       ?? Platzhalter(s.HeimPlatzhalterName) ?? "?",
             AuswaertsName = s.AuswaertsMannschaft?.Name ?? (auswaertsVorschau is not null ? $"({auswaertsVorschau})" : null)
-                       ?? s.AuswaertsPlatzhalterName ?? "?",
+                       ?? Platzhalter(s.AuswaertsPlatzhalterName) ?? "?",
             HeimWappen = MannschaftsIcon.Fuer(s.HeimMannschaft),
             AuswaertsWappen = MannschaftsIcon.Fuer(s.AuswaertsMannschaft),
             Status = s.Status,
@@ -110,11 +112,12 @@ internal static class SpielZeilenMapper
             HeimIstVorschau = heimVorschau is not null,
             AuswaertsIstVorschau = auswaertsVorschau is not null,
             GruppeNummer = GruppenNummer(s, teamGruppeMap),
+            Gruppenart = art,
             IstPaarungsStart = istPaarungsStart,
             RundeId = s.TurnierRundeId,
             HeimMannschaftId = s.HeimMannschaftId,
             AuswaertsMannschaftId = s.AuswaertsMannschaftId,
-            RundeAnzeige = mannschaftsansicht ? RundeAnzeige(runde, s.GruppenNummer) : ""
+            RundeAnzeige = mannschaftsansicht ? RundeAnzeige(runde, s.GruppenNummer, art) : ""
         };
     }
 
@@ -125,8 +128,8 @@ internal static class SpielZeilenMapper
         : !runde.MitRueckspiel ? ""
         : s.IstRueckspiel ? "Rückspiel" : "Hinspiel";
 
-    private static string RundeAnzeige(TurnierRunde? runde, int? gruppenNummer) =>
-        (runde?.Name ?? "") + (gruppenNummer is int nr ? $" · Gr.{GruppenHerkunft.Buchstabe(nr)}" : "");
+    private static string RundeAnzeige(TurnierRunde? runde, int? gruppenNummer, Gruppenbezeichnung art) =>
+        (runde?.Name ?? "") + (gruppenNummer is int nr ? $" · Gr.{GruppenKennung.Kennung(nr, art)}" : "");
 
     /// <summary>Zusatz zum Ergebnis: wie es entschieden wurde (n.V., i.E.), sonst der Halbzeitstand.</summary>
     private static string ErgebnisDetail(SpielErgebnis? ergebnis)

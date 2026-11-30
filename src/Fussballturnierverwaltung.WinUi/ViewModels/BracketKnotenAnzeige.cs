@@ -69,8 +69,9 @@ public class BracketKnotenAnzeige
     public bool IstInGesamtbaum { get; set; }
 
     /// <summary>Karte eines Knotens: ohne Spiel ein Freilos, sonst die Paarung samt (Gesamt-)Ergebnis.</summary>
-    public static BracketKnotenAnzeige Aus(TurnierBaumKnoten k, Spiel? rueckspiel, KnotenPlatz platz) =>
-        k.Spiel is { } spiel ? FuerSpiel(k, spiel, rueckspiel, platz) : Freilos(k, platz);
+    public static BracketKnotenAnzeige Aus(
+        TurnierBaumKnoten k, Spiel? rueckspiel, KnotenPlatz platz, Func<string?, string?> platzhalterText) =>
+        k.Spiel is { } spiel ? FuerSpiel(k, spiel, rueckspiel, platz, platzhalterText) : Freilos(k, platz);
 
     private static BracketKnotenAnzeige Freilos(TurnierBaumKnoten k, KnotenPlatz platz) => new()
     {
@@ -87,7 +88,8 @@ public class BracketKnotenAnzeige
         AuswaertsName = "–"
     };
 
-    private static BracketKnotenAnzeige FuerSpiel(TurnierBaumKnoten k, Spiel s, Spiel? rueckspiel, KnotenPlatz platz)
+    private static BracketKnotenAnzeige FuerSpiel(TurnierBaumKnoten k, Spiel s, Spiel? rueckspiel, KnotenPlatz platz,
+        Func<string?, string?> platzhalterText)
     {
         var ergebnis = KnotenErgebnis.Fuer(s, rueckspiel);
         return new BracketKnotenAnzeige
@@ -101,8 +103,8 @@ public class BracketKnotenAnzeige
             Vorgaenger = platz.Vorgaenger,
             IstFreilos = false,
             Label = platz.Label,
-            HeimName = s.HeimMannschaft?.Name ?? s.HeimPlatzhalterName ?? "—",
-            AuswaertsName = s.AuswaertsMannschaft?.Name ?? s.AuswaertsPlatzhalterName ?? "—",
+            HeimName = s.HeimMannschaft?.Name ?? platzhalterText(s.HeimPlatzhalterName) ?? "—",
+            AuswaertsName = s.AuswaertsMannschaft?.Name ?? platzhalterText(s.AuswaertsPlatzhalterName) ?? "—",
             HeimWappen = MannschaftsIcon.Fuer(s.HeimMannschaft),
             AuswaertsWappen = MannschaftsIcon.Fuer(s.AuswaertsMannschaft),
             HeimMannschaftId = s.HeimMannschaftId,

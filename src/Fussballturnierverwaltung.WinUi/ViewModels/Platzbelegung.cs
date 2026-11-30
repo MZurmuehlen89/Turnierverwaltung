@@ -37,6 +37,16 @@ public class Platzbelegung : ObservableObject
         _verfuegbareTeilnehmer.CollectionChanged += (_, _) => GefilterteTeilnehmerAbgleichen();
     }
 
+    private Gruppenbezeichnung _bezeichnung = Gruppenbezeichnung.Buchstaben;
+
+    /// <summary>Wie die Gruppen der Runde heißen (#710); gilt für das nächste Aufbauen des Rasters.</summary>
+    public void BezeichnungSetzen(Gruppenbezeichnung bezeichnung) => _bezeichnung = bezeichnung;
+
+    private Func<string?, string?> _platzhalterText = name => name;
+
+    /// <summary>Anzeigetext der Platzhalter der Runde (#710), für die Belegung einer abgeschlossenen Auslosung.</summary>
+    public void PlatzhalterTextSetzen(Func<string?, string?> platzhalterText) => _platzhalterText = platzhalterText;
+
     public bool IstGruppenModus => VorbelegungsRaster.HatGruppen(_rundenart);
     public bool IstKoModus => !IstGruppenModus;
 
@@ -169,7 +179,7 @@ public class Platzbelegung : ObservableObject
     {
         TeamsBenoetigt = teamsBenoetigt;
         Gruppen = IstGruppenModus
-            ? VorbelegungsRaster.Gruppen(_rundenart, _gruppenAnzahl, teamsBenoetigt).Select(LeereGruppe).ToList()
+            ? VorbelegungsRaster.Gruppen(_rundenart, _gruppenAnzahl, teamsBenoetigt, _bezeichnung).Select(LeereGruppe).ToList()
             : [];
         KoPaarungen = IstGruppenModus
             ? []
@@ -215,11 +225,11 @@ public class Platzbelegung : ObservableObject
         }
     }
 
-    private static TeilnehmerAnzeige TeamAnzeige(int? mannschaftId, Mannschaft? mannschaft, string? platzhalterName) =>
+    private TeilnehmerAnzeige TeamAnzeige(int? mannschaftId, Mannschaft? mannschaft, string? platzhalterName) =>
         mannschaftId.HasValue
             ? new TeilnehmerAnzeige(mannschaftId, mannschaft?.Name ?? "?", mannschaft?.Land?.Kurzname,
                 LandId: mannschaft?.LandId, Wappen: MannschaftsIcon.Fuer(mannschaft))
-            : TeilnehmerAnzeige.AusPlatzhalter(platzhalterName ?? "?");
+            : TeilnehmerAnzeige.AusPlatzhalter(platzhalterName ?? "?").MitPlatzhalterText(name => _platzhalterText(name));
 
     // ── Platzieren und Entfernen (Ziehen, Doppeltipp und Rechtsklick im Code-Behind) ──────────────
 

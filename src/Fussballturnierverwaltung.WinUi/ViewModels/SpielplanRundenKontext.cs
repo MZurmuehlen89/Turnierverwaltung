@@ -28,13 +28,14 @@ public sealed class SpielplanRundenKontext(TabellenService tabellenService, Rege
         _teamGruppen.Clear();
     }
 
-    public async Task GruppenTabellenLadenAsync(int rundeId)
+    /// <summary>Lädt die Gruppentabellen der Runde; <paramref name="alleRunden"/> bestimmen die Gruppenbezeichnung (#710).</summary>
+    public async Task GruppenTabellenLadenAsync(TurnierRunde runde, IReadOnlyList<TurnierRunde> alleRunden)
     {
         Leeren();
         try
         {
-            var tabellen = await tabellenService.GruppenTabellenBerechnenAsync(rundeId);
-            foreach (var gt in tabellen)
+            var tabellen = await tabellenService.GruppenTabellenBerechnenAsync(runde.Id);
+            foreach (var gt in tabellen.Select(g => g.FuerAnzeige(runde, alleRunden)))
             {
                 _gruppenTabellen.Add(gt);
                 foreach (var te in gt.Tabelle)

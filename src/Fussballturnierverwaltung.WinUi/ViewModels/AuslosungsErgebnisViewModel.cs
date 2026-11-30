@@ -1,5 +1,7 @@
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -36,12 +38,13 @@ public class AuslosungsErgebnisViewModel : ObservableObject
         private set => SetProperty(ref _gruppenErgebnisse, value);
     }
 
-    public void Zeigen(Auslosung detail, Qualifikanten qualifikanten)
+    /// <param name="alleRunden">Alle Runden des Turniers: Gruppenbezeichnung und Platzhaltertexte folgen der Turnierregel (#710).</param>
+    public void Zeigen(Auslosung detail, Qualifikanten qualifikanten, IReadOnlyList<TurnierRunde> alleRunden)
     {
         ArtSetzen(AuslosungsErgebnisartErmittlung.Von(detail));
-        GegnerMatrix.Zeigen(IstGegnerMatrixergebnis ? GegnerMatrixBuilder.Aufbauen(detail, qualifikanten) : []);
-        GruppenErgebnisse = IstGruppenergebnis ? GruppenErgebnisseAus(detail, qualifikanten) : [];
-        ErgebnisseAnzeige = IstGruppenergebnis ? [] : PaarungsErgebnisseAus(detail, qualifikanten);
+        GegnerMatrix.Zeigen(IstGegnerMatrixergebnis ? GegnerMatrixBuilder.Aufbauen(detail, qualifikanten, alleRunden) : []);
+        GruppenErgebnisse = IstGruppenergebnis ? GruppenErgebnisseAus(detail, qualifikanten, alleRunden) : [];
+        ErgebnisseAnzeige = IstGruppenergebnis ? [] : PaarungsErgebnisseAus(detail, qualifikanten, alleRunden);
     }
 
     /// <summary>Die Gegner-Matrix baut sich erst mit dem Einblenden des Ergebnisses auf (#428).</summary>
@@ -60,28 +63,37 @@ public class AuslosungsErgebnisViewModel : ObservableObject
     // gespeicherten Reihenfolge übereinstimmen, aus der SpielplanService.GenerierenAusAuslosungAsync den Spielplan
     // generiert (dort ohne eigene Sortierung, ebenfalls direkt aus der PaarungsNummer-Gruppierung) — siehe
     // #303-Diskussion.
-    private static ObservableCollection<GruppenErgebnisAnzeige> GruppenErgebnisseAus(Auslosung detail, Qualifikanten q) =>
+    private static ObservableCollection<GruppenErgebnisAnzeige> GruppenErgebnisseAus(
+        Auslosung detail, Qualifikanten q, IReadOnlyList<TurnierRunde> alleRunden) =>
         new(detail.Ergebnisse
             .GroupBy(e => e.PaarungsNummer)
             .OrderBy(g => g.Key)
             .Select(g => new GruppenErgebnisAnzeige(
                 g.Key,
-                $"Gruppe {GruppenHerkunft.Buchstabe(g.Key)}",
-                g.Select(e => GruppenTeam(SpielendeMannschaft(e.HeimMannschaft, e.HeimPlatzhalterName, q), e.HeimPlatzhalterName))
+                GruppenKennung.Name(g.Key, Bezeichnung(detail, alleRunden)),
+                g.Select(e => GruppenTeam(SpielendeMannschaft(e.HeimMannschaft, e.HeimPlatzhalterName, q),
+                                          PlatzhalterText(e.HeimPlatzhalterName, detail, alleRunden)))
                  .ToList())));
+
+    private static Gruppenbezeichnung Bezeichnung(Auslosung detail, IReadOnlyList<TurnierRunde> alleRunden) =>
+        detail.TurnierRunde is { } runde ? Gruppenbezeichnungen.Bestimmen(runde, alleRunden) : Gruppenbezeichnung.Buchstaben;
+
+    private static string? PlatzhalterText(string? name, Auslosung detail, IReadOnlyList<TurnierRunde> alleRunden) =>
+        detail.TurnierRunde is { } runde ? PlatzhalterAnzeige.Text(name, runde, alleRunden) : name;
 
     private static GruppenTeamAnzeige GruppenTeam(Mannschaft? mannschaft, string? platzhalterName) =>
         new(mannschaft?.Name ?? platzhalterName ?? "?", MannschaftsIcon.Fuer(mannschaft));
 
-    private static ObservableCollection<ErgebnisAnzeige> PaarungsErgebnisseAus(Auslosung detail, Qualifikanten q) =>
+    private static ObservableCollection<ErgebnisAnzeige> PaarungsErgebnisseAus(
+        Auslosung detail, Qualifikanten q, IReadOnlyList<TurnierRunde> alleRunden) =>
         new(detail.Ergebnisse.Select(e =>
         {
             var heim      = SpielendeMannschaft(e.HeimMannschaft, e.HeimPlatzhalterName, q);
             var auswaerts = SpielendeMannschaft(e.AuswaertsMannschaft, e.AuswaertsPlatzhalterName, q);
             return new ErgebnisAnzeige(
                 e.PaarungsNummer,
-                heim?.Name ?? e.HeimPlatzhalterName ?? "?",
-                auswaerts?.Name ?? e.AuswaertsPlatzhalterName ?? "?",
+                heim?.Name ?? PlatzhalterText(e.HeimPlatzhalterName, detail, alleRunden) ?? "?",
+                auswaerts?.Name ?? PlatzhalterText(e.AuswaertsPlatzhalterName, detail, alleRunden) ?? "?",
                 e.IstFreilos,
                 MannschaftsIcon.Fuer(heim),
                 MannschaftsIcon.Fuer(auswaerts));

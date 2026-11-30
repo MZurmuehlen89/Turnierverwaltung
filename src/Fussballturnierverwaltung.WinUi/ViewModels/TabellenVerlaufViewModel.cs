@@ -13,9 +13,9 @@ public sealed record TabellenStandOption(int? Spieltag)
 }
 
 /// <summary>Eintrag der Gruppenleiste im Tabellenverlauf.</summary>
-public sealed record VerlaufGruppe(int Nummer)
+public sealed record VerlaufGruppe(int Nummer, Gruppenbezeichnung Art = Gruppenbezeichnung.Buchstaben)
 {
-    public string Name => GruppenHerkunft.Buchstabe(Nummer);
+    public string Name => GruppenKennung.Kennung(Nummer, Art);
 }
 
 /// <summary>Bereich „Tabellenverlauf“ im Statistik-Reiter (#480): Runde mit Tabelle wählen, bei einer Gruppenphase
@@ -101,8 +101,14 @@ public partial class TabellenVerlaufViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(TabellenStandOptionen))]
     private IReadOnlyList<TabellenVerlauf> _verlaeufe = [];
 
-    public IReadOnlyList<VerlaufGruppe> Gruppen =>
-        [.. Verlaeufe.Where(v => v.GruppenNummer is not null).Select(v => new VerlaufGruppe(v.GruppenNummer!.Value))];
+    public IReadOnlyList<VerlaufGruppe> Gruppen
+    {
+        get
+        {
+            var art = AusgewaehlteRunde is { } runde ? Gruppenbezeichnungen.Bestimmen(runde, Runden) : Gruppenbezeichnung.Buchstaben;
+            return [.. Verlaeufe.Where(v => v.GruppenNummer is not null).Select(v => new VerlaufGruppe(v.GruppenNummer!.Value, art))];
+        }
+    }
 
     public bool HatGruppen => Gruppen.Count > 0;
 
@@ -247,7 +253,7 @@ public partial class TabellenVerlaufViewModel : ObservableObject
             OnPropertyChanged(nameof(AusgewaehlteGruppe));
             VerlaufGewechselt();
             if (vorauswahl is { } hervorheben) HervorhebungenSetzen(hervorheben.MannschaftIds);
-            await Tabellen.FokusRundeSetzenAsync(runde);
+            await Tabellen.FokusRundeSetzenAsync(runde, Runden);
             Tabellen.FokussiereGruppe(AusgewaehlteGruppe?.Nummer); // der Rundenwechsel hebt den Gruppenfilter auf
             if (vorauswahl?.Spieltag is int spieltag) Tabellen.SpieltagZeigen(spieltag);
         }

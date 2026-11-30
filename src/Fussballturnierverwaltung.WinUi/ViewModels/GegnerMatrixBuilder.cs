@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
@@ -11,6 +13,8 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// gegen wen spielt, liefert <see cref="GegnerMatrixPlan"/>; hier entstehen daraus nur die Anzeige-Zellen.</summary>
 public static class GegnerMatrixBuilder
 {
+    private sealed record Anzeigekontext(Qualifikanten Qualifikanten, Func<string?, string?> PlatzhalterText);
+
     private const string LEERE_ZELLE = "–";
     private const string HEIM = "Heim";
     private const string AUSWAERTS = "Auswärts";
@@ -22,8 +26,13 @@ public static class GegnerMatrixBuilder
     /// Hat jedes Team aus jedem Topf nur einen Gegner (UECL, #469), eine Spalte je Topf mit Heim/Auswärts in der
     /// Zelle. Ein Platzhalter erscheint mit der Mannschaft, die ihn schon sicher besetzt
     /// (<paramref name="qualifikanten"/>, #483).</summary>
-    public static ObservableCollection<GegnerMatrixTopf> Aufbauen(Auslosung detail, Qualifikanten qualifikanten)
+    public static ObservableCollection<GegnerMatrixTopf> Aufbauen(
+        Auslosung detail, Qualifikanten qualifikanten, IReadOnlyList<TurnierRunde> alleRunden)
     {
+        // Platzhalter nach der Gruppenbezeichnung der Quellrunde anzeigen (#710); der Schlüssel bleibt der gespeicherte Name.
+        var kontext = new Anzeigekontext(qualifikanten,
+            name => detail.TurnierRunde is { } runde ? PlatzhalterAnzeige.Text(name, runde, alleRunden) : name);
+
         var plan = GegnerMatrixPlan.Aufbauen(detail);
         bool kompakt = GegnerMatrixPlan.HatEinenGegnerJeTopf(plan);
         var spalten = kompakt ? KompakteSpalten(plan) : Spalten(plan);
@@ -31,7 +40,7 @@ public static class GegnerMatrixBuilder
         return new ObservableCollection<GegnerMatrixTopf>(plan.Select(topf => new GegnerMatrixTopf(
             topf.Name,
             spalten,
-            topf.Zeilen.Select(z => kompakt ? KompakteZeile(z, qualifikanten) : Zeile(z, qualifikanten)).ToList(),
+            topf.Zeilen.Select(z => kompakt ? KompakteZeile(z, kontext) : Zeile(z, kontext)).ToList(),
             kompakt)));
     }
 
@@ -44,42 +53,42 @@ public static class GegnerMatrixBuilder
     // Nach jedem Topf-Paar (1/2, 3/4, …) ein breiterer Abstand: aus jedem Paar ein Heim- und ein Auswärtsgegner.
     private static Thickness RandNach(int topfIndex) => topfIndex % 2 == 1 ? _randNachTopfPaar : _rand;
 
-    private static GegnerMatrixZeile Zeile(GegnerPlanZeile zeile, Qualifikanten qualifikanten) => new()
+    private static GegnerMatrixZeile Zeile(GegnerPlanZeile zeile, Anzeigekontext kontext) => new()
     {
-        Team   = Zelle(zeile.Team, qualifikanten),
+        Team   = Zelle(zeile.Team, kontext),
         Gegner = zeile.GegnerJeTopf
             .SelectMany(g => new[]
             {
-                Zelle(g.Heim, qualifikanten, HEIM, kompakt: false, _rand),
-                Zelle(g.Auswaerts, qualifikanten, AUSWAERTS, kompakt: false, _rand),
+                Zelle(g.Heim, kontext, HEIM, kompakt: false, _rand),
+                Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: false, _rand),
             })
             .ToList(),
     };
 
-    private static GegnerMatrixZeile KompakteZeile(GegnerPlanZeile zeile, Qualifikanten qualifikanten) => new()
+    private static GegnerMatrixZeile KompakteZeile(GegnerPlanZeile zeile, Anzeigekontext kontext) => new()
     {
-        Team   = Zelle(zeile.Team, qualifikanten),
+        Team   = Zelle(zeile.Team, kontext),
         Gegner = zeile.GegnerJeTopf
             .Select((g, index) => g.Heim is not null
-                ? Zelle(g.Heim, qualifikanten, HEIM, kompakt: true, RandNach(index))
-                : Zelle(g.Auswaerts, qualifikanten, AUSWAERTS, kompakt: true, RandNach(index)))
+                ? Zelle(g.Heim, kontext, HEIM, kompakt: true, RandNach(index))
+                : Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: true, RandNach(index)))
             .ToList(),
     };
 
     private static GegnerMatrixZelle Zelle(
-        GegnerPlanTeam? team, Qualifikanten qualifikanten, string seite, bool kompakt, Thickness rand) =>
+        GegnerPlanTeam? team, Anzeigekontext kontext, string seite, bool kompakt, Thickness rand) =>
         team is null
             ? new GegnerMatrixZelle { Kurzname = LEERE_ZELLE, Rand = rand }
-            : MitTeam(team, qualifikanten, seite, kompakt, rand);
+            : MitTeam(team, kontext, seite, kompakt, rand);
 
-    private static GegnerMatrixZelle Zelle(GegnerPlanTeam team, Qualifikanten qualifikanten) =>
-        MitTeam(team, qualifikanten, seite: null, kompakt: false, _rand);
+    private static GegnerMatrixZelle Zelle(GegnerPlanTeam team, Anzeigekontext kontext) =>
+        MitTeam(team, kontext, seite: null, kompakt: false, _rand);
 
     private static GegnerMatrixZelle MitTeam(
-        GegnerPlanTeam team, Qualifikanten qualifikanten, string? seite, bool kompakt, Thickness rand)
+        GegnerPlanTeam team, Anzeigekontext kontext, string? seite, bool kompakt, Thickness rand)
     {
-        var mannschaft = team.Mannschaft ?? qualifikanten.Fuer(team.PlatzhalterName);
-        var name = mannschaft?.Name ?? team.PlatzhalterName ?? "?";
+        var mannschaft = team.Mannschaft ?? kontext.Qualifikanten.Fuer(team.PlatzhalterName);
+        var name = mannschaft?.Name ?? kontext.PlatzhalterText(team.PlatzhalterName) ?? "?";
         return new GegnerMatrixZelle
         {
             Schluessel = team.Schluessel,

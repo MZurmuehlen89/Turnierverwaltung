@@ -117,6 +117,8 @@ public partial class VorbelegungWorkspace : ObservableObject
 
             IstAbgeschlossen = _auslosung?.Status == AuslosungsStatus.Abgeschlossen;
 
+            Belegung.BezeichnungSetzen(_teilnehmerpool.BezeichnungFuer(Runde));
+            Belegung.PlatzhalterTextSetzen(name => _teilnehmerpool.PlatzhalterText(name, Runde));
             var platzhalter = await _teilnehmerpool.PlatzhalterAusVorrundenAsync(Runde);
             var teamsBenoetigt = platzhalter?.Count ?? Runde.EingangsMannschaftsanzahl;
 

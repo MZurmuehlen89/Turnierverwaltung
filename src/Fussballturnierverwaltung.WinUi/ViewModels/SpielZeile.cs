@@ -39,6 +39,8 @@ public partial class SpielZeile : ObservableObject
     public bool HeimIstVorschau { get; init; }
     public bool AuswaertsIstVorschau { get; init; }
     public int? GruppeNummer { get; init; }
+    /// <summary>Wie die Gruppen der Runde heißen (#710) – setzt <see cref="SpielZeilenMapper"/>.</summary>
+    public Gruppenbezeichnung Gruppenart { get; init; }
 
     // ── Mannschaftsansicht (#479): Spiele einer Mannschaft über alle Runden ──────────────────────
     public int RundeId { get; init; }
@@ -54,7 +56,7 @@ public partial class SpielZeile : ObservableObject
     /// damit Paarungen wie in der kicker-Paarungsansicht als Block erkennbar sind.</summary>
     public bool IstPaarungsStart { get; init; }
     public Microsoft.UI.Xaml.Thickness PaarungsAbstand => IstPaarungsStart ? new(0, 10, 0, 0) : new(0);
-    public string GruppeAnzeige => GruppeNummer.HasValue ? $"Gr.{GruppenHerkunft.Buchstabe(GruppeNummer.Value)}" : "";
+    public string GruppeAnzeige => GruppeNummer.HasValue ? $"Gr.{GruppenKennung.Kennung(GruppeNummer.Value, Gruppenart)}" : "";
 
     /// <summary>Zwischenüberschrift über der ersten Zeile einer Gruppe in der Spieltag-Ansicht der Gruppenphase
     /// (Issue #363) — hängt von der gerade angezeigten Auswahl ab, deshalb veränderlich statt init.</summary>

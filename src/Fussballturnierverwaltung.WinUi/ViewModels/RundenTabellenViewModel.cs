@@ -29,6 +29,8 @@ public partial class RundenTabellenViewModel : ObservableObject
     private readonly UebergangsregelService _uebergangsregelService;
     private readonly RelayCommand<TabellenAnsicht?> _ligaAnsichtWaehlenBefehl;
     private TurnierRunde? _fokusRunde;
+    // Alle Runden des Turniers: Die Gruppenbezeichnung einer Runde hängt von den übrigen Gruppenphasen ab (#710).
+    private IReadOnlyList<TurnierRunde> _alleRunden = [];
 
     /// <summary>Neue Fehlermeldung des Tabellenladens; <c>null</c> räumt die bisherige ab.</summary>
     public event Action<string?>? FehlerGemeldet;
@@ -49,9 +51,10 @@ public partial class RundenTabellenViewModel : ObservableObject
     // ── Fokussierte Runde ─────────────────────────────────────────────────────
 
     /// <summary>Stellt die Anzeige auf die Runde um und lädt ihre Tabellen; bei einer K.-o.-Runde (oder
-    /// <c>null</c>) zeigt dieses ViewModel nichts.</summary>
-    public async Task FokusRundeSetzenAsync(TurnierRunde? runde)
+    /// <c>null</c>) zeigt dieses ViewModel nichts. <paramref name="alleRunden"/> bestimmen die Gruppenbezeichnung (#710).</summary>
+    public async Task FokusRundeSetzenAsync(TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden)
     {
+        _alleRunden = alleRunden;
         FokusWechseln(runde);
         AnzeigeartSetzen(runde?.Rundenart);
         ZeigtVortragSpalte = runde is { Punktevortrag: not Punktevortrag.Keine };
@@ -216,6 +219,8 @@ public partial class RundenTabellenViewModel : ObservableObject
         int rundeId, IReadOnlyList<Uebergangsregel> regeln, IReadOnlyList<TabellenZone> zonen)
     {
         var tabellen = await _tabellenService.GruppenTabellenBerechnenAsync(rundeId, _bisSpieltag);
+        if (_fokusRunde is { } runde)
+            tabellen = [.. tabellen.Select(g => g.FuerAnzeige(runde, _alleRunden))];
         foreach (var gruppe in tabellen)
             TabellenZonen.Zuweisen(gruppe.Tabelle, zonen, gruppe.GruppenNummer, MitSicherPunkt);
         GruppenTabellenAnzeige = new ObservableCollection<GruppenTabelle>(tabellen);

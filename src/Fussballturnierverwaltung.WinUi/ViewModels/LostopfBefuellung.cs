@@ -141,7 +141,7 @@ public class LostopfBefuellung(
             .OrderBy(t => vorabInTopf1.Contains(t.SpielendeMannschaftId!.Value) ? 0 : 1)
             .ThenBy(t => Gruppenplatz(t) ?? int.MaxValue)
             .ThenBy(t => rangProMannschaft.TryGetValue(t.SpielendeMannschaftId!.Value, out var rang) ? rang : int.MaxValue)
-            .ThenBy(t => t.AnzeigeName);
+            .ThenBy(t => t.SortierName);
 
         int teamsBenoetigt = detail.TurnierRunde?.EingangsMannschaftsanzahl ?? 0;
         int teamsZugewiesen = detail.Lostoepfe.SelectMany(l => l.Eintraege).Count();

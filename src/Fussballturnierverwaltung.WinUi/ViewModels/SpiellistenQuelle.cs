@@ -19,16 +19,18 @@ public sealed class SpiellistenQuelle(SpielErgebnisService spielService, Platzha
 
     /// <summary>Die Zeilen der Liste frisch aus der Datenbank; <c>null</c>, wenn es nichts zu zeigen gibt (weder
     /// Mannschaft noch Runde gewählt).</summary>
+    /// <param name="alleRunden">Alle Runden des Turniers – sie bestimmen Gruppenbezeichnung und Platzhaltertexte (#710).</param>
     /// <param name="teamGruppen">Gruppe je Mannschaft der Runde (<see cref="SpielplanRundenKontext.TeamGruppen"/>).</param>
     public async Task<IReadOnlyList<SpielZeile>?> ZeilenAsync(
-        int instanzId, int? mannschaftId, TurnierRunde? runde, IReadOnlyDictionary<int, int> teamGruppen)
+        int instanzId, int? mannschaftId, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden,
+        IReadOnlyDictionary<int, int> teamGruppen)
     {
         if (mannschaftId is { } id)
-            return SpielZeilenMapper.MannschaftsZeilen(await spielService.AlleNachMannschaftAsync(instanzId, id));
+            return SpielZeilenMapper.MannschaftsZeilen(await spielService.AlleNachMannschaftAsync(instanzId, id), alleRunden);
         if (runde is null) return null;
 
         var spiele = await spielService.AlleNachRundeAsync(runde.Id);
-        return SpielZeilenMapper.SpielplanZeilen(spiele, runde, teamGruppen, _platzhalterVorschau);
+        return SpielZeilenMapper.SpielplanZeilen(spiele, runde, alleRunden, teamGruppen, _platzhalterVorschau);
     }
 
     private static Dictionary<int, (string?, string?)> KeineVorschau() => [];

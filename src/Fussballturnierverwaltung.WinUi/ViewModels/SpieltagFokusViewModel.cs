@@ -197,7 +197,7 @@ public partial class SpieltagFokusViewModel : ObservableObject
         {
             var zeile = liste[i];
             zeile.GruppenKopf = _nachGruppeGegliedert && (i == 0 || zeile.GruppeNummer != vorigeGruppe)
-                ? (zeile.GruppeNummer is { } nr ? $"Gruppe {GruppenHerkunft.Buchstabe(nr)}" : "Ohne Gruppe")
+                ? (zeile.GruppeNummer is { } nr ? GruppenKennung.Name(nr, zeile.Gruppenart) : "Ohne Gruppe")
                 : null;
             vorigeGruppe = zeile.GruppeNummer;
         }

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
@@ -121,11 +122,14 @@ public partial class ErgebnisFormularViewModel : ObservableObject
         _rahmen = _rahmen with { ErlaubteVerfahren = _erlaubteVerfahren };
     }
 
+    private static string? Platzhalter(string? name, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden) =>
+        runde is null ? name : PlatzhalterAnzeige.Text(name, runde, alleRunden);
+
     /// <summary>Zeigt <paramref name="spiel"/> mit seinem Ergebnis, sofern vorhanden.
     /// <paramref name="hinspielTore"/> (aus Sicht des Hinspiels) nur im K.-o.-Rückspiel mit eingetragenem
     /// Hinspiel.</summary>
     public void AusFuellenMit(
-        Spiel spiel, TurnierRunde? runde, string rundenHinweis, (int Heim, int Auswaerts)? hinspielTore)
+        Spiel spiel, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden, string rundenHinweis, (int Heim, int Auswaerts)? hinspielTore)
     {
         SpielId = spiel.Id;
         RundeId = runde?.Id;
@@ -140,8 +144,8 @@ public partial class ErgebnisFormularViewModel : ObservableObject
         _populiertGerade++;
         try
         {
-            HeimName = spiel.HeimMannschaft?.Name ?? spiel.HeimPlatzhalterName ?? "";
-            AuswaertsName = spiel.AuswaertsMannschaft?.Name ?? spiel.AuswaertsPlatzhalterName ?? "";
+            HeimName = spiel.HeimMannschaft?.Name ?? Platzhalter(spiel.HeimPlatzhalterName, runde, alleRunden) ?? "";
+            AuswaertsName = spiel.AuswaertsMannschaft?.Name ?? Platzhalter(spiel.AuswaertsPlatzhalterName, runde, alleRunden) ?? "";
             SpielInfo = (spiel.Spieltag.HasValue
                 ? $"Spieltag {spiel.Spieltag} · Spiel #{spiel.Spielnummer}"
                 : $"Spiel #{spiel.Spielnummer}") + rundenHinweis;

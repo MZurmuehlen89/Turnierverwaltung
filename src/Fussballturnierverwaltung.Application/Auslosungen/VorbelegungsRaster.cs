@@ -18,7 +18,8 @@ public static class VorbelegungsRaster
     /// <summary>Die Gruppen einer Runde, deren Teilnehmer Gruppen zugeordnet werden. Eine Gruppenphase verteilt
     /// die Teilnehmer gleichmäßig auf ihre Gruppen (ohne bekannte Teilnehmerzahl vier Plätze je Gruppe); die Liga hat
     /// eine einzige Gruppe mit einem Platz je Teilnehmer.</summary>
-    public static IReadOnlyList<RasterGruppe> Gruppen(Rundenart rundenart, int? gruppenAnzahl, int teamAnzahl)
+    public static IReadOnlyList<RasterGruppe> Gruppen(
+        Rundenart rundenart, int? gruppenAnzahl, int teamAnzahl, Gruppenbezeichnung bezeichnung = Gruppenbezeichnung.Buchstaben)
     {
         if (rundenart != Rundenart.Gruppenphase)
             return [new RasterGruppe(1, "Teilnehmer", Math.Max(teamAnzahl, 1))];
@@ -26,7 +27,7 @@ public static class VorbelegungsRaster
         int anzahl = gruppenAnzahl ?? 1;
         int plaetzeJeGruppe = teamAnzahl > 0 && anzahl > 0 ? teamAnzahl / anzahl : 4;
         return Enumerable.Range(1, anzahl)
-            .Select(nr => new RasterGruppe(nr, $"Gruppe {GruppenHerkunft.Buchstabe(nr)}", plaetzeJeGruppe))
+            .Select(nr => new RasterGruppe(nr, GruppenKennung.Name(nr, bezeichnung), plaetzeJeGruppe))
             .ToList();
     }
 

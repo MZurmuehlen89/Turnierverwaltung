@@ -903,7 +903,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private async Task GruppenTabellenLadenAsync(int rundeId)
     {
-        await _kontext.GruppenTabellenLadenAsync(rundeId);
+        if (Runden.FirstOrDefault(r => r.Id == rundeId) is { } runde)
+            await _kontext.GruppenTabellenLadenAsync(runde, Runden);
 
         if (AusgewaehlteGruppe is { } aktuelleGruppe)
             AusgewaehlteGruppe = _kontext.Gruppe(aktuelleGruppe.GruppenNummer);
@@ -973,7 +974,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         var spiel = await _spielService.FindenNachIdAsync(AusgewaehlteSpiel.Id);
         if (spiel is null) return;
 
-        Formular.AusFuellenMit(spiel, AusgewaehlteRunde, RundenHinweis, await HinspielToreAsync(spiel));
+        Formular.AusFuellenMit(spiel, AusgewaehlteRunde, Runden, RundenHinweis, await HinspielToreAsync(spiel));
         FormAktiv = true;
         AktualisiereBefehle();
     }
@@ -1288,7 +1289,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private async Task ListeLadenAsync()
     {
         if (AusgewaehlteInstanz is not { } instanz ||
-            await _quelle.ZeilenAsync(instanz.Id, Mannschaftsfilter.Gewaehlt?.Id, AusgewaehlteRunde, _kontext.TeamGruppen)
+            await _quelle.ZeilenAsync(instanz.Id, Mannschaftsfilter.Gewaehlt?.Id, AusgewaehlteRunde, Runden, _kontext.TeamGruppen)
                 is not { } zeilen)
             return;
 

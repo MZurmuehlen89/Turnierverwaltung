@@ -22,6 +22,7 @@ internal sealed class GruppenZiehung : IZiehungsAblauf
     private readonly Gruppenposition _variante;
     private readonly HashSet<int> _koepfe = [];
     private readonly KonfoederationsGrenzen _grenzen;
+    private readonly Gruppenbezeichnung _bezeichnung;
 
     private readonly int[] _gruppe;           // je Teilnehmer, -1 = noch keine
     private readonly int?[] _position;        // je Teilnehmer, ab 1
@@ -29,8 +30,10 @@ internal sealed class GruppenZiehung : IZiehungsAblauf
     private int? _offen;                      // gezogen, Gruppe oder Position steht noch aus
 
     public GruppenZiehung(
-        ZiehungsKontext kontext, int gruppenAnzahl, Gruppenposition variante, IReadOnlyDictionary<int, int> gruppenkoepfe)
+        ZiehungsKontext kontext, int gruppenAnzahl, Gruppenposition variante, IReadOnlyDictionary<int, int> gruppenkoepfe,
+        Gruppenbezeichnung bezeichnung = Gruppenbezeichnung.Buchstaben)
     {
+        _bezeichnung     = bezeichnung;
         _kontext         = kontext;
         _gruppenAnzahl   = gruppenAnzahl;
         _variante        = variante;
@@ -220,7 +223,7 @@ internal sealed class GruppenZiehung : IZiehungsAblauf
 
     private string Name(int team) => _kontext.Teilnehmer[team].Name;
 
-    private static string GruppenName(int gruppe) => $"Gruppe {GruppenHerkunft.Buchstabe(gruppe + 1)}";
+    private string GruppenName(int gruppe) => GruppenKennung.Name(gruppe + 1, _bezeichnung);
 }
 
 /// <summary>Sicherheitsnetz der Vorausschau: Bricht ihre Suche an der Grenze ab, gilt der Zug als lösbar — sperrt

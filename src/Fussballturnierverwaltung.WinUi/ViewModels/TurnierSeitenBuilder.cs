@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Statistiken;
 using Fussballturnierverwaltung.Application.Turniere;
@@ -36,7 +37,8 @@ public static class TurnierSeitenBuilder
 {
     private const int LISTEN_LAENGE = 5;
 
-    public static TurnierSeite Erstellen(IReadOnlyList<MannschaftsSpiel> spiele, Turnierausgang ausgang)
+    public static TurnierSeite Erstellen(
+        IReadOnlyList<MannschaftsSpiel> spiele, Turnierausgang ausgang, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var runden = TurnierStatistikBerechnung.ToreJeRunde(spiele);
 
@@ -44,7 +46,7 @@ public static class TurnierSeitenBuilder
             PlatzierungsBlockBuilder.Erstellen(ausgang),
             Kacheln(runden),
             [.. new[] { Ausgaenge(spiele), Entscheidungen(spiele), ToreJeRunde(runden) }.OfType<KennzahlBlock>()],
-            [HoechsteSiege(spiele), TorreichsteSpiele(spiele), Ueberraschungen(spiele)],
+            [HoechsteSiege(spiele, alleRunden), TorreichsteSpiele(spiele, alleRunden), Ueberraschungen(spiele, alleRunden)],
             [HaeufigsteErgebnisse(spiele), Torabschnitte(spiele)]);
     }
 
@@ -112,26 +114,26 @@ public static class TurnierSeitenBuilder
 
     // ── Bestenlisten ──────────────────────────────────────────────────────
 
-    private static SpielListe HoechsteSiege(IReadOnlyList<MannschaftsSpiel> spiele)
+    private static SpielListe HoechsteSiege(IReadOnlyList<MannschaftsSpiel> spiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var zeilen = TurnierStatistikBerechnung.HoechsteSiege(spiele, LISTEN_LAENGE)
-            .Select(s => SpielZeile(s, $"+{s.Tore - s.Gegentore}"))
+            .Select(s => SpielZeile(s, $"+{s.Tore - s.Gegentore}", alleRunden))
             .ToList();
         return new SpielListe("Höchste Siege", "Differenz", zeilen, zeilen.Count == 0 ? "Noch kein Spiel mit Sieger." : null);
     }
 
-    private static SpielListe TorreichsteSpiele(IReadOnlyList<MannschaftsSpiel> spiele)
+    private static SpielListe TorreichsteSpiele(IReadOnlyList<MannschaftsSpiel> spiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var zeilen = TurnierStatistikBerechnung.TorreichsteSpiele(spiele, LISTEN_LAENGE)
-            .Select(s => SpielZeile(s, (s.Tore + s.Gegentore).ToString()))
+            .Select(s => SpielZeile(s, (s.Tore + s.Gegentore).ToString(), alleRunden))
             .ToList();
         return new SpielListe("Torreichste Spiele", "Tore", zeilen, zeilen.Count == 0 ? "Noch kein Tor gefallen." : null);
     }
 
-    private static SpielListe Ueberraschungen(IReadOnlyList<MannschaftsSpiel> spiele)
+    private static SpielListe Ueberraschungen(IReadOnlyList<MannschaftsSpiel> spiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var zeilen = TurnierStatistikBerechnung.Ueberraschungen(spiele, LISTEN_LAENGE)
-            .Select(u => SpielZeile(u.Sieger, u.RatingAbstand.ToString("0.0")))
+            .Select(u => SpielZeile(u.Sieger, u.RatingAbstand.ToString("0.0"), alleRunden))
             .ToList();
         string erklaerung = $"Siege gegen eine im Gesamtrating um mindestens "
             + $"{TurnierStatistikBerechnung.UEBERRASCHUNG_MINDESTABSTAND:0} Punkte stärkere Mannschaft; "
@@ -141,12 +143,12 @@ public static class TurnierSeitenBuilder
     }
 
     // Immer in Heim-/Auswärts-Reihenfolge, auch wenn die Liste aus Sicht des Siegers rechnet.
-    private static TurnierSpielZeile SpielZeile(MannschaftsSpiel sicht, string wert)
+    private static TurnierSpielZeile SpielZeile(MannschaftsSpiel sicht, string wert, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var spiel = sicht.Spiel;
         var e = spiel.Ergebnis!;
         return new TurnierSpielZeile(
-            MannschaftsSeitenBuilder.RundenText(sicht),
+            MannschaftsSeitenBuilder.RundenText(sicht, alleRunden),
             spiel.HeimMannschaft!,
             spiel.AuswaertsMannschaft!,
             $"{e.HeimToreGesamt}:{e.AuswaertsToreGesamt}",

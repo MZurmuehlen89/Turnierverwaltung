@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Tabelle;
@@ -220,7 +221,7 @@ public partial class TurnierBaumViewModel : ViewModelBase
 
     public async Task AktualisiereFokusRundeAsync(TurnierRunde? runde)
     {
-        await Tabellen.FokusRundeSetzenAsync(runde);
+        await Tabellen.FokusRundeSetzenAsync(runde, AusgewaehlteInstanz?.Runden.ToList() ?? []);
         if (ZeigtBracket && HatBaum) await AktualisiereBracketErgebnisseAsync();
     }
 
@@ -304,12 +305,17 @@ public partial class TurnierBaumViewModel : ViewModelBase
         }
     }
 
-    private static IEnumerable<BracketKnotenAnzeige> KnotenDerRunde(
+    private IEnumerable<BracketKnotenAnzeige> KnotenDerRunde(
         BracketRunde runde, int rundenIndex, RundenbaumLayoutErgebnis layout, bool mitLabels)
     {
         int? turnierRundeId = runde.Knoten
             .Select(k => k.Spiel?.TurnierRundeId)
             .FirstOrDefault(id => id.HasValue);
+
+        // Platzhalter nach der Gruppenbezeichnung der Quellrunde anzeigen (#710).
+        var alleRunden = (IReadOnlyList<TurnierRunde>?)AusgewaehlteInstanz?.Runden.ToList() ?? [];
+        var zielrunde  = alleRunden.FirstOrDefault(r => r.Id == turnierRundeId);
+        string? platzhalterText(string? name) => zielrunde is null ? name : PlatzhalterAnzeige.Text(name, zielrunde, alleRunden);
 
         var geordnet = runde.Knoten
             .OrderBy(k => k.Spiel?.Spielnummer ?? int.MaxValue)
@@ -323,7 +329,7 @@ public partial class TurnierBaumViewModel : ViewModelBase
             string label = mitLabels ? RundenBezeichnung.KnotenLabel(runde, pos) : "";
             var rueckspiel = k.SpielId is int spielId ? runde.RueckspielJeHinspielId.GetValueOrDefault(spielId) : null;
             yield return BracketKnotenAnzeige.Aus(k, rueckspiel,
-                new KnotenPlatz(zeile, rundenIndex, label, turnierRundeId, layout.VorgaengerJeKnoten[k.Id]));
+                new KnotenPlatz(zeile, rundenIndex, label, turnierRundeId, layout.VorgaengerJeKnoten[k.Id]), platzhalterText);
         }
     }
 

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
@@ -28,13 +29,20 @@ public class VorbelegungsTeilnehmerpool
         _instanzRunden = instanzRunden;
     }
 
+    /// <summary>Wie die Gruppen der Runde heißen (#710).</summary>
+    public Gruppenbezeichnung BezeichnungFuer(TurnierRunde runde) => Gruppenbezeichnungen.Bestimmen(runde, _instanzRunden);
+
+    /// <summary>Der Anzeigetext eines Platzhalters der Runde (#710).</summary>
+    public string? PlatzhalterText(string? name, TurnierRunde runde) => PlatzhalterAnzeige.Text(name, runde, _instanzRunden);
+
     /// <summary>Die Platzhalter einer Runde, die auf andere Runden folgt — <c>null</c> für eine Runde ohne
     /// Vorgänger (siehe <see cref="TeilnehmerOhneVorgaengerAsync"/>).</summary>
     public async Task<IReadOnlyList<TeilnehmerAnzeige>?> PlatzhalterAusVorrundenAsync(TurnierRunde runde)
     {
         var eingehendeRegeln = await _uebergangsregelService.AlleNachZielRundeIdAsync(runde.Id);
         return TeilnehmerPoolHilfsmittel.PlatzhalterAusVorrunden(
-            _instanzRunden, runde, eingehendeRegeln, Kombinationstabelle.AusJson(runde.KombinationstabelleJson));
+                _instanzRunden, runde, eingehendeRegeln, Kombinationstabelle.AusJson(runde.KombinationstabelleJson))
+            ?.Select(t => t.MitPlatzhalterText(name => PlatzhalterText(name, runde))).ToList();
     }
 
     /// <summary>Teilnehmer einer Runde ohne Vorgänger. Issue #297: "echte Auslosung mit Mannschaften nur bei

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Diagnose;
@@ -534,8 +535,10 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         Protokoll = null;
         ProtokollWiederholung = null;
 
-        string heim     = spiel.HeimMannschaft?.Name ?? spiel.HeimPlatzhalterName ?? "?";
-        string auswaerts = spiel.AuswaertsMannschaft?.Name ?? spiel.AuswaertsPlatzhalterName ?? "?";
+        var zielrunde = Runden.FirstOrDefault(r => r.Id == spiel.TurnierRundeId);
+        string? Platzhalter(string? name) => zielrunde is null ? name : PlatzhalterAnzeige.Text(name, zielrunde, Runden);
+        string heim     = spiel.HeimMannschaft?.Name ?? Platzhalter(spiel.HeimPlatzhalterName) ?? "?";
+        string auswaerts = spiel.AuswaertsMannschaft?.Name ?? Platzhalter(spiel.AuswaertsPlatzhalterName) ?? "?";
 
         ProtokollSpielInfo = $"{heim} vs. {auswaerts}";
 
@@ -584,7 +587,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
 
     private void SpieleHinzufuegen(IReadOnlyList<Spiel> spiele)
     {
-        foreach (var zeile in SpielZeilenMapper.Zeilen(spiele, AusgewaehlteRunde))
+        foreach (var zeile in SpielZeilenMapper.Zeilen(spiele, AusgewaehlteRunde, Runden))
             Spiele.Add(zeile);
     }
 }

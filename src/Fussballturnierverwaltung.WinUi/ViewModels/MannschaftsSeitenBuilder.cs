@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Statistiken;
@@ -51,7 +52,8 @@ public static class MannschaftsSeitenBuilder
 {
     private const int FORM_SPIELE = 5;
 
-    public static MannschaftsSeite? Erstellen(int mannschaftId, IReadOnlyList<MannschaftsSpiel> alleSpiele)
+    public static MannschaftsSeite? Erstellen(
+        int mannschaftId, IReadOnlyList<MannschaftsSpiel> alleSpiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var eigene = alleSpiele.Where(s => s.Mannschaft.Id == mannschaftId).ToList();
         if (eigene.Count == 0) return null;
@@ -75,7 +77,7 @@ public static class MannschaftsSeitenBuilder
             }.OfType<KennzahlBlock>()],
             torabschnitte.SpieleMitVerlauf > 0 ? torabschnitte.Abschnitte : [],
             TorabschnittHinweis(torabschnitte),
-            [.. eigene.Select(SpielZeile)]);
+            [.. eigene.Select(s => SpielZeile(s, alleRunden))]);
     }
 
     // ── Bilanz ────────────────────────────────────────────────────────────
@@ -188,7 +190,7 @@ public static class MannschaftsSeitenBuilder
 
     // ── Spiele ────────────────────────────────────────────────────────────
 
-    private static MannschaftsSpielZeile SpielZeile(MannschaftsSpiel spiel)
+    private static MannschaftsSpielZeile SpielZeile(MannschaftsSpiel spiel, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var e = spiel.Spiel.Ergebnis!;
         bool heim = spiel.IstHeim;
@@ -196,7 +198,7 @@ public static class MannschaftsSeitenBuilder
         string detail = spiel.IstWiederholungsspiel ? "" : SpielErgebnisFormatierer.DetailText(e, ausHeimSicht: heim);
 
         return new MannschaftsSpielZeile(
-            RundenText(spiel),
+            RundenText(spiel, alleRunden),
             spiel.Gegner,
             spiel.NeutralerSpielort ? "N" : heim ? "H" : "A",
             $"{spiel.Tore}:{spiel.Gegentore}",
@@ -206,11 +208,11 @@ public static class MannschaftsSeitenBuilder
 
     /// <summary>Wie die Spalte „Runde“ der Mannschaftsansicht im Spielplan (#479): Runde, Gruppe, bei K.-o.-Paarungen
     /// Hin-/Rückspiel, sonst der Spieltag.</summary>
-    internal static string RundenText(MannschaftsSpiel spiel)
+    internal static string RundenText(MannschaftsSpiel spiel, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var s = spiel.Spiel;
         var teile = new List<string> { s.TurnierRunde.Name };
-        if (s.GruppenNummer is int gruppe) teile.Add($"Gr.{GruppenHerkunft.Buchstabe(gruppe)}");
+        if (s.GruppenNummer is int gruppe) teile.Add($"Gr.{GruppenKennung.Kennung(gruppe, Gruppenbezeichnungen.Bestimmen(s.TurnierRunde, alleRunden))}");
         if (spiel.IstWiederholungsspiel) teile.Add("Wiederholungsspiel");
 
         if (s.TurnierRunde.Rundenart.IstKoRunde())

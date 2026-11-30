@@ -120,7 +120,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         if (instanz is null || (!istAktiv && instanz.Id != _geladeneInstanzId))
         {
             TabellenRundenUebernehmen(null);
-            SpieleUebernehmen([], Turnierausgang.Keiner, instanzId: null);
+            SpieleUebernehmen([], Turnierausgang.Keiner, instanzId: null, alleRunden: []);
             return;
         }
         if (!istAktiv) return;
@@ -128,7 +128,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         using var vorgang = _logger.Vorgang($"Statistik: Turnier setzen (Instanz {instanz.Id})");
         TabellenRundenUebernehmen(instanz);
         var spiele = await _service.MannschaftsSpieleLadenAsync(instanz.Id);
-        SpieleUebernehmen(spiele, await AusgangErmittelnAsync(instanz.Id), instanz.Id);
+        SpieleUebernehmen(spiele, await AusgangErmittelnAsync(instanz.Id), instanz.Id, [.. instanz.Runden]);
         if (IstTabellenverlaufsbereich) await TabellenVerlauf.AnzeigenAsync();
     }
 
@@ -195,7 +195,8 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
 
     // ── Laden ─────────────────────────────────────────────────────────────
 
-    private void SpieleUebernehmen(IReadOnlyList<MannschaftsSpiel> spiele, Turnierausgang ausgang, int? instanzId)
+    private void SpieleUebernehmen(
+        IReadOnlyList<MannschaftsSpiel> spiele, Turnierausgang ausgang, int? instanzId, IReadOnlyList<TurnierRunde> alleRunden)
     {
         bool turnierGewechselt = instanzId != _geladeneInstanzId;
         _spiele = spiele;
@@ -208,16 +209,16 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         Auswertung(StatistikAuswertungsart.Grosschancen).IstVerfuegbar =
             spiele.Count == 0 || StatistikBerechnung.HatSpieleMitChancendaten(spiele);
 
-        MannschaftUebernehmen(spiele, turnierGewechselt);
-        TurnierSeite = spiele.Count > 0 ? TurnierSeitenBuilder.Erstellen(spiele, ausgang) : null;
+        MannschaftUebernehmen(spiele, alleRunden, turnierGewechselt);
+        TurnierSeite = spiele.Count > 0 ? TurnierSeitenBuilder.Erstellen(spiele, ausgang, alleRunden) : null;
         TabelleAktualisieren();
     }
 
     // Ein anderes Turnier beginnt ohne gewählte Mannschaft — es sei denn, das Kontextmenü hat gerade eine vorgegeben.
-    private void MannschaftUebernehmen(IReadOnlyList<MannschaftsSpiel> spiele, bool turnierGewechselt)
+    private void MannschaftUebernehmen(IReadOnlyList<MannschaftsSpiel> spiele, IReadOnlyList<TurnierRunde> alleRunden, bool turnierGewechselt)
     {
         if (turnierGewechselt) Mannschaft.Zeigen(null);
-        Mannschaft.SpieleUebernehmen(spiele);
+        Mannschaft.SpieleUebernehmen(spiele, alleRunden);
 
         if (_vorauswahlMannschaftId is not int vorauswahl || _geladeneInstanzId is null) return;
         Mannschaft.Zeigen(vorauswahl);

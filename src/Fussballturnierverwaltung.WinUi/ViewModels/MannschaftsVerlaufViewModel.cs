@@ -76,7 +76,7 @@ public partial class MannschaftsVerlaufViewModel : ObservableObject
 
             var mannschaft = verlauf.Mannschaften.First(m => m.Mannschaft.Id == mannschaftId).Mannschaft;
             bloecke.Add(new MannschaftsVerlaufBlock(
-                Titel(runde, verlauf), runde.Id, verlauf, zonen,
+                Titel(runde, verlauf, _runden), runde.Id, verlauf, zonen,
                 VerlaufHervorhebungen.Umschalten([], mannschaftId, mannschaft.Name)));
         }
         if (_angefordert == mannschaftId) Bloecke = bloecke;
@@ -92,6 +92,8 @@ public partial class MannschaftsVerlaufViewModel : ObservableObject
         return _jeRunde[runde.Id] = (verlaeufe, zonen);
     }
 
-    private static string Titel(TurnierRunde runde, TabellenVerlauf verlauf) =>
-        verlauf.GruppenNummer is int gruppe ? $"{runde.Name} · Gruppe {GruppenHerkunft.Buchstabe(gruppe)}" : runde.Name;
+    private static string Titel(TurnierRunde runde, TabellenVerlauf verlauf, IReadOnlyList<TurnierRunde> alleRunden) =>
+        verlauf.GruppenNummer is int gruppe
+            ? $"{runde.Name} · {GruppenKennung.Name(gruppe, Gruppenbezeichnungen.Bestimmen(runde, alleRunden))}"
+            : runde.Name;
 }

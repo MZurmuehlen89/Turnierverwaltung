@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Statistiken;
@@ -13,6 +14,7 @@ public partial class MannschaftsStatistikViewModel : ObservableObject
         "Mannschaft oben auswählen – oder per Rechtsklick auf eine Mannschaft „Statistik anzeigen“.";
 
     private IReadOnlyList<MannschaftsSpiel> _spiele = [];
+    private IReadOnlyList<TurnierRunde> _alleRunden = [];
 
     public MannschaftsfilterViewModel Auswahl { get; } = new(mitAlleOption: false);
 
@@ -38,9 +40,10 @@ public partial class MannschaftsStatistikViewModel : ObservableObject
     }
 
     /// <summary>Neue Spiele (Turnier- oder Reiterwechsel): Die gewählte Mannschaft bleibt, solange sie noch Spiele hat.</summary>
-    public void SpieleUebernehmen(IReadOnlyList<MannschaftsSpiel> spiele)
+    public void SpieleUebernehmen(IReadOnlyList<MannschaftsSpiel> spiele, IReadOnlyList<TurnierRunde> alleRunden)
     {
         _spiele = spiele;
+        _alleRunden = alleRunden;
         Auswahl.TeilnehmerSetzen([.. spiele.Select(s => s.Mannschaft).DistinctBy(m => m.Id)]);
         Zeigen(Auswahl.Gewaehlt?.Id);
         OnPropertyChanged(nameof(Hinweis));
@@ -51,7 +54,7 @@ public partial class MannschaftsStatistikViewModel : ObservableObject
     {
         var option = mannschaftId is int id ? Auswahl.OptionFuer(id) : null;
         Auswahl.Anzeigen(option);
-        Seite = option is null ? null : MannschaftsSeitenBuilder.Erstellen(option.Id, _spiele);
+        Seite = option is null ? null : MannschaftsSeitenBuilder.Erstellen(option.Id, _spiele, _alleRunden);
     }
 
     [RelayCommand(CanExecute = nameof(KannAlleSpieleZeigen))]

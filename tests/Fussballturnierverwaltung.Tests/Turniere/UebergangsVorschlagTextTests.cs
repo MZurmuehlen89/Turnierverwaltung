@@ -53,4 +53,18 @@ public class UebergangsVorschlagTextTests
         Text(runden, new(1, 3, null, 1, 8), new(2, 3, 1, 1, 1), new(2, 3, 2, 1, 1))
             .Should().Be("Ligaphase: Platz 1–8 · Playoffs: Sieger Spiel 1–2");
     }
+
+    // #710: Mit zwei Gruppenphasen heißen die Gruppen der ersten Nummern, die der zweiten Buchstaben.
+    [Fact]
+    public void ZweiGruppenphasen_NennenDieGruppenNachDerTurnierregel()
+    {
+        var runden = new[]
+        {
+            Runde("Vorrunde", Rundenart.Gruppenphase, 24, 12, gruppen: 6),
+            Runde("Zwischenrunde", Rundenart.Gruppenphase, 12, 4, gruppen: 2),
+        };
+
+        Text(runden, new(1, 2, 1, 1, 1), new(1, 2, 3, 1, 1), new(2, 3, 2, 1, 1))
+            .Should().Be("Vorrunde: Platz 1 in Gruppe 1, 3 · Zwischenrunde: Platz 1 in Gruppe B");
+    }
 }

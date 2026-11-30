@@ -16,19 +16,27 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// Aufrufer, weil die Mannschaftsabfragen den Verband (samt Logo) nicht mitladen.
 /// <see cref="QualifikantId"/>/<see cref="QualifikantName"/>: die Mannschaft, die hinter einem Platzhalter schon sicher
 /// feststeht (#483). Der Teilnehmer bleibt dabei Platzhalter — <see cref="Name"/> ist weiter der Platzhaltername, unter
-/// dem er in Lostöpfe gelegt wird —, angezeigt, gefiltert und geprüft wird aber die Mannschaft.</summary>
+/// dem er in Lostöpfe gelegt wird —, angezeigt, gefiltert und geprüft wird aber die Mannschaft.
+/// <see cref="PlatzhalterText"/> (#710): der Anzeigetext des Platzhalters, wenn er vom gespeicherten Namen abweicht
+/// („1. Gruppe 3“ statt „1. Gruppe C“); <see cref="Name"/> bleibt der Schlüssel.</summary>
 public record TeilnehmerAnzeige(int? MannschaftId, string Name, string? Kuerzel, int EintragId = 0, int? LandId = null, byte[]? Wappen = null,
                                 string? LandName = null, int? VerbandId = null, string? VerbandName = null,
-                                int? QualifikantId = null, string? QualifikantName = null)
+                                int? QualifikantId = null, string? QualifikantName = null, string? PlatzhalterText = null)
 {
     public bool IstPlatzhalter => !MannschaftId.HasValue;
 
     /// <summary>Die Mannschaft — eigene oder die hinter dem Platzhalter —, sonst der Platzhaltername.</summary>
-    public string AnzeigeName => QualifikantName ?? Name;
+    /// <summary>Sortierschlüssel: Platzhalter nach ihrem Schlüssel, damit „Gruppe 10“ nicht vor „Gruppe 2“ steht (#710).</summary>
+    public string SortierName => QualifikantName ?? Name;
+
+    public string AnzeigeName => QualifikantName ?? PlatzhalterText ?? Name;
+
+    /// <summary>Der Platzhalter für die Anzeige: Anzeigetext, sonst der Name.</summary>
+    public string PlatzhalterAnzeigeName => PlatzhalterText ?? Name;
 
     /// <summary>Der Platzhalter als Zusatz hinter der Mannschaft, die ihn besetzt („ · 1. Gruppe A“) — leer, solange
     /// er offen ist oder es keinen gibt.</summary>
-    public string HerkunftZusatz => QualifikantName is null ? "" : $"  ·  {Name}";
+    public string HerkunftZusatz => QualifikantName is null ? "" : $"  ·  {PlatzhalterAnzeigeName}";
 
     /// <summary>Die Mannschaft, die tatsächlich spielt: die eigene oder die hinter dem Platzhalter.</summary>
     public int? SpielendeMannschaftId => MannschaftId ?? QualifikantId;
@@ -43,6 +51,10 @@ public record TeilnehmerAnzeige(int? MannschaftId, string Name, string? Kuerzel,
                 LandId = qualifikant.LandId, Wappen = MannschaftsIcon.Fuer(qualifikant), LandName = qualifikant.Land?.Name,
                 VerbandId = qualifikant.Land?.VerbandId, VerbandName = verbandName,
             };
+
+    /// <summary>Setzt den Anzeigetext eines Platzhalters; eine Mannschaft bleibt unverändert.</summary>
+    public TeilnehmerAnzeige MitPlatzhalterText(Func<string, string?> text) =>
+        MannschaftId.HasValue || text(Name) is not { } anzeige || anzeige == Name ? this : this with { PlatzhalterText = anzeige };
 
     public static TeilnehmerAnzeige AusMannschaft(Mannschaft m) =>
         new(m.Id, m.Name, m.Land?.Kurzname, LandId: m.LandId, Wappen: MannschaftsIcon.Fuer(m), LandName: m.Land?.Name,
