@@ -13,13 +13,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Simulation;
 
-#pragma warning disable S107 // sieben Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), die Tabellenquelle liefert den Bedarf (#176)
+#pragma warning disable S107 // acht Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), die Tabellenquelle liefert den Bedarf (#176), die K.-o.-Prüfung bricht vor dem ersten Spiel ab (#708)
 public class SimulationsService(
     ISpielRepository spielRepository,
     ITurnierInstanzRepository instanzRepository,
     SpielErgebnisService ergebnisService,
     ISimulationsLaufRepository laufRepository,
     TabellenbedarfQuelle tabellenbedarfQuelle,
+    KoRegelwerkPruefung koRegelwerkPruefung,
     Zufallsquelle zufallsquelle,
     ILogger<SimulationsService> logger)
 #pragma warning restore S107
@@ -321,6 +322,7 @@ public class SimulationsService(
     {
         if (offene.Count == 0) return 0;
 
+        await koRegelwerkPruefung.SimulationPruefenAsync(offene.Select(s => s.TurnierRundeId), ct);
         var rng = new Random(seed ?? zufallsquelle.SeedZiehen());
         return await MehrereSimulierenAsync(offene.Select(s => s.Id), rng, ct);
     }
@@ -517,6 +519,9 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        // #708: vor Seed, Lauf und erstem Spiel – ein Abbruch mitten im Turnier ließe halbe Ergebnisse zurück.
+        await KoRundenMitOffenenSpielenPruefenAsync(turnierInstanzId, ct);
+
         int tatsaecklicherSeed = seed ?? zufallsquelle.SeedZiehen();
         var rng = new Random(tatsaecklicherSeed);
 
@@ -557,6 +562,19 @@ public class SimulationsService(
             turnierInstanzId, gesamtSimuliert, tatsaecklicherSeed);
 
         return lauf;
+    }
+
+    private async Task KoRundenMitOffenenSpielenPruefenAsync(int turnierInstanzId, CancellationToken ct)
+    {
+        var rundenIds = new List<int>();
+        var instanz = await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
+            ?? throw new InvalidOperationException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
+        foreach (var runde in instanz.Runden)
+        {
+            var spiele = await spielRepository.AlleNachRundeAsync(runde.Id, ct);
+            if (spiele.Any(s => s.Status != SpielStatus.Abgeschlossen)) rundenIds.Add(runde.Id);
+        }
+        await koRegelwerkPruefung.SimulationPruefenAsync(rundenIds, ct);
     }
 
     // ── Speichern ─────────────────────────────────────────────────────────

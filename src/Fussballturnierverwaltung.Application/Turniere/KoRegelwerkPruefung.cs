@@ -66,6 +66,25 @@ public class KoRegelwerkPruefung(IRegelwerkRepository regelwerke, ITurnierRundeR
             $"'{r.TurnierInstanz.Name}' nutzt es.")]);
     }
 
+    /// <summary>#708: Bestand vor dem Start einer Simulation – jede K.-o.-Runde, in der Spiele gewürfelt werden, braucht ein
+    /// wirksames Regelwerk mit Entscheidungsverfahren, sonst endet das erste Remis mit einer Ausnahme, nachdem schon Ergebnisse
+    /// gespeichert sind. Die Meldung nennt Runde und Regelwerk, geprüft wird vor dem ersten gespeicherten Spiel.</summary>
+    public async Task SimulationPruefenAsync(IEnumerable<int> rundenIds, CancellationToken ct = default)
+    {
+        var fehler = new List<string>();
+        foreach (var id in rundenIds.Distinct())
+        {
+            var runde = await runden.FindenNachIdMitRegelwerkAsync(id, ct);
+            if (runde is null || !runde.Rundenart.IstKoRunde()) continue;
+
+            var standardId = await runden.StandardRegelwerkIdDerInstanzAsync(runde.TurnierInstanzId, ct);
+            var meldung = KoRegelwerk.Fehler(runde.Name, runde.Rundenart,
+                await LadenAsync(runde.RegelwerkId, ct), await LadenAsync(standardId, ct));
+            if (meldung is not null) fehler.Add(meldung);
+        }
+        Werfen(fehler);
+    }
+
     private async Task<Regelwerk?> LadenAsync(int? id, CancellationToken ct) =>
         id is { } wert ? await regelwerke.FindenNachIdMitAllenRegelnAsync(wert, ct) : null;
 

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Tabelle;
+using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -31,6 +32,7 @@ internal static class SimulationsDienste
             spielRepo, instanzRepo, ergebnisService, new SimulationsLaufRepository(ctx),
             new TabellenbedarfQuelle(new TurnierRundeRepository(ctx), new UebergangsregelRepository(ctx), new RegelwerkRepository(ctx),
                 new TabellenService(new TurnierRundeRepository(ctx), spielRepo, new RegelwerkRepository(ctx), new RanglisteRepository(ctx), new AuslosungRepository(ctx), new UebergangsregelRepository(ctx))),
+            new KoRegelwerkPruefung(new RegelwerkRepository(ctx), new TurnierRundeRepository(ctx)),
             zufallsquelle, NullLogger<SimulationsService>.Instance);
     }
 }
