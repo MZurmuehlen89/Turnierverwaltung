@@ -38,11 +38,28 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
         spielplan.Spiele().Select(s => (s.Heim, s.Auswaerts)).Should().Equal(
             (KreuzPaarungen[0], KreuzPaarungen[1]), (KreuzPaarungen[2], KreuzPaarungen[3]));
 
-        vorbelegung = app.Hauptfenster.TurniereOeffnen().Vorbelegung();
-        vorbelegung.RundeWaehlen(HALBFINALE);
-        vorbelegung.Notieren("vor dem ersten Lesen");
-        string zustand = vorbelegung.KnopfZustand();
-        vorbelegung.Notieren($"ERSTES LESEN: {zustand}");
+        // Nur Diagnose #733: CPU-Last vom Seitenwechsel bis zum ersten Lesen, der Timer der App bleibt bei 120 ms
+        using var lastEnde = new CancellationTokenSource();
+        var last = Enumerable.Range(0, Environment.ProcessorCount * 2).Select(_ => new Thread(() =>
+        {
+            while (!lastEnde.IsCancellationRequested) Thread.SpinWait(1000);
+        })
+        { IsBackground = true }).ToList();
+        last.ForEach(t => t.Start());
+        string zustand;
+        try
+        {
+            vorbelegung = app.Hauptfenster.TurniereOeffnen().Vorbelegung();
+            vorbelegung.RundeWaehlen(HALBFINALE);
+            vorbelegung.Notieren("vor dem ersten Lesen");
+            zustand = vorbelegung.KnopfZustand();
+            vorbelegung.Notieren($"ERSTES LESEN: {zustand}");
+        }
+        finally
+        {
+            lastEnde.Cancel();
+            last.ForEach(t => t.Join());
+        }
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         while (uhr.ElapsedMilliseconds < 2000)
         {
