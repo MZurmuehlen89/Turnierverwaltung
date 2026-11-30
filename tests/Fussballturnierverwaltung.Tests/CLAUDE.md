@@ -100,7 +100,7 @@ xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contai
 - Drag & drop cannot be driven reliably over UIA. Use the app's alternatives with real mouse clicks instead
   (`DoubleClick`/`RightClick` — the Vorbelegung places a team by double-click and removes it via a right-click menu, #531).
 - On failure, screenshot and log tail land in `artifacts/guitest/laeufe/<run>/fehlschlaege/`.
-- `Wait` treats `COMException`, `ElementNotAvailableException` and a UIA `TimeoutException` (FlaUI turns COM timeout 0x80131505 into one, #741) as "not yet"; actions that trigger (`Invoke`, `Select`, `Toggle`, click) must go through `ElementQueries.TriggerOnce`, which never repeats them. A failed app start also leaves `app-start-*.png` (whole screen) in `fehlschlaege/`.
+- `Wait` retries on `COMException`, `ElementNotAvailableException` and UIA `TimeoutException` (#741); triggering actions go through `ElementQueries.TriggerOnce` (never repeated). Failed app start: `app-start-*.png` in `fehlschlaege/`.
 - "Page loaded" = expected page title and `Hauptfenster.Befehlsleiste` ItemStatus `Bereit` stable for 300 ms — never
   `Sleep`. AutomationId convention: see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`.
 
