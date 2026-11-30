@@ -10,8 +10,11 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
 {
     /// <summary>Vorbelegung des Halbfinales: Teams per Doppelklick setzen und per Rechtsklick wieder herausnehmen,
     /// abschließen, zurücksetzen. Abgeschlossen steht der Spielplan des Halbfinales mit den gesetzten Paarungen da.</summary>
-    [Fact]
-    public void Vorbelegung_SetzenEntfernenAbschliessenZuruecksetzen()
+    public static TheoryData<int> Durchlaeufe => [.. Enumerable.Range(1, 20)];
+
+    [Theory]
+    [MemberData(nameof(Durchlaeufe))]
+    public void Vorbelegung_SetzenEntfernenAbschliessenZuruecksetzen(int durchlauf)
     {
         string name = EindeutigerName();
         var vorbelegung = RundenAufbauen(app.Hauptfenster, name).Vorbelegung();
@@ -37,9 +40,21 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
 
         vorbelegung = app.Hauptfenster.TurniereOeffnen().Vorbelegung();
         vorbelegung.RundeWaehlen(HALBFINALE);
-        vorbelegung.Abgeschlossen.Should().BeTrue();
+        vorbelegung.Notieren("vor dem ersten Lesen");
+        string zustand = vorbelegung.KnopfZustand();
+        vorbelegung.Notieren($"ERSTES LESEN: {zustand}");
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        while (uhr.ElapsedMilliseconds < 2000)
+        {
+            string jetzt = vorbelegung.KnopfZustand();
+            if (jetzt != zustand) vorbelegung.Notieren($"Wechsel: {jetzt}");
+            zustand = jetzt;
+            Thread.Sleep(20);
+        }
+        vorbelegung.Notieren($"am Ende: {zustand}");
         vorbelegung.Zuruecksetzen();
         vorbelegung.Verfuegbar.Should().BeEquivalentTo(KreuzPaarungen);
+        throw new InvalidOperationException($"DIAG733 #{durchlauf:00} | {string.Join(" | ", vorbelegung.Diagnose)}");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

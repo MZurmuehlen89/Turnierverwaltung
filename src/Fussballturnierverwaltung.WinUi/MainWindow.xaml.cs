@@ -64,8 +64,10 @@ public sealed partial class MainWindow : Window
         _ribbonAktualisierenTimer.IsRepeating = false;
         _ribbonAktualisierenTimer.Tick += (_, _) =>
         {
+            Ablaufprotokoll.Bedienung("DIAG733 Neuaufbau Beginn");
             NeuUnterpunkteAktualisieren();
             RibbonZusatzGruppenAktualisieren();
+            Ablaufprotokoll.Bedienung("DIAG733 Neuaufbau Ende");
         };
 
         _bereichsbild = new BereichsbildAnzeige(BereichsbildHinten, BereichsbildVorn, BereichsbildUeberlagerung);
@@ -85,6 +87,7 @@ public sealed partial class MainWindow : Window
         {
             _ribbonAktualisierenTimer.Stop();
             _ribbonAktualisierenTimer.Start();
+            Ablaufprotokoll.Bedienung($"DIAG733 Timer gestartet ({e.PropertyName})");
         }
     }
 
@@ -146,6 +149,11 @@ public sealed partial class MainWindow : Window
 
         var button = new AppBarButton { Label = aktion.Header, Width = BreiteFuerLabel(aktion.Header) };
         KennungSetzen(button, aktion.AutomationId);
+        if (aktion.AutomationId == "Befehlsleiste.VorbelegungZuruecksetzen")
+        {
+            button.Loaded += (_, _) => Ablaufprotokoll.Bedienung($"DIAG733 Knopf geladen, aktiv={button.IsEnabled}");
+            button.IsEnabledChanged += (_, _) => Ablaufprotokoll.Bedienung($"DIAG733 Knopf aktiv={button.IsEnabled}");
+        }
         if (aktion.IconGlyph is not null)
             button.Icon = new FontIcon { Glyph = aktion.IconGlyph };
 

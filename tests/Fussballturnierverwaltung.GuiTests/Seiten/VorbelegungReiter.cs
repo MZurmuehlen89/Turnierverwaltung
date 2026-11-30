@@ -22,6 +22,26 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
 
     private string Fehlermeldung => fenster.TryFindById("Vorbelegung.Fehlermeldung")?.NameOrEmpty() ?? string.Empty;
 
+    /// <summary>Nur Diagnose #733: Zeitpunkte aus <see cref="RundeWaehlen"/> und dem Test.</summary>
+    public List<string> Diagnose { get; } = [];
+
+    public void Notieren(string was) => Diagnose.Add($"{DateTime.UtcNow:HH:mm:ss.fff} {was}");
+
+    /// <summary>Nur Diagnose #733: wie <see cref="Abgeschlossen"/>, trennt aber „fehlt“ und „gesperrt“.</summary>
+    public string KnopfZustand()
+    {
+        try
+        {
+            var knopf = fenster.TryFindById("Befehlsleiste.VorbelegungZuruecksetzen");
+            if (knopf is null) return "fehlt";
+            return knopf.IsEnabled ? "aktiv" : "gesperrt";
+        }
+        catch (Exception e)
+        {
+            return $"Ausnahme {e.GetType().Name}";
+        }
+    }
+
     /// <summary>Wählt die Runde und wartet, bis ihre Plätze dastehen.</summary>
     public void RundeWaehlen(string runde)
     {
@@ -29,8 +49,11 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
             .ReadAllItems(e => e.TextOf("Vorbelegung.RundenName") == runde ? e : null)
             .Single()
             .Activate();
+        Notieren("Runde gewählt");
         hauptfenster.WarteBisRuhig();
+        Notieren("ruhig");
         Wait.Until(() => Plaetze.Count > 0, Wait.DefaultTimeout, $"Plätze der Runde '{runde}'");
+        Notieren("Plätze da");
     }
 
     /// <summary>Setzt <paramref name="team"/> per Doppelklick in den nächsten freien Platz.</summary>
