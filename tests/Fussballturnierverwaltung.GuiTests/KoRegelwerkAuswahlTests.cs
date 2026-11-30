@@ -36,5 +36,29 @@ public sealed class KoRegelwerkAuswahlTests(TurnierverwaltungApp app) : IClassFi
         angebot.Should().NotContain(ohneVerfahren).And.Contain(TURNIERSTANDARD).And.Contain(REGELWERK);
     }
 
+    [Fact]
+    public void Turnierkopf_StandardAuswahlFolgtDenRunden_OhneNeuladen()
+    {
+        const string KEIN_STANDARD = "— Kein Standard —";
+        string ohneVerfahren = EindeutigerName();
+        app.Hauptfenster.RegelwerkeOeffnen().Anlegen(ohneVerfahren, new Punkte(3, 1, 0));
+
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(EindeutigerName(), "2027", TEAMS, REGELWERK);
+
+        // Zustand davor: ohne K.-o.-Runde bietet der Turnierkopf jedes Regelwerk und „Kein Standard“ an.
+        var kopf = turniere.Kopf();
+        kopf.AuswahlAngebot("StandardRegelwerk").Should().Contain(ohneVerfahren).And.Contain(KEIN_STANDARD);
+
+        // K.-o.-Runde im Turnierstandard hinzufügen und speichern – ohne das Turnier neu zu laden.
+        var runden = turniere.Runden();
+        runden.Anlegen("K.-o.", "K.o.-Runde", 8, 1);
+        runden.Speichern();
+
+        // Danach kommen nur noch Regelwerke mit Verfahren in Frage, und „Kein Standard“ entfällt.
+        var angebot = turniere.Kopf().AuswahlAngebot("StandardRegelwerk");
+        angebot.Should().NotContain(ohneVerfahren).And.NotContain(KEIN_STANDARD).And.Contain(REGELWERK);
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 }

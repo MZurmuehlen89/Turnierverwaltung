@@ -372,6 +372,11 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         finally { _populiertGerade--; }
     }
 
+    /// <summary>#709: Nach dem Speichern der Runden neu bewerten, ob eine K.-o.-Runde ohne eigenes Regelwerk den Standard
+    /// braucht – sonst blieben die Optionen bis zum Neuladen veraltet. Läuft unter dem DbContext-Schutz des Aufrufers.</summary>
+    public async Task StandardOptionenNachRundenAktualisierenAsync(int instanzId) =>
+        StandardOptionenAnRundenPassen(await _service.FindenNachIdMitRundenAsync(instanzId));
+
     private async Task DetailLadenAsync(TurnierInstanz instanz, bool aufklappzustandSetzen)
     {
         try
