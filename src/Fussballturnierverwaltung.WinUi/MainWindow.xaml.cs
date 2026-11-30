@@ -60,7 +60,7 @@ public sealed partial class MainWindow : Window
         // CommandBar-Buttons weg und erzeugt sie neu — spürbar ruckelnd. Ein kurzer Timer sammelt mehrere
         // schnell aufeinanderfolgende Änderungen und baut nur einmal für den jeweils letzten Zustand neu auf.
         _ribbonAktualisierenTimer = DispatcherQueue.CreateTimer();
-        _ribbonAktualisierenTimer.Interval = TimeSpan.FromMilliseconds(120);
+        _ribbonAktualisierenTimer.Interval = TimeSpan.FromMilliseconds(2000);
         _ribbonAktualisierenTimer.IsRepeating = false;
         _ribbonAktualisierenTimer.Tick += (_, _) =>
         {
