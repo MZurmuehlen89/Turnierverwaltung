@@ -75,6 +75,30 @@ public class VerbindungspruefungTests
         Verbindungspruefung.Ursache(new NpgsqlException("Timeout", new TimeoutException()), _ziel)
             .Should().StartWith("Keine Verbindung zu server1:5433");
 
+    // Beim App-Start gibt es keinen zweiten Versuch, nur die Meldung (#680, K6). Npgsql verpackt den Abbruch doppelt.
+    [Fact]
+    public void Verbindungsabbruch_NenntZugangsdatenStattDienst() =>
+        Verbindungspruefung.Ursache(
+                new NpgsqlException("Exception while reading from stream",
+                    new IOException("Unable to read data", new SocketException((int)SocketError.ConnectionReset))), _ziel)
+            .Should().Be("Die Verbindung zu server1:5433 wurde abgebrochen. "
+                         + "Bitte Benutzername und Kennwort prüfen und es noch einmal versuchen.");
+
+    // Nur ein Abbruch wird wiederholt (#680, K4)
+    [Fact]
+    public void IstVerbindungsabbruch_AndereFehler_Nein()
+    {
+        Exception[] andere =
+        [
+            new NpgsqlException("Failed to connect", new SocketException((int)SocketError.ConnectionRefused)),
+            new NpgsqlException("Timeout", new TimeoutException()),
+            new TimeoutException(),
+            Postgres(PostgresErrorCodes.InvalidPassword)
+        ];
+
+        andere.Should().NotContain(ex => Verbindungspruefung.IstVerbindungsabbruch(ex));
+    }
+
     [Fact]
     public void AndererServerfehler_ZeigtDessenText() =>
         Verbindungspruefung.Ursache(Postgres(PostgresErrorCodes.TooManyConnections), _ziel)

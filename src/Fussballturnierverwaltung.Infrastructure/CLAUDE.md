@@ -13,6 +13,10 @@ PostgreSQL (15+, Npgsql) since #49 – SQL Server is gone, its 55 migrations liv
   by the GUI tests, via environment variable); otherwise the block `Datenbank` in `einstellungen.json` (defaults
   localhost:5432, database and user `turnierverwaltung`, no password → pgpass.conf). A password entered in the app is
   stored DPAPI-encrypted (`Kennwortschutz`, Windows only). `appsettings.json` has no connection string any more.
+- **Aborted logins (#680):** on Windows, PostgreSQL leaves closing the socket to process exit (RST), so a rejected login
+  sometimes reaches the client as `ConnectionReset` instead of the server's message. `Verbindungspruefung` retries opening
+  exactly once for that; never extend this to all connections (`EnableRetryOnFailure` repeats writes, #740).
+  Tests: `VerbindungsabbruchTests` with `AnmeldungsTestServer`.
 - **Collation:** every text column uses the ICU collation `deutsch` (de-DE, deterministic) defined in the model
   (`TurnierverwaltungDbContext.ConfigureConventions`), so a database created by the app sorts like one from the setup
   script. Deterministic means `==` and unique indexes distinguish upper/lower case – normalise keys on save
