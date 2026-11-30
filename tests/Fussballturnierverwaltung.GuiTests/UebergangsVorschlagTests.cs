@@ -128,8 +128,9 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.VorschlagUebernehmen(position: 1);
         runden.VorschlagVerschwindetAbwarten().Should().BeTrue("die Lücke ist geschlossen");
         runden.MarkeAbwarten(PLAYOFFS, "Regel").Should().Be("Regel");
-        runden.KeineFehlerAbwarten().Should().BeEmpty();
-        runden.Speichern();
+        // Platz 1–16 allein verteilt nicht alle 24 Ausgangsteams der Ligaphase: Speichern geht erst mit weiteren Regeln.
+        runden.FehlerAbwarten("verteilen zusammen 16 Mannschaften").Should().NotBeEmpty("die Regel hat 16 Plätze angelegt");
+        runden.Abbrechen();
     }
 
     /// <summary>„Selbst anlegen“ öffnet ein leeres Regelformular ohne Quellrunde; der Vorschlag bleibt und die Marke
@@ -145,7 +146,7 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.RegelformularOffenAbwarten().Should().BeTrue();
         runden.RegelQuelle.Should().BeEmpty("das Formular ist leer, ohne Quellrunde");
         runden.VorschlagTextAbwarten().Should().NotBeEmpty("der Vorschlag bleibt stehen");
-        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag · Fehler").Should().Be("Vorschlag · Fehler", "eine Regel ohne Quelle zählt nicht");
+        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag").Should().Be("Vorschlag", "eine Regel ohne Quelle zählt nicht");
 
         runden.Abbrechen(); // die unvollständige Regel soll nicht gespeichert werden
     }
