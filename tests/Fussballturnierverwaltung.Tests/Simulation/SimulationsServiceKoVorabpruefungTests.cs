@@ -82,4 +82,20 @@ public class SimulationsServiceKoVorabpruefungTests
 
         (await service.RundeSimulierenAsync(1, seed: 708)).Should().Be(1);
     }
+
+    [Fact]
+    public async Task RundeSimulierenAsync_KoRundeMitVerfahrenImTurnierStandard_LaeuftDurch()
+    {
+        await using var ctx = SimulationsDienste.NeuerContext();
+        SetupAnlegen(ctx);
+        ctx.Regelwerke.Add(new Regelwerk { Id = 2, Name = "Mit Elfmeterschießen" });
+        ctx.Entscheidungsverfahren.Add(new EntscheidungsVerfahren
+            { Id = 1, RegelwerkId = 2, Reihenfolge = 1, VerfahrenArt = VerfahrenArt.Elfmeterschiessen });
+        ctx.TurnierRunden.Single(r => r.Id == 2).RegelwerkId = null;
+        ctx.TurnierInstanzen.Single().StandardRegelwerkId = 2;
+        ctx.SaveChanges();
+        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+
+        (await service.RundeSimulierenAsync(2, seed: 708)).Should().Be(1);
+    }
 }

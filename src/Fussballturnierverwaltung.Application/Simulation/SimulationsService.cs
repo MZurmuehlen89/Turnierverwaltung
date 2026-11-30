@@ -569,7 +569,7 @@ public class SimulationsService(
         var rundenIds = new List<int>();
         var instanz = await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
-        foreach (var runde in instanz.Runden)
+        foreach (var runde in instanz.Runden.Where(r => r.Rundenart.IstKoRunde()))
         {
             var spiele = await spielRepository.AlleNachRundeAsync(runde.Id, ct);
             if (spiele.Any(s => s.Status != SpielStatus.Abgeschlossen)) rundenIds.Add(runde.Id);
