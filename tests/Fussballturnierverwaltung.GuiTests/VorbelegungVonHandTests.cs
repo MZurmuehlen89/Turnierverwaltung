@@ -37,7 +37,7 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
 
         vorbelegung = app.Hauptfenster.TurniereOeffnen().Vorbelegung();
         vorbelegung.RundeWaehlen(HALBFINALE);
-        vorbelegung.Abgeschlossen.Should().BeTrue();
+        vorbelegung.AbweichungVomAbschluss().Should().BeEmpty();
         vorbelegung.Zuruecksetzen();
         vorbelegung.Verfuegbar.Should().BeEquivalentTo(KreuzPaarungen);
     }

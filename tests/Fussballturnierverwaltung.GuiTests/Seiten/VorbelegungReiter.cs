@@ -18,9 +18,50 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
     public IReadOnlyList<string> Verfuegbar =>
         fenster.FindById("Vorbelegung.Verfuegbar").ReadAllItems(e => e.TextOf("Vorbelegung.TeilnehmerName"));
 
-    public bool Abgeschlossen => fenster.TryFindById("Befehlsleiste.VorbelegungZuruecksetzen") is { IsEnabled: true };
+    private const string KNOPF_AKTIV = "aktiv";
+
+    private bool Abgeschlossen => ZuruecksetzenKnopf() == KNOPF_AKTIV;
 
     private string Fehlermeldung => fenster.TryFindById("Vorbelegung.Fehlermeldung")?.NameOrEmpty() ?? string.Empty;
+
+    /// <summary>Leer, wenn die Runde als abgeschlossen angezeigt wird („Zurücksetzen“ ist aktiv). Sonst, was stattdessen
+    /// dasteht: ob der Knopf fehlt oder gesperrt ist, die gewählte Runde und die Plätze. Wartet bewusst nicht, damit der
+    /// Wackler aus #733 sichtbar bleibt, bis seine Ursache belegt ist. Den Knopf liest es zuerst und nur einmal; Runde
+    /// und Plätze danach können schon einen neueren Stand zeigen.</summary>
+    public string AbweichungVomAbschluss()
+    {
+        string knopf = ZuruecksetzenKnopf();
+        return knopf == KNOPF_AKTIV
+            ? string.Empty
+            : $"Knopf „Zurücksetzen“ {knopf}; danach gelesen: gewählte Runde {LesenOderGrund(GewaehlteRunde)}, "
+              + $"Plätze {LesenOderGrund(() => string.Join(", ", Plaetze))}";
+    }
+
+    private string ZuruecksetzenKnopf() =>
+        fenster.TryFindById("Befehlsleiste.VorbelegungZuruecksetzen") switch
+        {
+            null => "fehlt",
+            { IsEnabled: true } => KNOPF_AKTIV,
+            _ => "gesperrt",
+        };
+
+    private string GewaehlteRunde() =>
+        string.Join(", ", fenster.TryFindById("Vorbelegung.Runden")?.ReadAllItems(e =>
+            e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.TextOf("Vorbelegung.RundenName") : null) ?? []);
+
+    /// <summary>Für die Fehlermeldung: Scheitert das Lesen, etwa weil die Oberfläche gerade neu aufgebaut wird, steht der
+    /// Grund im Text – eine Ausnahme würde den schon gelesenen Zustand des Knopfs verdecken (#733).</summary>
+    private static string LesenOderGrund(Func<string> lesen)
+    {
+        try
+        {
+            return lesen() is { Length: > 0 } text ? $"[{text}]" : "[keine]";
+        }
+        catch (Exception e)
+        {
+            return $"[nicht lesbar: {e.GetType().Name}]";
+        }
+    }
 
     /// <summary>Wählt die Runde und wartet, bis ihre Plätze dastehen.</summary>
     public void RundeWaehlen(string runde)
