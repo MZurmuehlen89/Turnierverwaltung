@@ -67,7 +67,7 @@ public sealed class EinzelspielWiederholungsspielTests(TurnierverwaltungApp app)
         _seite.HinspielEingeben(3, 1);
 
         _seite.WiederholungAusstehend.Should().BeFalse("nach dem Hinspiel steht noch kein Wiederholungsspiel an");
-        _seite.WiederholungsspielKnopfVorhanden.Should().BeTrue("das Regelwerk kennt ein Wiederholungsspiel");
+        _seite.AbweichungVomWiederholungsspielKnopf(vorhanden: true).Should().BeEmpty("das Regelwerk kennt ein Wiederholungsspiel");
         _seite.WiederholungsspielKnopfAktiv.Should().BeFalse();
 
         _seite.RueckspielSimulierenBisWiederholung().Should().BeFalse("3:1 vorn gegen San Marino endet nicht im Gesamt-Remis");
@@ -76,7 +76,7 @@ public sealed class EinzelspielWiederholungsspielTests(TurnierverwaltungApp app)
         _seite.Spielspalten.Should().Be(2, "ohne Wiederholungsspiel keine leere dritte Spalte");
 
         _seite.RegelwerkWaehlen(OHNE_WIEDERHOLUNG);
-        Wait.Until(() => !_seite.WiederholungsspielKnopfVorhanden, Wait.DefaultTimeout, "Knopf bei einem Regelwerk ohne Wiederholungsspiel");
+        _seite.AbweichungVomWiederholungsspielKnopf(vorhanden: false).Should().BeEmpty("das Regelwerk ohne Wiederholungsspiel hat den Knopf nicht");
     }
 
     /// <summary>K7: Ein neues Hinspiel verwirft ein ausstehendes Wiederholungsspiel (samt Rückspiel).</summary>
@@ -88,6 +88,8 @@ public sealed class EinzelspielWiederholungsspielTests(TurnierverwaltungApp app)
         _seite.HinspielEingeben(1, 0);
 
         Wait.Until(() => !_seite.WiederholungAusstehend, Wait.DefaultTimeout, "Platzhalter des Wiederholungsspiels verworfen");
+        // „Nicht aktiv“ gilt auch für einen fehlenden Knopf – darum erst prüfen, dass er da ist (#704)
+        _seite.AbweichungVomWiederholungsspielKnopf(vorhanden: true).Should().BeEmpty("das Regelwerk kennt ein Wiederholungsspiel");
         _seite.WiederholungsspielKnopfAktiv.Should().BeFalse();
         Wait.Until(() => _seite.RueckspielAusstehend, Wait.DefaultTimeout, "Rückspiel ebenfalls verworfen");
     }

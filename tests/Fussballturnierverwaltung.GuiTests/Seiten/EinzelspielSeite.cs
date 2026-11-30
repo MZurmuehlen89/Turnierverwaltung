@@ -118,7 +118,47 @@ public sealed class EinzelspielSeite(Window fenster)
         fenster.TryFindById(WIEDERHOLUNGSSPIEL) is not null || fenster.TryFindById(SPIEL_WIEDERHOLUNGSSPIEL) is not null;
 
     /// <summary>Ob der Knopf „Wiederholungsspiel simulieren“ in der Leiste steht (nur bei Regelwerken mit Wiederholungsspiel).</summary>
-    public bool WiederholungsspielKnopfVorhanden => fenster.TryFindById(WIEDERHOLUNG_KNOPF) is not null;
+    private bool WiederholungsspielKnopfVorhanden => fenster.TryFindById(WIEDERHOLUNG_KNOPF) is not null;
+
+    /// <summary>Leer, sobald der Knopf „Wiederholungsspiel simulieren“ so dasteht wie erwartet (<paramref name="vorhanden"/>).
+    /// Die App baut die Befehlsleiste erst 120 ms nach der letzten Änderung neu auf, dabei werden alle Knöpfe ersetzt – ein
+    /// einmaliges Lesen direkt nach „Mit Rückspiel“ oder der Regelwerkswahl kann in diese Lücke fallen (#704). Darum wird
+    /// gewartet. Sonst steht in der Meldung, was die Leiste stattdessen zeigt: gewähltes Regelwerk, „Mit Rückspiel“ und die
+    /// Knöpfe der Leiste. Diese Werte werden erst nach Ablauf der Wartezeit gelesen.</summary>
+    public string AbweichungVomWiederholungsspielKnopf(bool vorhanden) =>
+        Wait.Within(() => WiederholungsspielKnopfVorhanden == vorhanden, Wait.DefaultTimeout)
+            ? string.Empty
+            : $"Knopf „Wiederholungsspiel simulieren“ {(vorhanden ? "fehlt" : "steht da")}; danach gelesen: "
+              + $"Regelwerk: {LesenOderGrund(GewaehltesRegelwerk)}; „Mit Rückspiel“: {LesenOderGrund(MitRueckspielZustand)}; "
+              + $"Knöpfe der Leiste: {LesenOderGrund(KnoepfeDerLeiste)}";
+
+    private string GewaehltesRegelwerk() =>
+        fenster.FindById("Einzelspiel.Regelwerk").AsComboBox().SelectedItem is { } eintrag
+            ? string.Join(" | ", eintrag.DisplayedTexts())
+            : "keines";
+
+    private string MitRueckspielZustand() =>
+        fenster.FindById("Einzelspiel.MitRueckspiel").Patterns.Toggle.Pattern.ToggleState.Value.ToString();
+
+    private string KnoepfeDerLeiste() =>
+        string.Join(", ", fenster.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+            .Select(e => e.Properties.AutomationId.ValueOrDefault ?? string.Empty)
+            .Where(id => id.StartsWith("Befehlsleiste.", StringComparison.Ordinal))
+            .Select(id => id["Befehlsleiste.".Length..]));
+
+    // Scheitert das Lesen, etwa weil die Leiste gerade neu aufgebaut wird, steht der Grund im Text: Eine Ausnahme würde die
+    // eigentliche Abweichung verdecken (#704).
+    private static string LesenOderGrund(Func<string> lesen)
+    {
+        try
+        {
+            return lesen() is { Length: > 0 } text ? text : "keine";
+        }
+        catch (Exception e)
+        {
+            return $"nicht lesbar ({e.GetType().Name})";
+        }
+    }
 
     /// <summary>Ob der Knopf aktiv ist – erst wenn das Wiederholungsspiel ansteht.</summary>
     public bool WiederholungsspielKnopfAktiv => fenster.TryFindById(WIEDERHOLUNG_KNOPF)?.IsEnabled == true;
