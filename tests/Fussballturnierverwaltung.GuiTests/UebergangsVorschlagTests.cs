@@ -122,7 +122,7 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.VorschlagTextAbwarten(1).Should().Be("Ligaphase: Platz 1–16");
         runden.VorschlagHerkuenfte[0].Should().Contain("UEFA Champions League");
         runden.VorschlagHerkuenfte[1].Should().Contain("Rechenregel");
-        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag").Should().Be("Vorschlag", "keine Option ist vorgewählt");
+        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag · Fehler").Should().Be("Vorschlag · Fehler", "keine Option ist vorgewählt, die Lücke im Eingang ist ein Fehler");
         runden.VorschlaegeUebernehmenFreigabeAbwarten(false).Should().BeFalse("keine Option ist eindeutig");
 
         runden.VorschlagUebernehmen(position: 1);
@@ -145,7 +145,7 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         runden.RegelformularOffenAbwarten().Should().BeTrue();
         runden.RegelQuelle.Should().BeEmpty("das Formular ist leer, ohne Quellrunde");
         runden.VorschlagTextAbwarten().Should().NotBeEmpty("der Vorschlag bleibt stehen");
-        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag").Should().Be("Vorschlag", "eine Regel ohne Quelle zählt nicht");
+        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag · Fehler").Should().Be("Vorschlag · Fehler", "eine Regel ohne Quelle zählt nicht");
 
         runden.Abbrechen(); // die unvollständige Regel soll nicht gespeichert werden
     }
