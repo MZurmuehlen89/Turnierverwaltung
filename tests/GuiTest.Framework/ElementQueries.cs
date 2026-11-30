@@ -52,7 +52,8 @@ public static class ElementQueries
     /// <summary>Like <see cref="Activate"/>, but looks the element up afresh on every attempt. Applications replace
     /// elements at any time — a toolbar may rebuild all its buttons shortly after its actions changed (#522) — so an
     /// element found a moment ago can be gone when it is invoked. That surfaces as an unsupported property, a COM
-    /// error or a Win32Exception; such an attempt is repeated with a fresh lookup. Prefer this for anything that
+    /// error, a Win32Exception or, for an element without a UIA pattern that falls back to a mouse click, a missing
+    /// click point (#675: the toolbar was rebuilt right after loading a draw, #522); such an attempt is repeated with a fresh lookup. Prefer this for anything that
     /// has an AutomationId.</summary>
     public static void ActivateById(this AutomationElement root, string automationId, TimeSpan? timeout = null) =>
         Wait.Until(() => TryActivate(root.TryFindById(automationId)), timeout ?? Wait.DefaultTimeout,
@@ -61,16 +62,32 @@ public static class ElementQueries
     private static bool TryActivate(AutomationElement? element)
     {
         if (element is null) return false;
-        try
+        return AttemptActivation(() =>
         {
             if (!element.IsEnabled) return false;
             TriggerOnce(() => PrimaryAction(element));
             return true;
+        });
+    }
+
+    /// <summary>One activation attempt. Exceptions that mean "the element was replaced or disabled in the meantime"
+    /// end the attempt with <c>false</c>, so the next one looks it up again; anything else passes through.
+    /// NoClickablePointException (#675) is raised while FlaUI looks for the click point, before any click, so another
+    /// attempt is safe. It is reported as <see cref="ElementNotAvailableException"/>, which <see cref="Wait"/> keeps as
+    /// the last error — otherwise a permanently unclickable element would time out without a reason.</summary>
+    internal static bool AttemptActivation(Func<bool> attempt)
+    {
+        try
+        {
+            return attempt();
         }
         catch (Exception e) when (e is PropertyNotSupportedException or Win32Exception or ElementNotEnabledException)
         {
-            // Replaced or disabled in the meantime — the next attempt looks it up again
             return false;
+        }
+        catch (NoClickablePointException e)
+        {
+            throw new ElementNotAvailableException("No clickable point — the element is probably being rebuilt.", e);
         }
     }
 
