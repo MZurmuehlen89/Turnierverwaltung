@@ -20,6 +20,15 @@ public sealed class MeldungsLeiste(Window fenster, string praefix)
     /// <summary>Der Hinweis, der das Speichern nicht verhindert; leer, solange keiner angezeigt wird.</summary>
     public string Hinweis => Aufgeklappt(() => fenster.TryFindById($"{praefix}.Hinweis")?.NameOrEmpty() ?? string.Empty);
 
+    /// <summary>Wirft, wenn nach dem Speichern eine Fehlermeldung offen steht (#703: Ein abgelehntes Land fiel erst
+    /// Schritte später auf). Liest ohne Aufklappen – ein Speicherfehler klappt die Leiste selbst auf, ein bloßer Hinweis
+    /// soll das Formular nicht verdecken. Erst nach dem Ladezustand „Bereit“ aufrufen.</summary>
+    public void SpeicherfehlerMelden()
+    {
+        if (fenster.TryFindById($"{praefix}.Fehlermeldung")?.NameOrEmpty() is { Length: > 0 } meldung)
+            throw new InvalidOperationException($"{praefix}: nicht gespeichert – {meldung}");
+    }
+
     /// <summary>Klickt den Fehler <paramref name="fehler"/> an (#595): mit Feldbezug ein Knopf, der ins Feld springt;
     /// die Leiste klappt danach zu.</summary>
     public void Anspringen(string fehler) => Aufgeklappt(() =>

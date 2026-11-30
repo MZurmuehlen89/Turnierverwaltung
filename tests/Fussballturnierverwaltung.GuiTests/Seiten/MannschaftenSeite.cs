@@ -113,12 +113,14 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
 
     /// <summary>Speichert und wartet, bis die Seite neu geladen hat. Der gesperrte Speichern-Knopf zeigt nur, dass der
     /// Klick angekommen ist – der Befehl ist auch während der Ausführung gesperrt; das Ende meldet der Ladezustand,
-    /// weil der Editor als Vorgang speichert (#597).</summary>
+    /// weil der Editor als Vorgang speichert (#597). Lehnt die App das Speichern ab, scheitert der Aufruf mit
+    /// ihrer Meldung (#703).</summary>
     public void Speichern()
     {
         fenster.ActivateById("Befehlsleiste.Speichern");
         Wait.Until(() => !SpeichernFreigegeben, Wait.DefaultTimeout, "Speichern gestartet (Knopf gesperrt)");
         hauptfenster.WarteBisRuhig();
+        new MeldungsLeiste(fenster, "Mannschaften").SpeicherfehlerMelden();
     }
 
     public void Abbrechen() => fenster.ActivateById("Befehlsleiste.Abbrechen");

@@ -31,12 +31,14 @@ public sealed class StammdatenEditor(
 
     /// <summary>Speichert und wartet, bis die Seite neu geladen hat. Der gesperrte Speichern-Knopf zeigt nur, dass der
     /// Klick angekommen ist – der Befehl ist auch während der Ausführung gesperrt; das Ende meldet der Ladezustand,
-    /// weil der Editor als Vorgang speichert (#597).</summary>
+    /// weil der Editor als Vorgang speichert (#597). Lehnt die App das Speichern ab, scheitert der Aufruf mit
+    /// ihrer Meldung (#703).</summary>
     public void Speichern()
     {
         fenster.ActivateById("Befehlsleiste.Speichern");
         Wait.Until(() => !SpeichernFreigegeben, Wait.DefaultTimeout, "Speichern gestartet (Knopf gesperrt)");
         hauptfenster.WarteBisRuhig();
+        new MeldungsLeiste(fenster, praefix).SpeicherfehlerMelden();
     }
 
     /// <summary>Ob Speichern freigegeben ist, sobald es <paramref name="erwartet"/> ist – die Live-Prüfung sperrt es
@@ -106,8 +108,13 @@ public sealed class StammdatenEditor(
         var dialog = Dialog.FindOpen(fenster).FirstOrDefault(d => d.Title == loeschdialog);
         if (dialog is not null)
         {
-            dialog.Close();
-            throw new InvalidOperationException($"Dialog '{loeschdialog}' erschien trotz Sperre.");
+            try
+            {
+                throw new InvalidOperationException(
+                    $"Dialog '{loeschdialog}' erschien trotz Sperre. Dialogtext: '{string.Join(" ", dialog.Element.DisplayedTexts())}'. " +
+                    $"Fehlermeldung der Seite: '{Fehlermeldung}'.");
+            }
+            finally { dialog.Close(); }
         }
         return Fehlermeldung;
     }

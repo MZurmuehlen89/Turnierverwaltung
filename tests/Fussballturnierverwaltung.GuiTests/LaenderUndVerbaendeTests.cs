@@ -1,13 +1,17 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
+using GuiTest.Framework;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Stammdatenpflege Länder und Verbände (#530): anlegen, bearbeiten, Prüfung beim Speichern und Löschen mit
 /// Rückfrage, je Reiter. Jeder Test legt seine Daten unter eindeutigen Namen selbst an; der Seed bleibt unverändert.
-/// FIFA-Code und Verbandskürzel sind in der Datenbank eindeutig, darum werden auch sie zufällig gebildet.</summary>
+/// FIFA-Code und Verbandskürzel sind in der Datenbank eindeutig: Das Kürzel wird zufällig gebildet, der kurze
+/// FIFA-Code kommt aus einer Folge (<see cref="FifaCode"/>).</summary>
 public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
+    private static readonly CodeSequence _fifaCodes = new("9");
+
     private readonly LaenderUndVerbaendeSeite _seite = app.Hauptfenster.LaenderUndVerbaendeOeffnen();
 
     // ── Verbände ────────────────────────────────────────────────────────────
@@ -184,6 +188,7 @@ public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassF
 
     private static string Kuerzel() => $"GT{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
-    /// <summary>Drei Zeichen, mit Ziffer vorn, damit kein echter FIFA-Code des Seeds getroffen wird.</summary>
-    private static string FifaCode() => $"9{Guid.NewGuid().ToString("N")[..2].ToUpperInvariant()}";
+    /// <summary>Drei Zeichen, mit Ziffer vorn, damit kein echter FIFA-Code des Seeds getroffen wird. Fortlaufend statt
+    /// zufällig: Zwei gleiche Codes ließen das zweite Land ungespeichert (#703).</summary>
+    private static string FifaCode() => _fifaCodes.Next();
 }
