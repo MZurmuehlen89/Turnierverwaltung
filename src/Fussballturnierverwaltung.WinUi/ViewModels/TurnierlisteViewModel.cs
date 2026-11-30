@@ -108,8 +108,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             async () =>
             {
                 using var vorgang = _logger.Vorgang($"Turniere: Vorbelegung neu laden (Instanz {instanz.Id}, nach Speichern der Runden)", "Vorbelegung wird geladen …");
-                await TurnierkopfVm.StandardOptionenNachRundenAktualisierenAsync(instanz.Id); // #709
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
+                await TurnierkopfVm.StandardOptionenNachRundenAktualisierenAsync(instanz.Id); // #709
             },
             ex =>
             {
