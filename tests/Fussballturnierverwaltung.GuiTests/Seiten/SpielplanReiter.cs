@@ -265,10 +265,11 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
     public string HeimToreDerLeiste => fenster.FindById("Ergebnis.HeimTore").Patterns.Value.Pattern.Value.Value;
 
     private AutomationElement SpielZeileElement(string heim, string auswaerts) =>
+        // FindItem hört beim Treffer auf: weiteres Erzeugen von Zeilen ließe die Liste die gefundene wiederverwenden
         fenster.FindById("Spielplan.Spiele")
-            .ReadAllItems(z => z.TryFindById("Spiel.Heim") is not null && z.TextOf("Spiel.Heim") == heim
-                               && z.TextOf("Spiel.Auswaerts") == auswaerts ? z : null)
-            .Single();
+            .FindItem(z => z.TryFindById("Spiel.Heim") is not null && z.TextOf("Spiel.Heim") == heim
+                           && z.TextOf("Spiel.Auswaerts") == auswaerts)
+        ?? throw new InvalidOperationException($"{heim} – {auswaerts} steht nicht im Spielplan.");
 
     /// <summary>Die Ergebnis-Leiste unter der Spielliste (#391).</summary>
     public Ergebnisleiste Leiste() => new(fenster, hauptfenster);
