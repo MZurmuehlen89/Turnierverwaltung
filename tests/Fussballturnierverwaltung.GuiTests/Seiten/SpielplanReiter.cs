@@ -237,6 +237,39 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
         hauptfenster.WarteBisRuhig();
     }
 
+    // ── Kontextmenü eines Spiels (#662) ───────────────────────────────────────
+
+    /// <summary>Rechtsklick auf das Spiel <paramref name="heim"/> – <paramref name="auswaerts"/> der gewählten Runde und
+    /// das offene Menü dazu. Der Rechtsklick wählt die Zeile aus wie ein Linksklick.</summary>
+    public SpielMenue Kontextmenue(string heim, string auswaerts)
+    {
+        var zeile = SpielZeileElement(heim, auswaerts);
+        zeile.ScrollIntoView();
+        zeile.RightClick();
+        var menue = new SpielMenue(fenster);
+        Wait.Until(() => menue.Eintraege.Count > 0, Wait.DefaultTimeout, $"Kontextmenü von {heim} – {auswaerts}");
+        return menue;
+    }
+
+    /// <summary>Die Rückfrage von „Ergebnis löschen“.</summary>
+    public Dialog LoeschenRueckfrage() => Dialog.WaitFor(fenster, "Ergebnis löschen");
+
+    /// <summary>Ob die Zeile des Spiels in der Liste gewählt ist.</summary>
+    public bool IstGewaehlt(string heim, string auswaerts) =>
+        SpielZeileElement(heim, auswaerts).Patterns.SelectionItem.Pattern.IsSelected.Value;
+
+    /// <summary>Ob der Cursor im ersten Torfeld der Ergebnis-Leiste steht — dorthin führt „Ergebnis eingeben/ändern“.</summary>
+    public bool CursorImTorfeld => fenster.TryFindById("Ergebnis.HeimTore")?.Properties.HasKeyboardFocus.ValueOrDefault == true;
+
+    /// <summary>Der Heim-Tore-Wert, den die Leiste für das gewählte Spiel zeigt.</summary>
+    public string HeimToreDerLeiste => fenster.FindById("Ergebnis.HeimTore").Patterns.Value.Pattern.Value.Value;
+
+    private AutomationElement SpielZeileElement(string heim, string auswaerts) =>
+        fenster.FindById("Spielplan.Spiele")
+            .ReadAllItems(z => z.TryFindById("Spiel.Heim") is not null && z.TextOf("Spiel.Heim") == heim
+                               && z.TextOf("Spiel.Auswaerts") == auswaerts ? z : null)
+            .Single();
+
     /// <summary>Die Ergebnis-Leiste unter der Spielliste (#391).</summary>
     public Ergebnisleiste Leiste() => new(fenster, hauptfenster);
 
