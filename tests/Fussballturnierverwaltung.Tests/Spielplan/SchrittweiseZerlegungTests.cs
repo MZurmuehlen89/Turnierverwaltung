@@ -43,7 +43,8 @@ public class SchrittweiseZerlegungTests
     {
         // Jeder Spieltag muss ein perfektes Matching sein. Die zufällige Reihenfolge läuft oft in eine Sackgasse, aus der
         // nur das Zurücknehmen der zuletzt gewählten Paarung herausführt; wie viele der 40 Versuche gelingen, hängt davon
-        // ab und ist je Startwert fest.
+        // ab und ist je Startwert fest. Ändert sich die Reihenfolge der Zufallsziehungen bewusst, werden die Zahlen neu gemessen
+        // (wie die Fingerabdrücke in SpieltagZerlegungTests).
         var paarungen = JederGegenJeden(teams);
         int erfolgreich = 0;
 

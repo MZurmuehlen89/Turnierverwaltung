@@ -143,10 +143,10 @@ public class PlatzhalterNamenTests
     [Fact]
     public void KoQuellrunde_KuerzelRMitZahl_MeintDieRundeMitDerDoppeltenZahlAnEingangsteams()
     {
-        var achtzehn = Runde("Erste Hauptrunde", Rundenart.KoRunde, 1, eingang: 16);
+        var sechzehn = Runde("Erste Hauptrunde", Rundenart.KoRunde, 1, eingang: 16);
         var ziel     = Runde("Finale", Rundenart.Finale, 2, eingang: 2);
 
-        Quellrunde("R8", verlierer: false, ziel, [achtzehn, ziel]).Should().BeSameAs(achtzehn);
+        Quellrunde("R8", verlierer: false, ziel, [sechzehn, ziel]).Should().BeSameAs(sechzehn);
     }
 
     [Fact]

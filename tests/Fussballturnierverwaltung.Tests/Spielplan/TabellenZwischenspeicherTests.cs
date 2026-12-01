@@ -238,6 +238,7 @@ public class TabellenZwischenspeicherTests
         var aktuell = await speicher.LigaTabelleAsync(LIGA, false, default);
 
         sicher.Should().Contain(e => e.SicherPositioniert, "alle Spiele der Liga sind gespielt");
+        // Kopplung an den TabellenService: er liefert die reine Tabelle ohne gesetztes SicherPositioniert.
         aktuell.Should().OnlyContain(e => !e.SicherPositioniert, "die Vorschau-Tabelle rechnet keine Sicherheit aus");
     }
 }

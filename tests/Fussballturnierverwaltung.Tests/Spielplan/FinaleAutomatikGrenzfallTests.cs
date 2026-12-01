@@ -103,7 +103,9 @@ public class FinaleAutomatikGrenzfallTests
         ctx.Uebergangsregeln.Add(new Uebergangsregel
             { QuellRundeId = 10, ZielRundeId = zielRundeId, GruppeIndex = 1, PlatzierungVon = 1, PlatzierungBis = 2 });
         KoSpielAnlegen(ctx, 1, 10, heimId: 1, auswaertsId: 2, siegerMannschaftId: 1);
+        ctx.Spiele.Single(s => s.Id == 1).GruppenNummer = 1;
         KoSpielAnlegen(ctx, 2, 10, heimId: 1, auswaertsId: 3, siegerMannschaftId: 1);
+        ctx.Spiele.Single(s => s.Id == 2).GruppenNummer = 1;
         ctx.Spiele.Add(new Spiel
         {
             Id = 3, TurnierInstanzId = 1, TurnierRundeId = 10, Spielnummer = 3, GruppenNummer = 1,
@@ -124,7 +126,7 @@ public class FinaleAutomatikGrenzfallTests
     {
         await using var ctx = NeuerContext();
         GrundSetupAnlegen(ctx, out int hfRundeId, out int finaleRundeId);
-        // Eine ältere Vorrunde mit offenem Ausgang liegt vor dem Halbfinale (Reihenfolge 0).
+        // Eine ältere Vorrunde mit offenem Ausgang liegt vor dem Halbfinale (Reihenfolge 1).
         ctx.TurnierRunden.Single(r => r.Id == hfRundeId).Reihenfolge = 2;
         ctx.TurnierRunden.Single(r => r.Id == finaleRundeId).Reihenfolge = 3;
         ctx.TurnierRunden.Add(new TurnierRunde
