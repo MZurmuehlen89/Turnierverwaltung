@@ -118,4 +118,43 @@ public class PlatzhalterNamenTests
     [Fact]
     public void KoQuellrunde_UnbekanntesKuerzel_IstNull() =>
         Quellrunde("Zwischenrunde", verlierer: false, _finale).Should().BeNull();
+
+    // ── Kürzel-Rückgriff: nächste Runde, Finale, R<n> (#616) ──────────────────
+
+    [Fact]
+    public void KoQuellrunde_KuerzelMitMehrerenPassendenRunden_NimmtDieNaechsteVorDemZiel()
+    {
+        var frueh = Runde("Runde A", Rundenart.KoRunde, 1, eingang: 4);
+        var spaet = Runde("Runde B", Rundenart.KoRunde, 2, eingang: 4);
+        var ziel  = Runde("Finale", Rundenart.Finale, 3, eingang: 2);
+
+        Quellrunde("HF", verlierer: false, ziel, [frueh, spaet, ziel]).Should().BeSameAs(spaet);
+    }
+
+    [Fact]
+    public void KoQuellrunde_KuerzelFinale_FindetDieRundeMitZweiEingangsteams()
+    {
+        var endspiel = Runde("Endspiel", Rundenart.Finale, 1, eingang: 2);
+        var ziel     = Runde("Danach", Rundenart.KoRunde, 2, eingang: 2);
+
+        Quellrunde("Finale", verlierer: false, ziel, [endspiel, ziel]).Should().BeSameAs(endspiel);
+    }
+
+    [Fact]
+    public void KoQuellrunde_KuerzelRMitZahl_MeintDieRundeMitDerDoppeltenZahlAnEingangsteams()
+    {
+        var achtzehn = Runde("Erste Hauptrunde", Rundenart.KoRunde, 1, eingang: 16);
+        var ziel     = Runde("Finale", Rundenart.Finale, 2, eingang: 2);
+
+        Quellrunde("R8", verlierer: false, ziel, [achtzehn, ziel]).Should().BeSameAs(achtzehn);
+    }
+
+    [Fact]
+    public void KoQuellrunde_KuerzelMitAnderemAnfangsbuchstabenUndZahl_IstNull()
+    {
+        var sechzehn = Runde("Erste Hauptrunde", Rundenart.KoRunde, 1, eingang: 16);
+        var ziel     = Runde("Finale", Rundenart.Finale, 2, eingang: 2);
+
+        Quellrunde("X8", verlierer: false, ziel, [sechzehn, ziel]).Should().BeNull();
+    }
 }

@@ -18,9 +18,11 @@ public class TabellenZwischenspeicherTests
     private const int LIGA = 1;
     private const int GRUPPENPHASE = 2;
 
-    private static TabellenZwischenspeicher SpeicherMitDaten()
+    private static TabellenZwischenspeicher SpeicherMitDaten() => SpeicherMitDaten(out _);
+
+    private static TabellenZwischenspeicher SpeicherMitDaten(out TurnierverwaltungDbContext ctx)
     {
-        var ctx = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
+        ctx = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
@@ -177,5 +179,65 @@ public class TabellenZwischenspeicherTests
         (await speicher.EnthaeltIgnoriertesSpielAsync(GRUPPENPHASE, new HashSet<int> { 1 }, default)).Should().BeFalse();
         (await speicher.EnthaeltIgnoriertesSpielAsync(GRUPPENPHASE, new HashSet<int>(), default)).Should().BeFalse();
         (await speicher.EnthaeltIgnoriertesSpielAsync(GRUPPENPHASE, null, default)).Should().BeFalse();
+    }
+
+    // ── Verwerfen und Schlüssel, Tabellenart (#616) ─────────────────────────
+
+    [Fact]
+    public async Task Verwerfen_LaedtAuchDieAktuelleLigatabelleUndDieGruppentabellenNeu()
+    {
+        var speicher = SpeicherMitDaten();
+
+        await speicher.DurchlaufAsync(async () =>
+        {
+            var aktuell = await speicher.LigaTabelleAsync(LIGA, false, default);
+            var gruppen = await speicher.GruppenTabellenAsync(GRUPPENPHASE, default);
+
+            speicher.Verwerfen(LIGA);
+            speicher.Verwerfen(GRUPPENPHASE);
+
+            (await speicher.LigaTabelleAsync(LIGA, false, default)).Should().NotBeSameAs(aktuell);
+            (await speicher.GruppenTabellenAsync(GRUPPENPHASE, default)).Should().NotBeSameAs(gruppen);
+            return 0;
+        });
+    }
+
+    [Fact]
+    public async Task Verwerfen_BehaeltDieSpielschluesselDerRunde()
+    {
+        // Spiel-IDs ändern sich in einem Durchlauf nicht (#389): auch nach dem Verwerfen der Spiele einer Runde
+        // beantwortet der Speicher "liegt ein ignoriertes Spiel darin?" aus den gemerkten Schlüsseln.
+        var speicher = SpeicherMitDaten(out var ctx);
+
+        await speicher.DurchlaufAsync(async () =>
+        {
+            await speicher.RundenSpieleAsync(GRUPPENPHASE, default);
+            ctx.Spiele.Remove(ctx.Spiele.Single(s => s.Id == 3));
+            await ctx.SaveChangesAsync();
+            speicher.Verwerfen(GRUPPENPHASE);
+
+            (await speicher.EnthaeltIgnoriertesSpielAsync(GRUPPENPHASE, new HashSet<int> { 3 }, default)).Should().BeTrue();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public async Task LigaTabelle_AktuellerStandIstNichtDieSicherePositionierung()
+    {
+        var speicher = SpeicherMitDaten(out var ctx);
+        var spiel = ctx.Spiele.Single(s => s.Id == 1);
+        spiel.Status = SpielStatus.Abgeschlossen;
+        ctx.SpielErgebnisse.Add(new SpielErgebnis
+        {
+            Id = 1, SpielId = 1, HeimToreRegulaer = 2, AuswaertsToreRegulaer = 0,
+            EntscheidungArt = EntscheidungArt.RegulaereSpielzeit, SiegerMannschaftId = 1
+        });
+        await ctx.SaveChangesAsync();
+
+        var sicher  = await speicher.LigaTabelleAsync(LIGA, true, default);
+        var aktuell = await speicher.LigaTabelleAsync(LIGA, false, default);
+
+        sicher.Should().Contain(e => e.SicherPositioniert, "alle Spiele der Liga sind gespielt");
+        aktuell.Should().OnlyContain(e => !e.SicherPositioniert, "die Vorschau-Tabelle rechnet keine Sicherheit aus");
     }
 }
