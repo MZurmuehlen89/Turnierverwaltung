@@ -9,6 +9,16 @@
     <AnalyseAktiv>true</AnalyseAktiv>
   </PropertyGroup>
 
+  <!-- Nur die .globalconfig neben dieser Datei einbinden (#600). Das SDK sucht sonst in allen Ordnern darüber (root = true
+       begrenzt nur .editorconfig): In einem Worktree unter .claude/worktrees/ käme die des Hauptcheckouts dazu, und der
+       Compiler hebt doppelt gesetzte Schlüssel auf (MultipleGlobalAnalyzerKeys) – S3776, S138 und S107 wären dann aus -->
+  <PropertyGroup>
+    <DiscoverGlobalAnalyzerConfigFiles>false</DiscoverGlobalAnalyzerConfigFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory).globalconfig" />
+  </ItemGroup>
+
   <!-- Befunde je Projekt als SARIF unter analyse/ (nicht eingecheckt), Auswertung siehe CLAUDE.md. Ohne Analyse kein
        ErrorLog: Das MakeDir-Target unten läuft dann nicht, und der Compiler legt den Ordner nicht selbst an -->
   <PropertyGroup Condition="'$(AnalyseAktiv)' == 'true' And !$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
