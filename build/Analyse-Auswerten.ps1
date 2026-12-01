@@ -33,7 +33,9 @@ $befunde = foreach ($datei in $dateien) {
             if ($r.suppressions) { continue }
             $stufe = if ($r.level) { $r.level } else { 'warning' }
             if (-not $MitHinweisen -and $stufe -ne 'warning' -and $stufe -ne 'error') { continue }
-            $ort = $r.locations[0].physicalLocation
+            # Befunde zum ganzen Build haben keine Fundstelle, z. B. MultipleGlobalAnalyzerKeys oder AD0001 (Regel
+            # abgestürzt, etwa S138 bei einer Schwelle unter 2, #600)
+            $ort = @($r.locations)[0].physicalLocation
             $pfad = if ($ort) { ([uri]$ort.artifactLocation.uri).LocalPath.Replace("$wurzel\", '') } else { '' }
             [pscustomobject]@{
                 Regel   = $r.ruleId
@@ -49,12 +51,16 @@ $befunde = $befunde | Sort-Object Regel, Datei, Zeile, Meldung -Unique
 
 if ($Seit) {
     $geaendert = @(git -C $wurzel diff --name-only $Seit) | ForEach-Object { $_.Replace('/', '\') }
-    $befunde = $befunde | Where-Object { $_.Datei -in $geaendert }
+    # Ohne Fundstelle immer zeigen: Solche Befunde heißen meist, dass die Analyse nicht vollständig greift (#600)
+    $befunde = $befunde | Where-Object { -not $_.Datei -or $_.Datei -in $geaendert }
 }
 
 if ($Regel -or $Seit) {
     $treffer = if ($Regel) { $befunde | Where-Object Regel -in $Regel } else { $befunde }
-    $treffer | ForEach-Object { '{0,-8} {1}:{2}  {3}' -f $_.Regel, $_.Datei, $_.Zeile, $_.Meldung }
+    $treffer | ForEach-Object {
+        $stelle = if ($_.Datei) { "$($_.Datei):$($_.Zeile)" } else { '(ohne Fundstelle)' }
+        '{0,-8} {1}  {2}' -f $_.Regel, $stelle, $_.Meldung
+    }
 }
 else {
     $befunde | Group-Object Regel, Stufe | Sort-Object Count -Descending |
