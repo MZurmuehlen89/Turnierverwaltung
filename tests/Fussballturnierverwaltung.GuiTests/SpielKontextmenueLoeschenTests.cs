@@ -41,7 +41,7 @@ public sealed partial class SpielKontextmenueLoeschenTests(TurnierverwaltungApp 
         var texte = dialog.Element.FindAllDescendants().Select(e => e.NameOrEmpty()).Where(t => t.Length > 0).ToList();
         var hinweis = texte.Select(t => HinweisMuster().Match(t)).FirstOrDefault(m => m.Success);
         hinweis.Should().NotBeNull($"die Rückfrage nennt die Auswirkung auf die Folgerunde, sie lautet: {string.Join(" | ", texte)}");
-        int betroffen = int.Parse(hinweis!.Groups[1].Value);
+        int betroffen = int.Parse(hinweis.Groups[1].Value);
         betroffen.Should().BePositive();
         dialog.Close();
         app.Hauptfenster.WarteBisRuhig();
