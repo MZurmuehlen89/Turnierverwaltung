@@ -70,6 +70,7 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
         quoten.Aufklappen();
 
         Abwarten(() => quoten.Zeilen == 1);
+        quoten.Zeilen.Should().Be(1, "das entfernte Kontingent ist nicht mehr gespeichert");
         quoten.Zeile(0).Should().Be(erstes, "nur das entfernte Kontingent ist weg");
     }
 
