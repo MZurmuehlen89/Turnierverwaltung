@@ -102,4 +102,66 @@ public class KoQuellverknuepfungTests
         finale.HeimMannschaftId.Should().Be(1);
         finale.AuswaertsMannschaftId.Should().Be(3, "Verlierer der 2. Paarung = Team C");
     }
+
+    // ── Tests: nur geänderte Spiele werden gespeichert, Spielnummer am Rand (#616) ─
+
+    // Gelesen wird ohne Nachverfolgung: ein nur im Speicher gesetzter Wert würde die Tests der Fälle oben
+    // bestehen lassen, ohne dass etwas in der Datenbank steht.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AlleRundenVerknuepfen_SpeichertAuchWennNurEineSeiteVerknuepfbarIst(bool heimVerknuepfbar)
+    {
+        await using var ctx = NeuerContext();
+        GrundSetupAnlegen(ctx, out int hfRundeId, out int finaleRundeId);
+        HalbfinalSpielAnlegen(ctx, 1, hfRundeId, heimId: 1, auswaertsId: 2, siegerMannschaftId: null);
+        HalbfinalSpielAnlegen(ctx, 2, hfRundeId, heimId: 3, auswaertsId: 4, siegerMannschaftId: null);
+        ctx.Spiele.Add(new Spiel
+        {
+            Id = 20, TurnierInstanzId = 1, TurnierRundeId = finaleRundeId, Spielnummer = 20,
+            HeimPlatzhalterName = heimVerknuepfbar ? "Sieger Halbfinale 1" : "1. Gruppe A",
+            AuswaertsPlatzhalterName = heimVerknuepfbar ? "1. Gruppe B" : "Verlierer Halbfinale 2",
+            Status = SpielStatus.Geplant
+        });
+        ctx.SaveChanges();
+
+        await new SpielplanDienste(ctx).Quellverknuepfung.AlleRundenVerknuepfenAsync(1);
+
+        var finale = ctx.Spiele.AsNoTracking().Single(s => s.Id == 20);
+        if (heimVerknuepfbar)
+        {
+            (finale.HeimQuellSpielId, finale.HeimQuellErgebnis).Should().Be((1, SpielQuellErgebnisTyp.Sieger));
+            finale.AuswaertsQuellSpielId.Should().BeNull();
+        }
+        else
+        {
+            finale.HeimQuellSpielId.Should().BeNull();
+            (finale.AuswaertsQuellSpielId, finale.AuswaertsQuellErgebnis).Should().Be((2, SpielQuellErgebnisTyp.Verlierer));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task AlleRundenVerknuepfen_SpielnummerAusserhalbDerQuellrunde_LaesstSeiteOffen(int spielNummer)
+    {
+        await using var ctx = NeuerContext();
+        GrundSetupAnlegen(ctx, out int hfRundeId, out int finaleRundeId);
+        HalbfinalSpielAnlegen(ctx, 1, hfRundeId, heimId: 1, auswaertsId: 2, siegerMannschaftId: null);
+        HalbfinalSpielAnlegen(ctx, 2, hfRundeId, heimId: 3, auswaertsId: 4, siegerMannschaftId: null);
+        ctx.Spiele.Add(new Spiel
+        {
+            Id = 20, TurnierInstanzId = 1, TurnierRundeId = finaleRundeId, Spielnummer = 20,
+            HeimPlatzhalterName = $"Sieger Halbfinale {spielNummer}", AuswaertsPlatzhalterName = "Sieger Halbfinale 2",
+            Status = SpielStatus.Geplant
+        });
+        ctx.SaveChanges();
+
+        var verknuepfen = () => new SpielplanDienste(ctx).Quellverknuepfung.AlleRundenVerknuepfenAsync(1);
+
+        await verknuepfen.Should().NotThrowAsync("eine Spielnummer außerhalb der Quellrunde ist kein Programmfehler");
+        var finale = ctx.Spiele.AsNoTracking().Single(s => s.Id == 20);
+        finale.HeimQuellSpielId.Should().BeNull();
+        finale.AuswaertsQuellSpielId.Should().Be(2);
+    }
 }
