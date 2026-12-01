@@ -387,6 +387,82 @@ public class PlatzhalterKaskadeServiceTests
             .Should().Be(3, "die Spiele ohne „Sieger Quali 1“ behalten ihr Ergebnis");
     }
 
+    // ── Tests: Liga mit Platzhaltern in der Kaskade (Issue #719, Lücke aus #355) ─────────
+
+    private static Task<int> QualiUndPlatzhalterLigaAnlegen(TurnierverwaltungDbContext ctx, bool mitRueckspiel)
+        => QualiUndPlatzhalterGruppenAnlegen(ctx, mitRueckspiel, entschiedeneQualiSpiele: 4,
+            [(1, null, "Sieger Quali 1"), (1, null, "Sieger Quali 2"), (1, null, "Sieger Quali 3"), (1, null, "Sieger Quali 4")],
+            Rundenart.Liga);
+
+    private static async Task LigaSpieleAustragen(TurnierverwaltungDbContext ctx, int ligaId)
+    {
+        foreach (var s in ctx.Spiele.Where(s => s.TurnierRundeId == ligaId).ToList())
+        {
+            s.Status = SpielStatus.Abgeschlossen;
+            ctx.SpielErgebnisse.Add(new SpielErgebnis
+            {
+                Id = 100 + s.Id, SpielId = s.Id, HeimToreRegulaer = 1, AuswaertsToreRegulaer = 1,
+                EntscheidungArt = EntscheidungArt.RegulaereSpielzeit
+            });
+        }
+        await ctx.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 12)]
+    public async Task Kaskade_PlatzhalterLiga_OhneAenderung_KeineAuswirkung(bool mitRueckspiel, int erwarteteSpiele)
+    {
+        await using var ctx = NeuerContext();
+        int ligaId = await QualiUndPlatzhalterLigaAnlegen(ctx, mitRueckspiel);
+        await LigaSpieleAustragen(ctx, ligaId);
+        var dienste = new SpielplanDienste(ctx);
+
+        ctx.Spiele.Count(s => s.TurnierRundeId == ligaId).Should().Be(erwarteteSpiele, "jeder gegen jeden");
+        var plan = await dienste.Kaskade.PlanenAsync(1, new HashSet<int>());
+
+        plan.HatAuswirkungen.Should().BeFalse("an der Quali hat sich nichts geändert");
+        ctx.SpielErgebnisse.Count(e => e.SpielId > 4).Should().Be(erwarteteSpiele);
+    }
+
+    [Theory]
+    [InlineData(false, 3, 6)]
+    [InlineData(true, 6, 12)]
+    public async Task Kaskade_PlatzhalterLiga_KorrigiertNurSpieleDesBetroffenenPlatzes(
+        bool mitRueckspiel, int erwartetBetroffen, int erwarteteSpiele)
+    {
+        await using var ctx = NeuerContext();
+        int ligaId = await QualiUndPlatzhalterLigaAnlegen(ctx, mitRueckspiel);
+        await LigaSpieleAustragen(ctx, ligaId);
+        var dienste = new SpielplanDienste(ctx);
+
+        // Quali-Spiel 1 nachträglich anders entschieden: Team 2 statt Team 1
+        var quali1 = ctx.SpielErgebnisse.First(e => e.SpielId == 1);
+        quali1.HeimToreRegulaer = 0;
+        quali1.AuswaertsToreRegulaer = 1;
+        quali1.SiegerMannschaftId = 2;
+        await ctx.SaveChangesAsync();
+
+        var plan = await dienste.Kaskade.PlanenAsync(1, new HashSet<int>());
+        var betroffen = ctx.Spiele
+            .Where(s => s.TurnierRundeId == ligaId && (s.HeimMannschaftId == 1 || s.AuswaertsMannschaftId == 1))
+            .Select(s => s.Id).ToList();
+        betroffen.Should().HaveCount(erwartetBetroffen);
+        plan.Schritte.OfType<KaskadenSpielSchritt>().Select(s => s.SpielId)
+            .Should().BeEquivalentTo(betroffen, "nur die Spiele von „Sieger Quali 1“ hängen an Quali-Spiel 1");
+
+        await dienste.Kaskade.AusfuehrenAsync(plan);
+
+        var ligaSpiele = ctx.Spiele.Where(s => s.TurnierRundeId == ligaId).ToList();
+        ligaSpiele.Should().HaveCount(erwarteteSpiele);
+        ligaSpiele.Should().NotContain(s => s.HeimMannschaftId == 1 || s.AuswaertsMannschaftId == 1);
+        ligaSpiele.Count(s => s.HeimMannschaftId == 2 || s.AuswaertsMannschaftId == 2).Should().Be(erwartetBetroffen);
+        ligaSpiele.Should().OnlyContain(s => s.HeimMannschaftId.HasValue && s.AuswaertsMannschaftId.HasValue);
+        ctx.SpielErgebnisse.Count(e => betroffen.Contains(e.SpielId)).Should().Be(0);
+        ctx.SpielErgebnisse.Count(e => e.SpielId > 4 && !betroffen.Contains(e.SpielId))
+            .Should().Be(erwarteteSpiele - erwartetBetroffen, "die übrigen Spiele behalten ihr Ergebnis");
+    }
+
     // ── Tests: gespeicherte Gruppennummer (Issue #397) ──────────────────────
 
     [Fact]

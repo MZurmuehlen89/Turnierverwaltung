@@ -406,11 +406,14 @@ internal static class SpielplanTestdaten
             [.. slots.Select(x => (1, x.MannschaftId, x.Platzhalter))]);
 
     /// <summary>Wie <see cref="QualiUndPlatzhalterGruppeAnlegen"/>, aber mit mehreren Gruppen (Gruppe = PaarungsNummer)
-    /// und nur den ersten <paramref name="entschiedeneQualiSpiele"/> Quali-Spielen entschieden.</summary>
+    /// und nur den ersten <paramref name="entschiedeneQualiSpiele"/> Quali-Spielen entschieden.
+    /// Mit <see cref="Rundenart.Liga"/> (#719) hat die Folgerunde keine Gruppen; die Slots werden wie in der App
+    /// paarweise (Heim, Auswärts) mit fortlaufender PaarungsNummer gespeichert, <c>Gruppe</c> wird ignoriert.</summary>
     internal static async Task<int> QualiUndPlatzhalterGruppenAnlegen(
         TurnierverwaltungDbContext ctx, bool mitRueckspiel, int entschiedeneQualiSpiele,
-        (int Gruppe, int? MannschaftId, string? Platzhalter)[] slots)
+        (int Gruppe, int? MannschaftId, string? Platzhalter)[] slots, Rundenart rundenart = Rundenart.Gruppenphase)
     {
+        bool istLiga = rundenart == Rundenart.Liga;
         ctx.Verbaende.Add(new Verband { Id = 1, Name = "Verband", Kurzname = "V" });
         ctx.Laender.Add(new Land { Id = 1, Name = "Land", Kurzname = "L", FifaCode = "LAN", VerbandId = 1 });
         ctx.Regelwerke.Add(new Regelwerk { Id = 1, Name = "Standard" });
@@ -424,9 +427,10 @@ internal static class SpielplanTestdaten
             },
             new TurnierRunde
             {
-                Id = 2, TurnierInstanzId = 1, Name = "Gruppenphase", Reihenfolge = 2, Rundenart = Rundenart.Gruppenphase,
+                Id = 2, TurnierInstanzId = 1, Name = "Gruppenphase", Reihenfolge = 2, Rundenart = rundenart,
                 EingangsMannschaftsanzahl = slots.Length, AusgangsMannschaftsanzahl = 2, RegelwerkId = 1,
-                GruppenAnzahl = slots.Select(x => x.Gruppe).Distinct().Count(), MitRueckspiel = mitRueckspiel
+                GruppenAnzahl = istLiga ? null : slots.Select(x => x.Gruppe).Distinct().Count(),
+                MitRueckspiel = mitRueckspiel
             });
         ctx.Mannschaften.AddRange(Enumerable.Range(1, 10)
             .Select(i => new Mannschaft { Id = i, Name = $"Team {i}", Kurzname = $"T{i}", LandId = 1 }));
@@ -454,12 +458,21 @@ internal static class SpielplanTestdaten
         ctx.Auslosungen.Add(auslosung);
         await ctx.SaveChangesAsync();
 
-        foreach (var (gruppe, mannschaftId, platzhalter) in slots)
-            ctx.AuslosungsErgebnisse.Add(new AuslosungsErgebnis
-            {
-                AuslosungId = auslosung.Id, PaarungsNummer = gruppe,
-                HeimMannschaftId = mannschaftId, HeimPlatzhalterName = platzhalter
-            });
+        if (istLiga)
+            for (int i = 0; i + 1 < slots.Length; i += 2)
+                ctx.AuslosungsErgebnisse.Add(new AuslosungsErgebnis
+                {
+                    AuslosungId = auslosung.Id, PaarungsNummer = i / 2 + 1,
+                    HeimMannschaftId = slots[i].MannschaftId, HeimPlatzhalterName = slots[i].Platzhalter,
+                    AuswaertsMannschaftId = slots[i + 1].MannschaftId, AuswaertsPlatzhalterName = slots[i + 1].Platzhalter
+                });
+        else
+            foreach (var (gruppe, mannschaftId, platzhalter) in slots)
+                ctx.AuslosungsErgebnisse.Add(new AuslosungsErgebnis
+                {
+                    AuslosungId = auslosung.Id, PaarungsNummer = gruppe,
+                    HeimMannschaftId = mannschaftId, HeimPlatzhalterName = platzhalter
+                });
         await ctx.SaveChangesAsync();
 
         var dienste = new SpielplanDienste(ctx);
