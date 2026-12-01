@@ -59,6 +59,20 @@ public sealed class SimulationsReiter(Window fenster, Hauptfenster hauptfenster)
                 : null,
             Hauptfenster.Ladezeit, $"Spielbericht {heim} – {auswaerts} mit Wiederholungsspiel");
 
+    /// <summary>„Turnierspiel simulieren“ (#662) für das gezeigte, schon gespielte Spiel: simuliert neu, nachdem die Rückfrage
+    /// „Ergebnis überschreiben“ mit <paramref name="bestaetigen"/> beantwortet ist.</summary>
+    public void TurnierspielNeuSimulieren(bool bestaetigen)
+    {
+        const string RUECKFRAGE = "Ergebnis überschreiben";
+        fenster.ActivateById("Befehlsleiste.TurnierspielSimulieren");
+        var dialog = Dialog.WaitFor(fenster, RUECKFRAGE);
+        if (bestaetigen) dialog.Confirm();
+        else dialog.Close();
+        Wait.Until(() => Dialog.FindOpen(fenster).All(d => d.Title != RUECKFRAGE), Wait.DefaultTimeout,
+            $"Dialog '{RUECKFRAGE}' geschlossen");
+        hauptfenster.WarteBisRuhig();
+    }
+
     /// <summary>Ob neben dem Spiel eine Karte des Wiederholungsspiels steht.</summary>
     public bool ZeigtWiederholungsspiel => fenster.TryFindById(WIEDERHOLUNGSSPIEL) is not null;
 

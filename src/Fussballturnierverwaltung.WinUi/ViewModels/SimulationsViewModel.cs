@@ -152,6 +152,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
                 new RibbonAktion
                 {
                     Header = "Turnierspiel simulieren",
+                    AutomationId = "Befehlsleiste.TurnierspielSimulieren",
                     Befehl = TurnierSpielSimulierenBefehl,
                     IconGlyph = "",
                 },

@@ -61,6 +61,15 @@ public sealed class TurnierbaumAnsicht(Window fenster, Hauptfenster hauptfenster
         hauptfenster.WarteBisRuhig();
     }
 
+    /// <summary>Blättert zurück („‹“, #662) und wartet, bis sich die linke Spalte geändert hat.</summary>
+    public void VorherigeRunde()
+    {
+        string vorher = LinkeSpalte;
+        fenster.ActivateById("TurnierBaum.VorherigeRunde");
+        Wait.Until(() => LinkeSpalte != vorher, Wait.DefaultTimeout, "Turnierbaum zurückgeblättert");
+        hauptfenster.WarteBisRuhig();
+    }
+
     public void NaechsteRunde()
     {
         string vorher = LinkeSpalte;

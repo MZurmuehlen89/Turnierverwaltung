@@ -48,6 +48,9 @@ public sealed class StatistikAuswertungenTests(TurnierverwaltungApp app) : IClas
         var serien = statistik.Tabelle("Serien");
         var fairplay = statistik.Tabelle("Fairplay");
         var verbaende = statistik.Tabelle("Verbände");
+        statistik.AuswertungWaehlen("Turnier");
+        statistik.TurnierausgangOffenAbwarten().Should().StartWith("Noch offen",
+            "nach drei von 34 Spieltagen steht der Sieger nicht fest (#662)");
         statistik.AuswertungWaehlen("Tabellenverlauf");
         var verlaufAktuell = statistik.RundentabelleNach("aktueller Stand");
         var verlaufNachErstem = statistik.RundentabelleNach("nach dem 1. Spieltag");

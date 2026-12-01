@@ -34,6 +34,26 @@ public sealed class StatistikReiter(Window fenster, Hauptfenster hauptfenster)
         return [sieger.NameOrEmpty(), .. fenster.FindAllById("Statistik.Platzierung").Select(p => p.NameOrEmpty())];
     }
 
+    /// <summary>Der Hinweis „Noch offen – …“ der Auswertung „Turnier“, solange der Sieger nicht feststeht (#662); leer, wenn
+    /// keiner dasteht.</summary>
+    public string TurnierausgangOffenAbwarten()
+    {
+        Wait.Within(() => fenster.TryFindById("Statistik.TurnierausgangOffen") is not null, Wait.DefaultTimeout);
+        return fenster.TryFindById("Statistik.TurnierausgangOffen")?.NameOrEmpty() ?? string.Empty;
+    }
+
+    /// <summary>Der in der Liste der Auswertungen gewählte Eintrag, sobald er <paramref name="erwartet"/> enthält.</summary>
+    public string GewaehlteAuswertungAbwarten(string erwartet)
+    {
+        Wait.Within(() => GewaehlteAuswertung().Contains(erwartet, StringComparison.Ordinal), Wait.DefaultTimeout);
+        return GewaehlteAuswertung();
+    }
+
+    private string GewaehlteAuswertung() =>
+        fenster.FindById("Statistik.Auswertungen")
+            .ReadAllItems(e => e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.NameOrEmpty() : null)
+            .FirstOrDefault() ?? string.Empty;
+
     /// <summary>Die sichtbare Tabelle; die Zellen jeder Zeile werden den Spaltenköpfen der Reihe nach zugeordnet.</summary>
     public IReadOnlyList<TabellenZeile> Tabelle()
     {

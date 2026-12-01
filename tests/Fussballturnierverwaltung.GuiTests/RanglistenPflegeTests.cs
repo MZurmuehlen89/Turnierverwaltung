@@ -74,6 +74,26 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         (await GespeicherteReihenfolgeAsync(name)).Should().Equal("Belgien", "Frankreich", "Portugal");
     }
 
+    /// <summary>Zusatzwert eines Eintrags (#662 K9): bleibt nach Speichern und erneutem Öffnen stehen.</summary>
+    [Fact]
+    public async Task EintragPunkte_WerdenGespeichert()
+    {
+        string name = await TestRanglisten.NationenAnlegenAsync(datenbank, _nationen);
+        var seite = app.Hauptfenster.RanglistenOeffnen();
+        seite.Editor.Auswaehlen(name);
+        seite.EintragPunkte("Spanien").Should().BeEmpty("davor: kein Zusatzwert");
+
+        seite.EintragPunkteSetzen("Spanien", "1850");
+        seite.SpeichernFreigabeAbwarten(true).Should().BeTrue("der Wert ist eine Änderung");
+        seite.Editor.Speichern();
+
+        app.Hauptfenster.MannschaftenOeffnen();
+        var wieder = app.Hauptfenster.RanglistenOeffnen();
+        wieder.Editor.Auswaehlen(name);
+        wieder.EintragPunkte("Spanien").Should().Be("1850", "gespeichert und erneut geöffnet");
+        wieder.EintragPunkte("Frankreich").Should().BeEmpty();
+    }
+
     /// <summary>Die Suche springt zum Treffer und markiert ihn; ein unbekannter Text meldet „kein Treffer“.</summary>
     [Fact]
     public async Task InListeSuchen_MarkiertDenTreffer()

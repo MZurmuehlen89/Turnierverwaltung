@@ -37,6 +37,15 @@ public sealed class SpielberichtTests(TurnierverwaltungApp app) : IClassFixture<
         var angesehen = turnier.SpielverlaufAnsehen().BerichtAbwarten(erstes.Heim, erstes.Auswaerts);
         angesehen.Should().BeEquivalentTo(ausfuehrlich, "„Spielverlauf ansehen“ zeigt das gespeicherte Protokoll");
         ErgebnisImSpielplan(turnier, erstes).Should().Be(ausfuehrlich.Kopf.Tore, "Ansehen simuliert nicht neu");
+
+        // „Turnierspiel simulieren“ (#662): abgelehnt bleibt das Ergebnis, bestätigt gilt das neue im Spielplan
+        turnier.Spielplan().SpielWaehlen(erstes.Heim, erstes.Auswaerts);
+        turnier.SpielverlaufAnsehen().TurnierspielNeuSimulieren(bestaetigen: false);
+        ErgebnisImSpielplan(turnier, erstes).Should().Be(ausfuehrlich.Kopf.Tore, "abgelehnt bleibt das Ergebnis");
+        turnier.Spielplan().SpielWaehlen(erstes.Heim, erstes.Auswaerts);
+        turnier.SpielverlaufAnsehen().TurnierspielNeuSimulieren(bestaetigen: true);
+        var neu = turnier.SimulationNachSprung().BerichtAbwarten(erstes.Heim, erstes.Auswaerts);
+        BerichtStimmig(neu, ErgebnisImSpielplan(turnier, erstes));
     }
 
     // ── Großchancen (#431, K8, K10) ───────────────────────────────────────

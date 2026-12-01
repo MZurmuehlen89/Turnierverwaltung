@@ -47,6 +47,9 @@ public sealed class TurnierdurchfuehrungSeite(Window fenster, Hauptfenster haupt
     /// <summary>Der Reiter „Simulation“, ohne dorthin zu wechseln: für den Fall, dass ein Menü schon dorthin gesprungen ist.</summary>
     public SimulationsReiter SimulationNachSprung() => new(fenster, hauptfenster);
 
+    /// <summary>Der Reiter „Statistik“, ohne dorthin zu wechseln: für den Fall, dass ein Menü schon dorthin gesprungen ist.</summary>
+    public StatistikReiter StatistikNachSprung() => new(fenster, hauptfenster);
+
     public StatistikReiter Statistik() => Reiter("Statistik", () => new StatistikReiter(fenster, hauptfenster));
 
     private T Reiter<T>(string kopf, Func<T> erzeugen)

@@ -49,6 +49,13 @@ public sealed class SpielKontextmenueTests(TurnierverwaltungApp app) : IClassFix
         spielplan.HeimToreDerLeiste.Should().Be(Spielstand.Tore(gespielt.Ergebnis)!.Value.Heim.ToString());
         menue.Schliessen();
 
+        // „Statistik von …“ (#662 K9) führt in den Reiter Statistik zur Mannschaftsauswertung
+        menue = _offenesMenue = spielplan.Kontextmenue(gespielt.Heim, gespielt.Auswaerts);
+        menue.Waehlen($"Statistik von {gespielt.Heim}");
+        turnier.StatistikNachSprung().GewaehlteAuswertungAbwarten("Mannschaft").Should().Contain("Mannschaft");
+        spielplan = turnier.Spielplan();
+        spielplan.SpieltagWaehlen(1);
+
         menue = _offenesMenue = spielplan.Kontextmenue(gespielt.Heim, gespielt.Auswaerts);
         menue.Waehlen(SpielMenue.SPIELVERLAUF_ANSEHEN);
         var bericht = turnier.SimulationNachSprung().BerichtAbwarten(gespielt.Heim, gespielt.Auswaerts);

@@ -42,6 +42,11 @@ public sealed class TurnierbaumPlatzDreiTests(TurnierverwaltungApp app) : IClass
         var (links, finale) = baum.KartenMittenNachLayout(links: 1, rechts: 1,
             (l, r) => Math.Abs(r[0] - l[0]) <= TOLERANZ);
         finale.Single().Should().BeApproximately(links.Single(), TOLERANZ, "das Finale steht auf Höhe der Platz-3-Karte");
+
+        // #662 K9: zurück blättern zeigt wieder Halbfinale | Spiel um Platz 3
+        baum.VorherigeRunde();
+        baum.WarteAufFenster(HALBFINALE, SPIEL_UM_PLATZ_DREI);
+        baum.KartenNachAufbau(3).Should().HaveCount(3, "zwei Halbfinals und das Spiel um Platz 3");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
