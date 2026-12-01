@@ -141,6 +141,14 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
         return team;
     }
 
+    /// <summary>„Neu vorbelegen“ in der Befehlsleiste: verwirft die von Hand geänderte Auswahl und stellt den Vorschlag
+    /// aus den Ranglisten wieder her (#662). Eine Rückfrage gibt es nicht.</summary>
+    public void PoolNeuVorbelegen()
+    {
+        fenster.ActivateById("Befehlsleiste.PoolNeuVorbelegen");
+        hauptfenster.WarteBisRuhig();
+    }
+
     private IReadOnlyList<AutomationElement> PoolEintraege() =>
         fenster.FindById("Teilnehmerpool.Pool").FindAllDescendants(cf => cf.ByControlType(ControlType.ListItem));
 

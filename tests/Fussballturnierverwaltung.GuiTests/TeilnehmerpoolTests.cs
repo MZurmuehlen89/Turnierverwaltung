@@ -6,7 +6,8 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// <summary>Teilnehmerpool (#576): Conference League mit der Landesquote „Deutschland · 4“ — der Pool ist vorbelegt und
 /// erfüllt die Quote. Ein deutscher Verein per Doppelklick heraus verletzt sie, „Automatisch befüllen“ ist dann gesperrt
 /// und der Reiter Lostöpfe weist darauf hin; ein Reiterwechsel fragt, ob der geänderte Pool verworfen werden soll. Ein
-/// deutscher Verein hinein, und alles ist wieder möglich. Eigene
+/// deutscher Verein hinein, und alles ist wieder möglich; „Neu vorbelegen“ stellt nach einem weiteren Herausnehmen den
+/// Vorschlag wieder her (#662). Eigene
 /// Klasse und damit eigene App-Sitzung, weil das Anlegen mit ungespeicherten Quoten abbrechen kann (wie
 /// <see cref="QuoteFilterTests"/>).</summary>
 public sealed class TeilnehmerpoolTests(TurnierverwaltungApp app)
@@ -54,6 +55,17 @@ public sealed class TeilnehmerpoolTests(TurnierverwaltungApp app)
         auslosung.Quote(LAND).Should().Be("4 / 4");
         auslosung.PoolMaengel.Should().BeEmpty();
         auslosung.AutomatischBefuellenMoeglich().Should().BeTrue("der Pool erfüllt seine Quoten wieder");
+
+        // „Neu vorbelegen“ (#662 K4): eine von Hand geänderte Auswahl wird verworfen, der Vorschlag steht wieder da
+        string nochmalHeraus = auslosung.ErstesAusPoolNehmen();
+        KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == "35 / 36");
+        auslosung.PoolMaengel.Should().NotBeEmpty("'{0}' fehlt dem Pool", nochmalHeraus);
+        auslosung.PoolNeuVorbelegen();
+        KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == VOLL);
+        auslosung.Quote(GESAMT).Should().Be(VOLL, "der Vorschlag erfüllt die Quote wieder");
+        auslosung.Quote(LAND).Should().Be("4 / 4");
+        auslosung.PoolMaengel.Should().BeEmpty();
+        auslosung.AutomatischBefuellenMoeglich().Should().BeTrue("mit dem Vorschlag ist die Automatik wieder frei");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
