@@ -5,7 +5,7 @@ namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Landes-Quoten als Kontingente im Turnierkopf (#572): Spielklasse und Startplatz aus der Ligapyramide des
 /// Landes (der Seed verknüpft Deutschland mit seiner Pyramide), Platzbereich in der Spalte „ergibt“, freie Plätze
-/// gegen den Eingang der ersten Runde. Das Turnier kommt aus <see cref="KontingentTurnier"/>; der Seed bleibt
+/// gegen den Eingang der ersten Runde; Entfernen einer Zeile (#662). Das Turnier kommt aus <see cref="KontingentTurnier"/>; der Seed bleibt
 /// unverändert.</summary>
 public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
@@ -59,6 +59,18 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
 
         Abwarten(() => quoten.Zeilen == 2);
         new[] { quoten.Zeile(0), quoten.Zeile(1) }.Should().Equal(erstes, vorschlag with { Ergibt = "Bundesliga, Plätze 5–6" });
+
+        // Entfernen (#662, K6): die zweite Zeile ist nach Speichern und erneutem Öffnen weg, die erste bleibt
+        quoten.Entfernen(1);
+        turniere.Kopf().Speichern();
+        app.Hauptfenster.MannschaftenOeffnen();
+        turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Kopf().Auswaehlen(name);
+        quoten = turniere.Quoten();
+        quoten.Aufklappen();
+
+        Abwarten(() => quoten.Zeilen == 1);
+        quoten.Zeile(0).Should().Be(erstes, "nur das entfernte Kontingent ist weg");
     }
 
     /// <summary>Live-Prüfung der Quoten (#595): Ein Kontingent, das nicht in die Spielklasse passt, markiert „ab Platz“

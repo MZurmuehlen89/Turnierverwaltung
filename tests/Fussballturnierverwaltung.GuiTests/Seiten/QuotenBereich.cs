@@ -51,6 +51,14 @@ public sealed class QuotenBereich(Window fenster)
             "Quoten zugeklappt");
     }
 
+    /// <summary>Entfernt die Landes-Quoten-Zeile <paramref name="zeile"/> mit „✕“ und wartet, bis sie weg ist.</summary>
+    public void Entfernen(int zeile)
+    {
+        int vorher = Zeilen;
+        Feld("Turnierkopf.LandesQuoteEntfernen", zeile).Activate();
+        Wait.Until(() => Zeilen == vorher - 1, Wait.DefaultTimeout, "Landes-Quoten-Zeile entfernt");
+    }
+
     public void AnzahlSetzen(int zeile, int anzahl) =>
         Feld("Turnierkopf.LandesQuoteAnzahl", zeile).Patterns.RangeValue.Pattern.SetValue(anzahl);
 
