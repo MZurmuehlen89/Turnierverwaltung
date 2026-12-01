@@ -62,9 +62,9 @@ public class SchrittweiseZerlegungTests
     [Fact]
     public void UnverteilbarerPlanMitVielenWegen_BrichtAnDerKnotengrenzeMitNullAb()
     {
-        // Dreizehn Teams: kein Spieltag kann alle paaren (ungerade Zahl); das Durchprobieren aller Wege überschreitet
+        // Fünfzehn Teams: kein Spieltag kann alle paaren (ungerade Zahl); das Durchprobieren aller Wege überschreitet
         // die Knotengrenze — dann gibt es keine Verteilung.
-        var paarungen = JederGegenJeden(13);
+        var paarungen = JederGegenJeden(15);
 
         SpieltagZerlegung.Zerlegen(paarungen, new Random(1), maxVersuche: 2).Should().BeNull();
     }
