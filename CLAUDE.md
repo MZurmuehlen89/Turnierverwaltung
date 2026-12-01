@@ -116,7 +116,7 @@ swapped on purpose for the second leg).
 **Evaluation**: after a build, `pwsh build/Analyse-Auswerten.ps1` counts warnings per rule; `-MitHinweisen`
 includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
 
-**Pitfalls** (all handled in the config, keep them in mind when changing it):
+**Pitfalls** (the first three are handled in the config, keep them in mind when changing it):
 - Sonar ignores `generated_code = true` from `.editorconfig` — exclusions go into `sonar.exclusions` in `build/SonarLint.xml`.
 - The WinUi XAML pre-compile pass (`XamlPreCompile`) runs the compiler without analyzers but with the same
   `ErrorLog`; `Directory.Build.props` blanks the `ErrorLog` around that target, otherwise an incremental build

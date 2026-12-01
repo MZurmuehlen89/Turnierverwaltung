@@ -14,7 +14,8 @@ param(
     [string[]] $Regel,
     # Auch Befunde der Stufe "note" (suggestion) zählen, nicht nur Warnungen
     [switch] $MitHinweisen,
-    # Nur Befunde in Dateien, die gegenüber diesem Git-Stand geändert sind (Review, #732), z. B. -Seit main
+    # Nur Befunde in Dateien, die gegenüber diesem Git-Stand geändert sind (Review, #732), z. B. -Seit main;
+    # dazu immer die Befunde ohne Fundstelle (#600)
     [string] $Seit
 )
 
@@ -42,12 +43,14 @@ $befunde = foreach ($datei in $dateien) {
                 Stufe   = $stufe
                 Datei   = $pfad
                 Zeile   = $ort.region.startLine
+                # Ohne Fundstelle sagt nur das Projekt, wo der Befund entstand; es hält gleiche Meldungen auseinander
+                Stelle  = if ($pfad) { "${pfad}:$($ort.region.startLine)" } else { "(ohne Fundstelle: $($datei.BaseName))" }
                 Meldung = $r.message.text
             }
         }
     }
 }
-$befunde = $befunde | Sort-Object Regel, Datei, Zeile, Meldung -Unique
+$befunde = $befunde | Sort-Object Regel, Datei, Zeile, Stelle, Meldung -Unique
 
 if ($Seit) {
     $geaendert = @(git -C $wurzel diff --name-only $Seit) | ForEach-Object { $_.Replace('/', '\') }
@@ -57,10 +60,7 @@ if ($Seit) {
 
 if ($Regel -or $Seit) {
     $treffer = if ($Regel) { $befunde | Where-Object Regel -in $Regel } else { $befunde }
-    $treffer | ForEach-Object {
-        $stelle = if ($_.Datei) { "$($_.Datei):$($_.Zeile)" } else { '(ohne Fundstelle)' }
-        '{0,-8} {1}  {2}' -f $_.Regel, $stelle, $_.Meldung
-    }
+    $treffer | ForEach-Object { '{0,-8} {1}  {2}' -f $_.Regel, $_.Stelle, $_.Meldung }
 }
 else {
     $befunde | Group-Object Regel, Stufe | Sort-Object Count -Descending |
