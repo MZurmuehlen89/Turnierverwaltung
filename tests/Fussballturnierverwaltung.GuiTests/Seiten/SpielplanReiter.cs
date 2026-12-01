@@ -130,6 +130,19 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
     public IReadOnlyList<string> Tabelle() =>
         [.. fenster.FindAllById("Tabelle.Mannschaft").Select(m => m.NameOrEmpty())];
 
+    /// <summary>Die Spalte „Vortrag“ (#355) der Tabelle ohne Gruppen, je Mannschaft in Tabellenreihenfolge: die
+    /// übernommenen Punkte, bei gerundetem Wert mit Pfeil (↓/↑), „–“ solange das Team nicht feststeht. Leer, solange die
+    /// Tabelle keine Zeilen hat.</summary>
+    public IReadOnlyList<(string Mannschaft, string Vortrag)> Vortraege()
+    {
+        var mannschaften = Tabelle();
+        var vortraege = fenster.FindAllById("Tabelle.Vortrag").Select(v => v.NameOrEmpty()).ToList();
+        if (mannschaften.Count != vortraege.Count)
+            throw new InvalidOperationException(
+                $"Die Tabelle hat {mannschaften.Count} Mannschaften, aber {vortraege.Count} Vortragswerte.");
+        return [.. mannschaften.Zip(vortraege)];
+    }
+
     // ── Schweizer System ──────────────────────────────────────────────────────
 
     /// <summary>„Spieltag x von y“ in der Kopfzeile einer Runde „Schweizer System“.</summary>

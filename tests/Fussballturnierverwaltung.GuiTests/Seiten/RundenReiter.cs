@@ -253,6 +253,35 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     public void SpielbedeutungWaehlen(string spielbedeutung) =>
         fenster.FindById("Runden.Spielbedeutung").AsComboBox().SelectItem(spielbedeutung);
 
+    // ── Punkteübernahme (#355, #719) ─────────────────────────────────────────
+
+    /// <summary>Ob „Punkteübernahme“ im Formular der gezeigten Runde steht (nur bei Runden mit Tabelle, die aus genau
+    /// einer Runde mit Tabelle gespeist werden – sonst ist die Zeile ausgeblendet).</summary>
+    public bool PunkteuebernahmeSichtbar => fenster.TryFindById("Runden.Punkteuebernahme") is not null;
+
+    /// <summary>Wartet, bis die Auswahl „Punkteübernahme“ <paramref name="sichtbar"/> ist, und liefert, ob sie es ist.</summary>
+    public bool PunkteuebernahmeSichtbarAbwarten(bool sichtbar)
+    {
+        Wait.Within(() => PunkteuebernahmeSichtbar == sichtbar, Wait.DefaultTimeout);
+        return PunkteuebernahmeSichtbar;
+    }
+
+    /// <summary>Angezeigter Modus der Punkteübernahme, z. B. „alle Punkte“; leer, solange die Auswahl fehlt.</summary>
+    public string Punkteuebernahme =>
+        fenster.TryFindById("Runden.Punkteuebernahme")?.AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault()
+        ?? string.Empty;
+
+    /// <summary>Wartet, bis die Punkteübernahme <paramref name="erwartet"/> anzeigt, und liefert die angezeigte. Nach dem
+    /// Laden einer Runde steht der Modus erst einen Augenblick später da (#355: dort wurde er auf „keine“ zurückgesetzt).</summary>
+    public string PunkteuebernahmeAbwarten(string erwartet)
+    {
+        Wait.Within(() => Punkteuebernahme == erwartet, Wait.DefaultTimeout);
+        return Punkteuebernahme;
+    }
+
+    public void PunkteuebernahmeWaehlen(string modus) =>
+        fenster.FindById("Runden.Punkteuebernahme").AsComboBox().SelectItem(modus);
+
     /// <summary>„Anzahl Spieltage“ einer Runde „Schweizer System“ – ausdrücklich gesetzt, damit ein Test nicht vom
     /// Vorschlag des Formulars abhängt.</summary>
     public void SpieltageSetzen(int spieltage) => WertSetzen("AnzahlSpieltage", spieltage.ToString());
