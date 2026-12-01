@@ -116,11 +116,16 @@ swapped on purpose for the second leg).
 **Evaluation**: after a build, `pwsh build/Analyse-Auswerten.ps1` counts warnings per rule; `-MitHinweisen`
 includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
 
-**Pitfalls** (both handled in the config, keep them in mind when changing it):
+**Pitfalls** (all handled in the config, keep them in mind when changing it):
 - Sonar ignores `generated_code = true` from `.editorconfig` — exclusions go into `sonar.exclusions` in `build/SonarLint.xml`.
 - The WinUi XAML pre-compile pass (`XamlPreCompile`) runs the compiler without analyzers but with the same
   `ErrorLog`; `Directory.Build.props` blanks the `ErrorLog` around that target, otherwise an incremental build
   overwrites the WinUi SARIF file with an empty analysis.
+- The SDK collects `.globalconfig` from **every** parent folder (`root = true` only stops `.editorconfig`), and the
+  compiler drops keys set twice (`MultipleGlobalAnalyzerKeys`). `Directory.Build.props` therefore turns the search off
+  and includes only its own file, so worktrees under `.claude/worktrees/` report the same findings (#600).
+- Findings without a location (`MultipleGlobalAnalyzerKeys`, `AD0001`) usually mean the analysis is incomplete;
+  `Analyse-Auswerten.ps1` lists them even with `-Seit`. S138 only accepts thresholds ≥ 2, below that it crashes (`AD0001`).
 
 ## Model recommendation at every issue start (user rule 18.11.2026, binding)
 
