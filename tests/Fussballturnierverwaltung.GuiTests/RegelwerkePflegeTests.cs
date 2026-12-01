@@ -30,12 +30,14 @@ public sealed class RegelwerkePflegeTests(TurnierverwaltungApp app) : IClassFixt
 
         _seite.Editor.Auswaehlen(name);
         _seite.Editor.WertSetzen("GueltigVon", "1994");
+        _seite.Editor.WertSetzen("GueltigBis", "2005");
         _seite.PunkteSetzen(new Punkte(3, 1, 0));
         _seite.Editor.Speichern();
 
         // Nach dem Speichern lädt die Seite neu; das Formular zeigt dann die Werte aus der Datenbank
         _seite.Editor.Auswaehlen(name);
         _seite.Editor.Wert("GueltigVon").Should().Be("1994");
+        _seite.Editor.Wert("GueltigBis").Should().Be("2005", "Gültig bis (#662) bleibt nach dem Neuladen stehen");
         _seite.Punkte.Should().Be(new Punkte(3, 1, 0));
     }
 
@@ -58,6 +60,20 @@ public sealed class RegelwerkePflegeTests(TurnierverwaltungApp app) : IClassFixt
         _seite.PunkteSetzen(new Punkte(3, 1, 0));
         Feldmarkierung.FehlerAbwarten(_seite.Editor.Feld("PunkteSieg"), "").Should().BeEmpty();
         _seite.Editor.SpeichernFreigabeAbwarten(true).Should().BeTrue();
+
+        _seite.Editor.Abbrechen();
+    }
+
+    /// <summary>Hinweis zum direkten Vergleich (#628, #662 K9): Das Regelset „UEFA Standard“ rechnet für den Rest neu, ein
+    /// Set ohne direkten Vergleich zeigt keinen Hinweis, „FIFA Standard“ lässt die folgenden Kriterien entscheiden.</summary>
+    [Fact]
+    public void Regelset_ZeigtDenHinweisZumDirektenVergleich()
+    {
+        _seite.Editor.Neu();
+        _seite.Editor.WertSetzen("Name", EindeutigerName());
+
+        _seite.RegelsetWaehlen("UEFA Standard", "neu gerechnet").Should().Contain("Mini-Tabelle");
+        _seite.RegelsetWaehlen("FIFA Standard", "folgenden Kriterien").Should().Contain("Mini-Tabelle");
 
         _seite.Editor.Abbrechen();
     }

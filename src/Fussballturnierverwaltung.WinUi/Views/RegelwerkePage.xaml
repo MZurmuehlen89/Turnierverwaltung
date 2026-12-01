@@ -172,7 +172,7 @@
                     <!-- RANKING-REGELSET: Rangfolge in Liga und Gruppe, Kriterien nur zur Anzeige (#354) -->
                     <TextBlock Text="RANGFOLGE IN LIGA UND GRUPPE" FontWeight="SemiBold" FontSize="11" Opacity="0.6" Margin="0,0,0,8" />
 
-                    <ComboBox ItemsSource="{Binding RankingSetOptionen}"
+                    <ComboBox AutomationProperties.AutomationId="Regelwerke.Regelset" ItemsSource="{Binding RankingSetOptionen}"
                               SelectedItem="{Binding AusgewaehltesRankingSet, Mode=TwoWay}"
                               DisplayMemberPath="Anzeige"
                               HorizontalAlignment="Stretch" Margin="0,0,0,8" />

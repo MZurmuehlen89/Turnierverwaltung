@@ -150,6 +150,10 @@ public sealed class StammdatenEditor(
     /// <paramref name="text"/> anzeigt.</summary>
     public void Auswahl(string feld, string text) => fenster.FindById($"{praefix}.{feld}").AsComboBox().SelectItem(text);
 
+    /// <summary>Der gewählte Eintrag der Auswahlliste <c>&lt;Präfix&gt;.<paramref name="feld"/></c>; leer ohne Wahl.</summary>
+    public string AuswahlGewaehlt(string feld) =>
+        fenster.FindById($"{praefix}.{feld}").AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
+
     /// <summary>Die Einträge der Auswahlliste <c>&lt;Präfix&gt;.<paramref name="feld"/></c>, wie sie jetzt angeboten werden (#709).</summary>
     public IReadOnlyList<string> AuswahlAngebot(string feld)
     {

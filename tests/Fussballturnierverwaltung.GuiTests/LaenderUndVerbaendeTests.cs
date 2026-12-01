@@ -42,6 +42,29 @@ public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassF
         _seite.Verband(name).Should().Be(new VerbandEintrag(name, neuesKuerzel));
     }
 
+    /// <summary>Vereinsrangliste des Verbands (#574, #662 K9): Die Zuordnung bleibt nach Speichern und erneutem Öffnen
+    /// stehen; ohne Wahl zeigt das Feld „keine“.</summary>
+    [Fact]
+    public void Verband_Vereinsrangliste_WirdGespeichert()
+    {
+        string name = EindeutigerName();
+        _seite.VerbandAnlegen(name, Kuerzel());
+        var verbaende = _seite.VerbaendeReiter();
+        verbaende.Auswaehlen(name);
+        string davor = verbaende.AuswahlGewaehlt("VereinsRangliste");
+        string rangliste = verbaende.AuswahlAngebot("VereinsRangliste").First(t => t.Contains(MiniTurnier.RANGLISTE));
+        rangliste.Should().NotBe(davor);
+
+        verbaende.Auswahl("VereinsRangliste", rangliste);
+        verbaende.Speichern();
+
+        app.Hauptfenster.MannschaftenOeffnen();
+        var wieder = app.Hauptfenster.LaenderUndVerbaendeOeffnen().VerbaendeReiter();
+        wieder.Auswaehlen(name);
+        Wait.Within(() => wieder.AuswahlGewaehlt("VereinsRangliste") == rangliste, Wait.DefaultTimeout);
+        wieder.AuswahlGewaehlt("VereinsRangliste").Should().Be(rangliste, "gespeichert und erneut geöffnet");
+    }
+
     /// <summary>Live-Prüfung (#602): der leere Name ist markiert und sperrt Speichern, die Leiste springt hinein.</summary>
     [Fact]
     public void Verband_OhneNamen_SperrtSpeichernUndMarkiertDenNamen()
