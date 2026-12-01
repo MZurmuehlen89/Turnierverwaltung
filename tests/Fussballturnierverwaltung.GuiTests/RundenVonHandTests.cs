@@ -147,5 +147,64 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         gespeichert.SpielbedeutungAbwarten(HOCH).Should().Be(HOCH);
     }
 
+    /// <summary>Tabellenbereich und „Ein Gegner je Topf“ (#662, K5): nach Speichern und erneutem Öffnen unverändert.</summary>
+    [Fact]
+    public void TopfLiga_BereichUndEinGegnerJeTopf_BleibenNachDemSpeichernErhalten()
+    {
+        const string LIGAPHASE = "Ligaphase";
+        const string BEZEICHNUNG = "Champions League";
+        string name = EindeutigerName();
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(name, "2027", 36, REGELWERK);
+        var runden = turniere.Runden();
+        runden.Anlegen(LIGAPHASE, "Topf-Liga (Swiss-Modell)", 36, 24);
+        runden.EinGegnerJeTopf.Should().BeFalse("davor: nicht angehakt");
+        runden.EinGegnerJeTopfAnhaken();
+        runden.BereichAnlegen(1, 8, BEZEICHNUNG);
+        runden.KeineFehlerAbwarten().Should().BeEmpty();
+        runden.Speichern();
+
+        app.Hauptfenster.MannschaftenOeffnen();
+        var wieder = app.Hauptfenster.TurniereOeffnen();
+        wieder.Kopf().Auswaehlen(name);
+        var gespeichert = wieder.Runden();
+        gespeichert.Auswaehlen(LIGAPHASE);
+        gespeichert.Bereiche(1).Should().Equal([("1", "8", BEZEICHNUNG)]);
+        gespeichert.EinGegnerJeTopf.Should().BeTrue("von Hand angehakt und gespeichert");
+    }
+
+    /// <summary>Übergangsregel mit Platzbereich (#662, K5): „Platz von“ und „bis“ einer Gruppenregel bleiben nach dem
+    /// Speichern und erneutem Öffnen stehen.</summary>
+    [Fact]
+    public void Uebergangsregel_PlatzVonUndBis_BleibenNachDemSpeichernErhalten()
+    {
+        string name = EindeutigerName();
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(name, "2027", TEAMS, REGELWERK);
+        var runden = turniere.Runden();
+        runden.Anlegen(GRUPPENPHASE, "Gruppenphase", TEAMS, 4, gruppen: 2);
+        runden.Anlegen(HALBFINALE, "K.o.-Runde", 4, 2);
+        runden.Auswaehlen(GRUPPENPHASE);
+        runden.AusgehendeRegelOeffnen(HALBFINALE);
+        runden.RegelPlaetze(2).Should().Equal([("1", "2"), ("1", "2")], "davor: je Gruppe die Plätze 1–2");
+        // Je Gruppe weiter die Plätze 2–3: zwei Teams je Gruppe wie vorher, nur andere Plätze
+        for (int zeile = 0; zeile < 2; zeile++)
+        {
+            runden.RegelPlatzBisSetzen(zeile, 3);
+            runden.RegelPlatzVonSetzen(zeile, 2);
+        }
+        runden.KeineFehlerAbwarten().Should().BeEmpty();
+        runden.RegelSchliessen();
+        runden.Speichern();
+
+        app.Hauptfenster.MannschaftenOeffnen();
+        var wieder = app.Hauptfenster.TurniereOeffnen();
+        wieder.Kopf().Auswaehlen(name);
+        var gespeichert = wieder.Runden();
+        gespeichert.Auswaehlen(GRUPPENPHASE);
+        gespeichert.AusgehendeRegelWaehlen();
+        gespeichert.RegelPlaetze(2).Should().Equal([("2", "3"), ("2", "3")]);
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 }

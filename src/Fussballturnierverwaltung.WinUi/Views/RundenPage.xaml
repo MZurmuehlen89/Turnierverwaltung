@@ -77,7 +77,7 @@
             <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="8,4"
                     Background="{Binding IstAusgewaehlt, Converter={StaticResource BoolZuAuswahlHintergrund}}"
                     Command="{Binding DataContext.UebergangsregelEditor.RegelAuswaehlenCommand, ElementName=Root}"
-                    CommandParameter="{Binding}">
+                    CommandParameter="{Binding}" AutomationProperties.AutomationId="Runden.RegelAuswaehlen">
                 <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
                     <Run Text="{Binding QuellRunde.Name}" FontWeight="SemiBold" /><Run Text=" → " /><Run Text="{Binding ZielRunde.Name}" FontWeight="SemiBold" />
                     <Run Text="· " Foreground="{ThemeResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Zeilen.Count}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /><Run Text=" Einträge" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -410,7 +410,7 @@
 
                         <!-- ── Tabellenbereiche (#420, aufklappbar): Plätze ohne Folgerunde, nur bei Runden mit Tabelle ── -->
                         <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
-                                  DataContext="{Binding Formular.TabellenBereiche}"
+                                  DataContext="{Binding Formular.TabellenBereiche}" AutomationProperties.AutomationId="Runden.BereicheBereich"
                                   Visibility="{Binding ElementName=Root, Path=DataContext.Formular.HatTabelle, Converter={StaticResource BoolToVisibility}}"
                                   IsExpanded="{Binding Offen, Mode=TwoWay}"
                                   Header="{Binding Kopf}" HeaderTemplate="{StaticResource AbschnittKopfVorlage}">
@@ -418,7 +418,8 @@
                                 <Grid Margin="0,0,0,6" ColumnDefinitions="*,Auto">
                                     <TextBlock Text="Plätze ohne Folgerunde in diesem Turnier, z. B. Europapokal, Relegation, Abstieg – als farbige Zonen in der Tabelle. Plätze mit Übergangsregel zeigen deren Zone."
                                                FontSize="11" Opacity="0.6" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                    <Button Grid.Column="1" Content="+ Neu" FontSize="11" Command="{Binding HinzufuegenCommand}" />
+                                    <Button Grid.Column="1" Content="+ Neu" FontSize="11" Command="{Binding HinzufuegenCommand}"
+                                            AutomationProperties.AutomationId="Runden.BereichNeu" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Zeilen}">
                                     <ItemsControl.ItemTemplate>

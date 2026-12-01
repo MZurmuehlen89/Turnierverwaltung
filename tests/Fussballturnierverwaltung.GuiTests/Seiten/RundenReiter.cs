@@ -342,6 +342,78 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
         Feld("Name").Focus();
     }
 
+    /// <summary>Wählt die (einzige) ausgehende Regel der gewählten Runde in der Liste und öffnet damit ihr Formular.</summary>
+    public void AusgehendeRegelWaehlen()
+    {
+        Aufklappen("Runden.UebergaengeBereich");
+        fenster.ActivateById("Runden.RegelAuswaehlen");
+        Wait.Until(() => fenster.TryFindById("Runden.RegelZiel") is not null, Wait.DefaultTimeout, "Regelformular offen");
+    }
+
+    /// <summary>Setzt „Platz von“ in Zeile <paramref name="zeile"/> der offenen Regel (wie <see cref="RegelPlatzBisSetzen"/>).</summary>
+    public void RegelPlatzVonSetzen(int zeile, int platz)
+    {
+        var feld = RegelFeld("PlatzVon", zeile);
+        feld.Focus();
+        feld.Patterns.Value.Pattern.SetValue(platz.ToString());
+        Feld("Name").Focus();
+    }
+
+    /// <summary>„Platz von“ und „bis“ aller Zeilen der offenen Regel in Reihenfolge, sobald es <paramref name="zeilen"/> sind.</summary>
+    public IReadOnlyList<(string Von, string Bis)> RegelPlaetze(int zeilen)
+    {
+        Wait.Until(() => fenster.FindAllById("Runden.RegelPlatzVon").Count == zeilen, Wait.DefaultTimeout,
+            $"{zeilen} Zeilen der Regel");
+        return [.. fenster.FindAllById("Runden.RegelPlatzVon").Zip(fenster.FindAllById("Runden.RegelPlatzBis"),
+            (von, bis) => (Wert(von), Wert(bis)))];
+    }
+
+    // ── Tabellenbereiche (#420) ───────────────────────────────────────────────
+
+    /// <summary>Legt einen Tabellenbereich an („+ Neu“) und füllt Platz von/bis und Bezeichnung der neuen Zeile.</summary>
+    public void BereichAnlegen(int von, int bis, string bezeichnung)
+    {
+        Aufklappen("Runden.BereicheBereich");
+        int vorher = fenster.FindAllById("Runden.BereichVon").Count;
+        fenster.ActivateById("Runden.BereichNeu");
+        Wait.Until(() => fenster.FindAllById("Runden.BereichVon").Count == vorher + 1, Wait.DefaultTimeout, "neue Bereichszeile");
+        fenster.FindAllById("Runden.BereichVon")[vorher].Patterns.Value.Pattern.SetValue(von.ToString());
+        fenster.FindAllById("Runden.BereichBis")[vorher].Patterns.Value.Pattern.SetValue(bis.ToString());
+        fenster.FindAllById("Runden.BereichBezeichnung")[vorher].Patterns.Value.Pattern.SetValue(bezeichnung);
+    }
+
+    /// <summary>Die Tabellenbereiche der gewählten Runde (von, bis, Bezeichnung), sobald es <paramref name="anzahl"/> sind.</summary>
+    public IReadOnlyList<(string Von, string Bis, string Bezeichnung)> Bereiche(int anzahl)
+    {
+        Aufklappen("Runden.BereicheBereich");
+        Wait.Until(() => fenster.FindAllById("Runden.BereichVon").Count == anzahl, Wait.DefaultTimeout,
+            $"{anzahl} Tabellenbereiche");
+        var von = fenster.FindAllById("Runden.BereichVon");
+        var bis = fenster.FindAllById("Runden.BereichBis");
+        var bezeichnung = fenster.FindAllById("Runden.BereichBezeichnung");
+        return [.. von.Select((v, i) => (Wert(v), Wert(bis[i]), Wert(bezeichnung[i])))];
+    }
+
+    private static string Wert(AutomationElement feld) => feld.Patterns.Value.Pattern.Value.ValueOrDefault ?? string.Empty;
+
+    // ── Topf-Liga: ein Gegner je Topf (#469) ──────────────────────────────────
+
+    /// <summary>Ob „Ein Gegner je Topf“ der gezeigten Topf-Liga angehakt ist.</summary>
+    public bool EinGegnerJeTopf
+    {
+        get
+        {
+            Aufklappen("Runden.AuslosungBereich");
+            return fenster.FindById("Runden.EinGegnerJeTopf").AsCheckBox().IsChecked == true;
+        }
+    }
+
+    public void EinGegnerJeTopfAnhaken()
+    {
+        Aufklappen("Runden.AuslosungBereich");
+        Anhaken("Runden.EinGegnerJeTopf");
+    }
+
     /// <summary>Hakt bei der gewählten Runde „Paarung fest vorgegeben“ an; das geht erst, wenn eine Übergangsregel in
     /// die Runde führt.</summary>
     public void PaarungFestVorgeben()
