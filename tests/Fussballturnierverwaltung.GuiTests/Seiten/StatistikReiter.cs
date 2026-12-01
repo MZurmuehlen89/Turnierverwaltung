@@ -51,7 +51,7 @@ public sealed class StatistikReiter(Window fenster, Hauptfenster hauptfenster)
 
     private string GewaehlteAuswertung() =>
         fenster.FindById("Statistik.Auswertungen")
-            .ReadAllItems(e => e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.NameOrEmpty() : null)
+            .ReadAllItems(e => e.Patterns.SelectionItem.Pattern.IsSelected.Value ? string.Join(" ", e.DisplayedTexts()) : null)
             .FirstOrDefault() ?? string.Empty;
 
     /// <summary>Die sichtbare Tabelle; die Zellen jeder Zeile werden den Spaltenköpfen der Reihe nach zugeordnet.</summary>

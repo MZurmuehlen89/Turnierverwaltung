@@ -81,7 +81,7 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         string name = await TestRanglisten.NationenAnlegenAsync(datenbank, _nationen);
         var seite = app.Hauptfenster.RanglistenOeffnen();
         seite.Editor.Auswaehlen(name);
-        seite.EintragPunkte("Spanien").Should().BeEmpty("davor: kein Zusatzwert");
+        seite.EintragPunkte("Spanien").Should().Be("0", "davor: kein Zusatzwert");
 
         seite.EintragPunkteSetzen("Spanien", "1850");
         seite.SpeichernFreigabeAbwarten(true).Should().BeTrue("der Wert ist eine Änderung");
@@ -91,7 +91,7 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         var wieder = app.Hauptfenster.RanglistenOeffnen();
         wieder.Editor.Auswaehlen(name);
         wieder.EintragPunkte("Spanien").Should().Be("1850", "gespeichert und erneut geöffnet");
-        wieder.EintragPunkte("Frankreich").Should().BeEmpty();
+        wieder.EintragPunkte("Frankreich").Should().Be("0");
     }
 
     /// <summary>Die Suche springt zum Treffer und markiert ihn; ein unbekannter Text meldet „kein Treffer“.</summary>

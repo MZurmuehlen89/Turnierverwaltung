@@ -46,7 +46,7 @@ public sealed class TurnierbaumPlatzDreiTests(TurnierverwaltungApp app) : IClass
         // #662 K9: zurück blättern zeigt wieder Halbfinale | Spiel um Platz 3
         baum.VorherigeRunde();
         baum.WarteAufFenster(HALBFINALE, SPIEL_UM_PLATZ_DREI);
-        baum.KartenNachAufbau(3).Should().HaveCount(3, "zwei Halbfinals und das Spiel um Platz 3");
+        baum.KartenMittenNachLayout(links: 2, rechts: 1, (_, _) => true);
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

@@ -90,7 +90,7 @@ public sealed class RanglistenSeite(Window fenster, Hauptfenster hauptfenster)
     public IReadOnlyList<string> ReihenfolgeAbwarten(params string[] erwartet) =>
         Abwarten<IReadOnlyList<string>>(() => [.. Eintraege().Select(e => e.Mannschaft)], ist => ist.SequenceEqual(erwartet));
 
-    /// <summary>Der Zusatzwert („Punkte“, z. B. FIFA-Punkte) des Eintrags <paramref name="mannschaft"/>; leer ohne Wert (#662).</summary>
+    /// <summary>Der Zusatzwert („Punkte“, z. B. FIFA-Punkte) des Eintrags <paramref name="mannschaft"/>; „0“ ohne Wert (#662).</summary>
     public string EintragPunkte(string mannschaft) =>
         Zeile(mannschaft).FindFirstDescendant(cf => cf.ByAutomationId("Ranglisten.EintragPunkte"))
             ?.Patterns.Value.Pattern.Value.ValueOrDefault ?? string.Empty;
