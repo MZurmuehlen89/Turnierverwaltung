@@ -75,8 +75,8 @@ public sealed class SpielKontextmenueTests(TurnierverwaltungApp app) : IClassFix
         var menue = _offenesMenue = spielplan.Kontextmenue(spiel.Heim, spiel.Auswaerts);
         menue.Waehlen(SpielMenue.ERGEBNIS_LOESCHEN);
         var dialog = spielplan.LoeschenRueckfrage();
-        dialog.Element.FindAllDescendants().Any(e => e.NameOrEmpty().Contains("Folgerunden")).Should().BeTrue(
-            "die Rückfrage nennt die Auswirkung auf die Folgerunde");
+        var texte = dialog.Element.FindAllDescendants().Select(e => e.NameOrEmpty()).Where(t => t.Length > 0).ToList();
+        texte.Should().Contain(t => t.Contains("Folgerunden"), "die Rückfrage nennt die Auswirkung auf die Folgerunde");
         dialog.Close();
         spielplan.Fortschritt.Gespielt.Should().Be(SPIELE_GESAMT, "abgelehnt bleibt alles unverändert");
 

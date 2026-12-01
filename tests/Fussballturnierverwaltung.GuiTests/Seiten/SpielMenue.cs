@@ -42,6 +42,10 @@ public sealed class SpielMenue(Window fenster)
     private AutomationElement? Finden(string anfang) =>
         Alle().FirstOrDefault(e => e.NameOrEmpty() is var name && (name == anfang || name.StartsWith($"{anfang} (", StringComparison.Ordinal)));
 
+    // Nur Einträge in einem Popup: die Befehlsleiste hat selbst Menüeinträge (ihre Untermenüs), auch bei geschlossenem Kontextmenü
     private List<AutomationElement> Alle() =>
-        [.. fenster.FindAllDescendants(cf => cf.ByControlType(ControlType.MenuItem))];
+    [
+        .. fenster.FindAllDescendants(cf => cf.ByControlType(ControlType.Window).And(cf.ByClassName("Popup")))
+            .SelectMany(popup => popup.FindAllDescendants(cf => cf.ByControlType(ControlType.MenuItem))),
+    ];
 }
