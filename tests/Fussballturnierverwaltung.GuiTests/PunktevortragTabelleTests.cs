@@ -55,6 +55,7 @@ public sealed class PunktevortragTabelleTests(TurnierverwaltungApp app) : IClass
         spielplan.RundeSimulieren(spielplan.Spiele().Count);
         var punkte = turnier.Statistik().Tabelle("Gesamt").ToDictionary(z => z.Mannschaft, z => z.Zahl("Pkt"));
 
+        spielplan = turnier.Spielplan(); // der Reiter „Statistik“ hat den Spielplan verdrängt
         spielplan.RundeWaehlen(ENDRUNDE);
         var vortraege = spielplan.Vortraege();
         vortraege.Should().HaveCount(2);
