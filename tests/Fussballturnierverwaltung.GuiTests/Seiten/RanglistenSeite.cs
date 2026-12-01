@@ -170,6 +170,9 @@ public sealed class RanglistenSeite(Window fenster, Hauptfenster hauptfenster)
     public void AbschnittBenennen(int index, string name) =>
         AbschnittsFelder("Name")[index].Patterns.Value.Pattern.SetValue(name);
 
+    public void AbschnittSpielklasseSetzen(int index, int spielklasse) =>
+        AbschnittsFelder("Spielklasse")[index].Patterns.RangeValue.Pattern.SetValue(spielklasse);
+
     public void AbschnittBisPlatzSetzen(int index, int bisPlatz) =>
         AbschnittsFelder("BisPlatz")[index].Patterns.RangeValue.Pattern.SetValue(bisPlatz);
 

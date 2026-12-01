@@ -133,8 +133,27 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         seite.HinweisAbwarten(UEBERHANG).Should().Be(UEBERHANG);
         seite.SpeichernFreigabeAbwarten(true).Should().BeTrue("der Überhang ist erlaubt");
 
+        // Spielklasse (#662, K7): der zweite Abschnitt gehört zur dritten Klasse; Trennband und Gespeichertes folgen
+        seite.AbschnittSpielklasseSetzen(1, 3);
+        seite.AbschnitteAbwarten(new("Oben", 1, 2, 1), new("Unten", 3, 7, 3))
+            .Should().Equal(new LigaAbschnitt("Oben", 1, 2, 1), new("Unten", 3, 7, 3));
+        RanglistenEintrag[] dritteKlasse =
+        [
+            new(1, "Spanien", "Oben · Spielklasse 1"), new(2, "Frankreich"),
+            new(3, "England", "Unten · Spielklasse 3"), new(4, "Portugal"), new(5, "Belgien")
+        ];
+        seite.EintraegeAbwarten(dritteKlasse).Should().Equal(dritteKlasse);
+
         seite.Editor.Speichern();
-        (await GespeicherteAbschnitteAsync(name)).Should().Equal("Oben 1 2", "Unten 2 7");
+        (await GespeicherteAbschnitteAsync(name)).Should().Equal("Oben 1 2", "Unten 3 7");
+
+        // erneut öffnen: nach dem Verlassen der Seite steht alles unverändert da
+        app.Hauptfenster.MannschaftenOeffnen();
+        var wieder = app.Hauptfenster.RanglistenOeffnen();
+        wieder.Editor.Auswaehlen(name);
+        wieder.LigapyramideAufklappen();
+        wieder.AbschnitteAbwarten(new("Oben", 1, 2, 1), new("Unten", 3, 7, 3))
+            .Should().Equal(new LigaAbschnitt("Oben", 1, 2, 1), new("Unten", 3, 7, 3));
     }
 
     [Fact]
