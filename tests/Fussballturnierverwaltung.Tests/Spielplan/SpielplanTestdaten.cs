@@ -458,6 +458,8 @@ internal static class SpielplanTestdaten
         ctx.Auslosungen.Add(auslosung);
         await ctx.SaveChangesAsync();
 
+        if (istLiga && slots.Length % 2 != 0)
+            throw new ArgumentException("Eine Liga wird paarweise gespeichert: gerade Slot-Zahl erwartet.", nameof(slots));
         if (istLiga)
             for (int i = 0; i + 1 < slots.Length; i += 2)
                 ctx.AuslosungsErgebnisse.Add(new AuslosungsErgebnis

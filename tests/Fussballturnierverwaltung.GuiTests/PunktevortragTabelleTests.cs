@@ -13,7 +13,6 @@ public sealed class PunktevortragTabelleTests(TurnierverwaltungApp app) : IClass
     private const string VORRUNDE = "Vorrunde";
     private const string ENDRUNDE = "Endrunde";
     private const string HALBIERT = "halbiert, aufgerundet (Belgien)";
-    private const string KEIN_WERT = "–";
 
     [Fact]
     public void Vortrag_VorDerAufloesungOhneWert_DanachHalbiertUndAufgerundet()
@@ -48,8 +47,8 @@ public sealed class PunktevortragTabelleTests(TurnierverwaltungApp app) : IClass
 
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(ENDRUNDE);
-        spielplan.Vortraege().Should().OnlyContain(v => v.Vortrag == KEIN_WERT,
-            "davor: solange die Teilnehmer der Endrunde nicht feststehen, gibt es keinen Vortragswert");
+        spielplan.Tabelle().Should().BeEmpty("davor: solange die Teilnehmer der Endrunde nicht feststehen, hat die Tabelle keine Zeile");
+        spielplan.Vortraege().Should().BeEmpty("und damit auch keinen Vortragswert");
 
         spielplan.RundeWaehlen(VORRUNDE);
         spielplan.RundeSimulieren(spielplan.Spiele().Count);
