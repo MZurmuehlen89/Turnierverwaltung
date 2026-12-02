@@ -6,14 +6,6 @@ name: Mutation-Tests
 
 on:
   workflow_dispatch:
-  # Nur zur Probe vor dem Merge (workflow_dispatch geht erst, wenn die Datei auf main liegt); wird wieder entfernt
-  push:
-    branches: ['ci/753']
-
-# Ein neuer Probe-Push bricht den laufenden ab; Läufe von Hand warten
-concurrency:
-  group: mutation-tests-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: read
