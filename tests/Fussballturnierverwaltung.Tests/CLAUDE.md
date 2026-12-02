@@ -28,12 +28,13 @@ named in the test, not defined away. A red test means: fix the code, not the rul
 **Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`).
 Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
 `*Service` classes.
-- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main` — manual only, no threshold. The files
-  are split by code lines over 8 jobs (`build/Mutation-Aufteilen.ps1`, computed from the config, so new files cannot
-  drop out; job count: matrix list *and* `TEILE`). Job `Zusammenfassung` (`build/Mutation-Zusammenfassen.ps1`, also
-  usable on a local report) writes status and score per area into the job summary, lists the warning signs below and
-  fails on a missing part or a file mutated twice. A pattern Stryker does not match does **not** fail: the file only
-  shows up under „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days.
+- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`: manual, no threshold, 8 jobs
+  (`build/Mutation-Aufteilen.ps1`, files from the config; count: matrix *and* `TEILE`), balanced by test
+  executions per file (`build/mutation-gewichte.json`; unknown files estimated from code lines). Refresh after a full
+  run: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then `-Aktualisieren <dir>`. Job `Zusammenfassung`
+  (`build/Mutation-Zusammenfassen.ps1`, also for local reports) writes status/score per area and the warning signs below
+  and fails on a missing part or a file mutated twice; an unmatched pattern only shows up under
+  „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days.
 - **Local** for `-Seit main` and small selections: `pwsh build/Mutation-Ausfuehren.ps1` (`-Mutieren "<glob>"` keeps the
   config's exclusions; several globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`).
   Report: `artifacts/stryker/<timestamp>/reports/mutation-report.html` (+ `.json`). A full run takes hours and loads
@@ -41,9 +42,9 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
 - Limit: conditions with pattern variables (`x is { } wert && …`) cannot be mutated without CS0165 (unassigned
   variable); Stryker then drops *all* mutants of that method ("Safe Mode", status CompileError). Those methods stay
   unchecked — code is not rewritten for this.
-- `Timeout` counts as detected (typically an endless loop after a statement mutation).
+- `Timeout` counts as detected (typically an endless loop).
 - `ignore-methods` in `stryker-config.json` skips mutants inside log calls (`LogInformation` …, `Vorgang`) and
-  exception constructors (message texts) — noise, not test gaps. Other user-visible texts (event texts, rule names)
+  exception constructors — noise. Other user-visible texts (event texts, rule names)
   stay in and are judged case by case.
 - Baseline (12.11.2026, Stryker 5.1.0 with `ignore-methods`, 2 h 12 min): score 82.3 %, 391 Survived /
   94 NoCoverage / 70 Timeout, 0 Dubious — Auslosungen 84.4 %, Spielplan 87.6 %, Tabelle 84.0 %, Simulation 52.4 %.

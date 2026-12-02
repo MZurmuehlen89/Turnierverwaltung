@@ -29,6 +29,11 @@ function Get-ProjektDateien {
         Sort-Object
 }
 
+# Pfad aus einem Stryker-Bericht (voller Pfad, Windows- oder Linux-Lauf) relativ zum Projektordner, mit /
+function ConvertTo-ProjektPfad([string]$Pfad) {
+    $Pfad.Replace('\', '/') -replace "^.*/$([regex]::Escape($script:ProjektName))/", ''
+}
+
 # Die Dateien, die ein voller Lauf mutiert: ein Einschlussmuster trifft, kein Ausschlussmuster
 function Get-MutationDateien {
     $muster = Get-MutationMuster

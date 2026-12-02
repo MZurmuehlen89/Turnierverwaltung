@@ -36,8 +36,7 @@ function Read-Teil([IO.FileInfo]$Bericht) {
     $lauf = $Bericht.Directory.Parent
     $inhalt = Get-Content $Bericht.FullName -Raw | ConvertFrom-Json -AsHashtable
     $mutanten = foreach ($datei in $inhalt.files.Keys) {
-        # Berichte aus Windows- und Linux-Läufen: Trenner angleichen, Pfad ab dem Projektordner
-        $pfad = $datei.Replace('\', '/') -replace "^.*/$([regex]::Escape($script:ProjektName))/", ''
+        $pfad = ConvertTo-ProjektPfad $datei
         foreach ($mutant in $inhalt.files[$datei].mutants) {
             [pscustomobject]@{ Datei = $pfad; Bereich = $pfad.Split('/')[0]; Status = $mutant.status }
         }
