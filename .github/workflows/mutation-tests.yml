@@ -1,0 +1,117 @@
+# Voller Mutationslauf mit Stryker.NET (#753), nur von Hand: gh workflow run mutation-tests.yml --ref main
+# Die Dateien aus stryker-config.json werden auf mehrere Jobs verteilt (build/Mutation-Aufteilen.ps1); der Job
+# „Zusammenfassung“ zählt die Teilberichte zusammen (build/Mutation-Zusammenfassen.ps1). Umgebung wie bei den
+# Unit-Tests. Kein Schwellwert: Der Lauf scheitert nur, wenn er unvollständig oder falsch aufgeteilt ist.
+name: Mutation-Tests
+
+on:
+  workflow_dispatch:
+  # Nur zur Probe vor dem Merge (workflow_dispatch geht erst, wenn die Datei auf main liegt); wird wieder entfernt
+  push:
+    branches: ['ci/753']
+
+permissions:
+  contents: read
+
+env:
+  # Anzahl der Jobs; muss zur Matrix unten passen (sonst scheitert die Zusammenfassung)
+  TEILE: 8
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  aufteilung:
+    name: Aufteilung prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Jede Datei genau einmal
+        run: |
+          $uebersicht = ./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Pruefen
+          $code = $LASTEXITCODE
+          $uebersicht
+          $uebersicht | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
+
+  mutation:
+    name: Mutation (Teil ${{ matrix.teil }})
+    needs: aufteilung
+    runs-on: ubuntu-latest
+    # Grenze von GitHub: 6 Stunden je Job
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # 20 Jobs laufen im Free-Plan gleichzeitig; daneben müssen GUI- (6) und Unit-Tests (1) Platz haben
+      max-parallel: 8
+      matrix:
+        teil: [1, 2, 3, 4, 5, 6, 7, 8]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      LANG: de_DE.UTF-8
+      TZ: Europe/Berlin
+      TURNIERVERWALTUNG_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Wie in unit-tests.yml: pg_dump/pg_restore für die Sicherungstests
+      - name: PostgreSQL-Werkzeuge 17
+        shell: bash
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+
+      - name: Stryker
+        run: |
+          $muster = @(./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Teil ${{ matrix.teil }})
+          ./build/Mutation-Ausfuehren.ps1 -Mutieren $muster -Ausgabe artifacts/stryker/teil
+          exit $LASTEXITCODE
+
+      - name: Bericht hochladen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-teil-${{ matrix.teil }}
+          path: artifacts/stryker/teil/
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+  zusammenfassung:
+    name: Zusammenfassung
+    needs: mutation
+    if: ${{ !cancelled() && needs.mutation.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Ohne merge-multiple: ein Unterordner je Teil
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mutation-teil-*
+          path: artifacts/teile
+
+      - name: Teilberichte zusammenfassen
+        run: |
+          $text = ./build/Mutation-Zusammenfassen.ps1 -Ordner artifacts/teile -Teile $env:TEILE
+          $code = $LASTEXITCODE
+          $text
+          $text | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
