@@ -60,6 +60,10 @@ jobs:
       LANG: de_DE.UTF-8
       TZ: Europe/Berlin
       TURNIERVERWALTUNG_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres
+      # Speichergrenze je .NET-Prozess (5 GB, hexadezimal): Mutanten mit Endlosschleife belegten sonst in ~100 s die
+      # 16 GB des Runners, bevor Strykers Zeitlimit griff, und rissen ihn mit (#753). So enden sie mit
+      # OutOfMemoryException (Killed statt lokal Timeout; beides zählt als erkannt).
+      DOTNET_GCHeapHardLimit: '0x140000000'
     steps:
       - uses: actions/checkout@v7
 
