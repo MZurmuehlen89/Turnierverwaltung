@@ -17,7 +17,7 @@ public class TabellenbedarfMessung
 {
     private sealed record TeamSpiel(Tabellenbedarf Bedarf, int Tore, bool Remis, int Punkte);
 
-    [Fact(Explicit = true)]
+    [Fact(Explicit = true, Skip = Mutationslauf.MESSWERKZEUG, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public void Wirkung_JeBedarfsart()
     {
         var seeds = (Environment.GetEnvironmentVariable("BEDARF_SEEDS") ?? "678,1,2,3,4,5,6,7,8,9")

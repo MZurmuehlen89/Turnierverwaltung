@@ -14,7 +14,7 @@ namespace Fussballturnierverwaltung.Tests.Simulation;
 /// </summary>
 public class DynamischeTeamstaerkeMessung
 {
-    [Fact(Explicit = true)]
+    [Fact(Explicit = true, Skip = Mutationslauf.MESSWERKZEUG, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public void DriftSteigung_UeberSaisons()
     {
         var seeds = (Environment.GetEnvironmentVariable("DYNAMIK_SEEDS") ?? "678,1,2,3,4,5,6,7,8,9")

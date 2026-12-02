@@ -128,7 +128,7 @@ public class SimulationsKalibrierungTests
 
     // ── Spielbedeutung (#668, K3) ─────────────────────────────────────────
 
-    [Fact]
+    [Fact(Skip = "Im Mutationslauf zu langsam (#753)", SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public void Spielbedeutung_GeringMehrToreHochWeniger_EffektBleibtKlein()
     {
         double hoch   = ToreJeSpielGleichStarker(Spielbedeutung.Hoch);
