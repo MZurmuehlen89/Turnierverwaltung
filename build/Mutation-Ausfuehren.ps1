@@ -18,6 +18,7 @@
 .PARAMETER Mutieren
     Eigene Dateiauswahl (ein oder mehrere Muster) statt der aus stryker-config.json, z. B.
     "**/Tabelle/TabellenRechner.cs". Die Ausschlussmuster (!…) aus stryker-config.json gelten weiterhin.
+    Mehrere Muster nur beim Aufruf in derselben PowerShell (./build/…): „pwsh build/…“ reicht keine Listen durch.
 
 .PARAMETER Ausgabe
     Ausgabeordner. Standard: artifacts/stryker/<Zeitstempel>.
@@ -33,6 +34,8 @@
 .EXAMPLE
     pwsh build/Mutation-Ausfuehren.ps1 -Mutieren "**/Tabelle/TabellenRechner.cs" -Oeffnen
 #>
+# Ohne Positionsparameter: ein zweites, durch „pwsh“ abgetrenntes Muster bände sonst still an -Seit
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Seit,
     [string[]]$Mutieren,
@@ -60,6 +63,7 @@ if ($Oeffnen) { $argumente += '--open-report' }
 
 dotnet tool restore | Out-Null
 # Lässt Tests aussetzen, die unter Strykers Instrumentierung zu langsam sind (Mutationslauf.cs im Testprojekt)
+$vorher = $env:TURNIERVERWALTUNG_MUTATIONSLAUF
 $env:TURNIERVERWALTUNG_MUTATIONSLAUF = '1'
 $beginn = Get-Date
 Push-Location $script:Testprojekt
@@ -71,6 +75,8 @@ try {
 }
 finally {
     Pop-Location
+    # Sonst setzen spätere Testläufe derselben Shell still die Mutationslauf-Ausnahmen aus
+    $env:TURNIERVERWALTUNG_MUTATIONSLAUF = $vorher
 }
 
 $ende = Get-Date

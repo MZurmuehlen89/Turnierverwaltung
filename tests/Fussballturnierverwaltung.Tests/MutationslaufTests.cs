@@ -15,7 +15,8 @@ public class MutationslaufTests
     public void ExplicitTests_SetzenImMutationslaufAus()
     {
         var explicitTests = typeof(MutationslaufTests).Assembly.GetTypes()
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static |
+                                          BindingFlags.DeclaredOnly))
             .Select(m => (Methode: m, Fact: m.GetCustomAttribute<FactAttribute>()))
             .Where(x => x.Fact is { Explicit: true })
             .ToList();

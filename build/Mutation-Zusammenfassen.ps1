@@ -91,7 +91,8 @@ function Get-Fehler($Laeufe, [int]$Erwartet, [string[]]$Soll) {
     foreach ($gruppe in $jeDatei | Group-Object Datei | Where-Object Count -GT 1) {
         "Datei doppelt mutiert: $($gruppe.Name) ($($gruppe.Group.Teil -join ', '))"
     }
-    foreach ($datei in $jeDatei.Datei | Sort-Object -Unique | Where-Object { $_ -notin $Soll }) {
+    # Nicht $jeDatei.Datei: ohne Mutanten käme dabei ein $null durch die Pipeline
+    foreach ($datei in $jeDatei | ForEach-Object Datei | Sort-Object -Unique | Where-Object { $_ -notin $Soll }) {
         "Datei mutiert, die nicht zur Auswahl gehört: $datei"
     }
 }
