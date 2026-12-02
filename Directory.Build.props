@@ -25,11 +25,34 @@
     <ErrorLog>$(MSBuildThisFileDirectory)analyse/$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(AnalyseAktiv)' == 'true'">
+  <!-- Die Pakete hängen bewusst nicht an AnalyseAktiv (#745): Sonst schreibt ein Bau mit -p:AnalyseAktiv=false ohne
+       eigenen artifacts-Pfad das obj/project.assets.json ohne sie, und jeder spätere Bau mit no-restore (Commit-Hook)
+       analysiert still ohne Sonar und Roslynator. AnalyseAktiv=false nimmt sie stattdessen erst vor dem Compiler heraus -->
+  <ItemGroup Condition="!$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AnalyseAktiv)' == 'true'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)build\SonarLint.xml" Link="Properties\SonarLint.xml" Visible="false" />
   </ItemGroup>
+
+  <Target Name="AnalysePaketeAbschalten" AfterTargets="ResolveLockFileAnalyzers"
+          Condition="'$(AnalyseAktiv)' != 'true' And !$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'SonarAnalyzer.CSharp' Or '%(Analyzer.NuGetPackageId)' == 'Roslynator.Analyzers'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Schutz für einen Restore-Stand von vor #745 oder einen anderen, noch unbekannten Weg: lieber ein Buildfehler als
+       eine Analyse, die ohne Meldung „keine Befunde“ liefert -->
+  <Target Name="AnalysePaketePruefen" AfterTargets="ResolveLockFileAnalyzers" Condition="'$(AnalyseAktiv)' == 'true'">
+    <ItemGroup>
+      <_AnalyseSonar Include="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'SonarAnalyzer.CSharp'" />
+      <_AnalyseRoslynator Include="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Roslynator.Analyzers'" />
+    </ItemGroup>
+    <Error Condition="'@(_AnalyseSonar)' == '' Or '@(_AnalyseRoslynator)' == ''" Code="ANALYSE745"
+           Text="Statische Analyse unvollständig: Sonar- oder Roslynator-Analyzer fehlen in $(ProjectAssetsFile) (veralteter Restore-Stand, #745). Abhilfe: dotnet restore Fussballturnierverwaltung.slnx" />
+  </Target>
 
   <!-- Der Compiler legt den Zielordner für ErrorLog nicht selbst an -->
   <Target Name="AnalyseOrdnerAnlegen" BeforeTargets="CoreCompile" Condition="'$(AnalyseAktiv)' == 'true'">
