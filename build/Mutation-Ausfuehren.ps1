@@ -6,16 +6,21 @@
     Stryker baut gezielt kleine Fehler in den Code ein (Mutanten) und prüft, ob mindestens ein Unit-Test rot wird.
     Welche Dateien mutiert werden, steht in tests/Fussballturnierverwaltung.Tests/stryker-config.json (Auslosungen,
     Spielplan, Tabelle, Simulation in Application, ohne die *Service-Klassen). Der Bericht landet unter
-    artifacts/stryker/<Zeitstempel>/reports/mutation-report.html.
+    <Ausgabe>/reports/mutation-report.html (+ .json), daneben stryker-konsole.log und lauf.json (Dauer).
 
-    Ein voller Lauf dauert Stunden und lastet die CPU stark aus. Für die tägliche Arbeit -Seit nutzen: dann prüft
-    Stryker nur Mutanten in Dateien, die sich seit dem angegebenen Commit geändert haben.
+    Ein voller Lauf dauert Stunden und lastet die CPU stark aus; dafür gibt es den Workflow
+    .github/workflows/mutation-tests.yml (#753). Für die tägliche Arbeit -Seit nutzen: dann prüft Stryker nur Mutanten
+    in Dateien, die sich seit dem angegebenen Commit geändert haben.
 
 .PARAMETER Seit
     Nur seit diesem Commit/Branch geänderte Dateien testen (Stryker --since), z. B. "main" oder "HEAD~3".
 
 .PARAMETER Mutieren
-    Eigene Dateiauswahl statt der aus stryker-config.json, z. B. "**/Tabelle/TabellenRechner.cs".
+    Eigene Dateiauswahl (ein oder mehrere Muster) statt der aus stryker-config.json, z. B.
+    "**/Tabelle/TabellenRechner.cs". Die Ausschlussmuster (!…) aus stryker-config.json gelten weiterhin.
+
+.PARAMETER Ausgabe
+    Ausgabeordner. Standard: artifacts/stryker/<Zeitstempel>.
 
 .PARAMETER Nebenlaeufigkeit
     Anzahl paralleler Testläufe (Stryker --concurrency). Standard ist die Hälfte der Kerne.
@@ -30,34 +35,52 @@
 #>
 param(
     [string]$Seit,
-    [string]$Mutieren,
+    [string[]]$Mutieren,
+    [string]$Ausgabe,
     [int]$Nebenlaeufigkeit,
     [switch]$Oeffnen
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
-$testprojekt = Join-Path $repo 'tests' 'Fussballturnierverwaltung.Tests'
-$ausgabe = Join-Path $repo 'artifacts' 'stryker' (Get-Date -Format 'yyyyMMdd_HHmmss')
+. (Join-Path $PSScriptRoot 'Mutation-Gemeinsam.ps1')
 
-$argumente = @('--output', $ausgabe)
+if (-not $Ausgabe) { $Ausgabe = Join-Path $script:Repo 'artifacts' 'stryker' (Get-Date -Format 'yyyyMMdd_HHmmss') }
+# Stryker läuft im Testprojekt; ein relativer Pfad soll sich trotzdem auf den Aufrufort beziehen
+$Ausgabe = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Ausgabe)
+New-Item -ItemType Directory -Force $Ausgabe | Out-Null
+
+$argumente = @('--output', $Ausgabe)
 if ($Seit) { $argumente += "--since:$Seit" }
-if ($Mutieren) { $argumente += @('--mutate', $Mutieren) }
+if ($Mutieren) {
+    # Eine eigene Auswahl ersetzt die gesamte Liste aus stryker-config.json, also auch deren Ausschlüsse
+    foreach ($muster in @($Mutieren) + @(Get-MutationAusschluesse)) { $argumente += @('--mutate', $muster) }
+}
 if ($Nebenlaeufigkeit -gt 0) { $argumente += @('--concurrency', $Nebenlaeufigkeit) }
 if ($Oeffnen) { $argumente += '--open-report' }
 
 dotnet tool restore | Out-Null
 # Lässt Tests aussetzen, die unter Strykers Instrumentierung zu langsam sind (Mutationslauf.cs im Testprojekt)
 $env:TURNIERVERWALTUNG_MUTATIONSLAUF = '1'
-Push-Location $testprojekt
+$beginn = Get-Date
+Push-Location $script:Testprojekt
 try {
-    # Stryker liest stryker-config.json aus dem aktuellen Verzeichnis
-    dotnet stryker @argumente
+    # Stryker liest stryker-config.json aus dem aktuellen Verzeichnis. Das Konsolenprotokoll braucht die Auswertung
+    # (Dubious-Meldungen stehen in keinem Bericht).
+    dotnet stryker @argumente 2>&1 | Tee-Object -FilePath (Join-Path $Ausgabe 'stryker-konsole.log')
     $exitcode = $LASTEXITCODE
 }
 finally {
     Pop-Location
 }
 
-Write-Host "Bericht: $(Join-Path $ausgabe 'reports' 'mutation-report.html')"
+$ende = Get-Date
+[ordered]@{
+    Beginn   = $beginn.ToString('o')
+    Ende     = $ende.ToString('o')
+    Minuten  = [math]::Round(($ende - $beginn).TotalMinutes, 1)
+    Exitcode = $exitcode
+    Muster   = @($Mutieren)
+} | ConvertTo-Json | Set-Content (Join-Path $Ausgabe 'lauf.json') -Encoding utf8
+
+Write-Host "Bericht: $(Join-Path $Ausgabe 'reports' 'mutation-report.html')"
 exit $exitcode
