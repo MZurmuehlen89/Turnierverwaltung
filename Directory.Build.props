@@ -45,7 +45,10 @@
 
   <!-- Schutz für einen Restore-Stand von vor #745 oder einen anderen, noch unbekannten Weg: lieber ein Buildfehler als
        eine Analyse, die ohne Meldung „keine Befunde“ liefert -->
-  <Target Name="AnalysePaketePruefen" AfterTargets="ResolveLockFileAnalyzers" Condition="'$(AnalyseAktiv)' == 'true'">
+  <!-- Nur wenn die Paket-Assets aufgelöst wurden: AfterTargets läuft auch, wenn ResolvePackageAssets per Bedingung
+       ausfällt (VS-Design-Time-Build vor dem ersten Restore, SkipResolvePackageAssets) – dort fehlten sie sonst scheinbar -->
+  <Target Name="AnalysePaketePruefen" AfterTargets="ResolveLockFileAnalyzers"
+          Condition="'$(AnalyseAktiv)' == 'true' And Exists('$(ProjectAssetsFile)') And '$(SkipResolvePackageAssets)' != 'true' And !$(MSBuildProjectDirectory.Replace('\', '/').Contains('/tools/'))">
     <ItemGroup>
       <_AnalyseSonar Include="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'SonarAnalyzer.CSharp'" />
       <_AnalyseRoslynator Include="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Roslynator.Analyzers'" />
