@@ -25,14 +25,19 @@ whether sub-namespaces count. A rule is only added when the codebase already fol
 named in the test, not defined away. A red test means: fix the code, not the rule — unless the rule itself changes.
 
 
-**Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`):
-`pwsh build/Mutation-Ausfuehren.ps1` (`-Seit main` = only files changed since `main`, `-Mutieren "<glob>"` = own file
-selection, `-Nebenlaeufigkeit <n>`, `-Oeffnen`). Scope in `stryker-config.json` next to this file: Auslosungen,
-Spielplan, Tabelle, Simulation in Application, without `*Service` classes. Report:
-`artifacts/stryker/<timestamp>/reports/mutation-report.html` (+ `.json`).
-- Duration: ~2 min coverage capture of all tests per run, then ~3 s per mutant at default concurrency (half the
-  logical cores; on the 6-core dev laptop more parallelism gains only ~15–25 %). The full scope (~2800 mutants)
-  takes hours and loads the CPU — use `-Seit` for everyday work. Not run in CI (a full run takes hours).
+**Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`).
+Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
+`*Service` classes.
+- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main` — manual only, no threshold. The files
+  are split by code lines over 8 jobs (`build/Mutation-Aufteilen.ps1`, computed from the config, so new files cannot
+  drop out; job count: matrix list *and* `TEILE`). Job `Zusammenfassung` (`build/Mutation-Zusammenfassen.ps1`, also
+  usable on a local report) writes status and score per area into the job summary, lists the warning signs below and
+  fails on a missing part or a file mutated twice. A pattern Stryker does not match does **not** fail: the file only
+  shows up under „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days.
+- **Local** for `-Seit main` and small selections: `pwsh build/Mutation-Ausfuehren.ps1` (`-Mutieren "<glob>"` keeps the
+  config's exclusions; several globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`).
+  Report: `artifacts/stryker/<timestamp>/reports/mutation-report.html` (+ `.json`). A full run takes hours and loads
+  the CPU. Coverage capture of all tests is a fixed cost per run (and per job): ~8 min.
 - Limit: conditions with pattern variables (`x is { } wert && …`) cannot be mutated without CS0165 (unassigned
   variable); Stryker then drops *all* mutants of that method ("Safe Mode", status CompileError). Those methods stay
   unchecked — code is not rewritten for this.
@@ -43,17 +48,15 @@ Spielplan, Tabelle, Simulation in Application, without `*Service` classes. Repor
 - Baseline (12.11.2026, Stryker 5.1.0 with `ignore-methods`, 2 h 12 min): score 82.3 %, 391 Survived /
   94 NoCoverage / 70 Timeout, 0 Dubious — Auslosungen 84.4 %, Spielplan 87.6 %, Tabelle 84.0 %, Simulation 52.4 %.
   Follow-up issues per area: #615 Simulation, #616 Spielplan, #617 Tabelle, #618 Auslosungen.
-- **Verify results — the MTP runner is still "preview"** (Stryker logs a warning). Stryker issue #3871: a test that
-  exceeds the timeout during per-test coverage capture is marked `Dubious` and attached to almost every mutant; a
-  surviving mutant then runs into the timeout and counts as detected. The first full run (01.11.2026) reported
-  0 Survived / 665 Timeout / 100 % this way — a mutant reported as Timeout survived when built by hand.
-  Warning signs: 0 Survived, many Timeouts, `Dubious` in the console output. Counter-check one Timeout mutant by hand.
-- Countermeasures: `additional-timeout` 120 s in `stryker-config.json`, and tests that become too slow under
-  Stryker's instrumentation skip themselves via `Mutationslauf.Aktiv` (the script sets
-  `TURNIERVERWALTUNG_MUTATIONSLAUF=1`; `[Fact(Skip = …, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType =
-  typeof(Mutationslauf))]`). Currently: `TopfLiga_TopfZuordnung_KeinGleichesLand_HoechstensZweiGegnerJeLand`
-  (5 s normally, > 120 s under Stryker) and all of `SimulationsRealismusTests` (their shared sample
-  `RealismusStichprobe` stays empty in a mutation run). Stryker's own `test-case-filter` is not passed on to MTP in 5.0.0.
+- **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
+  per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
+  the timeout (or stays `Pending`) and is not reported as survived. Warning signs: 0 Survived, many Timeouts, `Dubious` in the console output. Counter-check one Timeout mutant by hand.
+- Countermeasures: `additional-timeout` 120 s in `stryker-config.json`, and tests skip themselves via
+  `Mutationslauf.Aktiv` (the script sets `TURNIERVERWALTUNG_MUTATIONSLAUF=1`; `[Fact(Skip = …, SkipWhen =
+  nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]`): tests too slow under instrumentation, all of
+  `SimulationsRealismusTests`, and **every `Explicit` test** (`Skip = Mutationslauf.MESSWERKZEUG`, enforced by
+  `MutationslaufTests`) — Stryker runs them during coverage capture, which made runs worthless (#753). Stryker's own
+  `test-case-filter` is not passed on to MTP in 5.0.0.
 
 **Realism tests** (#678, `Simulation/SimulationsRealismusTests`, helpers in `Simulation/Realismus/`): distribution tests
 of the detailed simulation against real target values (result distribution, Dixon-Coles, goal minutes, protecting a
@@ -65,9 +68,10 @@ are not meant to kill mutants. **Noise margin (#683):** every band lives once in
 scattered ±24 % and turned a seed red) and turns red only when the metric exceeds the band by more than 2 standard
 errors (`Bandpruefung`). Exception: the draw rate per favourite class is a maximum over classes, which the jackknife
 cannot estimate (it overstated the noise by 1.7×); it is checked against its band without margin (`MitRauschzuschlag: false`).
-**Block choice per metric (#685):** a metric that measures only half B (`Realismuskennzahl.NurHaelfteB`: win after a lead at half-time for favourite/underdog, win in numerical superiority) leaves out only the 50 blocks of half B (k = 50), because a block of half A leaves θᵢ unchanged. Formally cleaner, practically without effect: the 30-seed series moved the mean SE by ≤ 1 % (#685). All other metrics use all 100 blocks.
-The jackknife runs only for a metric outside its band (inside it is green anyway; for all metrics it would add ~8 s).
-Bands, target texts and skip rules are unchanged; the report line shows value ± SE where one was estimated.
+**Block choice per metric (#685):** a metric that measures only half B (`Realismuskennzahl.NurHaelfteB`) leaves out only
+the 50 blocks of half B (k = 50), because a block of half A leaves θᵢ unchanged; all others use all 100 blocks.
+The jackknife runs only for a metric outside its band (for all metrics it would add ~8 s); the report line shows
+value ± SE where one was estimated.
 Reason: the noise is small (SD over seeds ≈ 0.2 points), a test went red because its mean sat *on* the band edge — more
 games or a mean over seeds would only make that deterministic. **Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
 
@@ -120,9 +124,10 @@ simply re-run.
 |---|---|---|---|
 | `.github/workflows/unit-tests.yml` | `ubuntu-latest` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests) |
 | `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
+| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | full Stryker run in 8 jobs (see Mutation testing above) |
 
-- Since the repo went public (11.11.2026, #636) Actions minutes are free, Windows included — both workflows run on
-  every push and PR. The unit tests stay on Linux: faster feedback, and it catches Windows assumptions (next point).
+- The repo is public, so Actions minutes are free (#636). The unit tests stay on Linux: faster feedback, and it
+  catches Windows assumptions (next point).
 - Pull requests from forks run with a read-only token and no secrets (the repo has none); every run of an outside
   contributor needs the owner's approval (repo setting, #636).
 - Because unit tests run on **Linux**, test code must not assume Windows: no fixed paths like `C:\…` (build them from
@@ -147,8 +152,5 @@ simply re-run.
 
 ### No self-hosted runner (#609 dropped in #636)
 
-A self-hosted GUI runner in a VirtualBox VM (#609) was meant to save Actions minutes while the repo was private. It
-never ran (VirtualBox over the Windows Hypervisor Platform froze in Windows setup) and became pointless once the repo
-went public (free minutes). **Do not register a self-hosted runner for this public repo:** a pull request from a fork
-can change a workflow to `runs-on: self-hosted` and run its own code on that machine. The build scripts stay in
-`build/GuiRunner-VM*` for reference; the full documentation is in the closing comment of #609.
+**Do not register a self-hosted runner for this public repo:** a pull request from a fork can change a workflow to
+`runs-on: self-hosted` and run its own code on that machine. History and the scripts `build/GuiRunner-VM*`: #609.
