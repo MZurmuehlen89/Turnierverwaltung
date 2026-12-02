@@ -89,6 +89,17 @@ function Read-Ausfuehrungen([IO.FileInfo]$Bericht) {
     }
 }
 
+# Ein Teillauf (-Seit, -Mutieren) führt die nicht gewählten Dateien ohne Mutanten auf; sie bekämen still Gewicht 0
+function Assert-VollerLauf([IO.FileInfo[]]$Berichte, [string[]]$Dateien) {
+    $laeufe = @($Berichte | ForEach-Object { Get-Content (Join-Path $_.Directory.Parent.FullName 'lauf.json') -Raw | ConvertFrom-Json })
+    if (@($laeufe | Where-Object Seit).Count -gt 0) { throw 'Kein voller Lauf: ein Bericht stammt aus einem Lauf mit -Seit.' }
+    # Ohne eigene Muster hat der Lauf die ganze Auswahl mutiert
+    $muster = @($laeufe | ForEach-Object { $_.Muster } | Where-Object { $_ } | ForEach-Object { ConvertTo-MusterRegex $_ })
+    if ($muster.Count -eq 0) { return }
+    $fehlend = @($Dateien | Where-Object { $datei = $_; @($muster | Where-Object { $datei -match $_ }).Count -eq 0 })
+    if ($fehlend.Count -gt 0) { throw "Kein voller Lauf: $($fehlend.Count) Dateien waren in keinem Bericht gewählt, z. B. $($fehlend[0])." }
+}
+
 # Nur Dateien, die der Lauf kannte: Später hinzugekommene bleiben ohne Eintrag und werden geschätzt
 function Write-Gewichte([string]$Ordner, [int]$Erwartet) {
     $berichte = @(Get-ChildItem $Ordner -Filter mutation-report.json -Recurse -File)
@@ -98,8 +109,10 @@ function Write-Gewichte([string]$Ordner, [int]$Erwartet) {
         if (@($gruppe.Group | Where-Object Getestet -GT 0).Count -gt 1) { throw "Datei in mehreren Berichten getestet: $($gruppe.Name)" }
         $jeDatei[$gruppe.Name] = ($gruppe.Group | Measure-Object Ausfuehrungen -Sum).Sum
     }
+    $dateien = @(Get-MutationDateien | Where-Object { $jeDatei.ContainsKey($_) })
+    Assert-VollerLauf $berichte $dateien
     $gewichte = [ordered]@{}
-    foreach ($datei in Get-MutationDateien | Where-Object { $jeDatei.ContainsKey($_) }) { $gewichte[$datei] = [long]$jeDatei[$datei] }
+    foreach ($datei in $dateien) { $gewichte[$datei] = [long]$jeDatei[$datei] }
     $summe = ($gewichte.Values | Measure-Object -Sum).Sum
     if (-not $summe) { throw "Keine Testausführungen unter $Ordner gefunden." }
     $gewichte | ConvertTo-Json | Set-Content $gewichtDatei -Encoding utf8

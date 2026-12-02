@@ -34,7 +34,8 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   run: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then `-Aktualisieren <dir>`. Job `Zusammenfassung`
   (`build/Mutation-Zusammenfassen.ps1`, also for local reports) writes status/score per area and the warning signs below
   and fails on a missing part or a file mutated twice; an unmatched pattern only shows up under
-  „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days.
+  „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days. The 5 GB heap cap there turns
+  some local `Timeout`s into `Killed` or `RuntimeError` (not scored).
 - **Local** for `-Seit main` and small selections: `pwsh build/Mutation-Ausfuehren.ps1` (`-Mutieren "<glob>"` keeps the
   config's exclusions; several globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`).
   Report: `artifacts/stryker/<timestamp>/reports/mutation-report.html` (+ `.json`). A full run takes hours and loads
@@ -48,7 +49,6 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   stay in and are judged case by case.
 - Baseline (12.11.2026, Stryker 5.1.0 with `ignore-methods`, 2 h 12 min): score 82.3 %, 391 Survived /
   94 NoCoverage / 70 Timeout, 0 Dubious — Auslosungen 84.4 %, Spielplan 87.6 %, Tabelle 84.0 %, Simulation 52.4 %.
-  Follow-up issues per area: #615 Simulation, #616 Spielplan, #617 Tabelle, #618 Auslosungen.
 - **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
   per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
   the timeout (or stays `Pending`) and is not reported as survived. Warning signs: 0 Survived, many Timeouts, `Dubious` in the console output. Counter-check one Timeout mutant by hand.

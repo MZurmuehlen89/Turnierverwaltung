@@ -86,6 +86,8 @@ $ende = Get-Date
     Minuten  = [math]::Round(($ende - $beginn).TotalMinutes, 1)
     Exitcode = $exitcode
     Muster   = @($Mutieren)
+    # Mutation-Aufteilen.ps1 -Aktualisieren lehnt Teilläufe ab
+    Seit     = $Seit
 } | ConvertTo-Json | Set-Content (Join-Path $Ausgabe 'lauf.json') -Encoding utf8
 
 Write-Host "Bericht: $(Join-Path $Ausgabe 'reports' 'mutation-report.html')"
