@@ -37,8 +37,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-$testprojekt = Join-Path $repo 'tests\Fussballturnierverwaltung.Tests'
-$ausgabe = Join-Path $repo "artifacts\stryker\$(Get-Date -Format 'yyyyMMdd_HHmmss')"
+$testprojekt = Join-Path $repo 'tests' 'Fussballturnierverwaltung.Tests'
+$ausgabe = Join-Path $repo 'artifacts' 'stryker' (Get-Date -Format 'yyyyMMdd_HHmmss')
 
 $argumente = @('--output', $ausgabe)
 if ($Seit) { $argumente += "--since:$Seit" }
@@ -59,5 +59,5 @@ finally {
     Pop-Location
 }
 
-Write-Host "Bericht: $(Join-Path $ausgabe 'reports\mutation-report.html')"
+Write-Host "Bericht: $(Join-Path $ausgabe 'reports' 'mutation-report.html')"
 exit $exitcode
