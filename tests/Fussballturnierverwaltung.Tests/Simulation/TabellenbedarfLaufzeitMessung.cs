@@ -71,7 +71,7 @@ public class TabellenbedarfLaufzeitMessung
         return uhr.Elapsed.TotalMilliseconds;
     }
 
-    [Fact(Explicit = true)]
+    [Fact(Explicit = true, Skip = Mutationslauf.MESSWERKZEUG, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public async Task Saison_MitUndOhneZonen()
     {
         await Messen(false); // Aufwärmen (JIT)
