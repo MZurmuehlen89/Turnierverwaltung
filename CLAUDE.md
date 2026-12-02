@@ -116,7 +116,12 @@ swapped on purpose for the second leg).
 **Evaluation**: after a build, `pwsh build/Analyse-Auswerten.ps1` counts warnings per rule; `-MitHinweisen`
 includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
 
-**Pitfalls** (the first three are handled in the config, keep them in mind when changing it):
+**Pitfalls** (the first four are handled in the config, keep them in mind when changing it):
+- The analyzer `PackageReference`s must not depend on `AnalyseAktiv` (#745): a build with `-p:AnalyseAktiv=false` and
+  no own `--artifacts-path` would restore `obj/project.assets.json` without them, and every later `--no-restore` build
+  (commit hook) would analyse silently without Sonar/Roslynator. `AnalyseAktiv=false` removes them only before the
+  compiler; a stale restore state fails the build with `ANALYSE745` (fix: `dotnet restore`), and
+  `Analyse-Auswerten.ps1` exits with 1 when a SARIF file lacks either rule group.
 - Sonar ignores `generated_code = true` from `.editorconfig` — exclusions go into `sonar.exclusions` in `build/SonarLint.xml`.
 - The WinUi XAML pre-compile pass (`XamlPreCompile`) runs the compiler without analyzers but with the same
   `ErrorLog`; `Directory.Build.props` blanks the `ErrorLog` around that target, otherwise an incremental build
