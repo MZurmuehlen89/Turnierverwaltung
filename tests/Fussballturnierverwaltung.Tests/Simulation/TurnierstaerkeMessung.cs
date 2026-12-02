@@ -21,7 +21,7 @@ public class TurnierstaerkeMessung
         new() { VerfahrenArt = VerfahrenArt.Elfmeterschiessen, Reihenfolge = 2 }
     ];
 
-    [Fact(Explicit = true)]
+    [Fact(Explicit = true, Skip = Mutationslauf.MESSWERKZEUG, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public void SiegerAusDerUnterenHaelfte_OhneUndMitTurnierstaerke()
     {
         var seeds = (Environment.GetEnvironmentVariable("TURNIERSTAERKE_SEEDS") ?? "678,1,2,3,4,5,6,7,8,9")

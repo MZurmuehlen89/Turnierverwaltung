@@ -17,7 +17,7 @@ public class RealismusMessreihe
 {
     private const string STANDARD_SEEDS = "678,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29";
 
-    [Fact(Explicit = true)]
+    [Fact(Explicit = true, Skip = Mutationslauf.MESSWERKZEUG, SkipWhen = nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]
     public void Messreihe_JeSeed()
     {
         var seeds = (Environment.GetEnvironmentVariable("REALISMUS_SEEDS") ?? STANDARD_SEEDS).Split(',').Select(int.Parse).ToList();

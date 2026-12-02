@@ -9,5 +9,9 @@ public static class Mutationslauf
 {
     public const string UMGEBUNGSVARIABLE = "TURNIERVERWALTUNG_MUTATIONSLAUF";
 
+    /// <summary>Skip-Grund der <c>Explicit</c>-Messwerkzeuge: Stryker führt sie bei der Abdeckungsmessung trotzdem aus, sie
+    /// überschreiten den Timeout, werden <c>Dubious</c> und hängen dann an jedem Mutanten (#753, Stryker #3871).</summary>
+    public const string MESSWERKZEUG = "Messwerkzeug, im Mutationslauf aus (#753)";
+
     public static bool Aktiv => Environment.GetEnvironmentVariable(UMGEBUNGSVARIABLE) == "1";
 }
