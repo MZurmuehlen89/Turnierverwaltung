@@ -4,7 +4,8 @@
 .DESCRIPTION
     Liest analyse/*.sarif (vom letzten Build geschrieben) und zählt die Befunde je Regel. Mit -Regel werden die
     Fundstellen einzelner Regeln aufgelistet. Unterdrückte Befunde (#pragma, SuppressMessage) zählen nicht mit;
-    doppelte Einträge aus mehreren Zielplattformen eines Projekts werden zusammengefasst.
+    doppelte Einträge aus mehreren Zielplattformen eines Projekts werden zusammengefasst. Fehlen in einer Datei die
+    Sonar- oder Roslynator-Regeln, nennt das Skript Projekt und Gruppe und endet mit Exitcode 1 (#745).
 .EXAMPLE
     ./build/Analyse-Auswerten.ps1
     ./build/Analyse-Auswerten.ps1 -Regel S3776,S138
@@ -27,8 +28,24 @@ $wurzel = Split-Path $PSScriptRoot -Parent
 $dateien = Get-ChildItem (Join-Path $wurzel 'analyse') -Filter *.sarif -ErrorAction SilentlyContinue
 if (-not $dateien) { Write-Error 'Keine SARIF-Dateien unter analyse/ – erst bauen.'; exit 1 }
 
+# Regelgruppen, die jede Analysedatei enthalten muss (#745). Fehlt eine, lief der Build ohne diese Analyzer, und
+# „keine Befunde“ hieße nichts. Gezählt werden die Regeln, nicht die Befunde: Auch eine vollständige Analyse kann
+# ohne Befund sein.
+$ERWARTETE_REGELGRUPPEN = [ordered]@{ Sonar = '^S\d+$'; Roslynator = '^RCS\d+$' }
+
+function Get-FehlendeRegelgruppen($sarif) {
+    $regeln = @($sarif.runs | ForEach-Object { $_.tool.driver.rules } | ForEach-Object { $_.id })
+    $ERWARTETE_REGELGRUPPEN.Keys | Where-Object {
+        $muster = $ERWARTETE_REGELGRUPPEN[$_]
+        -not ($regeln | Where-Object { $_ -match $muster } | Select-Object -First 1)
+    }
+}
+
+$unvollstaendig = [System.Collections.Generic.List[string]]::new()
 $befunde = foreach ($datei in $dateien) {
     $sarif = Get-Content $datei.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+    $fehlend = @(Get-FehlendeRegelgruppen $sarif)
+    if ($fehlend) { $unvollstaendig.Add("$($datei.BaseName): ohne $($fehlend -join ' und ')") }
     foreach ($lauf in $sarif.runs) {
         foreach ($r in $lauf.results) {
             if ($r.suppressions) { continue }
@@ -66,4 +83,12 @@ else {
     $befunde | Group-Object Regel, Stufe | Sort-Object Count -Descending |
         ForEach-Object { '{0,5}  {1}' -f $_.Count, $_.Name }
     '{0,5}  gesamt' -f @($befunde).Count
+}
+
+# Nach der Ausgabe und unabhängig von -Regel/-Seit: Eine Auswertung ohne diese Regeln darf nicht wie „nichts zu tun“
+# aussehen. Abhilfe ist ein Build mit Restore (#745).
+if ($unvollstaendig.Count) {
+    $unvollstaendig | ForEach-Object { Write-Warning "Analyse unvollständig – $_" }
+    Write-Warning 'Abhilfe: dotnet build Fussballturnierverwaltung.slnx (mit Restore), danach erneut auswerten.'
+    exit 1
 }
