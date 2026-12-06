@@ -6,18 +6,14 @@ using Npgsql;
 namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Startfenster bei einem Verbindungsfehler (#49, AK7). Die App startet hier ohne die Vorgabe der übrigen
-/// GUI-Tests und mit einer Einstellungsdatei, deren Port nicht stimmt. Das Kennwort steht nicht darin: Wie bei einer
-/// Einrichtung per build/PostgreSQL-Einrichten.ps1 findet PostgreSQL es in pgpass.conf (lokal und in CI).</summary>
+/// GUI-Tests und mit einer Einstellungsdatei, deren Port nicht stimmt (Start: <see cref="SitzungOhneVorgabe"/>).</summary>
 public sealed class StartfensterTests(TestDatenbank datenbank) : IDisposable
 {
     private const string STARTFENSTER = "Turnierverwaltung – Datenbankverbindung";
     private const string HAUPTFENSTER = "Turnierverwaltung";
     private const int FALSCHER_PORT = 1;
 
-    // Nach „Verbinden“ legt die App die Testdatenbank an, falls dieser Test der erste des Laufs ist (Migration, Seed)
-    private static readonly TimeSpan _startZeit = TimeSpan.FromMinutes(2);
-
-    private readonly NpgsqlConnectionStringBuilder _ziel = new(GuiTestUmgebung.Grundverbindung) { Database = datenbank.Name };
+    private readonly NpgsqlConnectionStringBuilder _ziel = SitzungOhneVorgabe.Ziel(datenbank);
     private readonly string _datenpfad = Path.Combine(datenbank.LaufOrdner, $"startfenster-{Guid.NewGuid():N}");
     private AppSession? _sitzung;
 
@@ -32,7 +28,7 @@ public sealed class StartfensterTests(TestDatenbank datenbank) : IDisposable
         fenster.FindById("Verbindung.Port").Patterns.Value.Pattern.SetValue(_ziel.Port.ToString());
         fenster.ActivateById("Startfenster.Verbinden");
 
-        _sitzung!.WaitForWindow(HAUPTFENSTER, _startZeit).Close();
+        _sitzung!.WaitForWindow(HAUPTFENSTER, SitzungOhneVorgabe.StartZeit).Close();
         GespeicherterPort().Should().Be(_ziel.Port, "Verbinden speichert die funktionierende Verbindung");
     }
 
@@ -48,22 +44,7 @@ public sealed class StartfensterTests(TestDatenbank datenbank) : IDisposable
 
     private FlaUI.Core.AutomationElements.Window Starten()
     {
-        _ziel.Password.Should().BeNull("das Kennwort kommt aus pgpass.conf, eine Einstellungsdatei hätte es verschlüsselt");
-        Directory.CreateDirectory(_datenpfad);
-        File.WriteAllText(Path.Combine(_datenpfad, "einstellungen.json"), JsonSerializer.Serialize(new
-        {
-            Datenbank = new { Server = _ziel.Host, Port = FALSCHER_PORT, Datenbank = _ziel.Database, Benutzer = _ziel.Username }
-        }));
-
-        _sitzung = AppSession.Launch(new AppLaunchOptions(GuiTestUmgebung.AppPfad)
-        {
-            StartupTimeout = _startZeit,
-            Environment = new Dictionary<string, string>
-            {
-                ["TURNIERVERWALTUNG_DATENPFAD"] = _datenpfad,
-                ["Zufall__Seed"] = GuiTestUmgebung.ZUFALLS_SEED,
-            },
-        });
+        _sitzung = SitzungOhneVorgabe.Starten(datenbank, _datenpfad, FALSCHER_PORT);
         _sitzung.MainWindow.Title.Should().Be(STARTFENSTER);
         return _sitzung.MainWindow;
     }
