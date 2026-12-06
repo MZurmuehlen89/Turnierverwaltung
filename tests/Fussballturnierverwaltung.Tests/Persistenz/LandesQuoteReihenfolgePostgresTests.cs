@@ -65,7 +65,8 @@ public sealed class LandesQuoteReihenfolgePostgresTests(PostgresDatenbank datenb
     {
         await using var context = datenbank.NeuerContext();
         var tabellen = context.Model.GetEntityTypes().Select(t => $"\"{t.GetTableName()}\"").Distinct();
-        await context.Database.ExecuteSqlRawAsync($"TRUNCATE {string.Join(", ", tabellen)} RESTART IDENTITY CASCADE", Ct);
+        var sql = $"TRUNCATE {string.Join(", ", tabellen)} RESTART IDENTITY CASCADE";
+        await context.Database.ExecuteSqlRawAsync(sql, Ct);
         await RuecknahmeTestdaten.AnlegenAsync(context);
         await context.LandesQuoten.ExecuteDeleteAsync(Ct);
     }
