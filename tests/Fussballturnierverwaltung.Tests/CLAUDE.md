@@ -34,9 +34,14 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   (`Mutation-Zusammenfassen.ps1`, also local) writes status/score per area and the warning signs
   below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`, 30 days. 99.3 % same status as a
   local full run (K5); the 5 GB heap cap turns some `Timeout`s into `Killed`.
+- **Targeted run on GitHub** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`
+  (several globs separated by comma or space; the config's exclusions stay). One job instead of 8 (~15–20 min, mostly
+  build + coverage capture); a glob without a hit fails in job `Aufteilung prüfen`. The summary names the files and
+  warns that Linux (GitHub) may differ from a local Windows run on single mutants (#755). Use it for test-gap issues
+  instead of the full run.
 - **When to run** (#753): `-Seit origin/main` locally for every issue that changes files in the scope; the
   full run at the end of every phase, after updates of Stryker/test framework/runtime or `stryker-config.json`, after
-  larger refactorings and before targeted work on test gaps.
+  larger refactorings and before targeted work on test gaps (that work then measures with the targeted run).
 - **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
   globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`). A span narrows a glob:
   `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines: 0 mutants, only listed as „ohne Mutanten“). Fixed cost per run and job:
@@ -124,7 +129,7 @@ simply re-run.
 |---|---|---|---|
 | `.github/workflows/unit-tests.yml` | `ubuntu-latest` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests) |
 | `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
-| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | full Stryker run in 8 jobs (see Mutation testing above) |
+| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | full Stryker run in 8 jobs, or one job with input `mutieren` (see Mutation testing above) |
 
 - The repo is public, so Actions minutes are free (#636). The unit tests stay on Linux: faster feedback, and it
   catches Windows assumptions (next point).
