@@ -31,21 +31,16 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   (`Mutation-Aufteilen.ps1`; count: matrix *and* `TEILE`) balanced by test executions per file
   (`build/mutation-gewichte.json`; refresh: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then
   `-Aktualisieren <dir>`); the job holding only `Spielablauf.cs` sets the wall clock. Job `Zusammenfassung`
-  (`Mutation-Zusammenfassen.ps1`, also local) writes status/score per area and the warning signs
-  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`, 30 days. 99.3 % same status as a
-  local full run (K5); the 5 GB heap cap turns some `Timeout`s into `Killed`.
-- **Targeted run on GitHub** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`
-  (several globs separated by comma or space; the config's exclusions stay). One job instead of 8 (~15–20 min, mostly
-  build + coverage capture); a glob without a hit fails in job `Aufteilung prüfen`. The summary names the files and
-  warns that Linux (GitHub) may differ from a local Windows run on single mutants (#755). Use it for test-gap issues
-  instead of the full run.
-- **When to run** (#753): `-Seit origin/main` locally for every issue that changes files in the scope; the
+  (`Mutation-Zusammenfassen.ps1`) writes status/score per area and the warning signs
+  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`. 99.3 % same status as a
+  local run; the 5 GB heap cap turns some `Timeout`s into `Killed`.
+- **Targeted run** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`: 1 job, ~15 min, for test-gap issues.
+- **When to run**: `-Seit origin/main` locally for every issue that changes files in the scope; the
   full run at the end of every phase, after updates of Stryker/test framework/runtime or `stryker-config.json`, after
-  larger refactorings and before targeted work on test gaps (that work then measures with the targeted run).
+  larger refactorings and before targeted work on test gaps.
 - **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
-  globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`). A span narrows a glob:
-  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines: 0 mutants, only listed as „ohne Mutanten“). Fixed cost per run and job:
-  build + coverage capture ~11 min. Report: `artifacts/stryker/<timestamp>/reports/`.
+  globs only from within PowerShell). A span narrows a glob:
+  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines: 0 mutants, only listed as „ohne Mutanten“). Fixed cost per job ~11 min (build + coverage). Report: `artifacts/stryker/<timestamp>/reports/`.
 - Limit: a condition with a pattern variable (`x is { } wert && …`) gives CS0165; Stryker then drops *all* mutants of
   that method ("Safe Mode", CompileError). Code is not rewritten for this.
 - `Timeout` counts as detected (endless loop).
@@ -77,8 +72,8 @@ cannot estimate (it overstated the noise by 1.7×); it is checked against its ba
 the 50 blocks of half B (k = 50), because a block of half A leaves θᵢ unchanged; all others use all 100 blocks.
 The jackknife runs only for a metric outside its band (for all metrics it would add ~8 s); the report line shows
 value ± SE where one was estimated.
-Reason: the noise is small (SD over seeds ≈ 0.2 points), a test went red because its mean sat *on* the band edge — more
-games or a mean over seeds would only make that deterministic. **Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
+Reason: the noise is small (SD ≈ 0.2 points); a test went red because its mean sat *on* the band edge — more games
+would only make that deterministic. **Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
 
 ## GUI tests (#494, #521)
 
@@ -129,7 +124,7 @@ simply re-run.
 |---|---|---|---|
 | `.github/workflows/unit-tests.yml` | `ubuntu-latest` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests) |
 | `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
-| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | full Stryker run in 8 jobs, or one job with input `mutieren` (see Mutation testing above) |
+| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | Stryker run in 8 jobs or targeted (see above) |
 
 - The repo is public, so Actions minutes are free (#636). The unit tests stay on Linux: faster feedback, and it
   catches Windows assumptions (next point).
