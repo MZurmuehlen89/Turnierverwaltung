@@ -12,7 +12,11 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
         => await Context.LandesQuoten
             .Include(q => q.Land)
             .Where(q => q.TurnierInstanzId == turnierInstanzId)
-            .OrderBy(q => q.Land.Name)
+            // Feste Reihenfolge (#749): ohne die Schlüssel nach dem Landesnamen liefert PostgreSQL gleiche Länder in
+            // der Reihenfolge der Zeilen im Speicher. Pokalsieger vor Spielklasse stellt ihn hinter die Ligakontingente
+            // (so sortiert PostgreSQL NULL, InMemory nicht); Id löst nur noch einen Gleichstand auf.
+            .OrderBy(q => q.Land.Name).ThenBy(q => q.LandId)
+            .ThenBy(q => q.Pokalsieger).ThenBy(q => q.Spielklasse).ThenBy(q => q.AbPlatz).ThenBy(q => q.Id)
             .ToListAsync(ct);
 
     /// <summary>Synchronisiert per Schlüssel-Diff statt Löschen+Neuanlegen, siehe VerbandsQuoteRepository.QuotenErsetzenAsync.
