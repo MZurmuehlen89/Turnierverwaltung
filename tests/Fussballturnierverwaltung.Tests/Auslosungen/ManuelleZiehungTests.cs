@@ -441,7 +441,7 @@ public class ManuelleZiehungTests
         while (!z.IstFertig) z.Waehlen(z.Ansage.Optionen.First(o => o.IstFrei).Wert);
 
         z.Ergebnis().Should().HaveCount(48);
-        uhr.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+        DauerPruefen(uhr, TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -457,6 +457,15 @@ public class ManuelleZiehungTests
         z.Ergebnis().Should().HaveCount(32);
         // Einzeln rund 0,7 s, unter Last bis zum Zehnfachen (#549). Die Grenze fängt eine Vorausschau ab, die ins
         // Zurücksetzen gerät (dann Minuten) — keine langsame Maschine.
-        uhr.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(30));
+        DauerPruefen(uhr, TimeSpan.FromSeconds(30));
+    }
+
+    // Im Mutationslauf misst die Uhr Strykers Instrumentierung und die parallele Last mit: Ob ein Mutant erkannt
+    // wird, hinge dann von der Maschine ab (lokal 6 Kills, auf GitHub keiner, #753). Eine Ziehung, die ins
+    // Zurücksetzen gerät, fängt dort Strykers eigener Timeout.
+    private static void DauerPruefen(Stopwatch uhr, TimeSpan grenze)
+    {
+        if (Mutationslauf.Aktiv) return;
+        uhr.Elapsed.Should().BeLessThan(grenze);
     }
 }
