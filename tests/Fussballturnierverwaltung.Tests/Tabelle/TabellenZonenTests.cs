@@ -295,4 +295,66 @@ public class TabellenZonenTests
         rangfolge.Select(e => e.ZonenFarbe).Should().Equal(ZonenFarbe.Gruen, null, null);
         rangfolge.Should().OnlyContain(e => !e.SicherPositioniert && e.PunktFarbe == null);
     }
+
+    // ── Mutationslücken #617 ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AusRegeln_FarbeFolgtDerKleinstenPlatzierungJeZielrunde()
+    {
+        // Achtelfinale: Platz 7–8 und 1–2 (kleinste 1), Playoff: Platz 3–6 (kleinste 3) → Achtelfinale zuerst = Grün.
+        var zonen = TabellenZonen.AusRegeln(
+            [Regel(_playoff, null, 3, 6), Regel(_achtelfinale, null, 7, 8), Regel(_achtelfinale, null, 1, 2)]);
+
+        zonen.Select(z => (z.PlatzVon, z.Bezeichnung, z.Farbe)).Should().Equal(
+            (1, "Achtelfinale", ZonenFarbe.Gruen),
+            (3, "Playoff-Runde", ZonenFarbe.Blau),
+            (7, "Achtelfinale", ZonenFarbe.Gruen));
+    }
+
+    [Fact]
+    public void AusRegeln_GleicherPlatzSortiertNachGruppe()
+    {
+        var zonen = TabellenZonen.AusRegeln([Regel(_achtelfinale, 2, 1, 2), Regel(_achtelfinale, 1, 1, 2)]);
+
+        zonen.Select(z => z.GruppeIndex).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public void Ermitteln_RegelZoneStehtVorBereichAmGleichenPlatz()
+    {
+        var zonen = TabellenZonen.Ermitteln(
+            [Regel(_achtelfinale, null, 1, 2)], [Bereich(1, 1, TabellenBereichArt.Abstieg, "Abstieg")]);
+
+        zonen.Select(z => z.Bezeichnung).Should().Equal("Achtelfinale", "Abstieg");
+    }
+
+    [Fact]
+    public void ZielFarbe_NimmtDieDirekteZoneDerZielrundeNichtVorbehaltOderAndereRunde()
+    {
+        // Reihenfolge absichtlich so, dass ein Vorbehalt und eine andere Zielrunde zuerst kommen.
+        IReadOnlyList<TabellenZone> zonen =
+        [
+            new(null, 3, 3, _achtelfinale.Id, "Achtelfinale", ZonenFarbe.Amber, AnzahlBeste: 1),
+            new(null, 1, 2, _playoff.Id, "Playoff-Runde", ZonenFarbe.Blau),
+            new(null, 4, 5, _achtelfinale.Id, "Achtelfinale", ZonenFarbe.Violett)
+        ];
+
+        TabellenZonen.ZielFarbe(zonen, _achtelfinale.Id).Should().Be(ZonenFarbe.Violett);
+        TabellenZonen.ZielFarbe(zonen, _playoff.Id).Should().Be(ZonenFarbe.Blau);
+    }
+
+    [Fact]
+    public void ZielFarbe_OhneDirekteZoneIstGruen()
+    {
+        TabellenZonen.ZielFarbe([], _achtelfinale.Id).Should().Be(ZonenFarbe.Gruen);
+    }
+
+    [Fact]
+    public void Legende_MehrereBesteWerdenBenannt()
+    {
+        var zonen = TabellenZonen.AusRegeln([Regel(_achtelfinale, null, 3, 3, anzahlBeste: 2)]);
+
+        TabellenZonen.Legende(zonen).Should().Equal(
+            new ZonenLegendenEintrag(ZonenFarbe.Amber, "Platz 3 → Achtelfinale (nur die 2 besten)"));
+    }
 }
