@@ -46,6 +46,18 @@ public sealed class DatenbankwartungSeite
 
     public bool VerbindungSpeichernMoeglich => _fenster.FindById("Befehlsleiste.VerbindungSpeichern").IsEnabled;
 
+    public bool VerbindungAbbrechenMoeglich => _fenster.FindById("Befehlsleiste.VerbindungAbbrechen").IsEnabled;
+
+    /// <summary>Benutzer im Feld der Karte „Verbindung“ (#750); setzen ändert nur das Formular, gespeichert wird erst
+    /// mit „Speichern“.</summary>
+    public string Benutzer
+    {
+        get => _fenster.FindById("Verbindung.Benutzer").Patterns.Value.Pattern.Value.ValueOrDefault ?? "";
+        set => _fenster.FindById("Verbindung.Benutzer").Patterns.Value.Pattern.SetValue(value);
+    }
+
+    public void VerbindungAbbrechen() => _fenster.ActivateById("Befehlsleiste.VerbindungAbbrechen");
+
     /// <summary>Etwa „87 eingespielt, keine ausstehend“; nach einer Prüfung lädt die Seite den Stand neu.</summary>
     public string Migrationsstand => Wait.UntilFound(
         () => _fenster.TextOf("Datenbankwartung.Migrationen") is { Length: > 0 } text ? text : null,
