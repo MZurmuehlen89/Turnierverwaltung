@@ -34,10 +34,11 @@ function ConvertTo-ProjektPfad([string]$Pfad) {
     $Pfad.Replace('\', '/') -replace "^.*/$([regex]::Escape($script:ProjektName))/", ''
 }
 
-# Die Dateien, die ein voller Lauf mutiert: ein Einschlussmuster trifft, kein Ausschlussmuster
-function Get-MutationDateien {
-    $muster = Get-MutationMuster
-    $ein = @($muster | Where-Object { -not $_.StartsWith('!') } | ForEach-Object { ConvertTo-MusterRegex $_ })
+# Die Dateien, die ein Lauf mutiert: ein Einschlussmuster trifft, kein Ausschlussmuster. Ohne -Muster das Einschluss-
+# muster aus stryker-config.json (voller Lauf); eigene Muster ersetzen es, die Ausschlüsse bleiben (#758).
+function Get-MutationDateien([string[]]$Muster) {
+    $einMuster = if ($Muster) { $Muster } else { @(Get-MutationMuster | Where-Object { -not $_.StartsWith('!') }) }
+    $ein = @($einMuster | ForEach-Object { ConvertTo-MusterRegex $_ })
     $aus = @(Get-MutationAusschluesse | ForEach-Object { ConvertTo-MusterRegex $_.Substring(1) })
     Get-ProjektDateien | Where-Object {
         $pfad = $_

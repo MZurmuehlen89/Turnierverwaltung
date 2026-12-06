@@ -17,13 +17,18 @@
 .PARAMETER Teile
     Erwartete Anzahl der Berichte.
 
+.PARAMETER Mutieren
+    Muster eines gezielten Laufs (#758, wie bei build/Mutation-Ausfuehren.ps1 -Mutieren): Dann zählen nur die davon
+    getroffenen Dateien als Auswahl, und der Bericht nennt den Hinweis zum Vergleich mit lokalen Läufen.
+
 .EXAMPLE
     pwsh build/Mutation-Zusammenfassen.ps1 -Ordner artifacts/stryker/20261202_101545
 #>
 param(
     [Parameter(Mandatory)]
     [string]$Ordner,
-    [int]$Teile = 1
+    [int]$Teile = 1,
+    [string[]]$Mutieren
 )
 
 $ErrorActionPreference = 'Stop'
@@ -116,7 +121,7 @@ function Get-Warnzeichen($Laeufe, $Mutanten) {
 $laeufe = @(Get-ChildItem $Ordner -Filter mutation-report.json -Recurse -File |
     ForEach-Object { Read-Teil $_ } | Sort-Object Name)
 $mutanten = @($laeufe | ForEach-Object { $_.Mutanten })
-$soll = @(Get-MutationDateien)
+$soll = @(Get-MutationDateien -Muster $Mutieren)
 $fehler = @(Get-Fehler $laeufe $Teile $soll)
 $warnungen = @(Get-Warnzeichen $laeufe $mutanten)
 # Nicht zwingend ein Fehler (Schnittstellen und reine Datentypen haben keine Mutanten), bei -Seit oder -Mutieren normal
@@ -124,6 +129,13 @@ $ohne = @($soll | Where-Object { $_ -notin $mutanten.Datei })
 
 '## Mutationslauf'
 ''
+if ($Mutieren) {
+    "Gezielter Lauf auf: $($soll -join ', ')"
+    ''
+    # K4 aus #758: Einzelne Mutanten können je nach Betriebssystem anders ausgehen (Linux auf GitHub, Windows lokal)
+    '> Auf GitHub läuft Linux; ein lokaler Lauf unter Windows kann bei einzelnen Mutanten abweichen (#755).'
+    ''
+}
 if ($fehler.Count -gt 0) {
     '### Fehler'
     ''

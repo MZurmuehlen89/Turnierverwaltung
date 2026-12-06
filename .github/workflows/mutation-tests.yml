@@ -1,4 +1,7 @@
 # Voller Mutationslauf mit Stryker.NET (#753), nur von Hand: gh workflow run mutation-tests.yml --ref main
+# Gezielt (#758): gh workflow run mutation-tests.yml --ref <Branch> -f mutieren="**/Tabelle/GruppenRechner.cs"
+# Die Eingabe „mutieren“ nimmt ein oder mehrere Muster (durch Komma oder Leerzeichen getrennt, Ausschlüsse aus
+# stryker-config.json bleiben) und startet statt der 8 Jobs nur einen mit diesen Dateien (~15–20 Minuten).
 # Die Dateien aus stryker-config.json werden auf mehrere Jobs verteilt (build/Mutation-Aufteilen.ps1); der Job
 # „Zusammenfassung“ zählt die Teilberichte zusammen (build/Mutation-Zusammenfassen.ps1). Umgebung wie bei den
 # Unit-Tests. Kein Schwellwert: Der Lauf scheitert nur, wenn er unvollständig oder falsch aufgeteilt ist.
@@ -6,6 +9,11 @@ name: Mutation-Tests
 
 on:
   workflow_dispatch:
+    inputs:
+      mutieren:
+        description: 'Gezielter Lauf: ein oder mehrere Muster, z. B. "**/Tabelle/GruppenRechner.cs" (leer = voller Lauf)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -23,16 +31,42 @@ jobs:
     name: Aufteilung prüfen
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      teile: ${{ steps.plan.outputs.teile }}
+      anzahl: ${{ steps.plan.outputs.anzahl }}
+    env:
+      # Über die Umgebung statt direkt im Skript eingesetzt: Die Eingabe ist freier Text
+      MUTIEREN: ${{ inputs.mutieren }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Jede Datei genau einmal
+        if: ${{ inputs.mutieren == '' }}
         run: |
           $uebersicht = ./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Pruefen
           $code = $LASTEXITCODE
           $uebersicht
           $uebersicht | Add-Content $env:GITHUB_STEP_SUMMARY
           exit $code
+
+      # Voller Lauf: Teile 1 … TEILE. Gezielter Lauf: ein Teil; ein Muster ohne Treffer scheitert hier statt nach
+      # dem Bauen.
+      - name: Jobs festlegen
+        id: plan
+        run: |
+          . ./build/Mutation-Gemeinsam.ps1
+          if ([string]::IsNullOrWhiteSpace($env:MUTIEREN)) {
+              $anzahl = [int]$env:TEILE
+          }
+          else {
+              $dateien = @(Get-MutationDateien -Muster @($env:MUTIEREN -split '[,\s]+' | Where-Object { $_ }))
+              if ($dateien.Count -eq 0) { Write-Error "Das Muster trifft keine Datei: $env:MUTIEREN"; exit 1 }
+              "Gezielter Lauf auf $($dateien.Count) Datei(en):", ($dateien | ForEach-Object { "- $_" }) |
+                  Add-Content $env:GITHUB_STEP_SUMMARY
+              $anzahl = 1
+          }
+          "teile=$(ConvertTo-Json -Compress -InputObject @(1..$anzahl))" | Add-Content $env:GITHUB_OUTPUT
+          "anzahl=$anzahl" | Add-Content $env:GITHUB_OUTPUT
 
   mutation:
     name: Mutation (Teil ${{ matrix.teil }})
@@ -45,7 +79,7 @@ jobs:
       # 20 Jobs laufen im Free-Plan gleichzeitig; daneben müssen GUI- (6) und Unit-Tests (1) Platz haben
       max-parallel: 8
       matrix:
-        teil: [1, 2, 3, 4, 5, 6, 7, 8]
+        teil: ${{ fromJSON(needs.aufteilung.outputs.teile) }}
     services:
       postgres:
         image: postgres:17
@@ -79,8 +113,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends postgresql-client-17
 
       - name: Stryker
+        env:
+          MUTIEREN: ${{ inputs.mutieren }}
         run: |
-          $muster = @(./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Teil ${{ matrix.teil }})
+          $muster = if ([string]::IsNullOrWhiteSpace($env:MUTIEREN)) {
+              @(./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Teil ${{ matrix.teil }})
+          }
+          else { @($env:MUTIEREN -split '[,\s]+' | Where-Object { $_ }) }
           ./build/Mutation-Ausfuehren.ps1 -Mutieren $muster -Ausgabe artifacts/stryker/teil
           exit $LASTEXITCODE
 
@@ -96,7 +135,7 @@ jobs:
 
   zusammenfassung:
     name: Zusammenfassung
-    needs: mutation
+    needs: [aufteilung, mutation]
     if: ${{ !cancelled() && needs.mutation.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -110,8 +149,12 @@ jobs:
           path: artifacts/teile
 
       - name: Teilberichte zusammenfassen
+        env:
+          MUTIEREN: ${{ inputs.mutieren }}
+          ANZAHL: ${{ needs.aufteilung.outputs.anzahl }}
         run: |
-          $text = ./build/Mutation-Zusammenfassen.ps1 -Ordner artifacts/teile -Teile $env:TEILE
+          $gezielt = @($env:MUTIEREN -split '[,\s]+' | Where-Object { $_ })
+          $text = ./build/Mutation-Zusammenfassen.ps1 -Ordner artifacts/teile -Teile ([int]$env:ANZAHL) -Mutieren $gezielt
           $code = $LASTEXITCODE
           $text
           $text | Add-Content $env:GITHUB_STEP_SUMMARY
