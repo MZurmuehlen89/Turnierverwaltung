@@ -28,22 +28,22 @@ named in the test, not defined away. A red test means: fix the code, not the rul
 Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
 `*Service` classes.
 - **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`, manual, no threshold, ~2.5 h. 8 jobs
-  (`build/Mutation-Aufteilen.ps1`; count: matrix *and* `TEILE`) balanced by test executions per file
+  (`Mutation-Aufteilen.ps1`; count: matrix *and* `TEILE`) balanced by test executions per file
   (`build/mutation-gewichte.json`; refresh: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then
   `-Aktualisieren <dir>`); the job holding only `Spielablauf.cs` sets the wall clock. Job `Zusammenfassung`
   (`Mutation-Zusammenfassen.ps1`, also local) writes status/score per area and the warning signs
-  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`, 30 days. Same status as a
-  local full run for 99.3 % of mutants (K5); the 5 GB heap cap turns some `Timeout`s into `Killed`.
-- **When to run** (#753): `-Seit main` locally for every issue that changes files in the scope; the
+  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`, 30 days. 99.3 % same status as a
+  local full run (K5); the 5 GB heap cap turns some `Timeout`s into `Killed`.
+- **When to run** (#753): `-Seit origin/main` locally for every issue that changes files in the scope; the
   full run at the end of every phase, after updates of Stryker/test framework/runtime or `stryker-config.json`, after
   larger refactorings and before targeted work on test gaps.
 - **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
   globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`). A span narrows a glob:
-  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines select nothing). Fixed cost per run and job:
+  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines: 0 mutants, only listed as „ohne Mutanten“). Fixed cost per run and job:
   build + coverage capture ~11 min. Report: `artifacts/stryker/<timestamp>/reports/`.
 - Limit: a condition with a pattern variable (`x is { } wert && …`) gives CS0165; Stryker then drops *all* mutants of
   that method ("Safe Mode", CompileError). Code is not rewritten for this.
-- `Timeout` counts as detected (typically an endless loop).
+- `Timeout` counts as detected (endless loop).
 - `ignore-methods` (`stryker-config.json`) skips log calls and exception constructors; other texts stay in.
 - Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %,
   Auslosungen 80.3 %, Spielplan 92.7 %, Tabelle 85.0 %, Simulation 89.9 %.
