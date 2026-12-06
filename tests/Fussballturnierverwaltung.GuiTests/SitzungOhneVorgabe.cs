@@ -26,8 +26,8 @@ internal static class SitzungOhneVorgabe
     public static AppSession Starten(TestDatenbank datenbank, string datenpfad, int port)
     {
         var ziel = Ziel(datenbank);
-        if (!ziel.Database.StartsWith(TESTDATENBANK_PRAEFIX, StringComparison.Ordinal))
-            throw new InvalidOperationException($"'{ziel.Database}' ist keine Testdatenbank, die App wird nicht gestartet.");
+        if (!datenbank.Name.StartsWith(TESTDATENBANK_PRAEFIX, StringComparison.Ordinal))
+            throw new InvalidOperationException($"'{datenbank.Name}' ist keine Testdatenbank, die App wird nicht gestartet.");
         if (Environment.GetEnvironmentVariable(VORGABE_VARIABLE) is { Length: > 0 })
             throw new InvalidOperationException($"{VORGABE_VARIABLE} ist gesetzt, die App hätte eine Vorgabe von außen.");
         if (ziel.Password is not null)
