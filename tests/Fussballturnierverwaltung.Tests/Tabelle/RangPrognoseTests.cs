@@ -264,4 +264,64 @@ public class RangPrognoseTests
 
         gruppe.Tabelle.Should().OnlyContain(e => !e.SicherPositioniert && e.BesterRang == null);
     }
+
+    // ── Mutationslücken #617 ────────────────────────────────────────────────────────
+
+    private static IReadOnlyList<TabellenEintrag> LigaMitRegel(PunkteRegel regel, params Spiel[] spiele)
+    {
+        var tabelle = TabellenRechner.TabelleBerechnen(spiele, new(regel, []));
+        RangPrognose.LigaRaengeSetzen(tabelle, _liga, spiele, regel);
+        return tabelle;
+    }
+
+    [Fact]
+    public void LigaRaengeSetzen_GleicheMinimalpunkteWieEigenesMaximum_ZaehlenNichtAlsBesser()
+    {
+        // Team 1 (3 Punkte) und Team 2 (3 Punkte) sind fertig, 3 und 4 spielen noch gegeneinander.
+        // Team 2 hat Minimum 3 = Maximum von Team 1: nicht strikt besser, bester Rang bleibt 1.
+        // Schlechtester Rang: 2 (3 = 3), 3 und 4 (je höchstens 3) können mindestens gleichziehen → 4.
+        var tabelle = LigaMitRaengen(_liga, Spiel(1, 3, 1, 0), Spiel(2, 4, 1, 0), Spiel(3, 4));
+
+        (Team(tabelle, 1).BesterRang, Team(tabelle, 1).SchlechtesterRang).Should().Be((1, 4));
+    }
+
+    [Fact]
+    public void LigaRaengeSetzen_MindestpunkteJeSpielGehenInDieSchrankenEin()
+    {
+        // Regel 3/2/1: höchstens 3, mindestens 1 Punkt je Spiel.
+        // 1 schlug 4 (3 Punkte), 2 schlug 3 (3), 3 und 4 haben je 1; offen sind 1–2 und 1–3.
+        // Schranken (Punkte + offene Spiele × 1 bzw. × 3): 1 = 5..9, 2 = 4..6, 3 = 2..4, 4 = 1..1.
+        // Schlechtester Rang von 1: nur Team 2 kann 5 erreichen (6) → 2. Bester Rang: 1.
+        var regel = new PunkteRegel { PunkteFuerSieg = 3, PunkteFuerUnentschieden = 2, PunkteFuerNiederlage = 1 };
+
+        var tabelle = LigaMitRegel(regel, Spiel(1, 4, 1, 0), Spiel(2, 3, 1, 0), Spiel(1, 2), Spiel(1, 3));
+
+        (Team(tabelle, 1).BesterRang, Team(tabelle, 1).SchlechtesterRang).Should().Be((1, 2));
+    }
+
+    [Fact]
+    public void LigaRaengeSetzen_HoechstpunkteJeSpielNehmenDasMaximumAllerDreiWerte()
+    {
+        // Regel Sieg 1 / Remis 2 / Niederlage 0: höchstens 2 Punkte je Spiel (ein Remis zählt am meisten).
+        // 1 gewann gegen 3 und 4 (2 Punkte), ist fertig; 2 und 3 spielen noch gegeneinander (je 0 + 2 = höchstens 2; Team 4 bleibt bei 0).
+        // Beide können also mit 2 Punkten gleichziehen → schlechtester Rang von 1 ist 3, nicht 1.
+        var regel = new PunkteRegel { PunkteFuerSieg = 1, PunkteFuerUnentschieden = 2, PunkteFuerNiederlage = 0 };
+
+        var tabelle = LigaMitRegel(regel, Spiel(1, 3, 1, 0), Spiel(1, 4, 1, 0), Spiel(2, 3));
+
+        (Team(tabelle, 1).BesterRang, Team(tabelle, 1).SchlechtesterRang).Should().Be((1, 3));
+    }
+
+    [Fact]
+    public void GruppenRaengeSetzen_SchlechtesterRangBrauchtErgebnisDesZweitenFremdspiels()
+    {
+        // Team 1 hat dreimal Remis gespielt (3 Punkte), die übrigen je einen Punkt; offen sind 2–3, 3–4 und 2–4.
+        // Schlechtester Rang 4 nur, wenn alle drei anderen über 3 Punkte kommen: 2 schlägt 3, 3 schlägt 4, 4 schlägt 2
+        // (je 1 + 3 = 4 Punkte). Dafür muss das dritte Spiel (2–4) ein Auswärtssieg sein, nicht der Heimsieg.
+        var tabelle = GruppeMitRaengen(
+            Spiel(1, 2, 0, 0), Spiel(1, 3, 0, 0), Spiel(1, 4, 0, 0),
+            Spiel(2, 3), Spiel(3, 4), Spiel(2, 4)).Tabelle;
+
+        Team(tabelle, 1).SchlechtesterRang.Should().Be(4);
+    }
 }
