@@ -143,4 +143,37 @@ public class TabellenVerlaufRechnerTests
         PunkteVon(verlauf, 5)[0].Beschreibung(5).Should().EndWith("\nspielfrei");
         PunkteVon(verlauf, 3)[0].Beschreibung(3).Should().EndWith("\nSpiel gegen Team 4 (H) ausstehend");
     }
+
+    // ── Mutationslücken #617 ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Beschreibung_EinPunktUndMehrereSpielePluralRichtig()
+    {
+        var punkt = new VerlaufPunkt(3, 4, 1, 2, []);
+
+        punkt.Beschreibung(1).Should().Be("3. Spieltag: Platz 4 · 1 Punkt aus 2 Spielen\nspielfrei");
+        new VerlaufPunkt(3, 4, 2, 1, []).Beschreibung(1).Should().StartWith("3. Spieltag: Platz 4 · 2 Punkte aus 1 Spiel\n");
+    }
+
+    [Fact]
+    public void Beschreibung_AusSichtDesHeimteamsEigeneToreZuerst()
+    {
+        var verlauf = Verlauf(Spiel(1, 1, 2, 3, 1));
+
+        PunkteVon(verlauf, 1)[0].Beschreibung(1).Should().EndWith("\n3:1 gegen Team 2 (H)");
+    }
+
+    [Fact]
+    public void Beschreibung_OhneBekanntenGegnerSteht_Fragezeichen()
+    {
+        var spiel = new Spiel { Spielnummer = 1, Spieltag = 1, HeimMannschaftId = 1, AuswaertsMannschaftId = 2 };
+
+        new VerlaufPunkt(1, 1, 0, 0, [spiel]).Beschreibung(1).Should().EndWith("\nSpiel gegen ? (H) ausstehend");
+    }
+
+    [Fact]
+    public void HatSpieltage_MitErgebnis_IstWahr()
+    {
+        Verlauf(Spiel(1, 1, 2, 1, 0)).HatSpieltage.Should().BeTrue();
+    }
 }
