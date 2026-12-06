@@ -35,7 +35,8 @@ public class GruppenRechnerTests
     public void GruppenErmitteln_OhneGruppennummer_ZaehltBeiRueckspielenDasErsteSpielJedesTeams()
     {
         // Gruppe X = Teams 1, 2: Nr. 1 und Rückspiel Nr. 10; Gruppe Y = Teams 3, 4: Nr. 3 und 4.
-        // Erste Spielnummer: X = 1, Y = 3 → X ist Gruppe 1 (zählte das letzte Spiel, wäre es Y).
+        // Erste Spielnummer: X = 1, Y = 3 → X ist Gruppe 1. Tötet den Mutanten „Spiele absteigend durchgehen“:
+        // dann zählte für X das Rückspiel (10) und Y käme zuerst.
         var gruppen = GruppenRechner.GruppenErmitteln(
             [Paarung(3, 3, 4), Paarung(4, 4, 3), Paarung(1, 1, 2), Paarung(10, 2, 1)]);
 

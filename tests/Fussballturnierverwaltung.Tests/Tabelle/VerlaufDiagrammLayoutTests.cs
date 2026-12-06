@@ -122,6 +122,9 @@ public class VerlaufDiagrammLayoutTests
     {
         var marken = Berechnen(20, 3, 600).PlatzMarken;
 
-        marken.Should().HaveCount(20);
+        // Y(Platz) = 8 + (Platz - 0.5) * 22 → Platz 1 = 19, Platz 20 = 8 + 19.5 * 22 = 437
+        marken.Select(m => m.Text).Should().Equal(Enumerable.Range(1, 20).Select(p => p.ToString()));
+        marken[0].Position.Should().Be(19);
+        marken[^1].Position.Should().Be(437);
     }
 }
