@@ -38,7 +38,8 @@ function ConvertTo-ProjektPfad([string]$Pfad) {
 # muster aus stryker-config.json (voller Lauf); eigene Muster ersetzen es, die Ausschlüsse bleiben (#758).
 function Get-MutationDateien([string[]]$Muster) {
     $einMuster = if ($Muster) { $Muster } else { @(Get-MutationMuster | Where-Object { -not $_.StartsWith('!') }) }
-    $ein = @($einMuster | ForEach-Object { ConvertTo-MusterRegex $_ })
+    # Eine Zeichenspanne „X.cs{5914..5981}“ (nur für Stryker) gehört nicht zum Dateipfad
+    $ein = @($einMuster | ForEach-Object { ConvertTo-MusterRegex ($_ -replace '\{[\d.,]+\}$', '') })
     $aus = @(Get-MutationAusschluesse | ForEach-Object { ConvertTo-MusterRegex $_.Substring(1) })
     Get-ProjektDateien | Where-Object {
         $pfad = $_

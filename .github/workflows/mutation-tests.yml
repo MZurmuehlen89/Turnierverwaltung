@@ -40,15 +40,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Jede Datei genau einmal
-        if: ${{ inputs.mutieren == '' }}
-        run: |
-          $uebersicht = ./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Pruefen
-          $code = $LASTEXITCODE
-          $uebersicht
-          $uebersicht | Add-Content $env:GITHUB_STEP_SUMMARY
-          exit $code
-
       # Voller Lauf: Teile 1 … TEILE. Gezielter Lauf: ein Teil; ein Muster ohne Treffer scheitert hier statt nach
       # dem Bauen.
       - name: Jobs festlegen
@@ -57,6 +48,7 @@ jobs:
           . ./build/Mutation-Gemeinsam.ps1
           if ([string]::IsNullOrWhiteSpace($env:MUTIEREN)) {
               $anzahl = [int]$env:TEILE
+              $voll = 'true'
           }
           else {
               $dateien = @(Get-MutationDateien -Muster @($env:MUTIEREN -split '[,\s]+' | Where-Object { $_ }))
@@ -64,9 +56,20 @@ jobs:
               "Gezielter Lauf auf $($dateien.Count) Datei(en):", ($dateien | ForEach-Object { "- $_" }) |
                   Add-Content $env:GITHUB_STEP_SUMMARY
               $anzahl = 1
+              $voll = 'false'
           }
           "teile=$(ConvertTo-Json -Compress -InputObject @(1..$anzahl))" | Add-Content $env:GITHUB_OUTPUT
           "anzahl=$anzahl" | Add-Content $env:GITHUB_OUTPUT
+          "voll=$voll" | Add-Content $env:GITHUB_OUTPUT
+
+      - name: Jede Datei genau einmal
+        if: ${{ steps.plan.outputs.voll == 'true' }}
+        run: |
+          $uebersicht = ./build/Mutation-Aufteilen.ps1 -Teile $env:TEILE -Pruefen
+          $code = $LASTEXITCODE
+          $uebersicht
+          $uebersicht | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
 
   mutation:
     name: Mutation (Teil ${{ matrix.teil }})
