@@ -24,39 +24,29 @@ rename cannot silently disable it) and uses `Genau()`/`Darunter()` for namespace
 whether sub-namespaces count. A rule is only added when the codebase already follows it throughout; exceptions are
 named in the test, not defined away. A red test means: fix the code, not the rule — unless the rule itself changes.
 
-
 **Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`).
 Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
 `*Service` classes.
-- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`: manual, no threshold, 8 jobs
-  (`build/Mutation-Aufteilen.ps1`, files from the config; count: matrix *and* `TEILE`), balanced by test
-  executions per file (`build/mutation-gewichte.json`; unknown files estimated from code lines). Refresh after a full
-  run: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then `-Aktualisieren <dir>`. Job `Zusammenfassung`
-  (`build/Mutation-Zusammenfassen.ps1`, also for local reports) writes status/score per area and the warning signs below
-  and fails on a missing part or a file mutated twice; an unmatched pattern only shows up under
-  „ohne Mutanten“. Reports: artifacts `mutation-teil-<n>`, 30 days. Wall clock ~2.5 h; the job holding only
-  `Spielablauf.cs` sets it, so more jobs do not help. The 5 GB heap cap there turns some local `Timeout`s into
-  `Killed` (both count as detected). `RuntimeError` („test host crashed“, not scored) happens locally just the same.
-  Compared mutant by mutant against a local full run of the same code (#753, K5): same mutants, 99.3 % same status,
-  score within 0.2 points; a local full run (9 h) is no longer needed.
-- **When to run** (user decision, #753): `-Seit main` locally for every issue that changes files in the scope
-  above; the full run on GitHub at the end of every phase, after updates of Stryker, the test framework or the
-  runtime, after changes to `stryker-config.json`, after larger refactorings and before targeted work on test gaps.
-- **Local** for `-Seit main` and small selections: `pwsh build/Mutation-Ausfuehren.ps1` (`-Mutieren "<glob>"` keeps the
-  config's exclusions; several globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`).
-  A glob can be narrowed to a span, `"**/Tabelle/GruppenRechner.cs{5914..5981}"` — **character positions** in the
-  file, not lines (line numbers silently select nothing); ~22 min, nearly all build and coverage capture.
-  Report: `artifacts/stryker/<timestamp>/reports/mutation-report.html` (+ `.json`). A full run takes hours and loads
-  the CPU. Coverage capture of all tests is a fixed cost per run (and per job): ~8 min.
-- Limit: conditions with pattern variables (`x is { } wert && …`) cannot be mutated without CS0165 (unassigned
-  variable); Stryker then drops *all* mutants of that method ("Safe Mode", status CompileError). Those methods stay
-  unchecked — code is not rewritten for this.
+- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`, manual, no threshold, ~2.5 h. 8 jobs
+  (`build/Mutation-Aufteilen.ps1`; count: matrix *and* `TEILE`) balanced by test executions per file
+  (`build/mutation-gewichte.json`; refresh: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then
+  `-Aktualisieren <dir>`); the job holding only `Spielablauf.cs` sets the wall clock. Job `Zusammenfassung`
+  (`Mutation-Zusammenfassen.ps1`, also local) writes status/score per area and the warning signs
+  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`, 30 days. Same status as a
+  local full run for 99.3 % of mutants (K5); the 5 GB heap cap turns some `Timeout`s into `Killed`.
+- **When to run** (#753): `-Seit main` locally for every issue that changes files in the scope; the
+  full run at the end of every phase, after updates of Stryker/test framework/runtime or `stryker-config.json`, after
+  larger refactorings and before targeted work on test gaps.
+- **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
+  globs only from within PowerShell; `-Ausgabe`, `-Nebenlaeufigkeit <n>`, `-Oeffnen`). A span narrows a glob:
+  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines select nothing). Fixed cost per run and job:
+  build + coverage capture ~11 min. Report: `artifacts/stryker/<timestamp>/reports/`.
+- Limit: a condition with a pattern variable (`x is { } wert && …`) gives CS0165; Stryker then drops *all* mutants of
+  that method ("Safe Mode", CompileError). Code is not rewritten for this.
 - `Timeout` counts as detected (typically an endless loop).
-- `ignore-methods` in `stryker-config.json` skips mutants inside log calls (`LogInformation` …, `Vorgang`) and
-  exception constructors — noise. Other user-visible texts (event texts, rule names)
-  stay in and are judged case by case.
-- Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %, 409 Survived / 141 NoCoverage /
-  26 Timeout / 14 RuntimeError, 0 Dubious — Auslosungen 80.3 %, Spielplan 92.7 %, Tabelle 85.0 %, Simulation 89.9 %.
+- `ignore-methods` (`stryker-config.json`) skips log calls and exception constructors; other texts stay in.
+- Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %,
+  Auslosungen 80.3 %, Spielplan 92.7 %, Tabelle 85.0 %, Simulation 89.9 %.
 - **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
   per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
   the timeout (or stays `Pending`) and is not reported as survived. Warning signs: 0 Survived, many Timeouts, `Dubious` in the console output. Counter-check one Timeout mutant by hand.
@@ -64,9 +54,8 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   `Mutationslauf.Aktiv` (the script sets `TURNIERVERWALTUNG_MUTATIONSLAUF=1`; `[Fact(Skip = …, SkipWhen =
   nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]`): tests too slow under instrumentation, all of
   `SimulationsRealismusTests`, and **every `Explicit` test** (`Skip = Mutationslauf.MESSWERKZEUG`, enforced by
-  `MutationslaufTests`) — Stryker runs them during coverage capture, which made runs worthless (#753). A wall-clock
-  assertion (`Stopwatch`) is skipped there too, the rest of the test stays (`ManuelleZiehungTests.DauerPruefen`):
-  under instrumentation and parallel load the clock decides, and kills differed between machines. Stryker's own
+  `MutationslaufTests`) — Stryker runs them during coverage capture, which made runs worthless (#753). Clock asserts
+  skip too, the rest of the test stays (`ManuelleZiehungTests.DauerPruefen`): kills differed by machine. Stryker's own
   `test-case-filter` is not passed on to MTP in 5.0.0.
 
 **Realism tests** (#678, `Simulation/SimulationsRealismusTests`, helpers in `Simulation/Realismus/`): distribution tests
