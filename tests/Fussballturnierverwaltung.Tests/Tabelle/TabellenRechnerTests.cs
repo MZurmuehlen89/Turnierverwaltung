@@ -573,4 +573,52 @@ public class TabellenRechnerTests
 
         TabellenRechner.SpieltageMitErgebnis([erster, zweiterOhneErgebnis]).Should().Equal(1);
     }
+
+    // ── Mutationslücken #617 ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void TabelleDerAnsichtBerechnen_Gesamt_PruefstDenSpielplanAufOffeneDuelle()
+    {
+        // Wie TabelleBerechnen_StandNachSpieltag_…: das Rückspiel 2–1 steht im Spielplan noch aus, der direkte
+        // Vergleich entscheidet dort nichts, 2 steht mit der besseren Tordifferenz vorn. Ginge der Spielplan der
+        // Ansicht verloren, sähe der Rechner nur das Hinspiel (1 vorn).
+        var hinspiel = Spiel(1, 2, 1, 0);
+        hinspiel.Spieltag = 1;
+        var zweiGegenDrei = Spiel(2, 3, 3, 0);
+        zweiGegenDrei.Spieltag = 1;
+        var rueckspiel = Spiel(2, 1);
+        rueckspiel.Spieltag = 2;
+        Spiel[] spielplan = [hinspiel, zweiGegenDrei, rueckspiel];
+
+        var tabelle = TabellenRechner.TabelleDerAnsichtBerechnen(
+            TabellenRechner.BisSpieltag(spielplan, 1), TabellenAnsicht.Gesamt,
+            new(_dreiPunkte, UefaRegeln()), spielplan: spielplan);
+
+        Reihenfolge(tabelle).Should().Equal(2, 1, 3);
+    }
+
+    [Fact]
+    public void TabelleBerechnen_LeereVortraege_LassenDieErsteRegelEntscheiden()
+    {
+        // Einzige Regel: Tordifferenz. 3 (+5, 3 Punkte) steht vor 1 (+2, 6 Punkte) – eine vorgeschaltete
+        // Punkte-Stufe wie bei echtem Vortrag darf es ohne Vortrag nicht geben.
+        Spiel[] spiele = [Spiel(3, 4, 5, 0), Spiel(1, 5, 1, 0), Spiel(1, 6, 1, 0)];
+
+        var tabelle = TabellenRechner.TabelleBerechnen(
+            spiele, new(_dreiPunkte, Regeln(RankingRegelArt.Tordifferenz), Vortraege: new Dictionary<int, Vortragswert>()));
+
+        Reihenfolge(tabelle).Take(2).Should().Equal(3, 1);
+    }
+
+    [Fact]
+    public void TabelleBerechnen_DirekterVergleichAlsLetztesKriterium_BleibtBeiGleichstandOhneFehler()
+    {
+        // Der Block des direkten Vergleichs reicht bis ans Ende der Regelliste; das Remis lässt ihn nichts trennen.
+        var tabelle = TabellenRechner.TabelleBerechnen(
+            [Spiel(1, 2, 1, 1)],
+            new(_dreiPunkte, Regeln(RankingRegelArt.Punkte, RankingRegelArt.DirekterVergleichPunkte)));
+
+        tabelle.Should().HaveCount(2);
+        tabelle.Select(e => e.Mannschaft.Id).Should().BeEquivalentTo([1, 2]);
+    }
 }
