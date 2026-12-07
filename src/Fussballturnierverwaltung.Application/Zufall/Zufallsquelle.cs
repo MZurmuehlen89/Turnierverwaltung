@@ -3,7 +3,8 @@ namespace Fussballturnierverwaltung.Application.Zufall;
 /// <summary>
 /// Einzige Quelle für Zufall in Auslosung, Spielplan und Simulation (#519). Ohne festen Seed ist jeder Vorgang
 /// zufällig wie bisher. Mit festem Seed (Konfiguration <c>Zufall:Seed</c>, für GUI-Tests, #494) beginnt jeder
-/// Vorgang mit derselben Zufallsfolge, damit sich ein fehlgeschlagener Lauf reproduzieren lässt.
+/// Vorgang mit derselben Zufallsfolge, damit sich ein fehlgeschlagener Lauf reproduzieren lässt. Die Seed-Folge
+/// (<see cref="Folge"/>) ist für Unit-Tests: jeder Vorgang anders, jeder Lauf gleich (#755).
 /// Jeder Vorgang bekommt ein eigenes <see cref="Random"/>: so teilen sich keine zwei Threads eine Instanz.
 /// </summary>
 public sealed class Zufallsquelle

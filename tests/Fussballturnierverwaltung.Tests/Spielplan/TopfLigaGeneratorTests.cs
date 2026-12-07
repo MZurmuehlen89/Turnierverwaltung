@@ -1,9 +1,9 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Spielplan;
-using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Tests.Zufall;
 
 namespace Fussballturnierverwaltung.Tests.Spielplan;
 

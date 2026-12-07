@@ -13,6 +13,10 @@ set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Ei
 
 Die Tests der Spielplan-Dienste bauen ihre Dienste über `Spielplan/SpielplanDienste` (ein Objektgraph wie in der App) und ihre Turniere über `Spielplan/SpielplanTestdaten` auf.
 
+**Zufall (#755):** Tests ziehen über `TestZufall.Folge()` (feste Seed-Folge: jeder Vorgang anders, jeder Lauf gleich),
+nie `new Zufallsquelle()` (Ausnahme `ZufallsquelleTests`): ungesäter Zufall machte Ausgang und Stryker-Abdeckung vom
+Lauf abhängig. Breite Zufallssuche gehört in ein `Explicit`-Messwerkzeug, nicht in Unit-Tests.
+
 **Architecture tests** (`Architektur/`, #540, NetArchTest.eNhancedEdition): `SchichtabhaengigkeitenTests` enforce the
 dependency direction of the root `CLAUDE.md` (Domain without other layers, EF Core or `Microsoft.Extensions`;
 Application without Infrastructure and EF Core; nothing on WinUi, which the test project cannot load).
@@ -27,13 +31,9 @@ named in the test, not defined away. A red test means: fix the code, not the rul
 **Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`).
 Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
 `*Service` classes.
-- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`, manual, no threshold, ~2.5 h. 8 jobs
-  (`Mutation-Aufteilen.ps1`; count: matrix *and* `TEILE`) balanced by test executions per file
-  (`build/mutation-gewichte.json`; refresh: `gh run download <id> -p 'mutation-teil-*' -D <dir>`, then
-  `-Aktualisieren <dir>`); the job holding only `Spielablauf.cs` sets the wall clock. Job `Zusammenfassung`
-  (`Mutation-Zusammenfassen.ps1`) writes status/score per area and the warning signs
-  below and fails on a missing part or a file mutated twice. Artifacts `mutation-teil-<n>`. 99.3 % same status as a
-  local run; the 5 GB heap cap turns some `Timeout`s into `Killed`.
+- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`, manual, no threshold, ~2.5 h, 8 jobs
+  (split, weights and summary: `build/Mutation-Aufteilen.ps1`/`-Zusammenfassen.ps1`, workflow comments). Artifacts
+  `mutation-teil-<n>`. 99.3 % same status as a local run; the 5 GB heap cap turns some `Timeout`s into `Killed`.
 - **Targeted run** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`: 1 job, ~15 min, for test-gap issues.
 - **When to run**: `-Seit origin/main` locally for every issue that changes files in the scope; the
   full run at the end of every phase, after updates of Stryker/test framework/runtime or `stryker-config.json`, after
@@ -55,8 +55,7 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]`): tests too slow under instrumentation, all of
   `SimulationsRealismusTests`, and **every `Explicit` test** (`Skip = Mutationslauf.MESSWERKZEUG`, enforced by
   `MutationslaufTests`) — Stryker runs them during coverage capture, which made runs worthless (#753). Clock asserts
-  skip too, the rest of the test stays (`ManuelleZiehungTests.DauerPruefen`): kills differed by machine. Stryker's own
-  `test-case-filter` is not passed on to MTP in 5.0.0.
+  skip too, the rest of the test stays (`ManuelleZiehungTests.DauerPruefen`): kills differed by machine.
 
 **Realism tests** (#678, `Simulation/SimulationsRealismusTests`, helpers in `Simulation/Realismus/`): distribution tests
 of the detailed simulation against real target values (result distribution, Dixon-Coles, goal minutes, protecting a

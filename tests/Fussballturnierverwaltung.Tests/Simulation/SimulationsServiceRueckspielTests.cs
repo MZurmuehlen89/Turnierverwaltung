@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Tests.Zufall;
 
 namespace Fussballturnierverwaltung.Tests.Simulation;
 
