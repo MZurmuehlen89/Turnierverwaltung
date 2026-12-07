@@ -146,7 +146,10 @@ public class KoOhneEntscheidungsverfahrenTests
     public async Task Runden_Geeignet_WirftNicht(Rundenart art, int? regelwerkId, int? standardId)
     {
         using var ctx = Turnier(rundenRegelwerk: null, standardRegelwerk: null);
-        await Pruefung(ctx).RundenPruefenAsync([Eingabe(art, regelwerkId)], standardId);
+
+        var akt = () => Pruefung(ctx).RundenPruefenAsync([Eingabe(art, regelwerkId)], standardId);
+
+        await akt.Should().NotThrowAsync();
     }
 
     [Fact]
