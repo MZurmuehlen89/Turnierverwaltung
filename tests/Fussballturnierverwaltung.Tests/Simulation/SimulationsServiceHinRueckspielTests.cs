@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -65,7 +66,7 @@ public class SimulationsServiceHinRueckspielTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         await service.RundeSimulierenAsync(1, seed: 346);
 
@@ -120,7 +121,7 @@ public class SimulationsServiceHinRueckspielTests
             Status = SpielStatus.Geplant
         });
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         await service.RundeSimulierenAsync(1, seed: 386);
 
@@ -139,7 +140,7 @@ public class SimulationsServiceHinRueckspielTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         int anzahl = await service.RundenHaelfteSimulierenAsync(1, istRueckrunde: false, seed: 387);
 
@@ -154,7 +155,7 @@ public class SimulationsServiceHinRueckspielTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
         // Nur das Hinspiel der ersten Paarung ist gespielt.
         await service.SpielSimulierenAsync(1, new Random(387));
 
@@ -217,7 +218,7 @@ public class SimulationsServiceHinRueckspielTests
     [Fact]
     public void RueckspielSimulieren_FreieSimulation_TaktikNachGesamtstand()
     {
-        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), new Zufallsquelle());
+        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), TestZufall.Folge());
 
         var ergebnis = service.RueckspielSimulieren(
             SimulationsEngineTestdaten.HeimTeam(), SimulationsEngineTestdaten.GastTeam(),

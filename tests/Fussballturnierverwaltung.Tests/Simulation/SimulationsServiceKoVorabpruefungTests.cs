@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Validierung;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -50,7 +50,7 @@ public class SimulationsServiceKoVorabpruefungTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         var act = () => service.TurnierSimulierenAsync(1, SimulationsModus.AusfuehrlicheSimulation, seed: 708);
 
@@ -65,7 +65,7 @@ public class SimulationsServiceKoVorabpruefungTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         var act = () => service.RundeSimulierenAsync(2, seed: 708);
 
@@ -78,7 +78,7 @@ public class SimulationsServiceKoVorabpruefungTests
     {
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx);
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         (await service.RundeSimulierenAsync(1, seed: 708)).Should().Be(1);
     }
@@ -94,7 +94,7 @@ public class SimulationsServiceKoVorabpruefungTests
         ctx.TurnierRunden.Single(r => r.Id == 2).RegelwerkId = null;
         ctx.TurnierInstanzen.Single().StandardRegelwerkId = 2;
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         (await service.RundeSimulierenAsync(2, seed: 708)).Should().Be(1);
     }

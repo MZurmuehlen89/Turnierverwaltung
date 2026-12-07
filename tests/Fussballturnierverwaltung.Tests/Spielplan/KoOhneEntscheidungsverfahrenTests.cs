@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -64,7 +64,7 @@ public class KoOhneEntscheidungsverfahrenTests
             HalbfinaleUndFinaleAnlegen(ctx);
             try
             {
-                await SimulationsDienste.Service(ctx, new Zufallsquelle()).SpielSimulierenAsync(1, new Random(seed));
+                await SimulationsDienste.Service(ctx, TestZufall.Folge()).SpielSimulierenAsync(1, new Random(seed));
             }
             catch (ValidationException)
             {
@@ -84,7 +84,7 @@ public class KoOhneEntscheidungsverfahrenTests
         {
             using var ctx = Turnier(rundenRegelwerk: null, standardRegelwerk: 1);
             HalbfinaleUndFinaleAnlegen(ctx);
-            var e = await SimulationsDienste.Service(ctx, new Zufallsquelle()).SpielSimulierenAsync(1, new Random(seed));
+            var e = await SimulationsDienste.Service(ctx, TestZufall.Folge()).SpielSimulierenAsync(1, new Random(seed));
             if (e.HeimToreRegulaer != e.AuswaertsToreRegulaer) continue;
 
             Laden(ctx, 1).Ergebnis!.EntscheidungArt.Should().Be(EntscheidungArt.Elfmeterschiessen);

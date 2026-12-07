@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -37,7 +37,7 @@ public class TurnierstaerkeOhneTurnierTests
     private static string HinUndRueckspiel(int seed)
     {
         var (heim, gast) = Teams(seed);
-        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), new Zufallsquelle());
+        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), TestZufall.Folge());
         var rng = new Random(seed);
         var hin = service.EinzelspielSimulieren(heim, gast, [], SimulationsModus.AusfuehrlicheSimulation, rng);
         var rueck = service.RueckspielSimulieren(gast, heim, hin, _kette, rng);

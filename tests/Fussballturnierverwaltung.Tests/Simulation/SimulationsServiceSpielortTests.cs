@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -56,7 +56,7 @@ public class SimulationsServiceSpielortTests
         await using var ctx = SimulationsDienste.NeuerContext();
         SetupAnlegen(ctx, neutral, gastIstGastgeber);
 
-        await SimulationsDienste.Service(ctx, new Zufallsquelle()).RundeSimulierenAsync(1, seed: 352);
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: 352);
 
         var ergebnisse = ctx.SpielErgebnisse.ToList();
         ergebnisse.Should().HaveCount(SPIELE);

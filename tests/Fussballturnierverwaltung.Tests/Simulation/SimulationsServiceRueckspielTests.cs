@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -20,14 +20,14 @@ public class SimulationsServiceRueckspielTests
 
     private static SimulationsErgebnis Rueckspiel(int seed, IReadOnlyList<EntscheidungsVerfahren> verfahren)
     {
-        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), new Zufallsquelle());
+        var service = SimulationsDienste.Service(SimulationsDienste.NeuerContext(), TestZufall.Folge());
         return service.RueckspielSimulieren(
             SimulationsEngineTestdaten.GastTeam(), SimulationsEngineTestdaten.HeimTeam(),
             _hinspielEinsZuEins, verfahren, new Random(seed));
     }
 
     private static SimulationsErgebnis RueckspielMitRegel(int seed) =>
-        SimulationsDienste.Service(SimulationsDienste.NeuerContext(), new Zufallsquelle()).RueckspielSimulieren(
+        SimulationsDienste.Service(SimulationsDienste.NeuerContext(), TestZufall.Folge()).RueckspielSimulieren(
             SimulationsEngineTestdaten.GastTeam(), SimulationsEngineTestdaten.HeimTeam(),
             _hinspielEinsZuEins, _verlaengerungDannElfmeter, new Random(seed), auswaertstorRegelAktiv: true);
 
@@ -128,7 +128,7 @@ public class SimulationsServiceRueckspielTests
     // ── Wiederholungsspiel als eigener Schritt (#691) ─────────────────────
 
     private static SimulationsService Service() =>
-        SimulationsDienste.Service(SimulationsDienste.NeuerContext(), new Zufallsquelle());
+        SimulationsDienste.Service(SimulationsDienste.NeuerContext(), TestZufall.Folge());
 
     /// <summary>Hinspiel 1:1, Kette „Wiederholungsspiel, Los“: Endet das Rückspiel torgleich, steht das Wiederholungsspiel an;
     /// ausgetragen ist das Ergebnis bitgleich zum Einzelzug <c>RueckspielSimulieren</c>.</summary>

@@ -43,4 +43,28 @@ public class ZufallsquelleTests
     {
         Folge(new Zufallsquelle(42).Erzeugen()).Should().Equal(Folge(new Random(42)));
     }
+
+    [Fact]
+    public void Folge_LiefertJederVorgangEineAndereFolge()
+    {
+        var quelle = Zufallsquelle.Folge(42);
+
+        Folge(quelle.Erzeugen()).Should().NotEqual(Folge(quelle.Erzeugen()));
+    }
+
+    [Fact]
+    public void Folge_MitGleichemStartwert_ZiehtDieselbenSeeds()
+    {
+        var erste  = Zufallsquelle.Folge(42);
+        var zweite = Zufallsquelle.Folge(42);
+
+        Enumerable.Range(0, 5).Select(_ => erste.SeedZiehen())
+            .Should().Equal(Enumerable.Range(0, 5).Select(_ => zweite.SeedZiehen()));
+    }
+
+    [Fact]
+    public void Folge_SetztKeinenFestenSeed()
+    {
+        Zufallsquelle.Folge(42).FesterSeed.Should().BeNull();
+    }
 }

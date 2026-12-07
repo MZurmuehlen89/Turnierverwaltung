@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -94,7 +94,7 @@ public class SimulationsServiceTests
         });
         ctx.SaveChanges();
 
-        var lauf = await SimulationsDienste.Service(ctx, new Zufallsquelle())
+        var lauf = await SimulationsDienste.Service(ctx, TestZufall.Folge())
             .TurnierSimulierenAsync(1, SimulationsModus.SchnellSimulation, seed: 629);
 
         lauf.EndZeitpunkt.Should().NotBeNull();
@@ -114,7 +114,7 @@ public class SimulationsServiceTests
         KoRundeAnlegen(ctx, paarungen: 10);
         ctx.SaveChanges();
 
-        await SimulationsDienste.Service(ctx, new Zufallsquelle()).RundeSimulierenAsync(1, seed: 629);
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: 629);
 
         var spiele = SpieleMitErgebnis(ctx);
         spiele.Sum(s => s.Ergebnis!.HeimToreRegulaer + s.Ergebnis.AuswaertsToreRegulaer).Should().BeGreaterThan(0);
@@ -135,7 +135,7 @@ public class SimulationsServiceTests
         KoRundeAnlegen(ctx, paarungen: 10);
         ctx.SaveChanges();
 
-        await SimulationsDienste.Service(ctx, new Zufallsquelle()).RundeSimulierenAsync(1, seed: 361);
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: 361);
 
         var nachspielzeit = SpieleMitErgebnis(ctx).SelectMany(s => s.Ereignisse).Where(e => e.Nachspielminute != null).ToList();
         nachspielzeit.Should().NotBeEmpty();
@@ -156,7 +156,7 @@ public class SimulationsServiceTests
         KoRundeAnlegen(ctx, paarungen: 10);
         ctx.SaveChanges();
 
-        await SimulationsDienste.Service(ctx, new Zufallsquelle()).RundeSimulierenAsync(1, seed: 431);
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: 431);
 
         SpieleMitErgebnis(ctx).Should().OnlyContain(s => s.Ergebnis!.MitChancendaten);
         var ereignisse = SpieleMitErgebnis(ctx).SelectMany(s => s.Ereignisse).ToList();
@@ -176,7 +176,7 @@ public class SimulationsServiceTests
         GrunddatenAnlegen(ctx, mannschaften: 4);
         KoRundeAnlegen(ctx, paarungen: 2);
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
         await service.SpielSimulierenAsync(3, new Random(1));
 
         int anzahl = await service.SpieleSimulierenAsync([4, 2, 1, 3], seed: 629);
@@ -194,7 +194,7 @@ public class SimulationsServiceTests
         GrunddatenAnlegen(ctx, mannschaften: 2);
         KoRundeAnlegen(ctx, paarungen: 1);
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
         await service.SpielSimulierenAsync(1, new Random(1));
 
         var nochmal = () => service.SpielSimulierenAsync(1, new Random(2));
@@ -230,7 +230,7 @@ public class SimulationsServiceTests
         KoRundeAnlegen(ctx, paarungen: 60, auswaertstorRegel: true);
         ctx.SaveChanges();
 
-        await SimulationsDienste.Service(ctx, new Zufallsquelle()).RundeSimulierenAsync(1, seed: seed);
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: seed);
 
         var spiele = SpieleMitErgebnis(ctx);
         var arten = new List<EntscheidungArt>();
@@ -279,7 +279,7 @@ public class SimulationsServiceTests
         GrunddatenAnlegen(ctx, mannschaften: 8);
         GruppenphaseAnlegen(ctx);
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
         int[] gruppeA = [1, 2, 3, 4], gruppeB = [5, 6, 7, 8];
         int[] Gespielt() => [.. SpieleMitErgebnis(ctx).Where(s => s.Ergebnis != null).Select(s => s.Id)];
 
@@ -316,7 +316,7 @@ public class SimulationsServiceTests
         var (heim, gast) = (ctx.Mannschaften.Single(m => m.Id == 1), ctx.Mannschaften.Single(m => m.Id == 2));
         EntscheidungsVerfahren[] verfahren = [.. ctx.Entscheidungsverfahren];
 
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         // Die Bedeutung verschiebt die Torerwartung nur um wenige Prozent – ein einzelner Seed liefert oft dasselbe
         // Spiel wie „normal“, deshalb über mehrere Seeds.
@@ -355,7 +355,7 @@ public class SimulationsServiceTests
         ctx.SaveChanges();
         var (heim, gast) = (ctx.Mannschaften.Single(m => m.Id == 2), ctx.Mannschaften.Single(m => m.Id == 1));
         EntscheidungsVerfahren[] verfahren = [.. ctx.Entscheidungsverfahren.OrderBy(v => v.Reihenfolge)];
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         int verlaengerungen = 0, andersOhneBedeutung = 0;
         for (int seed = 1; seed <= 300; seed++)
@@ -410,7 +410,7 @@ public class SimulationsServiceTests
             HeimMannschaftId = 1, AuswaertsMannschaftId = 2, Status = SpielStatus.Geplant
         });
         ctx.SaveChanges();
-        var service = SimulationsDienste.Service(ctx, new Zufallsquelle());
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
 
         int mitWiederholung = 0;
         for (int seed = 1; seed <= 200; seed++)
