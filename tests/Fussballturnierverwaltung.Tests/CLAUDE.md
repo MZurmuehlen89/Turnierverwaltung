@@ -40,7 +40,7 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   larger refactorings and before targeted work on test gaps.
 - **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
   globs only from within PowerShell). A span narrows a glob:
-  `"**/X.cs{5914..5981}"` = **character positions**, not lines (lines: 0 mutants, only listed as „ohne Mutanten“). Fixed cost per job ~11 min (build + coverage). Report: `artifacts/stryker/<timestamp>/reports/`.
+  `"**/X.cs{5914..5981}"` = **character positions** of the file as checked out (CRLF locally, LF on GitHub, #755), not lines. Fixed cost ~11 min per job. Report: `artifacts/stryker/<timestamp>/reports/`.
 - Limit: a condition with a pattern variable (`x is { } wert && …`) gives CS0165; Stryker then drops *all* mutants of
   that method ("Safe Mode", CompileError). Code is not rewritten for this.
 - `Timeout` counts as detected (endless loop).
