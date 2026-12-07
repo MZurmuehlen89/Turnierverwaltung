@@ -37,7 +37,7 @@ public class FakeAuslosungRepository : IAuslosungRepository
     // ── IAuslosungRepository ──────────────────────────────────────────────────
 
     public Task<IReadOnlyList<Auslosung>> AlleNachInstanzAsync(int turnierInstanzId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<Auslosung>>([]);
+        Task.FromResult<IReadOnlyList<Auslosung>>([.. _store.Values.Where(a => a.TurnierInstanzId == turnierInstanzId)]);
 
     /// <summary>Gastgeber und Titelverteidiger, die der Service als feste Gruppenköpfe abfragt (#487).</summary>
     public GruppenkopfKandidaten Kandidaten { get; set; } = GruppenkopfKandidaten.Keine;
