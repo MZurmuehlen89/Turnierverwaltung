@@ -97,3 +97,9 @@ generated_code = true
 dotnet_diagnostic.S6966.severity = none
 # Testdaten-Helfer bauen Objekte mit vielen Feldern in einem Aufruf
 dotnet_diagnostic.S107.severity = suggestion
+
+[src/Fussballturnierverwaltung.Infrastructure/Seed/Daten/**.cs]
+# Lange Datentabellen sind hier normal (#515); die Nachrüstung eine Ebene darüber bleibt geprüft
+dotnet_diagnostic.S138.severity = none
+dotnet_diagnostic.S107.severity = none
+dotnet_diagnostic.S3776.severity = none

@@ -38,6 +38,7 @@ internal sealed class TurnierVorlagenNachruestung
     // Eigene Objekte neben dem Vergleichsstand: was hiervon fehlt, wird gespeichert und gehört danach zum Bestand.
     private readonly List<TurnierInstanz> _seedVorlagenZumAnlegen;
 
+#pragma warning disable S107 // privat, einziger Aufrufer ist LadenAsync: die geladenen Daten, keine Abhängigkeiten (#515)
     private TurnierVorlagenNachruestung(
         TurnierverwaltungDbContext context, Action<int, string> protokollieren,
         IReadOnlyDictionary<string, int> regelwerkIds, List<TurnierInstanz> vorlagen,
@@ -50,6 +51,7 @@ internal sealed class TurnierVorlagenNachruestung
         _seedStand = seedStand.ToDictionary(Schluessel);
         _seedVorlagenZumAnlegen = seedVorlagenZumAnlegen;
     }
+#pragma warning restore S107
 
     /// <summary>Verlangt, dass Regelwerke, Verbände, Länder und Ranglisten-Quellen schon nachgerüstet sind — die
     /// Vorlagen aus dem Seed verweisen darauf.</summary>
@@ -78,7 +80,8 @@ internal sealed class TurnierVorlagenNachruestung
             .Where(i => i.Status == TurnierStatus.Vorlage)
             .ToListAsync(ct);
 
-        return new(context, protokollieren, regelwerkIds, vorlagen, SeedVorlagen(), SeedVorlagen());
+        return new(context, protokollieren, regelwerkIds, vorlagen,
+            seedStand: SeedVorlagen(), seedVorlagenZumAnlegen: SeedVorlagen());
     }
 
     public async Task AusfuehrenAsync(CancellationToken ct)
