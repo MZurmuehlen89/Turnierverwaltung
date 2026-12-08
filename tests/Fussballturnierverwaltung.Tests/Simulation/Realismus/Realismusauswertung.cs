@@ -144,25 +144,32 @@ internal static class Realismusauswertung
     /// (Altdaten) und Golden Goals zählen nicht.</summary>
     public static Chancenbilanz Chancen(IReadOnlyCollection<SimuliertesSpiel> spiele)
     {
-        // Zählschleife statt LINQ-Listen (Jackknife, #683).
-        int grosschancen = 0, grosschancenTore = 0, elfmeter = 0, elfmeterTore = 0, tore = 0;
+        // Zählschleife statt LINQ-Listen (Jackknife, #683); der Zähler ist ein Struct, je Ereignis entsteht nichts auf dem Heap.
+        var zaehler = new ChancenZaehler();
         foreach (var spiel in spiele)
-        {
             foreach (var e in spiel.Ergebnis.Ereignisse)
-            {
-                if (e.Minute > ENDE_REGULAER || e.Chancenart is not { } art || e.Art is not (EreignisArt.Tor or EreignisArt.Grosschance))
-                    continue;
-                bool tor = e.Art == EreignisArt.Tor;
-                if (tor) tore++;
-                if (art == Chancenart.Normal) continue;
-                grosschancen++;
-                if (tor) grosschancenTore++;
-                if (art != Chancenart.Elfmeter) continue;
-                elfmeter++;
-                if (tor) elfmeterTore++;
-            }
+                zaehler.Zaehlen(e);
+        return new Chancenbilanz(
+            spiele.Count, zaehler.Grosschancen, zaehler.GrosschancenTore, zaehler.Elfmeter, zaehler.ElfmeterTore, zaehler.Tore);
+    }
+
+    private struct ChancenZaehler
+    {
+        public int Grosschancen, GrosschancenTore, Elfmeter, ElfmeterTore, Tore;
+
+        public void Zaehlen(SimuliertesEreignis e)
+        {
+            if (e.Minute > ENDE_REGULAER || e.Chancenart is not { } art || e.Art is not (EreignisArt.Tor or EreignisArt.Grosschance))
+                return;
+            bool tor = e.Art == EreignisArt.Tor;
+            if (tor) Tore++;
+            if (art == Chancenart.Normal) return;
+            Grosschancen++;
+            if (tor) GrosschancenTore++;
+            if (art != Chancenart.Elfmeter) return;
+            Elfmeter++;
+            if (tor) ElfmeterTore++;
         }
-        return new Chancenbilanz(spiele.Count, grosschancen, grosschancenTore, elfmeter, elfmeterTore, tore);
     }
 
     /// <summary>Stückweise lineare Interpolation über die nach x aufsteigenden Stützstellen; außerhalb gilt der Randwert.</summary>
