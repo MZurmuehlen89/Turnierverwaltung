@@ -248,31 +248,53 @@ public class SpielablaufTaktikTests
         for (int i = 0; i < 3000; i++)
         {
             var ereignisse = Simulieren(rng, VerfahrenArt.VerlaengerungKlassisch, VerfahrenArt.Elfmeterschiessen).Ereignisse;
-            int heimTore = 0, gastTore = 0;
-            bool torInDieserMinute = false;
-            (int, int?) minuteVorher = (0, null);
-            foreach (var e in ereignisse)
-            {
-                if ((e.Minute, e.Nachspielminute) != minuteVorher)
-                    torInDieserMinute = false;
-                minuteVorher = (e.Minute, e.Nachspielminute);
-
-                if (e.Art is EreignisArt.Tor or EreignisArt.GoldenGoal)
-                {
-                    torInDieserMinute = true;
-                    if (e.IstHeim) heimTore++;
-                    else gastTore++;
-                }
-                else if (e.Beschreibung == "Kehrt zur gewohnten Ordnung zurück" && !torInDieserMinute)
-                {
-                    int rueckstand = e.IstHeim ? gastTore - heimTore : heimTore - gastTore;
-                    if (rueckstand < 3)
-                        unbegruendet.Add($"Spiel {i}: {Spielminute.Text(e.Minute, e.Nachspielminute)} {(e.IstHeim ? "Heim" : "Gast")}");
-                }
-            }
+            unbegruendet.AddRange(UnbegruendeteRueckwechsel(ereignisse, i));
         }
 
         unbegruendet.Should().BeEmpty();
+    }
+
+    /// <summary>Der Spielstand und die Minute, gegen die ein Rückwechsel beurteilt wird. Das Zurücksetzen bei einer
+    /// neuen Minute geschieht vor der Auswertung des Ereignisses.</summary>
+    private sealed class RueckwechselZustand
+    {
+        private (int, int?) _minuteVorher = (0, null);
+        private bool _torInDieserMinute;
+        private int _heimTore, _gastTore;
+
+        public void NeueMinute(SimuliertesEreignis e)
+        {
+            if ((e.Minute, e.Nachspielminute) != _minuteVorher)
+                _torInDieserMinute = false;
+            _minuteVorher = (e.Minute, e.Nachspielminute);
+        }
+
+        public void TorZaehlen(SimuliertesEreignis e)
+        {
+            _torInDieserMinute = true;
+            if (e.IstHeim) _heimTore++;
+            else _gastTore++;
+        }
+
+        public bool IstUnbegruendet(SimuliertesEreignis e)
+        {
+            if (_torInDieserMinute) return false;
+            int rueckstand = e.IstHeim ? _gastTore - _heimTore : _heimTore - _gastTore;
+            return rueckstand < 3;
+        }
+    }
+
+    private static IEnumerable<string> UnbegruendeteRueckwechsel(IEnumerable<SimuliertesEreignis> ereignisse, int spiel)
+    {
+        var zustand = new RueckwechselZustand();
+        foreach (var e in ereignisse)
+        {
+            zustand.NeueMinute(e);
+            if (e.Art is EreignisArt.Tor or EreignisArt.GoldenGoal)
+                zustand.TorZaehlen(e);
+            else if (e.Beschreibung == "Kehrt zur gewohnten Ordnung zurück" && zustand.IstUnbegruendet(e))
+                yield return $"Spiel {spiel}: {Spielminute.Text(e.Minute, e.Nachspielminute)} {(e.IstHeim ? "Heim" : "Gast")}";
+        }
     }
 
     // ── Grundausrichtung und Flexibilität (#667) ──────────────────────────
