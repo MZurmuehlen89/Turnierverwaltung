@@ -160,4 +160,47 @@ public class GegnerMatrixPlanTests
     [Fact]
     public void HatEinenGegnerJeTopf_OhneTeams_Nein() =>
         GegnerMatrixPlan.HatEinenGegnerJeTopf([]).Should().BeFalse();
+
+    // ── Ein Gegner je Topf (#618) ─────────────────────────────────────────────
+
+    [Fact]
+    public void HatEinenGegnerJeTopf_NurEinTeamMitHeimUndAuswaertsspielGegenDenselbenTopf_Nein()
+    {
+        // 11 spielt gegen 21 zu Hause und auswärts, 12 nur gegen 22 zu Hause: ein Paar mit zwei Gegnern genügt.
+        var auslosung = Auslosung([Topf(1, 11, 12), Topf(2, 21, 22)], Spiel(11, 21), Spiel(21, 11), Spiel(12, 22));
+
+        GegnerMatrixPlan.HatEinenGegnerJeTopf(GegnerMatrixPlan.Aufbauen(auslosung)).Should().BeFalse();
+    }
+
+    // ── Schlüssel eines Teams ─────────────────────────────────────────────────
+
+    [Fact]
+    public void Schluessel_Mannschaft_IstDieId() =>
+        new GegnerPlanTeam(_mannschaften[5], null).Schluessel.Should().Be("5");
+
+    [Fact]
+    public void Schluessel_Platzhalter_HatDenPraefixP() =>
+        new GegnerPlanTeam(null, "Sieger A").Schluessel.Should().Be("P:Sieger A");
+
+    [Fact]
+    public void Schluessel_MannschaftUndPlatzhalter_GehtDieMannschaftVor() =>
+        new GegnerPlanTeam(_mannschaften[5], "Sieger A").Schluessel.Should().Be("5");
+
+    [Fact]
+    public void Schluessel_WederNochWeder_IstNull() =>
+        new GegnerPlanTeam(null, null).Schluessel.Should().BeNull();
+
+    [Fact]
+    public void Aufbauen_EintragOhneMannschaftUndPlatzhalter_HatKeineGegner()
+    {
+        // Ein Spiel ohne Heimteam darf nicht dem namenlosen Eintrag zugeschlagen werden.
+        var leer = new LostopfEintrag { Id = 90 };
+        var toepfe = new List<Lostopf> { Topf(1, 11), new() { Id = 2, Name = "Topf 2", Reihenfolge = 2, Eintraege = [leer] } };
+        var spiel = new AuslosungsErgebnis { AuswaertsMannschaftId = 11, AuswaertsMannschaft = _mannschaften[11] };
+
+        var plan = GegnerMatrixPlan.Aufbauen(Auslosung(toepfe, spiel));
+
+        plan[1].Zeilen.Single().GegnerJeTopf.Should().OnlyContain(p => p.Heim == null && p.Auswaerts == null);
+        Zeile(plan, 11).GegnerJeTopf.Should().OnlyContain(p => p.Heim == null && p.Auswaerts == null);
+    }
 }
