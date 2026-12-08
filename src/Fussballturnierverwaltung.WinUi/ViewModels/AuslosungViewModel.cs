@@ -986,11 +986,11 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         IstAbgeschlossen      = detail.Status == AuslosungsStatus.Abgeschlossen;
         DetailName            = detail.Name;
         DetailAuslosungsart   = detail.Auslosungsart;
-        DetailAuslosungsartOptionen = AuslosungAnzeigeTexte.AuslosungsartOptionen(detail.TurnierRunde?.Rundenart);
+        DetailAuslosungsartOptionen = AuslosungAnzeigeTexte.AuslosungsartOptionen(detail.TurnierRunde.Rundenart);
         // Siehe NeueAuslosungViewModel.OnRundeChanged — erzwungene Nachbenachrichtigung gegen den WinUI3-ComboBox-Reset-
         // Fallstrick (Fund aus #300-Test: Auslosungsart erschien nach Anlage einer Auslosung leer).
         OnPropertyChanged(nameof(DetailAuslosungsart));
-        DetailGruppenposition.Zeigen(detail.Gruppenposition, detail.TurnierRunde?.Rundenart, detail.Auslosungsart);
+        DetailGruppenposition.Zeigen(detail.Gruppenposition, detail.TurnierRunde.Rundenart, detail.Auslosungsart);
         DetailAnzahlLostoepfe = Math.Max(1, detail.Lostoepfe.Count);
 
         // Bei „Manuell“ ohne TV-Modus (#482).

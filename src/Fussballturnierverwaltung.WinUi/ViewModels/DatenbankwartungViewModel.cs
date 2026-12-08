@@ -128,18 +128,19 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
         _wartung = wartung;
         _ablaufprotokoll = ablaufprotokoll;
         LogOrdner = einstellungenService.LogPfad;
-        PruefenBefehl = new AsyncRelayCommand(PruefenUndErgaenzenAsync, () => !IstLadend && !Sicherung.Laeuft);
+        // Erst die Kind-ViewModels, dann die Befehle, deren Lambdas sie lesen, zuletzt die Abonnements (#516)
         Verbindung = verbindung;
         Sicherung = sicherung;
+        PruefenBefehl = new AsyncRelayCommand(PruefenUndErgaenzenAsync, () => !IstLadend && !Sicherung.Laeuft);
+        VerbindungSpeichernBefehl = new AsyncRelayCommand(VerbindungSpeichernAsync,
+            () => Verbindung.KannUebernehmen && !Sicherung.Laeuft);
+        VerbindungAbbrechenBefehl = new RelayCommand(Verbindung.Laden, () => Verbindung.IstGeaendert && !Verbindung.Laeuft);
         Sicherung.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(SicherungViewModel.Laeuft)) return;
             PruefenBefehl.NotifyCanExecuteChanged();
             VerbindungSpeichernBefehl.NotifyCanExecuteChanged();
         };
-        VerbindungSpeichernBefehl = new AsyncRelayCommand(VerbindungSpeichernAsync,
-            () => Verbindung.KannUebernehmen && !Sicherung.Laeuft);
-        VerbindungAbbrechenBefehl = new RelayCommand(Verbindung.Laden, () => Verbindung.IstGeaendert && !Verbindung.Laeuft);
         Verbindung.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(VerbindungsFormularViewModel.KannUebernehmen) or nameof(VerbindungsFormularViewModel.IstGeaendert))
