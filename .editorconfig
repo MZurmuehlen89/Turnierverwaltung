@@ -93,6 +93,7 @@ indent_size = 2
 generated_code = true
 
 [tests/**.cs]
+# S107 und S3776 gelten wie im Programmcode (#517): ein Testhelfer mit vielen Parametern bekommt ein Pragma mit Grund für diese Stelle
 # Tests rufen bewusst die synchronen Varianten der InMemory-Abfragen auf
 dotnet_diagnostic.S6966.severity = none
 
