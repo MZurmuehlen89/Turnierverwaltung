@@ -973,7 +973,7 @@ public class AuslosungAlgorithmusTests
         await _service.ManuelleErgebnisseAbschliessenAsync(_repo.Aktuelle!.Id, paarungen);
 
         _repo.GespeicherteErgebnisse.Should().NotBeNull();
-        _repo.GespeicherteErgebnisse!.Select(e => (e.PaarungsNummer, e.IstFreilos))
+        _repo.GespeicherteErgebnisse.Select(e => (e.PaarungsNummer, e.IstFreilos))
             .Should().Equal((1, false), (2, true));
     }
 
