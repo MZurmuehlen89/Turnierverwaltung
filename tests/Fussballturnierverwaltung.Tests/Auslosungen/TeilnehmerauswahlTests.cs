@@ -240,4 +240,109 @@ public class TeilnehmerauswahlTests
     [Fact]
     public void FreiePlaetze_EingelegteOhneQuoteBelegenSieZuerst() =>
         Waehlen(Quoten(Spanien(1)), eingang: 2, eingelegt: new HashSet<int> { 301 }).Mannschaften.Should().Equal(201);
+
+    // ── Lücken im Befund von #618 ─────────────────────────────────────────────
+
+    [Fact]
+    public void Vorgabe_Leer_NurOhneLandesUndVerbandsquoten()
+    {
+        new Kontingentvorgabe([], []).Leer.Should().BeTrue();
+        new Kontingentvorgabe([Spanien(1)], []).Leer.Should().BeFalse();
+        new Kontingentvorgabe([], [new VerbandsKontingent(UEFA, "UEFA", 1, null)]).Leer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Pokalsieger_VorLandesquoteOhneSpielklasse_Bearbeitet()
+    {
+        // Pokalsieger 101 ist über seinen Ligaplatz qualifiziert, der Nachrücker ab Platz 3 ist 103. Die Landesquote
+        // über vier Plätze lässt 103 aus, weil er schon über den Pokal im Turnier ist — nur so gehen beide Quoten auf.
+        var auswahl = Waehlen(Quoten(Deutschland(4), Pokal(sieger: 101, nachrueckenAb: 3)), eingang: 5);
+
+        auswahl.Mannschaften.Should().Equal(103, 101, 102, 104, 105);
+        auswahl.Fehlbestaende.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Spielklasse_OhneRangliste_Fehlbestand()
+    {
+        var auswahl = Waehlen(
+            Quoten(new LandesKontingent(DEUTSCHLAND, "Deutschland", 2, 1, null, null)), eingang: 2);
+
+        auswahl.Mannschaften.Should().BeEmpty();
+        auswahl.Fehlbestaende.Should().Equal("Deutschland: 2 verlangt, keine Rangliste");
+    }
+
+    [Fact]
+    public void Pokalsieger_OhneRangliste_Fehlbestand()
+    {
+        var auswahl = Waehlen(
+            Quoten(new LandesKontingent(DEUTSCHLAND, "Deutschland", 1, null, 1, null, Pokalsieger: true)), eingang: 1);
+
+        auswahl.Mannschaften.Should().BeEmpty();
+        auswahl.Fehlbestaende.Should().Equal("Deutschland (Pokalsieger): 1 verlangt, keine Rangliste");
+    }
+
+    [Fact]
+    public void Pokalsieger_NachrueckenAbLiegtAusserhalbDerRangliste_Fehlbestand()
+    {
+        var auswahl = Waehlen(Quoten(Pokal(sieger: 101, nachrueckenAb: 99)), eingang: 1);
+
+        auswahl.Mannschaften.Should().BeEmpty();
+        auswahl.Fehlbestaende.Should().Equal("Deutschland (Pokalsieger): 1 verlangt, Nachrücken ab nicht in der Rangliste");
+    }
+
+    [Fact]
+    public void Pokalsieger_ImErstenPlatzDesNachrueckbereichs_GiltNochNichtAlsQualifiziert() =>
+        Waehlen(Quoten(Pokal(sieger: 103, nachrueckenAb: 3)), eingang: 1).Mannschaften.Should().Equal(103);
+
+    [Fact]
+    public void Pokalsieger_Nachruecker_DerLetztePlatzDesBereichsZaehltMit() =>
+        Waehlen(Quoten(Pokal(sieger: 101, nachrueckenAb: 4)), eingang: 1).Mannschaften.Should().Equal(104);
+
+    [Fact]
+    public void Landesquote_OhneRangliste_FehlendeEingelegteNenntDieRestzahl()
+    {
+        var kontingent = new LandesKontingent(SPANIEN, "Spanien", 3, null, null, null);
+
+        var auswahl = Waehlen(Quoten(kontingent), eingang: 3, eingelegt: new HashSet<int> { 201 });
+
+        auswahl.Fehlbestaende.Should().Equal("Spanien: 2 verlangt, keine Rangliste");
+    }
+
+    [Fact]
+    public void Landesquote_OhneRangliste_AllePlaetzeDurchEingelegteBesetzt_KeinFehlbestand()
+    {
+        var kontingent = new LandesKontingent(SPANIEN, "Spanien", 1, null, null, null);
+
+        var auswahl = Waehlen(Quoten(kontingent), eingang: 1, eingelegt: new HashSet<int> { 201 });
+
+        auswahl.Fehlbestaende.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Verbandsquote_OhneRangliste_FehlendeEingelegteNenntDieRestzahl()
+    {
+        var auswahl = Waehlen(Quoten(new VerbandsKontingent(UEFA, "UEFA", 3, null)), eingang: 3,
+            eingelegt: new HashSet<int> { 101 });
+
+        auswahl.Fehlbestaende.Should().Equal("UEFA: 2 verlangt, keine Rangliste");
+    }
+
+    [Fact]
+    public void Verbandsquote_OhneRangliste_AllePlaetzeDurchEingelegteBesetzt_KeinFehlbestand()
+    {
+        var auswahl = Waehlen(Quoten(new VerbandsKontingent(UEFA, "UEFA", 1, null)), eingang: 1,
+            eingelegt: new HashSet<int> { 101 });
+
+        auswahl.Fehlbestaende.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Verbandsquote_RanglisteZuKurz_NennenDiePlaetzeDieNichtBesetzbarSind()
+    {
+        var auswahl = Waehlen(Quoten(new VerbandsKontingent(UEFA, "UEFA", 3, Liste(101))), eingang: 3);
+
+        auswahl.Mannschaften.Should().Equal(101);
+        auswahl.Fehlbestaende.Should().Equal("UEFA: 2 Plätze nicht besetzbar");
+    }
 }
