@@ -53,13 +53,19 @@ public class PaarungsSucheLoesbarkeitTests
 
     // 21 von 40 Teams aus einem Land: mehr als die Hälfte, nie lösbar — die Suche erreicht den Beweis aber nicht
     // innerhalb ihrer Grenze und meldet „unklar“. Die Ziehung von Hand lässt das zu, die automatische Auslosung nicht.
-    private static IEnumerable<int> ZuVieleAusEinemLand() =>
-        Enumerable.Repeat(100, 21).Concat(Enumerable.Range(1, 19));
+    private static IEnumerable<int> ZuVieleAusEinemLand(int ausEinemLand = 21, int uebrige = 19) =>
+        Enumerable.Repeat(100, ausEinemLand).Concat(Enumerable.Range(1, uebrige));
 
-    [Fact]
-    public void ZiehungVonHand_SuchgrenzeErreicht_UnklarGiltAlsLoesbar()
+    // Die Zahl der möglichen Gegner des ersten Teams ist mal ungerade, mal gerade — „unklar“ darf nicht davon abhängen,
+    // wie oft die Suche an der Grenze abbricht.
+    [Theory]
+    [InlineData(21, 19)]
+    [InlineData(22, 20)]
+    [InlineData(24, 18)]
+    public void ZiehungVonHand_SuchgrenzeErreicht_UnklarGiltAlsLoesbar(int ausEinemLand, int uebrige)
     {
-        var start = () => ManuelleZiehung.Starten(Runde(EinTopf(ZuVieleAusEinemLand())), Vorbereitung(), Qualifikanten.Keine);
+        var start = () => ManuelleZiehung.Starten(
+            Runde(EinTopf(ZuVieleAusEinemLand(ausEinemLand, uebrige))), Vorbereitung(), Qualifikanten.Keine);
 
         start.Should().NotThrow();
     }
@@ -94,6 +100,28 @@ public class PaarungsSucheLoesbarkeitTests
         teams.Should().BeEquivalentTo([1, 2, 3, 4, 5, 6, 7]);
         ergebnisse.Count(e => e.IstFreilos).Should().Be(1);
         ergebnisse.Where(e => !e.IstFreilos).Should().OnlyContain(e => LandVon(e.HeimMannschaftId) != LandVon(e.AuswaertsMannschaftId));
+    }
+
+    // Land und Gruppe verbieten zusammen so viele Paare, dass die Suche bei etlichen Startwerten erst ein Freilos
+    // versucht, damit scheitert, und dann mit einem anderen Team als Freilos aufgeht: das gescheiterte darf nicht stehen
+    // bleiben.
+    [Fact]
+    public void AutomatischeAuslosung_GescheitertesFreilosVersuch_BleibtNichtStehen()
+    {
+        int[] laender = [0, 1, 2, 2, 2, 2, 1];
+        string[] gruppen = ["A", "B", "B", "C", "C", "C", "C"];
+        var regeln = Regeln() with { KeineGleicheGruppe = true };
+        var gruppeJeTeam = gruppen.Select((g, i) => (Id: i + 1, Gruppe: g)).ToDictionary(x => x.Id, x => x.Gruppe);
+        var vorbereitung = new LosVorbereitung(regeln, gruppeJeTeam, new Dictionary<int, int>());
+
+        for (int startwert = 1; startwert <= 40; startwert++)
+        {
+            var ergebnisse = Losverfahren.Ausloesen(Runde(EinTopf(laender)), vorbereitung, new Random(startwert));
+
+            ergebnisse.Count(e => e.IstFreilos).Should().Be(1, $"Startwert {startwert}");
+            ergebnisse.SelectMany(e => new[] { e.HeimMannschaftId, e.AuswaertsMannschaftId }).OfType<int>()
+                .Should().BeEquivalentTo([1, 2, 3, 4, 5, 6, 7], $"Startwert {startwert}");
+        }
     }
 
     private static int LandVon(int? teamId) => new[] { 1, 1, 1, 2, 2, 3, 3 }[teamId!.Value - 1];
