@@ -70,7 +70,8 @@ internal sealed class GruppenLosverfahren
             .Where(s => s.SetzPosition.HasValue && _kopfGruppe(s) is null)
             .OrderBy(s => s.SetzPosition)
             .Zip(freieGruppen)
-            .ToDictionary(x => x.First, x => x.Second, ReferenceEqualityComparer.Instance);
+            .ToDictionary<(TeilnehmerSlot First, int Second), TeilnehmerSlot, int>(
+                x => x.First, x => x.Second, ReferenceEqualityComparer.Instance);
 
         return Ausloesen(
             toepfe, slot => _kopfGruppe(slot) ?? (gruppeJeGesetztem.TryGetValue(slot, out var g) ? g : null));

@@ -163,8 +163,11 @@ public class SimulationsService(
         var turnierform = vorgang.Form(spiel);
         // #176: in Liga und Gruppenphase braucht jedes Team nach der Tabellenlage vor dem Spieltag etwas anderes.
         var tabellenbedarf = await TabellenbedarfAsync(spiel, runde, vorgang, ct);
+        // SpielFuerSimulationLadenAsync schließt Spiele ohne Mannschaft schon aus (#516)
+        var heim = spiel.HeimMannschaft!;
+        var gast = spiel.AuswaertsMannschaft!;
         var ergebnis = SimulationsEngine.Simulieren(
-            spiel.HeimMannschaft!, spiel.AuswaertsMannschaft!,
+            heim, gast,
             istKoHinspiel || istKoRueckspiel ? [] : verfahren, ausfuehrlich: true, rng, spielortvorteil,
             runde.Ueberraschungsfaktor, hinspielstand, runde.Spielbedeutung, runde.NeutralerSpielort, turnierform, tabellenbedarf);
 
@@ -179,9 +182,9 @@ public class SimulationsService(
         // Massensimulation fluten — dort genügt die Zusammenfassung je Block.
         logger.LogDebug(
             "Spiel #{Nr} simuliert: {Heim} {H}:{G} {Gast} ({Art})",
-            spiel.Spielnummer, spiel.HeimMannschaft.Name,
+            spiel.Spielnummer, heim.Name,
             ergebnis.HeimToreRegulaer, ergebnis.AuswaertsToreRegulaer,
-            spiel.AuswaertsMannschaft.Name, ergebnis.EntscheidungArt);
+            gast.Name, ergebnis.EntscheidungArt);
 
         return ergebnis;
     }
