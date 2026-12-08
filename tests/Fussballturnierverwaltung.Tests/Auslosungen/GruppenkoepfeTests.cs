@@ -104,6 +104,78 @@ public class GruppenkoepfeTests
         toepfe[0].Eintraege.Should().HaveCount(3);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void Einlegen_OhneGrenze_AlleFehlendenKommenInTopf1(int? hoechstens)
+    {
+        var toepfe = new[] { TopfMitTeams(1, ersteId: 1, anzahl: 5) };
+        var koepfe = new Dictionary<int, int> { [10] = 0, [11] = 1 };
+
+        var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(koepfe, toepfe, hoechstens);
+
+        geaendert.Should().BeTrue();
+        ohnePlatz.Should().BeEmpty();
+        toepfe[0].Eintraege.Select(e => e.MannschaftId).Should().Equal(1, 2, 3, 4, 5, 10, 11);
+    }
+
+    // Platz für einen von zwei fehlenden Köpfen: der erste kommt hinein, der zweite bleibt ohne Platz.
+    [Fact]
+    public void Einlegen_NurEinPlatzFrei_ErsterKommtHineinZweiterOhnePlatz()
+    {
+        var toepfe = new[] { TopfMitTeams(1, ersteId: 1, anzahl: 4) };
+        var koepfe = new Dictionary<int, int> { [10] = 0, [11] = 1 };
+
+        var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(koepfe, toepfe, hoechstens: 5);
+
+        geaendert.Should().BeTrue();
+        ohnePlatz.Should().Equal(11);
+        toepfe[0].Eintraege.Select(e => e.MannschaftId).Should().Equal(1, 2, 3, 4, 10);
+    }
+
+    [Fact]
+    public void Einlegen_ZaehltTeamsAllerToepfeGegenDieGrenze()
+    {
+        var toepfe = new[] { TopfMitTeams(1, ersteId: 1, anzahl: 2), TopfMitTeams(2, ersteId: 5, anzahl: 3) };
+
+        var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(_gastgeber10, toepfe, hoechstens: 5);
+
+        geaendert.Should().BeFalse();
+        ohnePlatz.Should().Equal(10);
+    }
+
+    [Fact]
+    public void Einlegen_GrenzeUeberschritten_KeinNegativerPlatz()
+    {
+        var toepfe = new[] { TopfMitTeams(1, ersteId: 1, anzahl: 4) };
+
+        var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(_gastgeber10, toepfe, hoechstens: 2);
+
+        geaendert.Should().BeFalse();
+        ohnePlatz.Should().Equal(10);
+    }
+
+    [Fact]
+    public void Einlegen_OhneToepfe_AlleKoepfeOhnePlatz()
+    {
+        var koepfe = new Dictionary<int, int> { [10] = 0, [11] = 1 };
+
+        var (geaendert, ohnePlatz) = Gruppenkoepfe.Einlegen(koepfe, [], hoechstens: 6);
+
+        geaendert.Should().BeFalse();
+        ohnePlatz.Should().Equal(10, 11);
+    }
+
+    [Fact]
+    public void Einlegen_EintragKenntSeinenTopf()
+    {
+        var toepfe = new[] { TopfMitTeams(1, ersteId: 1, anzahl: 1) };
+
+        Gruppenkoepfe.Einlegen(_gastgeber10, toepfe, hoechstens: 6);
+
+        toepfe[0].Eintraege.Last().Should().Match<LostopfEintrag>(e => e.LostopfId == toepfe[0].Id && e.MannschaftId == 10);
+    }
+
     // ── Text ──────────────────────────────────────────────────────────────────
 
     [Theory]
