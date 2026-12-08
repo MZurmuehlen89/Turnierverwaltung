@@ -395,6 +395,96 @@ public class ManuelleZiehungTests
         z.Ergebnis().Select(p => (p.PaarungsNummer, p.HeimMannschaftId)).Should().Equal((1, 3), (1, 1), (1, 2));
     }
 
+    // ── Ablauf: Beginn, Fehlwahl, Zurücknehmen, Ergebnis (#618) ────────────────
+
+    [Fact]
+    public void IstBegonnen_ErstNachDemErstenZug()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(), [TopfMitTeams(1, 1, 4)]);
+        z.IstBegonnen.Should().BeFalse();
+
+        Ziehe(z, 1);
+
+        z.IstBegonnen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Waehlen_WertAusserhalbDerOptionen_NenntDenGrund()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(), [TopfMitTeams(1, 1, 4)]);
+
+        var wahl = () => z.Waehlen(99);
+
+        wahl.Should().Throw<InvalidOperationException>()
+            .WithMessage("Diese Wahl gehört nicht zum aktuellen Schritt der Ziehung.");
+    }
+
+    [Fact]
+    public void Zuruecknehmen_OhneZug_LaesstDenStandUnveraendert()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(), [TopfMitTeams(1, 1, 4)]);
+
+        var zurueck = () => z.Zuruecknehmen();
+
+        zurueck.Should().NotThrow();
+        z.IstBegonnen.Should().BeFalse();
+        z.Ansage.Optionen.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void Ergebnis_VorDemAbschluss_Fehler()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(), [TopfMitTeams(1, 1, 4)]);
+        Ziehe(z, 1);
+
+        var ergebnis = () => z.Ergebnis();
+
+        ergebnis.Should().Throw<InvalidOperationException>().WithMessage("*noch nicht abgeschlossen*");
+    }
+
+    [Fact]
+    public void Starten_OhneTeamsInDenToepfen_Fehler()
+    {
+        var start = () => Starten(Rundenart.KoRunde, Regeln(), []);
+
+        start.Should().Throw<InvalidOperationException>().WithMessage("*nichts zu ziehen*");
+    }
+
+    [Fact]
+    public void Starten_PlatzhalterOhneRundenListe_ZeigtDenPlatzhalterNamen()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(),
+            [Topf(1, new LostopfEintrag { Id = 1, PlatzhalterName = "Sieger A" },
+                     new LostopfEintrag { Id = 2, PlatzhalterName = "Sieger B" })]);
+
+        z.Teilnehmer.Select(t => t.Name).Should().Equal("Sieger A", "Sieger B");
+    }
+
+    [Fact]
+    public void Starten_EintragOhneMannschaftUndPlatzhalter_HeisstFragezeichen()
+    {
+        var z = Starten(Rundenart.KoRunde, Regeln(), [Topf(1, new LostopfEintrag { Id = 1 }, Eintrag(Team(2)))]);
+
+        z.Teilnehmer.Select(t => t.Name).Should().Equal("?", "Team 2");
+    }
+
+    // ── Liga ──────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Liga_Gruppe_ZeigtDieBisherGezogeneReihenfolge()
+    {
+        var z = Starten(Rundenart.Liga, Regeln(), [TopfMitTeams(1, 1, 3)]);
+        z.Gruppen.Should().ContainSingle().Which.Plaetze.Should().Equal(new int?[] { null, null, null });
+
+        Ziehe(z, 3);
+        Ziehe(z, 1);
+
+        var gruppe = z.Gruppen.Single();
+        gruppe.Nr.Should().Be(1);
+        gruppe.Name.Should().Be("Teilnehmer");
+        gruppe.Plaetze.Should().Equal(new int?[] { Idx(z, 3), Idx(z, 1), null });
+    }
+
     // ── Schweizer System ──────────────────────────────────────────────────────
 
     // #627: die Ziehung von Hand paart wie die automatische Auslosung — Topf 1 gegen Topf 2, Überhang zuletzt

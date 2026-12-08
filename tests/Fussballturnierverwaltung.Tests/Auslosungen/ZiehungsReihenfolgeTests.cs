@@ -150,6 +150,29 @@ public class ZiehungsReihenfolgeTests
             s.ZielNummer == 2 && s.Eintrag.MannschaftId == 3 && s.IstFreilos && s.IstHeim == true && !s.IstGruppenmodus);
     }
 
+    [Fact]
+    public void Paarungen_PlatzhalterEintraege_WerdenUeberDenNamenZugeordnet()
+    {
+        var toepfe = new List<Lostopf>
+        {
+            new()
+            {
+                Id = 1, Name = "Topf 1", Reihenfolge = 1,
+                Eintraege = [.. new[] { "P1", "P2", "P3", "P4" }.Select((n, i) => new LostopfEintrag { Id = i + 1, PlatzhalterName = n })]
+            }
+        };
+        var ergebnisse = new List<AuslosungsErgebnis>
+        {
+            new() { PaarungsNummer = 1, HeimPlatzhalterName = "P1", AuswaertsPlatzhalterName = "P2" },
+            new() { PaarungsNummer = 2, HeimPlatzhalterName = "P3", AuswaertsPlatzhalterName = "P4" },
+        };
+
+        var schritte = ZiehungsReihenfolge.Aufbauen(toepfe, ergebnisse, new Random(9));
+
+        schritte.Select(s => (s.ZielNummer, s.Eintrag.PlatzhalterName, s.IstHeim)).Should().Equal(
+            (1, "P1", true), (1, "P2", false), (2, "P3", true), (2, "P4", false));
+    }
+
     // ── Zwischenstand ─────────────────────────────────────────────────────────
 
     /// <summary>Die Indizes, nach denen ein Zwischenstand fällig ist, mit ihrem Titel.</summary>
