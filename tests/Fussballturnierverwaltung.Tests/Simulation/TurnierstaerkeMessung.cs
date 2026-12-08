@@ -37,20 +37,28 @@ public class TurnierstaerkeMessung
             double untere = 0, oberste = 0;
             foreach (int seed in seeds)
             {
-                var rng = new Random(seed);
-                int unten = 0, ganzOben = 0;
-                for (int t = 0; t < turniere; t++)
-                {
-                    var sieger = Turnier(teams, rng, mitStaerke ? seed * 1000 + t : null);
-                    if (!obereHaelfte.Contains(sieger.Id)) unten++;
-                    if (top4.Contains(sieger.Id)) ganzOben++;
-                }
-                untere += 100.0 * unten / turniere;
-                oberste += 100.0 * ganzOben / turniere;
+                var (unten, ganzOben) = ProzentSiegerJeSeed(teams, obereHaelfte, top4, seed, turniere, mitStaerke);
+                untere += unten;
+                oberste += ganzOben;
             }
             Ausgeben(
                 $"{(mitStaerke ? "mit" : "ohne")} Turnierstärke: Sieger aus der unteren Hälfte {untere / seeds.Count:F2} %, aus den Top 4 {oberste / seeds.Count:F2} % ({seeds.Count} Seeds × {turniere} Turniere)");
         }
+    }
+
+    /// <summary>Prozent der Turniere eines Seeds, die ein Team aus der unteren Hälfte bzw. aus den Top 4 gewinnt.</summary>
+    private static (double Unten, double GanzOben) ProzentSiegerJeSeed(
+        List<Mannschaft> teams, HashSet<int> obereHaelfte, HashSet<int> top4, int seed, int turniere, bool mitStaerke)
+    {
+        var rng = new Random(seed);
+        int unten = 0, ganzOben = 0;
+        for (int t = 0; t < turniere; t++)
+        {
+            var sieger = Turnier(teams, rng, mitStaerke ? seed * 1000 + t : null);
+            if (!obereHaelfte.Contains(sieger.Id)) unten++;
+            if (top4.Contains(sieger.Id)) ganzOben++;
+        }
+        return (100.0 * unten / turniere, 100.0 * ganzOben / turniere);
     }
 
     private static void Ausgeben(string zeile)
