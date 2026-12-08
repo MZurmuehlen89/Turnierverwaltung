@@ -12,9 +12,11 @@ public class FreiePaarungGesamtTests
     private static SimulationsErgebnis Hin(int heim, int auswaerts) =>
         new(heim, auswaerts, null, null, null, null, EntscheidungArt.RegulaereSpielzeit, []);
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SimulationsErgebnis Rueck(
         int heim, int auswaerts, EntscheidungArt art = EntscheidungArt.RegulaereSpielzeit,
         (int, int)? verlaengerung = null, (int, int)? elfmeter = null, bool? los = null, Wiederholungsergebnis? wiederholung = null) =>
+    #pragma warning restore S107
         new(heim, auswaerts, verlaengerung?.Item1, verlaengerung?.Item2, elfmeter?.Item1, elfmeter?.Item2,
             art, [], LosGewinnerHeim: los, Wiederholung: wiederholung);
 

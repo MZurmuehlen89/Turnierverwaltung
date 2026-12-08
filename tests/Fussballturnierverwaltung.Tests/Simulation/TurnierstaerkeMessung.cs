@@ -29,15 +29,13 @@ public class TurnierstaerkeMessung
         int turniere = int.Parse(Environment.GetEnvironmentVariable("TURNIERSTAERKE_TURNIERE") ?? "1000");
         var teams = KalibrierungsTeams.Teams(KalibrierungsTeams.Bundesliga, 1, mitSpielweise: true)
             .OrderByDescending(t => t.GesamtRating).Take(16).ToList();
-        var obereHaelfte = teams.Take(8).Select(t => t.Id).ToHashSet();
-        var top4 = teams.Take(4).Select(t => t.Id).ToHashSet();
 
         foreach (bool mitStaerke in new[] { false, true })
         {
             double untere = 0, oberste = 0;
             foreach (int seed in seeds)
             {
-                var (unten, ganzOben) = ProzentSiegerJeSeed(teams, obereHaelfte, top4, seed, turniere, mitStaerke);
+                var (unten, ganzOben) = ProzentSiegerJeSeed(teams, seed, turniere, mitStaerke);
                 untere += unten;
                 oberste += ganzOben;
             }
@@ -46,10 +44,13 @@ public class TurnierstaerkeMessung
         }
     }
 
-    /// <summary>Prozent der Turniere eines Seeds, die ein Team aus der unteren Hälfte bzw. aus den Top 4 gewinnt.</summary>
+    /// <summary>Prozent der Turniere eines Seeds, die ein Team aus der unteren Hälfte bzw. aus den Top 4 gewinnt
+    /// (<paramref name="teams"/> nach Stärke absteigend).</summary>
     private static (double Unten, double GanzOben) ProzentSiegerJeSeed(
-        List<Mannschaft> teams, HashSet<int> obereHaelfte, HashSet<int> top4, int seed, int turniere, bool mitStaerke)
+        List<Mannschaft> teams, int seed, int turniere, bool mitStaerke)
     {
+        var obereHaelfte = teams.Take(8).Select(t => t.Id).ToHashSet();
+        var top4 = teams.Take(4).Select(t => t.Id).ToHashSet();
         var rng = new Random(seed);
         int unten = 0, ganzOben = 0;
         for (int t = 0; t < turniere; t++)

@@ -35,8 +35,10 @@ public class HinspielstandTests
     [InlineData(3, 1, 1, 0, true, -1)]
     [InlineData(2, 0, 0, 0, true, -2)]
     [InlineData(0, 2, 0, 0, true, 2)]
+    #pragma warning disable S107 // [Theory]: eine Zeile je Fall, ein Datenobjekt machte die Wertetabelle unlesbarer (#517)
     public void Auswaertstorregel_VorsprungInToren(
         int hinspielHeim, int hinspielAuswaerts, int rueckspielHeim, int rueckspielGast, bool regel, int erwartet)
+    #pragma warning restore S107
     {
         var stand = Hinspielstand.AusHinspiel(hinspielHeim, hinspielAuswaerts, regel);
 

@@ -62,9 +62,11 @@ internal static class SpielplanTestdaten
         finaleRundeId = finale.Id;
     }
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     internal static void HalbfinalSpielAnlegen(
         TurnierverwaltungDbContext ctx, int id, int rundeId,
         int heimId, int auswaertsId, int? siegerMannschaftId)
+    #pragma warning restore S107
     {
         ctx.Spiele.Add(new Spiel
         {
@@ -299,7 +301,9 @@ internal static class SpielplanTestdaten
     {
         // Drei Gruppen zu je drei Teams, Gruppendritte mit unterschiedlicher Tordifferenz (-3/-2/-1) -
         // identisches Szenario wie TabellenServiceTests.UebergreifendeRangfolgeBerechnenAsync_*.
+        #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
         void Spiel(int id, int heim, int aus, int heimTore, int ausTore, int? sieger)
+        #pragma warning restore S107
         {
             ctx.Spiele.Add(new Spiel
             {
@@ -564,9 +568,11 @@ internal static class SpielplanTestdaten
         LigaErgebnisSetzen(ctx, 6, 2, 1);
     }
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     internal static void KoSpielAnlegen(
         TurnierverwaltungDbContext ctx, int id, int rundeId, int heimId, int auswaertsId,
         int? siegerMannschaftId, bool istRueckspiel = false, int? hinspielId = null)
+    #pragma warning restore S107
     {
         ctx.Spiele.Add(new Spiel
         {

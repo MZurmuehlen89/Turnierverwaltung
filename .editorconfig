@@ -95,8 +95,6 @@ generated_code = true
 [tests/**.cs]
 # Tests rufen bewusst die synchronen Varianten der InMemory-Abfragen auf
 dotnet_diagnostic.S6966.severity = none
-# Testdaten-Helfer bauen Objekte mit vielen Feldern in einem Aufruf
-dotnet_diagnostic.S107.severity = suggestion
 
 [src/Fussballturnierverwaltung.Infrastructure/Seed/Daten/**.cs]
 # Lange Datentabellen sind hier normal (#515); die Nachrüstung eine Ebene darüber bleibt geprüft

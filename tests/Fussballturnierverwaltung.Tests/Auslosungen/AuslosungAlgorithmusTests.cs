@@ -46,10 +46,12 @@ public class AuslosungAlgorithmusTests
     private static AuslosungsRegel Regel(AuslosungsRegelArt art) =>
         new() { Regelart = art, Beschreibung = art.ToString(), IstAktiv = true };
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private Auslosung AuslosungMit(
         Rundenart rundenart, Auslosungsart auslosungsart, int? gruppenAnzahl = null,
         IEnumerable<Lostopf>? lostoepfe = null, IEnumerable<AuslosungsRegel>? regeln = null,
         int gegnerJeTopf = 2)
+    #pragma warning restore S107
     {
         var a = new Auslosung
         {

@@ -105,7 +105,9 @@ public sealed class SpielweiseSeedTests(PostgresDatenbank datenbank) : IClassFix
             "ein Verein mit gleichem Kurznamen in einem anderen Land ist nicht gemeint");
     }
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     private static Mannschaft Neu(string name, string kurzname, Mannschaftsart art, Land land, int offensiv, int defensiv) => new()
+    #pragma warning restore S107
     {
         Name = name, Kurzname = kurzname, Mannschaftsart = art, Land = land,
         OffensivRating = offensiv, MittelfeldRating = 70, DefensivRating = defensiv, Heimstaerke = 70, Auswaertsstaerke = 60

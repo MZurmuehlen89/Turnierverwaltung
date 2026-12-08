@@ -347,8 +347,10 @@ public class PlatzhalterAufloesungGrenzfallTests
             });
     }
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     private static void GruppenSpielAnlegen(
         TurnierverwaltungDbContext ctx, int gruppe, int heim, int auswaerts, int heimTore, int auswaertsTore)
+    #pragma warning restore S107
     {
         int id = ctx.Spiele.Local.Count + 1;
         ctx.Spiele.Add(new Spiel

@@ -20,9 +20,11 @@ public class ManuelleZiehungTests
         Spielklassen? unterklassige = null, bool untererTopf = false) =>
         new(keinGleichesLand, false, false, false, freilos, konfoederation, false, unterklassige, untererTopf);
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static ManuelleZiehung Starten(
         Rundenart rundenart, RegelKontext regeln, IEnumerable<Lostopf> toepfe, int? gruppenAnzahl = null,
         Gruppenposition position = Gruppenposition.NachTopf, IReadOnlyDictionary<int, int>? koepfe = null)
+    #pragma warning restore S107
     {
         var auslosung = NeueAuslosung(rundenart, Auslosungsart.Manuell, toepfe, gruppenAnzahl);
         auslosung.Gruppenposition = position;

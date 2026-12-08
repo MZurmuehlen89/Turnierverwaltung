@@ -109,9 +109,11 @@ public sealed class RealismusStichprobe
 
     /// <summary>Eine Saison in Spielplan-Reihenfolge: je Spiel mit dem Stand der dynamischen Teamstärke aus den Spielen davor
     /// (#359) und/oder dem Tabellenbedarf aus dem Stand vor dem Spieltag (#176).</summary>
+    #pragma warning disable S107 // privat, ein Aufrufer: die Teile eines Ablaufs, kein Objekt, das zusammengehört (#517)
     private static void SaisonImSpielplan(
         List<Mannschaft> teams, int durchlauf, int staerkeSeed, Random rng, List<Rohspiel> roh,
         bool dynamischeTeamstaerke, Tabellenlage tabellenlage)
+    #pragma warning restore S107
     {
         var start = teams.ToDictionary(t => t.Id, DynamischeTeamstaerke.Startwert);
         var wertungen = new List<WertungsSpiel>();

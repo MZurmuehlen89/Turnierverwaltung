@@ -23,8 +23,10 @@ public class TurnierStatistikBerechnungTests
     private static readonly PunkteRegel _dreiPunkte = new() { PunkteFuerSieg = 3, PunkteFuerUnentschieden = 1, PunkteFuerNiederlage = 0 };
     private static readonly Dictionary<int, PunkteRegel> _punkte = new() { [1] = _dreiPunkte, [2] = _dreiPunkte };
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static Spiel Spiel(Mannschaft heim, Mannschaft auswaerts, int heimTore, int auswaertsTore,
         TurnierRunde? runde = null, EntscheidungArt entscheidung = EntscheidungArt.RegulaereSpielzeit)
+    #pragma warning restore S107
     {
         runde ??= _gruppen;
         return new Spiel

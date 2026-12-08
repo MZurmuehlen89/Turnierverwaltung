@@ -7,8 +7,10 @@ namespace Fussballturnierverwaltung.Tests.Spiele;
 
 public class SpielErgebnisFormatiererTests
 {
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SpielErgebnis Ergebnis(int heim, int auswaerts, EntscheidungArt art = EntscheidungArt.RegulaereSpielzeit,
         int? heimVerl = null, int? auswVerl = null, int? heimElf = null, int? auswElf = null) => new()
+    #pragma warning restore S107
     {
         HeimToreRegulaer = heim, AuswaertsToreRegulaer = auswaerts,
         HeimToreVerlaengerung = heimVerl, AuswaertsToreVerlaengerung = auswVerl,
@@ -209,8 +211,10 @@ public class SpielErgebnisFormatiererTests
 
     // ── Wiederholungsspiel (#547) ─────────────────────────────────────────
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SpielErgebnis MitWdh(EntscheidungArt art, int? heimVerl, int? auswVerl, int heimWdh, int auswWdh,
         int? heimWdhVerl = null, int? auswWdhVerl = null)
+    #pragma warning restore S107
     {
         var e = Ergebnis(1, 1, art, heimVerl, auswVerl);
         e.HeimToreWiederholung = heimWdh;

@@ -12,9 +12,11 @@ public class ZeitleistenEreignisTests
     private const int HEIM_ID = 7;
     private const int GAST_ID = 9;
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SpielEreignis Ereignis(
         int id, int minute, int? mannschaftId, bool wiederholung = false, int? nachspiel = null,
         EreignisArt art = EreignisArt.Tor, string beschreibung = "") =>
+    #pragma warning restore S107
         new()
         {
             Id = id, Minute = minute, Nachspielminute = nachspiel, EreignisArt = art,

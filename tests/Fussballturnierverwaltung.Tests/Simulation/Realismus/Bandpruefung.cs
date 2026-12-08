@@ -18,8 +18,10 @@ internal static class Bandpruefung
     public static Bandergebnis Pruefen(Realismuskennzahl kennzahl, double wert, Func<double> standardfehler, double z = Z) =>
         Pruefen(kennzahl, wert, wert >= kennzahl.Von && wert <= kennzahl.Bis ? 0 : standardfehler(), z);
 
+    #pragma warning disable S107 // Messwert samt Band, Ziel und Format; die Überladung mit Realismuskennzahl reicht sie schon als Objekt durch (#517)
     public static Bandergebnis Pruefen(
         string name, double wert, double standardfehler, double von, double bis, string ziel, string format = "P1", double z = Z)
+    #pragma warning restore S107
     {
         bool gruen = wert >= von - z * standardfehler && wert <= bis + z * standardfehler;
         string rauschen = standardfehler > 0 ? $" ± {standardfehler.ToString(format)}" : "";

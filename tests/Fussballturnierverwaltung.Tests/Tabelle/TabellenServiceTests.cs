@@ -58,6 +58,7 @@ public class TabellenServiceTests
         rundeId = runde.Id;
     }
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static void SpielHinzufuegen(
         TurnierverwaltungDbContext ctx, int id, int rundeId,
         int heimId, int auswaertsId,
@@ -65,6 +66,7 @@ public class TabellenServiceTests
         int? siegerMannschaftId = null,
         bool istRueckspiel = false,
         int? spieltag = null)
+    #pragma warning restore S107
     {
         var spiel = new Spiel
         {

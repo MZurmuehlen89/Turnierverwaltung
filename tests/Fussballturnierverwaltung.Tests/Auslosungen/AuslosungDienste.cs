@@ -13,6 +13,7 @@ namespace Fussballturnierverwaltung.Tests.Auslosungen;
 /// Abhängigkeiten sind leere Attrappen, der Zufall ist eine feste Seed-Folge.</summary>
 internal static class AuslosungDienste
 {
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     public static AuslosungService Service(
         IAuslosungRepository repository,
         ITurnierRundeRepository? runden = null,
@@ -20,6 +21,7 @@ internal static class AuslosungDienste
         IRanglisteRepository? ranglisten = null,
         IVerbandsQuoteRepository? verbandsQuoten = null,
         Zufallsquelle? zufallsquelle = null)
+    #pragma warning restore S107
     {
         runden ??= new FakeTurnierRundeRepository();
         var pruefung = new AuslosungsPruefung(

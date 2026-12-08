@@ -52,10 +52,12 @@ public class SpielErgebnisServiceTests
         ctx.SaveChanges();
     }
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     private static void HinspielAnlegen(
         TurnierverwaltungDbContext ctx, int spielId, int rundeId,
         int heimId, int auswaertsId,
         int heimTore, int auswaertsTore)
+    #pragma warning restore S107
     {
         ctx.Spiele.Add(new Spiel
         {
@@ -75,9 +77,11 @@ public class SpielErgebnisServiceTests
         ctx.SaveChanges();
     }
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     private static void RueckspielAnlegen(
         TurnierverwaltungDbContext ctx, int spielId, int rundeId,
         int heimId, int auswaertsId, int hinspielId)
+    #pragma warning restore S107
     {
         ctx.Spiele.Add(new Spiel
         {

@@ -46,10 +46,12 @@ public class AuslosungsRegelnTests
     private static IEnumerable<string> Gruppen(string von, string bis) =>
         Enumerable.Range(von[0], bis[0] - von[0] + 1).Select(c => ((char)c).ToString());
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private async Task<IReadOnlyList<AuslosungsErgebnis>> Ausfuehren(
         Rundenart rundenart, Auslosungsart art, IEnumerable<Lostopf> toepfe,
         IEnumerable<AuslosungsRegel>? regeln = null, bool mitRueckspiel = false,
         int rundeId = 1, int auslosungId = 1, Qualifikanten? qualifikanten = null)
+    #pragma warning restore S107
     {
         var runde = _runden.FindenNachIdAsync(rundeId).Result
             ?? new TurnierRunde { Id = rundeId, Name = "Runde", Rundenart = rundenart, RegelwerkId = 1 };

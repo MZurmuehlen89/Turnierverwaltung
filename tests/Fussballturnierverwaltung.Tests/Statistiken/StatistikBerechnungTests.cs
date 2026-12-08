@@ -34,9 +34,11 @@ public class StatistikBerechnungTests
         [FINALE] = new PunkteRegel { PunkteFuerSieg = 3, PunkteFuerUnentschieden = 1, PunkteFuerNiederlage = 0 }
     };
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static Spiel Spiel(
         Mannschaft heim, Mannschaft auswaerts, int heimTore, int auswaertsTore,
         (int Heim, int Auswaerts)? halbzeit = null, TurnierRunde? runde = null)
+    #pragma warning restore S107
     {
         runde ??= _liga;
         return new Spiel

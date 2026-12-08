@@ -12,10 +12,13 @@ public class ZeitleisteTests
     private const string HEIM = "Heimteam";
     private const string GAST = "Gastteam";
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static (int Minute, int? Nachspielminute, EreignisArt Art, bool IstHeimSeite, string Beschreibung, bool ImWiederholungsspiel)
         E(int minute, EreignisArt art, bool heim, string beschreibung = "", int? nachspiel = null, bool wiederholung = false)
         => (minute, nachspiel, art, heim, beschreibung, wiederholung);
+    #pragma warning restore S107
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static List<EinzelspielEreignisZeile> Bauen(
         IEnumerable<(int Minute, int? Nachspielminute, EreignisArt Art, bool IstHeimSeite, string Beschreibung, bool ImWiederholungsspiel)> ereignisse,
         int heimRegulaer, int auswaertsRegulaer,
@@ -24,6 +27,7 @@ public class ZeitleisteTests
         (int Heim, int Auswaerts)? elfmeter = null,
         Wiederholungsergebnis? wiederholung = null,
         byte[]? heimWappen = null, byte[]? auswaertsWappen = null)
+    #pragma warning restore S107
     {
         var stand = new SimulationsErgebnis(
             heimRegulaer, auswaertsRegulaer,

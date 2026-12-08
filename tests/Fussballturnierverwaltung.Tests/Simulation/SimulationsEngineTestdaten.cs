@@ -6,7 +6,9 @@ namespace Fussballturnierverwaltung.Tests.Simulation;
 
 internal static class SimulationsEngineTestdaten
 {
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     public static Mannschaft Team(int id, int off = 70, int mid = 70, int def = 70, int heim = 75, int ausw = 65) =>
+    #pragma warning restore S107
         new()
         {
             Id = id, Name = $"Team {id}", Kurzname = $"T{id}",

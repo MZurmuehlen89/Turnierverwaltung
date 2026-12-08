@@ -18,10 +18,12 @@ public class LosverfahrenTests
 
     // ── Hilfsmethoden ─────────────────────────────────────────────────────────
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static RegelKontext Regeln(
         bool keinGleichesLand = false, bool keineGleicheGruppe = false, bool heimrechtNachLos = false,
         bool heimrechtNachSetzliste = false, bool freilosMoeglich = false, bool mitRueckspiel = false,
         Spielklassen? heimrechtFuerUnterklassige = null, bool heimrechtFuerUnterenTopf = false) =>
+    #pragma warning restore S107
         new(keinGleichesLand, keineGleicheGruppe, heimrechtNachLos, heimrechtNachSetzliste, freilosMoeglich,
             Konfoederationsverteilung: false, mitRueckspiel, heimrechtFuerUnterklassige, heimrechtFuerUnterenTopf);
 

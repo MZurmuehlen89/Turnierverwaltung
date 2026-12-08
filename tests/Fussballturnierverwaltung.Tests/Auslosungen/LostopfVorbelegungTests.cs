@@ -139,8 +139,10 @@ public class LostopfVorbelegungTests
     [InlineData(Auslosungsart.NachToepfen, Rundenart.KoRunde, AuslosungsRegelArt.HeimrechtFuerUnterklassige, 2, 4, false)]
     [InlineData(Auslosungsart.Zufall, Rundenart.KoRunde, AuslosungsRegelArt.HeimrechtFuerUnterklassige, 2, 2, false)]
     [InlineData(Auslosungsart.NachToepfen, Rundenart.Gruppenphase, AuslosungsRegelArt.HeimrechtFuerUnterklassige, 2, 2, false)]
+    #pragma warning disable S107 // [Theory]: eine Zeile je Fall, ein Datenobjekt machte die Wertetabelle unlesbarer (#517)
     public void NachProfigrenzeTeilen_NurKoRundeNachToepfenMitZweiToepfenUnterklassigenRegelUndProfigrenze(
         Auslosungsart art, Rundenart rundenart, AuslosungsRegelArt regel, int? profigrenze, int topfAnzahl, bool erwartet)
+    #pragma warning restore S107
     {
         var auslosung = NeueAuslosung(rundenart, art,
             [.. Enumerable.Range(1, topfAnzahl).Select(i => TopfMitTeams(i, ersteId: 10 * i, anzahl: 2))]);

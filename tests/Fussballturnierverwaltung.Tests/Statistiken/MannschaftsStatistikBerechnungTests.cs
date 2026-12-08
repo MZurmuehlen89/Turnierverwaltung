@@ -22,8 +22,10 @@ public class MannschaftsStatistikBerechnungTests
     };
 
     /// <summary>Spiel A gegen B; <paramref name="tore"/> = (Minute, für A?) der Torereignisse.</summary>
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static Spiel Spiel(int toreA, int toreB, (int Minute, bool FuerA)[] tore,
         int? verlaengerungA = null, int? verlaengerungB = null, bool mitSonstigemEreignis = false)
+    #pragma warning restore S107
     {
         var ereignisse = tore
             .Select(t => new SpielEreignis { Minute = t.Minute, EreignisArt = EreignisArt.Tor, MannschaftId = t.FuerA ? _a.Id : _b.Id })

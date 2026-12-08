@@ -10,10 +10,12 @@ public class TurnierValidatorTests
 {
     private readonly TurnierValidator _validator = new();
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static TurnierRundeEingabe Runde(
         string name, Rundenart art, int eingang, int ausgang,
         bool mitRueckspiel = false, bool auswaerts = false, int? gruppenAnzahl = null,
         bool eingangUeberUebergangsregeln = false) =>
+    #pragma warning restore S107
         new(name, art, eingang, ausgang, RegelwerkId: 1,
             MitRueckspiel: mitRueckspiel, AuswaertstorRegelAktiv: auswaerts,
             GruppenAnzahl: gruppenAnzahl,

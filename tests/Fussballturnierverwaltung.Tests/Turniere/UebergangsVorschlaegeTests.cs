@@ -12,7 +12,9 @@ public class UebergangsVorschlaegeTests
     private static TurnierRunde Runde(string name, Rundenart art, int eingang, int ausgang, int? gruppen = null) =>
         new() { Name = name, Rundenart = art, EingangsMannschaftsanzahl = eingang, AusgangsMannschaftsanzahl = ausgang, GruppenAnzahl = gruppen };
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static UebergangsregelPositionsEingabe Regel(int quelle, int ziel, int? gruppe, int von, int bis, int? beste = null) =>
+    #pragma warning restore S107
         new(quelle, ziel, gruppe, von, bis, beste);
 
     private static VorschlagsOption EinzigeOption(IReadOnlyList<UebergangsVorschlag> vorschlaege, int ziel)

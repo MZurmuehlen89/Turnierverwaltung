@@ -16,18 +16,22 @@ public class SpielKopfTests
     private static readonly Mannschaft _alpha = new() { Name = "Alpha", Kurzname = "ALP", Wappen = [7] };
     private static readonly Mannschaft _beta = new() { Name = "Beta Berlin" };
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SpielKopf Kopf(
         SimulationsErgebnis e, string? kontext = null, Mannschaft? heim = null, string heimName = "Alpha",
         Mannschaft? auswaerts = null, string auswaertsName = "Beta Berlin")
+    #pragma warning restore S107
         => SpielKopf.Aus(kontext, new SpielSeite(heim ?? _alpha, heimName), new SpielSeite(auswaerts ?? _beta, auswaertsName), e, _quellen);
 
     private static SpielKopf Gesamt(Mannschaft heim, Mannschaft auswaerts, string score, string zusatz)
         => SpielKopf.Gesamt(SpielSeite.Von(heim), SpielSeite.Von(auswaerts), score, zusatz, _quellen);
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static SimulationsErgebnis Ergebnis(
         int heim, int auswaerts, EntscheidungArt art = EntscheidungArt.RegulaereSpielzeit,
         (int Heim, int Auswaerts)? verlaengerung = null, (int Heim, int Auswaerts)? elfmeter = null,
         (int Heim, int Auswaerts)? halbzeit = null, bool? losGewinnerHeim = null, Wiederholungsergebnis? wiederholung = null)
+    #pragma warning restore S107
         => new(heim, auswaerts, verlaengerung?.Heim, verlaengerung?.Auswaerts, elfmeter?.Heim, elfmeter?.Auswaerts,
             art, [], halbzeit?.Heim, halbzeit?.Auswaerts, losGewinnerHeim, wiederholung);
 

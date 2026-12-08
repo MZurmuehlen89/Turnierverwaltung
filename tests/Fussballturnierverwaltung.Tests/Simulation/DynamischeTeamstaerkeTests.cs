@@ -10,8 +10,10 @@ public class DynamischeTeamstaerkeTests
 {
     private const double K = 20;
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static WertungsSpiel Spiel(int nummer, int heim, int gast, int heimTore, int gastTore,
         Spielortvorteil ort = Spielortvorteil.Neutral, double heimStart = 1500, double gastStart = 1500) =>
+    #pragma warning restore S107
         new(new Wertungsschluessel(1, nummer, nummer), heim, gast, heimStart, gastStart, heimTore, gastTore, ort);
 
     private static Wertungsschluessel Ende => new(99, 0, 0);

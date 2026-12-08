@@ -11,9 +11,11 @@ namespace Fussballturnierverwaltung.Tests.Turniere;
 public class VorlagenMusterTests
 {
     // Standardwerte passen zueinander: jeder Fall ändert genau ein Merkmal.
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static TurnierRunde Runde(
         string name = "Runde", Rundenart art = Rundenart.Liga, int eingang = 8, int ausgang = 4, int? gruppen = null,
         int id = 0, int reihenfolge = 0) =>
+    #pragma warning restore S107
         new()
         {
             Id = id, Reihenfolge = reihenfolge, Name = name, Rundenart = art,
@@ -29,7 +31,9 @@ public class VorlagenMusterTests
 
     private static VorlagenMuster Muster(params TurnierRunde[] runden) => new("Vorlage", runden, []);
 
+    #pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter (#517)
     private static Uebergangsregel Regel(int quelleId, int zielId, int? gruppe = null, int von = 1, int bis = 2, int? beste = null) =>
+    #pragma warning restore S107
         new() { QuellRundeId = quelleId, ZielRundeId = zielId, GruppeIndex = gruppe, PlatzierungVon = von, PlatzierungBis = bis, AnzahlBeste = beste };
 
     private static TurnierInstanz Vorlage(int id, string name, params TurnierRunde[] runden)

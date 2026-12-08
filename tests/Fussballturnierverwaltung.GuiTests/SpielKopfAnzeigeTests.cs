@@ -14,8 +14,10 @@ public class SpielKopfAnzeigeTests
     [InlineData("4:3", ELFMETER, "HZ 0:0 · 90' 1:1 · n.V. 2:2", 1, 1, 2, 2)]
     [InlineData("5:4", ELFMETER, "90' 0:0", 0, 0, 0, 0)]
     [InlineData("1:1", "", "", 1, 1, 1, 1)]
+    #pragma warning disable S107 // [Theory]: eine Zeile je Fall, ein Datenobjekt machte die Wertetabelle unlesbarer (#517)
     public void Tore_NachNeunzigMinutenUndOhneElfmeter(
         string score, string entscheidung, string zwischenstaende, int heim90, int auswaerts90, int heim, int auswaerts)
+    #pragma warning restore S107
     {
         var kopf = new SpielKopfAnzeige("A", "B", score, entscheidung, zwischenstaende);
 
@@ -41,9 +43,11 @@ public class SpielKopfAnzeigeTests
     // #539: Auswärtstorregel – A traf im Rückspiel auswärts, B im Hinspiel
     [InlineData("1:1", "0:0", "nach Auswärtstorregel", "", "1:1", "Sieger: B")]
     [InlineData("1:1", "2:2", "nach Auswärtstorregel", "", "3:3", "Sieger: A")]
+    #pragma warning disable S107 // [Theory]: eine Zeile je Fall, ein Datenobjekt machte die Wertetabelle unlesbarer (#517)
     public void Erwartet_GesamtstandUndSieger(
         string hinScore, string rueckScore, string rueckEntscheidung, string rueckZwischenstaende,
         string gesamt, string siegerzeile)
+    #pragma warning restore S107
     {
         var hinspiel = new SpielKopfAnzeige("A", "B", hinScore);
         var rueckspiel = new SpielKopfAnzeige("B", "A", rueckScore, rueckEntscheidung, rueckZwischenstaende);

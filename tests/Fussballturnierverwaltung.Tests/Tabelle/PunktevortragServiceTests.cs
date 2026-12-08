@@ -25,7 +25,9 @@ public class PunktevortragServiceTests
         new(new TurnierRundeRepository(ctx), new SpielRepository(ctx), new RegelwerkRepository(ctx),
             new RanglisteRepository(ctx), new AuslosungRepository(ctx), new UebergangsregelRepository(ctx));
 
+    #pragma warning disable S107 // Testdaten-Anleger mit gleichförmigen Pflichtwerten und vielen Aufrufern, ein Datenobjekt verschöbe nur die Werte (#517)
     private static void SpielAnlegen(TurnierverwaltungDbContext ctx, int id, int rundeId, int heim, int gast, (int Heim, int Gast)? ergebnis)
+    #pragma warning restore S107
     {
         ctx.Spiele.Add(new Spiel
         {
