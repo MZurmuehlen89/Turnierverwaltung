@@ -298,4 +298,34 @@ public class GruppenkoepfeTests
             Gruppe(ziehung, 3).First().Should().Be(2);
         }
     }
+
+    // ── Randfälle der Texteingabe und der Vorgaben (#618) ─────────────────────
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1x")]
+    public void AusText_UngueltigeZahlBeiNummern_Fehler(string text)
+    {
+        Gruppenkoepfe.AusText(text, 4, out var fehler, Gruppenbezeichnung.Nummern).Should().BeNull();
+        fehler.Should().Contain("keine Gruppe");
+    }
+
+    [Fact]
+    public void AusText_LetzterBuchstabeZ_IstGruppe26() =>
+        Gruppenkoepfe.AusText("Z", 26, out _).Should().Equal(26);
+
+    [Fact]
+    public void AusText_ZeichenHinterDemAlphabet_KeineGruppe()
+    {
+        Gruppenkoepfe.AusText("[", 40, out var fehler).Should().BeNull();
+        fehler.Should().Contain("keine Gruppe");
+    }
+
+    [Fact]
+    public void Widerspruch_LetzteGruppeIstErlaubt() =>
+        Gruppenkoepfe.Widerspruch([3], titelverteidigerGruppe: null, gruppenAnzahl: 3).Should().BeNull();
+
+    [Fact]
+    public void Bestimmen_TitelverteidigerGruppeOhneTitelverteidiger_KeinKopf() =>
+        Gruppenkoepfe.Bestimmen(Gruppenphase([], titelverteidigerGruppe: 2), [], []).Should().BeEmpty();
 }

@@ -349,4 +349,16 @@ public class AuslosungsVorbereitungTests
 
         vorbereitung.Regeln.HeimrechtFuerUnterklassige.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Vorbereiten_RundeNichtInDerInstanz_KeineGruppen()
+    {
+        var auslosung = KoRundeNachGruppenphasen(Eintrag(Team(1)), Eintrag(Team(2)));
+        auslosung.TurnierRunde.TurnierInstanzId = 99;
+        AbgeschlosseneGruppenauslosung(11, 2, (1, 1));
+
+        var vorbereitung = await Vorbereitung().VorbereitenAsync(auslosung, default);
+
+        vorbereitung.GruppeJeMannschaft.Should().BeEmpty();
+    }
 }
