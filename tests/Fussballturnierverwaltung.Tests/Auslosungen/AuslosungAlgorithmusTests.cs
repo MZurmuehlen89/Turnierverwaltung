@@ -237,23 +237,6 @@ public class AuslosungAlgorithmusTests
     // ══════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public async Task KoRunde_Zufall_ErzeugtPaarungen_NichtGruppenZuordnungen()
-    {
-        var teams = Enumerable.Range(1, 8).Select(Team).ToList();
-        var topf  = Topf(1, 1, teams.Select(t => Eintrag(t)).ToArray());
-        AuslosungMit(Rundenart.KoRunde, Auslosungsart.Zufall, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(4, "8 Teams → 4 Paarungen");
-        ergebnisse.Should().AllSatisfy(e =>
-        {
-            e.HeimMannschaftId.Should().NotBeNull("Heim-Team muss gesetzt sein");
-            e.AuswaertsMannschaftId.Should().NotBeNull("Auswärts-Team muss gesetzt sein");
-        });
-    }
-
-    [Fact]
     public async Task KoRunde_Zufall_JedesTeam_GenauEinmal()
     {
         var teams = Enumerable.Range(1, 8).Select(Team).ToList();
@@ -419,41 +402,23 @@ public class AuslosungAlgorithmusTests
     // FINALE & SPIEL UM PLATZ 3
     // ══════════════════════════════════════════════════════════════════════════
 
-    [Fact]
-    public async Task Finale_Zufall_ZweiTeams_EinePaarung()
-    {
-        var topf = Topf(1, 1, Eintrag(Team(1)), Eintrag(Team(2)));
-        AuslosungMit(Rundenart.Finale, Auslosungsart.Zufall, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(1);
-        ergebnisse[0].HeimMannschaftId.Should().NotBeNull();
-        ergebnisse[0].AuswaertsMannschaftId.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task SpielUmPlatzDrei_Zufall_ZweiTeams_EinePaarung()
-    {
-        var topf = Topf(1, 1, Eintrag(Team(1)), Eintrag(Team(2)));
-        AuslosungMit(Rundenart.SpielUmPlatzDrei, Auslosungsart.Zufall, lostoepfe: [topf]);
-
-        var ergebnisse = await Ausfuehren();
-
-        ergebnisse.Should().HaveCount(1);
-    }
-
-    [Fact]
-    public async Task Finale_GruppensiegerGegenGruppenzweite_EinePaarung()
+    [Theory]
+    [InlineData(Rundenart.Finale, Auslosungsart.Zufall)]
+    [InlineData(Rundenart.SpielUmPlatzDrei, Auslosungsart.Zufall)]
+    [InlineData(Rundenart.Finale, Auslosungsart.GruppensiegerGegenGruppenzweite)]
+    public async Task EinzelnePaarungsRunde_ZweiTeams_EinePaarungMitBeidenTeams(Rundenart rundenart, Auslosungsart art)
     {
         var topf1 = Topf(1, 1, Eintrag(Team(1)));
         var topf2 = Topf(2, 2, Eintrag(Team(2)));
-        AuslosungMit(Rundenart.Finale, Auslosungsart.GruppensiegerGegenGruppenzweite,
-                     lostoepfe: [topf1, topf2]);
+        AuslosungMit(rundenart, art, lostoepfe: art == Auslosungsart.Zufall
+            ? [Topf(1, 1, Eintrag(Team(1)), Eintrag(Team(2)))]
+            : [topf1, topf2]);
 
         var ergebnisse = await Ausfuehren();
 
-        ergebnisse.Should().HaveCount(1);
+        ergebnisse.Should().ContainSingle();
+        ergebnisse[0].HeimMannschaftId.Should().NotBeNull();
+        ergebnisse[0].AuswaertsMannschaftId.Should().NotBeNull();
     }
 
     // ══════════════════════════════════════════════════════════════════════════
