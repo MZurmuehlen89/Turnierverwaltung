@@ -197,6 +197,7 @@ public class SimulationsEngineTests
         // zurückliegenden Teams nicht mehr aufholbar ist, dürfen keine weiteren Schüsse
         // mehr protokolliert werden — auch nicht innerhalb der ersten 5 Runden.
         var verfahren = new[] { Verfahren(VerfahrenArt.Elfmeterschiessen) };
+        int entschiedeneSchiessen = 0;
 
         for (int seed = 0; seed < 500; seed++)
         {
@@ -208,25 +209,36 @@ public class SimulationsEngineTests
                 .OrderBy(e => e.Minute)
                 .ToList();
 
-            int h = 0, g = 0, heimSchuesse = 0, gastSchuesse = 0;
-            for (int i = 0; i < schuesse.Count; i++)
-            {
-                var schuss = schuesse[i];
-                bool tor = schuss.Art == EreignisArt.ElfmeterTor;
-                if (schuss.IstHeim) { heimSchuesse++; if (tor) h++; }
-                else { gastSchuesse++; if (tor) g++; }
+            var entscheidend = ErsterEntscheidenderSchuss(schuesse);
+            if (entscheidend is null) continue;
 
-                if (heimSchuesse > 5 || gastSchuesse > 5) continue;
-
-                int heimRest = 5 - heimSchuesse;
-                int gastRest = 5 - gastSchuesse;
-                bool entschieden = h - g > gastRest || g - h > heimRest;
-
-                if (entschieden)
-                    i.Should().Be(schuesse.Count - 1,
-                        "nach diesem Schuss war das Ergebnis bereits rechnerisch entschieden");
-            }
+            entschiedeneSchiessen++;
+            entscheidend.Value.Should().Be(schuesse.Count - 1,
+                "nach diesem Schuss war das Ergebnis bereits rechnerisch entschieden");
         }
+
+        entschiedeneSchiessen.Should().BeGreaterThan(0, "sonst prüft der Test nichts");
+    }
+
+    /// <summary>Index des ersten Schusses in den ersten fünf Runden, nach dem das Ergebnis rechnerisch entschieden ist
+    /// (der Vorsprung ist mit den verbleibenden Versuchen des Gegners nicht mehr aufholbar) — oder <c>null</c>. Die Regel
+    /// steht hier bewusst noch einmal, damit der Test nicht den Produktivcode zitiert.</summary>
+    private static int? ErsterEntscheidenderSchuss(IReadOnlyList<SimuliertesEreignis> schuesse)
+    {
+        // Index 0 = Heim, 1 = Gast
+        int[] schussZahl = [0, 0], tore = [0, 0];
+        for (int i = 0; i < schuesse.Count; i++)
+        {
+            int seite = schuesse[i].IstHeim ? 0 : 1;
+            schussZahl[seite]++;
+            if (schuesse[i].Art == EreignisArt.ElfmeterTor) tore[seite]++;
+
+            if (schussZahl[0] > 5 || schussZahl[1] > 5) continue;
+
+            if (tore[0] - tore[1] > 5 - schussZahl[1] || tore[1] - tore[0] > 5 - schussZahl[0])
+                return i;
+        }
+        return null;
     }
 
     [Fact]
