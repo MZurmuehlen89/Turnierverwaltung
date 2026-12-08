@@ -194,6 +194,24 @@ public class ManuelleZiehungTests
         z.Ergebnis().Single().HeimMannschaftId.Should().Be(11);
     }
 
+    [Fact]
+    public void KoRunde_HeimrechtFuerUnterenTopf_ImUeberhangHatDerHoehereTopfHeimrechtEgalWerZuerstGezogenWird()
+    {
+        // Topf 1 (3 Teams) gegen Topf 2 (1 Team); der Überhang aus Topf 1 und dem letzten Topf 3 wird untereinander gezogen.
+        var z = Starten(Rundenart.KoRunde, Regeln(untererTopf: true),
+            [TopfMitTeams(1, 1, 3), TopfMitTeams(2, 4, 1), TopfMitTeams(3, 5, 2)]);
+        Ziehe(z, 1);
+        Ziehe(z, 4);
+
+        Ziehe(z, 5);
+        Ziehe(z, 2);
+        Ziehe(z, 3);
+        Ziehe(z, 6);
+
+        z.Ergebnis().Select(p => (p.HeimMannschaftId, p.AuswaertsMannschaftId))
+            .Should().Equal((4, 1), (5, 2), (6, 3));
+    }
+
     // ── Gruppenphase ──────────────────────────────────────────────────────────
 
     [Fact]
