@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Seed.Daten;
 
@@ -30,22 +31,13 @@ public class SimulationsKalibrierungTests
 
         for (int s = 0; s < SAISONS; s++)
         {
-            var punkte = teams.ToDictionary(t => t.Id, _ => 0);
-            int staerkeSeed = 404_000 + s; // #679: je Saison eine Turnierstärke je Team
-            foreach (var heim in teams)
-            foreach (var gast in teams)
-            {
-                if (heim == gast) continue;
-                var erg = SimulationsEngine.Simulieren(
-                    heim, gast, [], ausfuehrlich, rng, turnierform: Turnierstaerke.Form(staerkeSeed, heim.Id, gast.Id));
-                spiele++;
-                tore += erg.HeimToreRegulaer + erg.AuswaertsToreRegulaer;
-                if (erg.HeimToreRegulaer > erg.AuswaertsToreRegulaer) { heimsiege++; punkte[heim.Id] += 3; }
-                else if (erg.HeimToreRegulaer < erg.AuswaertsToreRegulaer) punkte[gast.Id] += 3;
-                else { remis++; punkte[heim.Id]++; punkte[gast.Id]++; }
-            }
-            meisterPunkte += punkte.Values.Max();
-            letzterPunkte += punkte.Values.Min();
+            var saison = SaisonSimulieren(teams, ausfuehrlich, rng, staerkeSeed: 404_000 + s); // #679: je Saison eine Turnierstärke je Team
+            spiele += saison.Spiele;
+            tore += saison.Tore;
+            heimsiege += saison.Heimsiege;
+            remis += saison.Remis;
+            meisterPunkte += saison.MeisterPunkte;
+            letzterPunkte += saison.LetzterPunkte;
         }
 
         // Reale Bundesliga (Mittel der letzten ~10 Saisons): ~3,1 Tore, ~44 % Heimsiege, ~24 % Remis,
@@ -55,6 +47,31 @@ public class SimulationsKalibrierungTests
         ((double)remis / spiele).Should().BeInRange(0.19, 0.28, "Remis-Quote");
         (meisterPunkte / SAISONS).Should().BeInRange(72, 88, "Punkte des Meisters");
         (letzterPunkte / SAISONS).Should().BeInRange(16, 30, "Punkte des Letzten");
+    }
+
+    private readonly record struct Saisonsumme(
+        int Spiele, int Tore, int Heimsiege, int Remis, int MeisterPunkte, int LetzterPunkte);
+
+    /// <summary>Eine Doppelrunde: jedes Team gegen jedes andere, Heim × Gast in der Reihenfolge der Teamliste (die
+    /// Reihenfolge der Zufallszahlen aus <paramref name="rng"/> hängt daran).</summary>
+    private static Saisonsumme SaisonSimulieren(
+        IReadOnlyList<Mannschaft> teams, bool ausfuehrlich, Random rng, int staerkeSeed)
+    {
+        var punkte = teams.ToDictionary(t => t.Id, _ => 0);
+        int spiele = 0, tore = 0, heimsiege = 0, remis = 0;
+        foreach (var heim in teams)
+        foreach (var gast in teams)
+        {
+            if (heim == gast) continue;
+            var erg = SimulationsEngine.Simulieren(
+                heim, gast, [], ausfuehrlich, rng, turnierform: Turnierstaerke.Form(staerkeSeed, heim.Id, gast.Id));
+            spiele++;
+            tore += erg.HeimToreRegulaer + erg.AuswaertsToreRegulaer;
+            if (erg.HeimToreRegulaer > erg.AuswaertsToreRegulaer) { heimsiege++; punkte[heim.Id] += 3; }
+            else if (erg.HeimToreRegulaer < erg.AuswaertsToreRegulaer) punkte[gast.Id] += 3;
+            else { remis++; punkte[heim.Id]++; punkte[gast.Id]++; }
+        }
+        return new Saisonsumme(spiele, tore, heimsiege, remis, punkte.Values.Max(), punkte.Values.Min());
     }
 
     [Theory]
