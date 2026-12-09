@@ -202,17 +202,18 @@ public class UebergangsregelValidator
     private static string? PunktevortragFehler(
         TurnierRunde runde, int reihenfolge, IReadOnlyList<TurnierRunde> runden, IReadOnlyList<UebergangsregelPositionsEingabe> gueltigeRegeln)
     {
-        if (!TabellenZonen.HatTabelle(runde.Rundenart))
-            return $"Runde '{runde.Name}': Die Punkteübernahme setzt eine Runde mit Tabelle voraus.";
-
-        var quellen = gueltigeRegeln.Where(r => r.ZielReihenfolge == reihenfolge).Select(r => r.QuellReihenfolge).Distinct().ToList();
-        if (quellen.Count != 1)
-            return $"Runde '{runde.Name}': Die Punkteübernahme setzt Übergangsregeln aus genau einer Runde voraus.";
-
-        var quelle = runden[quellen[0] - 1];
-        return TabellenZonen.HatTabelle(quelle.Rundenart)
-            ? null
-            : $"Runde '{runde.Name}': Die Quellrunde '{quelle.Name}' hat keine Tabelle, aus der Punkte übernommen werden könnten.";
+        var quellen = gueltigeRegeln.Where(r => r.ZielReihenfolge == reihenfolge).Select(r => r.QuellReihenfolge).Distinct()
+            .Select(q => runden[q - 1]).ToList();
+        return PunkteuebernahmeVoraussetzung.Pruefen(runde.Rundenart, [.. quellen.Select(q => q.Rundenart)]) switch
+        {
+            PunkteuebernahmeHindernis.ZielOhneTabelle =>
+                $"Runde '{runde.Name}': Die Punkteübernahme setzt eine Runde mit Tabelle voraus.",
+            PunkteuebernahmeHindernis.NichtGenauEineQuelle =>
+                $"Runde '{runde.Name}': Die Punkteübernahme setzt Übergangsregeln aus genau einer Runde voraus.",
+            PunkteuebernahmeHindernis.QuelleOhneTabelle =>
+                $"Runde '{runde.Name}': Die Quellrunde '{quellen[0].Name}' hat keine Tabelle, aus der Punkte übernommen werden könnten.",
+            _ => null
+        };
     }
 
     /// <summary>Für jede Runde mit mindestens einer Regel (Schlüssel = 1-basierte Reihenfolge): die Summe der

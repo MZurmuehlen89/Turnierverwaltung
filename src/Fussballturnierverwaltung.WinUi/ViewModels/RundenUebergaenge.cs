@@ -27,19 +27,20 @@ internal sealed class RundenUebergaenge
             .Select(b => b.Zeilen.Sum(z => UebergangsAbdeckung.Plaetze(z.PlatzierungVon, z.PlatzierungBis, z.AnzahlBeste)))
             .ToList());
 
-    /// <summary>Ob die Runde Punkte aus einer Quellrunde übernehmen kann (#355 K9): sie hat eine Tabelle und wird über
-    /// Übergangsregeln aus genau einer Runde mit Tabelle gespeist. Wie der Validator, aber schon im Formular – widersprüchliche
-    /// Angaben werden gar nicht erst angeboten.</summary>
+    /// <summary>Ob die Runde Punkte aus einer Quellrunde übernehmen kann (#355 K9) – dieselbe Regel wie der Validator
+    /// (<see cref="PunkteuebernahmeVoraussetzung"/>), aber schon im Formular, damit widersprüchliche Angaben gar nicht erst
+    /// angeboten werden. Als Quelle zählt hier schon ein Block ohne Zeilen.</summary>
     public bool PunkteuebernahmeMoeglich(RundeZeile? zeile)
     {
-        if (zeile is null || !TabellenZonen.HatTabelle(zeile.Rundenart)) return false;
+        if (zeile is null) return false;
 
-        var quellen = _bloecke
+        var quellArten = _bloecke
             .Where(b => b.ZielRunde == zeile && b.QuellRunde is not null && b.QuellRunde != zeile)
             .Select(b => b.QuellRunde!)
             .Distinct()
+            .Select(q => q.Rundenart)
             .ToList();
-        return quellen.Count == 1 && TabellenZonen.HatTabelle(quellen[0].Rundenart);
+        return PunkteuebernahmeVoraussetzung.Pruefen(zeile.Rundenart, quellArten) is null;
     }
 
     /// <summary>Hat die Runde eine eingehende Regel? Dann kommt ihr Eingang über Übergangsregeln.</summary>
