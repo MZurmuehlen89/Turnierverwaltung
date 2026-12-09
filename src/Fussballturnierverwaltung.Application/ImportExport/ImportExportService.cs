@@ -9,6 +9,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
+using static Fussballturnierverwaltung.Application.ImportExport.CsvFormat;
 
 namespace Fussballturnierverwaltung.Application.ImportExport;
 
@@ -27,8 +28,6 @@ public class ImportExportService(
     ImportValidator importValidator,
     ILogger<ImportExportService> logger)
 {
-    private const char Trennzeichen = ';';
-
     private static readonly JsonSerializerOptions JsonOptionen = new()
     {
         WriteIndented = true,
@@ -293,74 +292,4 @@ public class ImportExportService(
 
         logger.LogInformation("Turnier '{Name}' nach '{Pfad}' exportiert.", instanz.Name, dateipfad);
     }
-
-    // ── CSV-Hilfsmethoden ─────────────────────────────────────────────────
-
-    private static IReadOnlyList<IDictionary<string, string>> ParseCsv(string[] zeilen)
-    {
-        if (zeilen.Length < 2) return [];
-
-        var header = ParseZeile(zeilen[0]);
-        var ergebnis = new List<IDictionary<string, string>>();
-
-        for (int i = 1; i < zeilen.Length; i++)
-        {
-            if (string.IsNullOrWhiteSpace(zeilen[i])) continue;
-            var werte = ParseZeile(zeilen[i]);
-            var zeile = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            for (int j = 0; j < Math.Min(header.Count, werte.Count); j++)
-                zeile[header[j].Trim()] = werte[j].Trim();
-            ergebnis.Add(zeile);
-        }
-
-        return ergebnis;
-    }
-
-    private static List<string> ParseZeile(string zeile)
-    {
-        var felder = new List<string>();
-        var aktuell = new StringBuilder();
-        bool inAnfuehrung = false;
-
-        foreach (char c in zeile)
-        {
-            if (c == '"') { inAnfuehrung = !inAnfuehrung; continue; }
-            if (c == Trennzeichen && !inAnfuehrung) { felder.Add(aktuell.ToString()); aktuell.Clear(); continue; }
-            aktuell.Append(c);
-        }
-        felder.Add(aktuell.ToString());
-        return felder;
-    }
-
-    private static string KopfZeile(params string[] felder)
-        => string.Join(Trennzeichen, felder);
-
-    private static string DatenZeile(params string[] felder)
-        => string.Join(Trennzeichen, felder.Select(CsvFeld));
-
-    private static string CsvFeld(string wert)
-    {
-        if (wert.Contains(Trennzeichen) || wert.Contains('"') || wert.Contains('\n'))
-            return $"\"{wert.Replace("\"", "\"\"")}\"";
-        return wert;
-    }
-
-    private static void SicherstellenVerzeichnis(string dateipfad)
-    {
-        var verz = Path.GetDirectoryName(dateipfad);
-        if (!string.IsNullOrWhiteSpace(verz))
-            Directory.CreateDirectory(verz);
-    }
-
-    private static string Wert(IDictionary<string, string> zeile, string feld, string standard = "")
-        => zeile.TryGetValue(feld, out var v) ? v.Trim() : standard;
-
-    private static int ParseInt(IDictionary<string, string> zeile, string feld, int standard)
-        => zeile.TryGetValue(feld, out var s) && int.TryParse(s, out var v) ? v : standard;
-
-    /// <summary>Ein Enum-Wert nach Namen; <c>null</c>, wenn die Spalte fehlt oder der Wert unbekannt ist.</summary>
-    private static T? ParseEnum<T>(IDictionary<string, string> zeile, string feld) where T : struct, Enum
-        => zeile.TryGetValue(feld, out var s) && Enum.TryParse<T>(s.Trim(), true, out var v) && Enum.IsDefined(v)
-            ? v
-            : null;
 }
