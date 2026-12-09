@@ -103,6 +103,11 @@ class — so a behaviour change can be traced to one of the two. No behaviour ch
 the issue's `## Grobplan`; (2) the switch instruction. Then wait. Details and the full procedure: skill `issue-start`.
 **Effort:** default **Medium**; **High** only for `aufwand: hard` or a red measurement that needs interpreting.
 
+## Working Principles
+
+- **Plan abweichend → stoppen:** Läuft die Umsetzung anders als der Grobplan (neue Erkenntnis, unerwarteter Umfang), nicht weiterbauen, sondern anhalten und den Plan neu fassen.
+- **Bugfix = Ursache belegen:** Die Ursache wird vollständig belegt (DB-Werte, Log, Repro-Test), bevor ein Fix entsteht. Keine Kandidaten-Fixes, keine temporären Workarounds.
+
 ## Definition of Done (#665)
 
 Zwei Ebenen: die **Issue-Kriterien** (`## Kriterien` im Issue-Body, K1, K2 …, je Issue-Typ anders, vor dem Code geschrieben – Tabelle im Skill `issue-start`) sagen, ob das Problem gelöst ist; die **allgemeine DoD** (9 Punkte: Kriterien, Build/Tests, Code-Review, GUI-Tests, manuelle Lücken, Code-Qualität, Doku, Folge-Issues, Schlusskommentar) sagt, ob die Arbeit sauber fertig ist – Ablauf und Kommentar-Vorlage im Skill `issue-abschluss`. Geschlossen wird erst, wenn beide Ebenen erfüllt sind.
