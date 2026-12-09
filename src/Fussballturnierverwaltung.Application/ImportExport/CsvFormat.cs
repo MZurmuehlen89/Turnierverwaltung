@@ -27,7 +27,7 @@ internal static class CsvFormat
         return ergebnis;
     }
 
-    internal static List<string> ParseZeile(string zeile)
+    private static List<string> ParseZeile(string zeile)
     {
         var felder = new List<string>();
         var aktuell = new StringBuilder();
@@ -49,7 +49,7 @@ internal static class CsvFormat
     internal static string DatenZeile(params string[] felder)
         => string.Join(Trennzeichen, felder.Select(CsvFeld));
 
-    internal static string CsvFeld(string wert)
+    private static string CsvFeld(string wert)
     {
         if (wert.Contains(Trennzeichen) || wert.Contains('"') || wert.Contains('\n'))
             return $"\"{wert.Replace("\"", "\"\"")}\"";
