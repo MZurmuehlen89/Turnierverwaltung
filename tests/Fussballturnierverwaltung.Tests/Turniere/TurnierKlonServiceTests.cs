@@ -360,7 +360,7 @@ public class TurnierKlonServiceTests
     }
 
     [Fact]
-    public void RundenFeldAbdeckung_PruefteMehrAlsDreiSigFelder()
+    public void RundenFeldAbdeckung_PruefteMehrAlsFuenfundzwanzigFelder()
     {
         // Schutz gegen eine leere Reflection-Auswahl, die jeden Feldtest still bestehen ließe.
         RundenFeldAbdeckung.GeprueftEigenschaften().Count.Should().BeGreaterThan(25);
