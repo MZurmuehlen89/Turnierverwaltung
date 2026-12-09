@@ -33,10 +33,13 @@ public sealed class ImportExportAusgabeTests : IDisposable
     {
         var mannschaftRepo = new MannschaftRepository(_ctx);
         return new ImportExportService(
-            mannschaftRepo, new LandRepository(_ctx), new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx),
+            mannschaftRepo, new LandRepository(_ctx),
             new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
             new ImportValidator(), NullLogger<ImportExportService>.Instance);
     }
+
+    private TurnierExportService ExportService() =>
+        new(new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx), NullLogger<TurnierExportService>.Instance);
 
     private static string Normal(string text) => text.Replace("\r\n", "\n");
 
@@ -207,7 +210,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
     {
         TurnierAnlegen();
 
-        int anzahl = await Service().SpielplanExportierenCsvAsync(1, _datei);
+        int anzahl = await ExportService().SpielplanExportierenCsvAsync(1, _datei);
 
         anzahl.Should().Be(6);
         Gelesen().Should().Be(
@@ -223,7 +226,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
     [Fact]
     public async Task SpielplanCsv_UnbekanntesTurnier_WirftOhneDatei()
     {
-        Func<Task> aktion = () => Service().SpielplanExportierenCsvAsync(99, _datei);
+        Func<Task> aktion = () => ExportService().SpielplanExportierenCsvAsync(99, _datei);
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("Turnier 99 nicht gefunden.");
         File.Exists(_datei).Should().BeFalse();
@@ -236,7 +239,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
     {
         TurnierAnlegen();
 
-        await Service().TurnierExportierenJsonAsync(1, _datei);
+        await ExportService().TurnierExportierenJsonAsync(1, _datei);
 
         string json = System.Text.RegularExpressions.Regex.Replace(
             Gelesen(), "\"exportiertAm\": \"[^\"]*\"", "\"exportiertAm\": \"ZEIT\"");
@@ -246,7 +249,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
     [Fact]
     public async Task TurnierJson_UnbekanntesTurnier_WirftOhneDatei()
     {
-        Func<Task> aktion = () => Service().TurnierExportierenJsonAsync(99, _datei);
+        Func<Task> aktion = () => ExportService().TurnierExportierenJsonAsync(99, _datei);
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("Turnier 99 nicht gefunden.");
         File.Exists(_datei).Should().BeFalse();

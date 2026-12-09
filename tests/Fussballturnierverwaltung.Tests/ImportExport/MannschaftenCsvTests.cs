@@ -31,7 +31,7 @@ public sealed class MannschaftenCsvTests : IDisposable
     {
         var mannschaftRepo = new MannschaftRepository(_ctx);
         return new ImportExportService(
-            mannschaftRepo, new LandRepository(_ctx), new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx),
+            mannschaftRepo, new LandRepository(_ctx),
             new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
             new ImportValidator(), NullLogger<ImportExportService>.Instance);
     }

@@ -23,6 +23,7 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBereichsbild
 {
     private readonly ImportExportService   _service;
+    private readonly TurnierExportService  _turnierExport;
     private readonly TurnierInstanzService _instanzService;
     private readonly IDialogService        _dialogService;
 
@@ -62,9 +63,12 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
 
     // ── Konstruktor ───────────────────────────────────────────────────────────
 
-    public ImportExportViewModel(ImportExportService service, TurnierInstanzService instanzService, IDialogService dialogService)
+    public ImportExportViewModel(
+        ImportExportService service, TurnierExportService turnierExport, TurnierInstanzService instanzService,
+        IDialogService dialogService)
     {
         _service        = service;
+        _turnierExport  = turnierExport;
         _instanzService = instanzService;
         _dialogService  = dialogService;
 
@@ -182,7 +186,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         IstLadend = true;
         try
         {
-            int anzahl = await _service.SpielplanExportierenCsvAsync(AusgewaehlteInstanz.Id, pfad);
+            int anzahl = await _turnierExport.SpielplanExportierenCsvAsync(AusgewaehlteInstanz.Id, pfad);
             StatusMeldung = $"{anzahl} Spiel(e) exportiert → {pfad}";
         }
         catch (Exception ex)
@@ -209,7 +213,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         IstLadend = true;
         try
         {
-            await _service.TurnierExportierenJsonAsync(AusgewaehlteInstanz.Id, pfad);
+            await _turnierExport.TurnierExportierenJsonAsync(AusgewaehlteInstanz.Id, pfad);
             StatusMeldung = $"Turnierdaten exportiert → {pfad}";
         }
         catch (Exception ex)

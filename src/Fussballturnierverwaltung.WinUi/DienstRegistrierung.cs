@@ -112,6 +112,7 @@ public static class DienstRegistrierung
         services.AddScoped<SimulationsService>();
         services.AddScoped<RanglisteService>();
         services.AddScoped<ImportExportService>();
+        services.AddScoped<TurnierExportService>();
     }
 
     /// <summary>ViewModels der Runden, Stammdaten und Turniere.</summary>

@@ -1,7 +1,5 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.ImportExport;
-using Fussballturnierverwaltung.Application.Stammdaten;
-using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -28,14 +26,8 @@ public sealed class SpielplanExportWiederholungTests : IDisposable
         _ctx.Dispose();
     }
 
-    private ImportExportService Service()
-    {
-        var mannschaftRepo = new MannschaftRepository(_ctx);
-        return new ImportExportService(
-            mannschaftRepo, new LandRepository(_ctx), new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx),
-            new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
-            new ImportValidator(), NullLogger<ImportExportService>.Instance);
-    }
+    private TurnierExportService Service() =>
+        new(new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx), NullLogger<TurnierExportService>.Instance);
 
     private void FinaleMitWiederholungAnlegen()
     {
