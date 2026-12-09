@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Fussballturnierverwaltung.Tests.ImportExport;
 
 /// <summary>Sichert die vollständige Ausgabe von Mannschaften-CSV, Spielplan-CSV und Turnier-JSON sowie das Verhalten des
-/// Mannschaften-Imports Zeichen für Zeichen ab (#510, K1–K3), bevor der <c>ImportExportService</c> zerlegt wird. Die
+/// Mannschaften-Imports Zeichen für Zeichen ab (#510, K1–K3), bevor der <c>MannschaftenCsvService</c> zerlegt wird. Die
 /// erwarteten Texte stehen ausgeschrieben im Test; nur der Zeitstempel <c>exportiertAm</c> und die Zeilenenden werden
 /// vor dem Vergleich vereinheitlicht.</summary>
 public sealed class ImportExportAusgabeTests : IDisposable
@@ -29,13 +29,13 @@ public sealed class ImportExportAusgabeTests : IDisposable
         _ctx.Dispose();
     }
 
-    private ImportExportService Service()
+    private MannschaftenCsvService Service()
     {
         var mannschaftRepo = new MannschaftRepository(_ctx);
-        return new ImportExportService(
+        return new MannschaftenCsvService(
             mannschaftRepo, new LandRepository(_ctx),
             new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
-            new ImportValidator(), NullLogger<ImportExportService>.Instance);
+            new ImportValidator(), NullLogger<MannschaftenCsvService>.Instance);
     }
 
     private TurnierExportService ExportService() =>

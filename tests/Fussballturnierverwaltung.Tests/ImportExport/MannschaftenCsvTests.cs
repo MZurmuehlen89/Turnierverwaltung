@@ -27,13 +27,13 @@ public sealed class MannschaftenCsvTests : IDisposable
         _ctx.Dispose();
     }
 
-    private ImportExportService Service()
+    private MannschaftenCsvService Service()
     {
         var mannschaftRepo = new MannschaftRepository(_ctx);
-        return new ImportExportService(
+        return new MannschaftenCsvService(
             mannschaftRepo, new LandRepository(_ctx),
             new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
-            new ImportValidator(), NullLogger<ImportExportService>.Instance);
+            new ImportValidator(), NullLogger<MannschaftenCsvService>.Instance);
     }
 
     private Mannschaft TeamAnlegen(Grundausrichtung grundausrichtung, Flexibilitaet flexibilitaet)

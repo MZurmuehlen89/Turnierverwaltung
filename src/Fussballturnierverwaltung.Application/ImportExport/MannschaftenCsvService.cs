@@ -14,12 +14,12 @@ public record ImportErgebnis(
     int Fehler,
     IReadOnlyList<string> FehlerMeldungen);
 
-public class ImportExportService(
+public class MannschaftenCsvService(
     IMannschaftRepository mannschaftRepository,
     ILandRepository landRepository,
     MannschaftService mannschaftService,
     ImportValidator importValidator,
-    ILogger<ImportExportService> logger)
+    ILogger<MannschaftenCsvService> logger)
 {
     // ── IMPORT ────────────────────────────────────────────────────────────
 

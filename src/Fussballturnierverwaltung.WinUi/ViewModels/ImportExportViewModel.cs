@@ -22,10 +22,10 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// </summary>
 public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBereichsbild
 {
-    private readonly ImportExportService   _service;
-    private readonly TurnierExportService  _turnierExport;
-    private readonly TurnierInstanzService _instanzService;
-    private readonly IDialogService        _dialogService;
+    private readonly MannschaftenCsvService _service;
+    private readonly TurnierExportService   _turnierExport;
+    private readonly TurnierInstanzService  _instanzService;
+    private readonly IDialogService         _dialogService;
 
     // ── Turnier für Export ────────────────────────────────────────────────────
 
@@ -64,7 +64,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     // ── Konstruktor ───────────────────────────────────────────────────────────
 
     public ImportExportViewModel(
-        ImportExportService service, TurnierExportService turnierExport, TurnierInstanzService instanzService,
+        MannschaftenCsvService service, TurnierExportService turnierExport, TurnierInstanzService instanzService,
         IDialogService dialogService)
     {
         _service        = service;

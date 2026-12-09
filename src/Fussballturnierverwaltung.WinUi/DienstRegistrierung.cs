@@ -111,7 +111,7 @@ public static class DienstRegistrierung
     {
         services.AddScoped<SimulationsService>();
         services.AddScoped<RanglisteService>();
-        services.AddScoped<ImportExportService>();
+        services.AddScoped<MannschaftenCsvService>();
         services.AddScoped<TurnierExportService>();
     }
 
