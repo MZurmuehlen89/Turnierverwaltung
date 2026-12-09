@@ -30,6 +30,22 @@ public class TurnierKlonService(
                 TurnierValidator.VorlagenEindeutigkeitValidieren(neuerName, quelle.Variante, null, vorlagen));
         }
 
+        var neu = KopfKopieren(quelle, neuerName, neueSaisonOderJahr, zielStatus);
+        var rundenNachQuellId = RundenKopieren(quelle, neu);
+        UebergangsregelnKopieren(quelle, rundenNachQuellId);
+        QuotenKopieren(quelle, neu);
+
+        foreach (var auslosung in quelle.Auslosungen.Where(IstFesteVorbelegung))
+            neu.Auslosungen.Add(FesteVorbelegungKopieren(auslosung, neu, rundenNachQuellId[auslosung.TurnierRundeId]));
+
+        await repository.HinzufuegenAsync(neu, ct);
+        logger.LogInformation("TurnierInstanz {QuellId} als '{Name}' geklont (neue ID {NeueId}).", quellId, neu.Name, neu.Id);
+        return neu;
+    }
+
+    private static TurnierInstanz KopfKopieren(
+        TurnierInstanz quelle, string neuerName, string neueSaisonOderJahr, TurnierStatus zielStatus)
+    {
         var neu = new TurnierInstanz
         {
             Name                  = neuerName.Trim(),
@@ -46,7 +62,11 @@ public class TurnierKlonService(
             StandardRegelwerkId   = quelle.StandardRegelwerkId,
             DynamischeTeamstaerkeAktiv = quelle.DynamischeTeamstaerkeAktiv
         };
+        return neu;
+    }
 
+    private static Dictionary<int, TurnierRunde> RundenKopieren(TurnierInstanz quelle, TurnierInstanz neu)
+    {
         var rundenNachQuellId = new Dictionary<int, TurnierRunde>();
         foreach (var runde in quelle.Runden.OrderBy(r => r.Reihenfolge))
         {
@@ -54,7 +74,12 @@ public class TurnierKlonService(
             neu.Runden.Add(neueRunde);
             rundenNachQuellId[runde.Id] = neueRunde;
         }
+        return rundenNachQuellId;
+    }
 
+    // Die Regeln kommen nach allen Runden, weil sie auf noch nicht angelegte Zielrunden verweisen können.
+    private static void UebergangsregelnKopieren(TurnierInstanz quelle, Dictionary<int, TurnierRunde> rundenNachQuellId)
+    {
         foreach (var runde in quelle.Runden)
         foreach (var regel in runde.Uebergangsregeln)
         {
@@ -68,15 +93,6 @@ public class TurnierKlonService(
                 AnzahlBeste    = regel.AnzahlBeste
             });
         }
-
-        QuotenKopieren(quelle, neu);
-
-        foreach (var auslosung in quelle.Auslosungen.Where(IstFesteVorbelegung))
-            neu.Auslosungen.Add(FesteVorbelegungKopieren(auslosung, neu, rundenNachQuellId[auslosung.TurnierRundeId]));
-
-        await repository.HinzufuegenAsync(neu, ct);
-        logger.LogInformation("TurnierInstanz {QuellId} als '{Name}' geklont (neue ID {NeueId}).", quellId, neu.Name, neu.Id);
-        return neu;
     }
 
     private static TurnierRunde RundeKopieren(TurnierRunde runde) =>
