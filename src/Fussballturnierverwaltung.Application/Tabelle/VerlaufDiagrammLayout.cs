@@ -89,15 +89,10 @@ public static class VerlaufDiagrammRechner
             .Where(p => plaetze < GROSSE_TABELLE_AB || p == 1 || p % 5 == 0 || p == plaetze)
             .Select(p => new AchsenMarke(y(p), p.ToString()))];
 
-    // Jeder Spieltag, solange die Spalten breit genug sind — sonst jeder n-te und immer der letzte.
-    private static List<AchsenMarke> SpieltagMarken(IReadOnlyList<SpieltagSpalte> spalten)
-    {
-        double abstand = spalten.Count > 1 ? spalten[1].X - spalten[0].X : double.MaxValue;
-        int jeder = (int)Math.Ceiling(MIN_SPALTENBREITE / abstand);
-        return [.. spalten
-            .Where((_, i) => i % jeder == 0 || i == spalten.Count - 1)
-            .Select(s => new AchsenMarke(s.X, s.Spieltag.ToString()))];
-    }
+    // Jeder Spieltag: Berechnen macht das Diagramm breit genug für MIN_SPALTENBREITE je Spieltag, eine Ausdünnung
+    // der Beschriftung griffe nie (#760).
+    private static List<AchsenMarke> SpieltagMarken(IReadOnlyList<SpieltagSpalte> spalten) =>
+        [.. spalten.Select(s => new AchsenMarke(s.X, s.Spieltag.ToString()))];
 
     // Aufeinanderfolgende Plätze derselben Zonenfarbe ergeben ein Band.
     private static List<ZonenBand> Baender(

@@ -110,6 +110,16 @@ public class VerlaufDiagrammLayoutTests
     }
 
     [Fact]
+    public void Berechnen_34SpieltageImSchmalenFenster_JederSpieltagIstBeschriftetImMindestabstand()
+    {
+        var marken = Berechnen(2, 34, 300).SpieltagMarken;
+
+        // Das Diagramm wird breiter statt die Beschriftung auszudünnen (#760): X = 36 + 24 * Index
+        marken.Should().HaveCount(34);
+        marken.Select(m => m.Position).Should().Equal(Enumerable.Range(0, 34).Select(i => 36.0 + 24 * i));
+    }
+
+    [Fact]
     public void Berechnen_21Plaetze_BeschriftetPlatz1JedenFuenftenUndLetzten()
     {
         var marken = Berechnen(21, 3, 600).PlatzMarken;
