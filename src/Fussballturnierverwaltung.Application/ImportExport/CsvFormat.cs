@@ -30,40 +30,64 @@ internal static class CsvFormat
         return ergebnis;
     }
 
-    private static List<List<string>> ParseZeilen(string text)
+    private static List<List<string>> ParseZeilen(string text) => new ZeichenLeser(text).AlleZeilen();
+
+    /// <summary>Liest den Text Zeichen für Zeichen in Zeilen aus Feldern (#771).</summary>
+    private sealed class ZeichenLeser(string text)
     {
-        var zeilen = new List<List<string>>();
-        var felder = new List<string>();
-        var aktuell = new StringBuilder();
-        bool inAnfuehrung = false;
+        private readonly List<List<string>> _zeilen = [];
+        private List<string> _felder = [];
+        private readonly StringBuilder _aktuell = new();
+        private bool _inAnfuehrung;
+        private int _position;
 
-        for (int i = 0; i < text.Length; i++)
+        internal List<List<string>> AlleZeilen()
         {
-            char c = text[i];
-            if (inAnfuehrung)
+            while (_position < text.Length)
             {
-                if (c != '"') aktuell.Append(c);
-                else if (i + 1 < text.Length && text[i + 1] == '"') { aktuell.Append('"'); i++; }
-                else inAnfuehrung = false;
+                char c = text[_position++];
+                if (_inAnfuehrung) ImAnfuehrungsstrichLesen(c);
+                else AusserhalbLesen(c);
             }
-            else if (c == '"') inAnfuehrung = true;
-            else if (c == Trennzeichen) { felder.Add(aktuell.ToString()); aktuell.Clear(); }
-            else if (c == '\n' || c == '\r')
-            {
-                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
-                felder.Add(aktuell.ToString()); aktuell.Clear();
-                zeilen.Add(felder);
-                felder = [];
-            }
-            else aktuell.Append(c);
+
+            if (_aktuell.Length > 0 || _felder.Count > 0)
+                ZeileBeenden();
+            return _zeilen;
         }
 
-        if (aktuell.Length > 0 || felder.Count > 0)
+        private void ImAnfuehrungsstrichLesen(char c)
         {
-            felder.Add(aktuell.ToString());
-            zeilen.Add(felder);
+            if (c != '"') _aktuell.Append(c);
+            else if (NaechstesIst('"')) { _aktuell.Append('"'); _position++; }
+            else _inAnfuehrung = false;
         }
-        return zeilen;
+
+        private void AusserhalbLesen(char c)
+        {
+            if (c == '"') _inAnfuehrung = true;
+            else if (c == Trennzeichen) FeldBeenden();
+            else if (c is '\n' or '\r')
+            {
+                if (c == '\r' && NaechstesIst('\n')) _position++;
+                ZeileBeenden();
+            }
+            else _aktuell.Append(c);
+        }
+
+        private bool NaechstesIst(char zeichen) => _position < text.Length && text[_position] == zeichen;
+
+        private void FeldBeenden()
+        {
+            _felder.Add(_aktuell.ToString());
+            _aktuell.Clear();
+        }
+
+        private void ZeileBeenden()
+        {
+            FeldBeenden();
+            _zeilen.Add(_felder);
+            _felder = [];
+        }
     }
 
     internal static string KopfZeile(params string[] felder)
