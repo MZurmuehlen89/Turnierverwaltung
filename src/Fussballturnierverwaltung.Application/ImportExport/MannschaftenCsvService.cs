@@ -54,7 +54,7 @@ public class MannschaftenCsvService(
         var zeilen = await File.ReadAllLinesAsync(dateipfad, Encoding.UTF8, ct);
         var datensaetze = ParseCsv(zeilen);
 
-        if (!datensaetze.Any())
+        if (datensaetze.Count == 0)
             throw new InvalidOperationException("Die Datei enthält keine Datenzeilen.");
 
         return datensaetze;

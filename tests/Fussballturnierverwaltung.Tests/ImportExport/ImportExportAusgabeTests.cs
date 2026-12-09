@@ -241,8 +241,10 @@ public sealed class ImportExportAusgabeTests : IDisposable
 
         await ExportService().TurnierExportierenJsonAsync(1, _datei);
 
-        string json = System.Text.RegularExpressions.Regex.Replace(
-            Gelesen(), "\"exportiertAm\": \"[^\"]*\"", "\"exportiertAm\": \"ZEIT\"");
+        string json = string.Join('\n', Gelesen().Split('\n').Select(zeile =>
+            zeile.TrimStart().StartsWith("\"exportiertAm\":", StringComparison.Ordinal)
+                ? "  \"exportiertAm\": \"ZEIT\","
+                : zeile));
         json.Should().Be(Normal(ErwartetesJson));
     }
 
