@@ -41,10 +41,10 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     // Instanzwechsel (Klick A, sofort Klick B) den älteren, noch laufenden Ladevorgang anwendet.
     private int _ladevorgangLaufendFuer = -1;
 
-    private readonly List<UebergangsregelBlock> _alleUebergaenge = [];
+    private readonly RundenUebergaenge _uebergaenge = new();
 
     /// <summary>Geteilte Übergangsregel-Datenhaltung, gelesen von <see cref="UebergangsregelEditorViewModel"/>.</summary>
-    public IReadOnlyList<UebergangsregelBlock> AlleUebergaenge => _alleUebergaenge;
+    public IReadOnlyList<UebergangsregelBlock> AlleUebergaenge => _uebergaenge.Bloecke;
 
     /// <summary>Feuert bei jeder strukturellen (hinzugefügt/entfernt) oder inhaltlichen (Quelle/Ziel/Zeilen)
     /// Änderung an <see cref="AlleUebergaenge"/> sowie bei jeder Rundendaten-Änderung, die die Kartenanzeige
@@ -55,16 +55,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     {
         PaarungFestVorgabeMelden();
         foreach (var runde in Runden)
-            runde.UnstimmigkeitText = UnstimmigkeitErmitteln(runde);
+            runde.UnstimmigkeitText = _uebergaenge.UnstimmigkeitErmitteln(runde);
         UebergaengeGeaendert?.Invoke();
     }
-
-    private string? UnstimmigkeitErmitteln(RundeZeile runde) => UebergangsAbdeckung.Unstimmigkeit(
-        runde.AusgangsMannschaftsanzahl,
-        _alleUebergaenge
-            .Where(b => b.QuellRunde == runde)
-            .Select(b => b.Zeilen.Sum(z => UebergangsAbdeckung.Plaetze(z.PlatzierungVon, z.PlatzierungBis, z.AnzahlBeste)))
-            .ToList());
 
     /// <summary>Übergangsregel-Bereich im Runden-Detail (Issue #348).</summary>
     public UebergangsregelEditorViewModel UebergangsregelEditor { get; }
@@ -96,31 +89,16 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     partial void OnAusgewaehlteRundeChanged(RundeZeile? value)
     {
         Formular.Zeigen(value, FolgtAufGruppenphase(value));
-        Formular.PunkteuebernahmeZeigen(PunkteuebernahmeMoeglich(value));
+        Formular.PunkteuebernahmeZeigen(_uebergaenge.PunkteuebernahmeMoeglich(value));
         PaarungFestVorgabeMelden();
-    }
-
-    /// <summary>Ob die Runde Punkte aus einer Quellrunde übernehmen kann (#355 K9): sie hat eine Tabelle und wird über
-    /// Übergangsregeln aus genau einer Runde mit Tabelle gespeist. Wie der Validator, aber schon im Formular – widersprüchliche
-    /// Angaben werden gar nicht erst angeboten.</summary>
-    private bool PunkteuebernahmeMoeglich(RundeZeile? zeile)
-    {
-        if (zeile is null || !TabellenZonen.HatTabelle(zeile.Rundenart)) return false;
-
-        var quellen = _alleUebergaenge
-            .Where(b => b.ZielRunde == zeile && b.QuellRunde is not null && b.QuellRunde != zeile)
-            .Select(b => b.QuellRunde!)
-            .Distinct()
-            .ToList();
-        return quellen.Count == 1 && TabellenZonen.HatTabelle(quellen[0].Rundenart);
     }
 
     /// <summary>Verletzt eine Änderung die Bedingung der Punkteübernahme, springt der Modus der Runde auf „keine“.</summary>
     private void PunkteuebernahmeAbgleichen()
     {
-        foreach (var runde in Runden.Where(r => r.Punktevortrag != Punktevortrag.Keine && !PunkteuebernahmeMoeglich(r)))
+        foreach (var runde in Runden.Where(r => r.Punktevortrag != Punktevortrag.Keine && !_uebergaenge.PunkteuebernahmeMoeglich(r)))
             runde.Punktevortrag = Punktevortrag.Keine;
-        Formular.PunkteuebernahmeZeigen(PunkteuebernahmeMoeglich(AusgewaehlteRunde));
+        Formular.PunkteuebernahmeZeigen(_uebergaenge.PunkteuebernahmeMoeglich(AusgewaehlteRunde));
     }
 
     public bool FormularSichtbar => AusgewaehlteRunde is not null;
@@ -147,9 +125,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         for (int i = 0; i < Runden.Count; i++)
             Runden[i].Bezeichnung = Gruppenbezeichnungen.Bestimmen(arten, i);
 
-        foreach (var block in _alleUebergaenge)
-            foreach (var zeile in block.Zeilen)
-                zeile.Bezeichnung = block.QuellRunde?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben;
+        _uebergaenge.BezeichnungenNachziehen();
 
         Formular.Gruppenkoepfe.BezeichnungSetzen(AusgewaehlteRunde?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben);
     }
@@ -173,7 +149,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// <summary>Warum „Paarung fest vorgegeben“ für die gewählte Runde nicht verfügbar ist — oder <c>null</c>.</summary>
     public string? PaarungFestVorgegebenHinweis =>
         VorbelegungsZustaendigkeit.FesteVorgabeSperrGrund(Formular.Rundenart)
-        ?? (AlleUebergaenge.Any(b => b.ZielRunde == AusgewaehlteRunde)
+        ?? (_uebergaenge.HatEingehende(AusgewaehlteRunde)
             ? null
             : "Erst verfügbar, sobald die Runde eine eingehende Übergangsregel hat (siehe Übergänge).");
 
@@ -223,6 +199,11 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         _uebergangsregelValidator = uebergangsregelValidator;
         Formular = formular;
         Formular.Geaendert += AenderungMerken;
+        _uebergaenge.Geaendert += () =>
+        {
+            if (_populiertGerade == 0) IsDirty = true;
+            PruefenUndMelden();
+        };
         _vorlagenQuelle = new UebergangsVorlagenQuelle(service, uebergangsregelService);
         Vorschlag = new UebergangsVorschlagViewModel(this); // vor dem Editor: dessen Kopf liest den neuen Stand
         UebergangsregelEditor = new UebergangsregelEditorViewModel(this);
@@ -313,30 +294,12 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         return runden.Zip(zeilen, (r, z) => (r.Id, z)).ToDictionary(p => p.Id, p => p.z);
     }
 
-    /// <summary>Baut je Quelle/Ziel-Paar einen Übergangsregel-Block auf; Regeln, deren Runde es nicht (mehr)
-    /// gibt, bleiben weg.</summary>
     private void UebergaengeUebernehmen(IEnumerable<Uebergangsregel> alleRegeln, Dictionary<int, RundeZeile> zeileNachId)
     {
         _populiertGerade++;
         try
         {
-            var regelnGueltig = alleRegeln.Where(r => zeileNachId.ContainsKey(r.QuellRundeId) && zeileNachId.ContainsKey(r.ZielRundeId));
-
-            foreach (var gruppe in regelnGueltig.GroupBy(r => (r.QuellRundeId, r.ZielRundeId)))
-            {
-                var quellZeile = zeileNachId[gruppe.Key.QuellRundeId];
-                var zielZeile = zeileNachId[gruppe.Key.ZielRundeId];
-                var blockZeilen = gruppe.OrderBy(r => r.GruppeIndex ?? 0).Select(r => new UebergangsregelZeile
-                {
-                    GruppeIndex = r.GruppeIndex,
-                    PlatzierungVon = r.PlatzierungVon,
-                    PlatzierungBis = r.PlatzierungBis,
-                    AnzahlBeste = r.AnzahlBeste
-                });
-                var block = UebergangsregelBlock.AusBestehendenZeilenErstellen(quellZeile, zielZeile, blockZeilen);
-                VerdrahteBlock(block);
-                _alleUebergaenge.Add(block);
-            }
+            _uebergaenge.Laden(alleRegeln, zeileNachId);
         }
         finally
         {
@@ -354,7 +317,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         try
         {
             Runden = new ObservableCollection<RundeZeile>(runden);
-            _alleUebergaenge.Clear();
+            _uebergaenge.Leeren();
             AusgewaehlteRunde = null;
             IsDirty = false;
             Fehlermeldung = null;
@@ -392,8 +355,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         var idx = Runden.IndexOf(entfernt);
         Runden.Remove(entfernt);
 
-        // Regeln, die auf die entfernte Runde verweisen, sind sonst verwaist.
-        _alleUebergaenge.RemoveAll(b => b.QuellRunde == entfernt || b.ZielRunde == entfernt);
+        _uebergaenge.RundeEntfernt(entfernt);
 
         AusgewaehlteRunde = Runden.Count > 0 ? Runden[Math.Max(0, idx - 1)] : null;
         AenderungMerken();
@@ -402,27 +364,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     // ── Übergangsregel-Datenhaltung (öffentlich, vom Übergangsregel-Editor genutzt) ─────
 
-    public void UebergangHinzufuegen(UebergangsregelBlock block)
-    {
-        VerdrahteBlock(block);
-        _alleUebergaenge.Add(block);
-        AenderungMerken();
-    }
+    public void UebergangHinzufuegen(UebergangsregelBlock block) => _uebergaenge.UebergangHinzufuegen(block);
 
-    public void UebergangEntfernen(UebergangsregelBlock block)
-    {
-        _alleUebergaenge.Remove(block);
-        AenderungMerken();
-    }
-
-    private void VerdrahteBlock(UebergangsregelBlock block)
-    {
-        block.Geaendert += () =>
-        {
-            if (_populiertGerade == 0) IsDirty = true;
-            PruefenUndMelden();
-        };
-    }
+    public void UebergangEntfernen(UebergangsregelBlock block) => _uebergaenge.UebergangEntfernen(block);
 
     // ── Validierung ───────────────────────────────────────────────────────────
 
@@ -437,34 +381,22 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// Übergangsregel-Block, der auf sie zielt, ist ihr Eingang per Definition regelbasiert und nicht mehr
     /// die unmittelbar vorangehende Runde.</summary>
     public List<TurnierRundeEingabe> RundenZuEingaben() => Runden.Select(z => RundenZeilenAbbildung.ZuEingabe(
-        z, eingangUeberUebergangsregeln: AlleUebergaenge.Any(b => b.ZielRunde == z))).ToList();
+        z, eingangUeberUebergangsregeln: _uebergaenge.HatEingehende(z))).ToList();
 
-    public List<UebergangsregelPositionsEingabe> UebergangsregelnZuEingaben() => RegelEingaben(VollstaendigeRegelZeilen());
-
-    private List<UebergangsregelPositionsEingabe> RegelEingaben(
-        IEnumerable<(UebergangsregelBlock Block, UebergangsregelZeile Zeile)> regelZeilen) =>
-        [.. regelZeilen.Select(x => new UebergangsregelPositionsEingabe(
-            Runden.IndexOf(x.Block.QuellRunde!) + 1, Runden.IndexOf(x.Block.ZielRunde!) + 1,
-            x.Zeile.GruppeIndex, x.Zeile.PlatzierungVon, x.Zeile.PlatzierungBis, x.Zeile.AnzahlBeste))];
-
-    /// <summary>Zeilen der Regeln mit Quelle und Ziel – nur sie werden gespeichert und geprüft; ihre Reihenfolge ist die
-    /// Unterzeile der Prüffehler (#601).</summary>
-    private List<(UebergangsregelBlock Block, UebergangsregelZeile Zeile)> VollstaendigeRegelZeilen() =>
-        [.. _alleUebergaenge
-            .Where(b => b.QuellRunde is not null && b.ZielRunde is not null && b.QuellRunde != b.ZielRunde)
-            .SelectMany(b => b.Zeilen.Select(z => (b, z)))];
+    public List<UebergangsregelPositionsEingabe> UebergangsregelnZuEingaben() =>
+        RundenUebergaenge.RegelEingaben(Runden, _uebergaenge.VollstaendigeRegelZeilen());
 
     private RundenMeldungen _meldungen = RundenMeldungen.Keine;
 
     private void AktualisiereRundenFehler()
     {
-        var regelZeilen = VollstaendigeRegelZeilen();
+        var regelZeilen = _uebergaenge.VollstaendigeRegelZeilen();
         _meldungen = Runden.Count == 0
             ? RundenMeldungen.Keine
             : RundenMeldungen.Verteilen(Runden,
                 [.. _turnierValidator.RundenValidieren(RundenZuEingaben()).Meldungen, .. KoRegelwerkFehler()],
-                _alleUebergaenge, regelZeilen,
-                _uebergangsregelValidator.Validieren(RundenFuerBerechnung(), RegelEingaben(regelZeilen)).Meldungen);
+                _uebergaenge.Bloecke, regelZeilen,
+                _uebergangsregelValidator.Validieren(RundenFuerBerechnung(), RundenUebergaenge.RegelEingaben(Runden, regelZeilen)).Meldungen);
         RundenFehler = _meldungen.Alle;
     }
 
