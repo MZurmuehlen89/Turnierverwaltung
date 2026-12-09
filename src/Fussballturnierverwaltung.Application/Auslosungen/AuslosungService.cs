@@ -230,15 +230,15 @@ public class AuslosungService(
             });
         }
 
-        // überzählige leere Töpfe entfernen (von hinten)
-        foreach (var topf in sortiert.Skip(anzahl))
-        {
-            if (topf.Eintraege.Any())
-                throw new InvalidOperationException(
-                    $"Lostopf '{topf.Name}' enthält noch Teams und kann nicht entfernt werden. " +
-                    "Bitte zuerst alle Teams aus diesem Topf entfernen.");
+        // überzählige Töpfe erst alle prüfen (#769), dann entfernen – sonst bleibt bei einem Fehler ein Teil schon entfernt
+        var ueberzaehlige = sortiert.Skip(anzahl).ToList();
+        var gefuellt = ueberzaehlige.FirstOrDefault(t => t.Eintraege.Any());
+        if (gefuellt is not null)
+            throw new InvalidOperationException(
+                $"Lostopf '{gefuellt.Name}' enthält noch Teams und kann nicht entfernt werden. " +
+                "Bitte zuerst alle Teams aus diesem Topf entfernen.");
+        foreach (var topf in ueberzaehlige)
             auslosung.Lostoepfe.Remove(topf);
-        }
 
         await vorbereitung.GruppenkoepfeEinlegenAsync(auslosung, ct);
         await repository.AktualisierenAsync(auslosung, ct);

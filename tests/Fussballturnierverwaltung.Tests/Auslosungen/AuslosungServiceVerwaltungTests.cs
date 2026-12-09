@@ -116,7 +116,7 @@ public class AuslosungServiceVerwaltungTests
         auslosung.Lostoepfe.Select(l => l.Reihenfolge).Should().BeEquivalentTo([1, 2, 3]);
     }
 
-    [Fact(Skip = "Bug #769: der leere Topf 2 ist beim Fehler schon entfernt")]
+    [Fact]
     public async Task LostoepfeSynchronisieren_LeererTopfVorGefuelltem_FehlerUndAllesBleibt()
     {
         var auslosung = Gespeichert(AuslosungsStatus.Vorbereitung,
