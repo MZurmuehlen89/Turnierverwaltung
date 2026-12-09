@@ -37,6 +37,15 @@
     <Compile Include="..\..\src\Fussballturnierverwaltung.WinUi\Views\SpaltenUmbruch.cs" Link="Verknuepft\SpaltenUmbruch.cs" />
   </ItemGroup>
 
+  <!-- Repo-Wurzel beim Bauen festhalten (#728): Tests, die Quelldateien des nicht referenzierten WinUi lesen, finden
+       sie so auch, wenn die Testausgabe oder eine Kopie des Projekts (Stryker) woanders liegt -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepoWurzel</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Domain\Fussballturnierverwaltung.Domain.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
