@@ -7,17 +7,20 @@ internal static class CsvFormat
 {
     private const char Trennzeichen = ';';
 
-    internal static IReadOnlyList<IDictionary<string, string>> ParseCsv(string[] zeilen)
+    /// <summary>Liest eine ganze CSV-Datei (#771): <c>""</c> in einem Feld ist ein Anführungszeichen, Trennzeichen und
+    /// Zeilenumbrüche in Anführungszeichen gehören zum Feld.</summary>
+    internal static IReadOnlyList<IDictionary<string, string>> ParseCsv(string text)
     {
-        if (zeilen.Length < 2) return [];
+        var zeilen = ParseZeilen(text);
+        if (zeilen.Count < 2) return [];
 
-        var header = ParseZeile(zeilen[0]);
+        var header = zeilen[0];
         var ergebnis = new List<IDictionary<string, string>>();
 
-        for (int i = 1; i < zeilen.Length; i++)
+        for (int i = 1; i < zeilen.Count; i++)
         {
-            if (string.IsNullOrWhiteSpace(zeilen[i])) continue;
-            var werte = ParseZeile(zeilen[i]);
+            var werte = zeilen[i];
+            if (werte.All(string.IsNullOrWhiteSpace)) continue;
             var zeile = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (int j = 0; j < Math.Min(header.Count, werte.Count); j++)
                 zeile[header[j].Trim()] = werte[j].Trim();
@@ -27,20 +30,40 @@ internal static class CsvFormat
         return ergebnis;
     }
 
-    private static List<string> ParseZeile(string zeile)
+    private static List<List<string>> ParseZeilen(string text)
     {
+        var zeilen = new List<List<string>>();
         var felder = new List<string>();
         var aktuell = new StringBuilder();
         bool inAnfuehrung = false;
 
-        foreach (char c in zeile)
+        for (int i = 0; i < text.Length; i++)
         {
-            if (c == '"') { inAnfuehrung = !inAnfuehrung; continue; }
-            if (c == Trennzeichen && !inAnfuehrung) { felder.Add(aktuell.ToString()); aktuell.Clear(); continue; }
-            aktuell.Append(c);
+            char c = text[i];
+            if (inAnfuehrung)
+            {
+                if (c != '"') aktuell.Append(c);
+                else if (i + 1 < text.Length && text[i + 1] == '"') { aktuell.Append('"'); i++; }
+                else inAnfuehrung = false;
+            }
+            else if (c == '"') inAnfuehrung = true;
+            else if (c == Trennzeichen) { felder.Add(aktuell.ToString()); aktuell.Clear(); }
+            else if (c == '\n' || c == '\r')
+            {
+                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                felder.Add(aktuell.ToString()); aktuell.Clear();
+                zeilen.Add(felder);
+                felder = [];
+            }
+            else aktuell.Append(c);
         }
-        felder.Add(aktuell.ToString());
-        return felder;
+
+        if (aktuell.Length > 0 || felder.Count > 0)
+        {
+            felder.Add(aktuell.ToString());
+            zeilen.Add(felder);
+        }
+        return zeilen;
     }
 
     internal static string KopfZeile(params string[] felder)

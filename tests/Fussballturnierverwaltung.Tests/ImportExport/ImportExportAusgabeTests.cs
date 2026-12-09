@@ -488,6 +488,41 @@ public sealed class ImportExportAusgabeTests : IDisposable
                 Nervenstaerke.Normal), "leere oder fehlende Spalten bei neuen Mannschaften = Standardwerte");
     }
 
+    // ── Export und Reimport (#771) ────────────────────────────────────────
+
+    [Fact]
+    public async Task Reimport_NameMitAnfuehrungszeichen_AktualisiertDieVorhandeneMannschaft()
+    {
+        MannschaftenAnlegen();
+        await Service().MannschaftenExportierenCsvAsync(_datei);
+
+        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+
+        (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((0, 3, 0));
+        _ctx.ChangeTracker.Clear();
+        (await _ctx.Mannschaften.OrderBy(m => m.Id).Select(m => m.Name).ToListAsync())
+            .Should().Equal("Alpha;Beta", "Gamma", "Auswahl \"Delta\"");
+    }
+
+    [Fact]
+    public async Task Reimport_NameMitZeilenumbruch_KommtUnveraendertZurueck()
+    {
+        LaenderAnlegen();
+        _ctx.Mannschaften.Add(new Mannschaft
+        {
+            Id = 1, Name = "Erste Zeile\nZweite; Zeile \"x\"", Kurzname = "ZZ", LandId = 1, OffensivRating = 50,
+            MittelfeldRating = 50, DefensivRating = 50, Heimstaerke = 50, Auswaertsstaerke = 50
+        });
+        _ctx.SaveChanges();
+        await Service().MannschaftenExportierenCsvAsync(_datei);
+
+        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+
+        (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((0, 1, 0));
+        _ctx.ChangeTracker.Clear();
+        (await _ctx.Mannschaften.SingleAsync()).Name.Should().Be("Erste Zeile\nZweite; Zeile \"x\"");
+    }
+
     [Fact]
     public async Task Import_FehlendeOptionaleSpalten_NutzenDieStandardwerte()
     {

@@ -51,8 +51,8 @@ public class MannschaftenCsvService(
         if (!File.Exists(dateipfad))
             throw new FileNotFoundException($"Datei nicht gefunden: {dateipfad}");
 
-        var zeilen = await File.ReadAllLinesAsync(dateipfad, Encoding.UTF8, ct);
-        var datensaetze = ParseCsv(zeilen);
+        var text = await File.ReadAllTextAsync(dateipfad, Encoding.UTF8, ct);
+        var datensaetze = ParseCsv(text);
 
         if (datensaetze.Count == 0)
             throw new InvalidOperationException("Die Datei enthält keine Datenzeilen.");
