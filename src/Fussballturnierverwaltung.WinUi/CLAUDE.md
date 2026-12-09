@@ -4,6 +4,8 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
 
 ## WinUi Patterns
 
+**DI-Registrierung (#512):** `DienstRegistrierung.AddAnwendung` (themenweise Methoden: Validatoren, Stammdaten/Turniere, Auslosung, Tabelle/Spielplan, Simulation/Auswertung, ViewModels, Oberfläche) wird von `App.HostErstellen` aufgerufen. Neue Dienste/ViewModels in die passende Methode, jede bleibt unter 40 Zeilen; Reihenfolge und Mehrfacheinträge (`ISpielplanGenerator` viermal) nicht ohne Grund ändern. `Ablaufprotokoll` und `Zufallsquelle` entstehen genau einmal vor dem Aufbau des Hosts. Vergleich der Dienstliste vor/nach einem Umbau: Einträge aus `builder.Services` vor `Build()` vorübergehend in eine Datei schreiben und beenden (nicht committen; eigenständige Variante bauen wie `build/GuiTests-Ausfuehren.ps1`, sonst fehlt die Windows-App-Runtime).
+
 **`ViewModelTemplateSelector`** (`src/Fussballturnierverwaltung.WinUi/ViewModelTemplateSelector.cs`) is the
 WinUI3 equivalent of the WPF `MainWindow.xaml` implicit `DataType`-`DataTemplate`s: `x:Bind` is strongly typed
 and cannot map `MainViewModel.AktuellesViewModel` (`ViewModelBase`) to the concrete View at compile time, and
