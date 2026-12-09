@@ -1,0 +1,80 @@
+using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Turniere.Eingaben;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+
+namespace Fussballturnierverwaltung.WinUi.ViewModels;
+
+internal static class RundenZeilenAbbildung
+{
+    public static RundeZeile ZuZeile(TurnierRunde r, StandardRanglisteOption standardRangliste, LaenderRanglisteOption laenderRangliste) => new()
+    {
+        Id = r.Id,
+        Name = r.Name,
+        Rundenart = r.Rundenart,
+        EingangsMannschaftsanzahl = r.EingangsMannschaftsanzahl,
+        AusgangsMannschaftsanzahl = r.AusgangsMannschaftsanzahl,
+        GruppenAnzahl = r.GruppenAnzahl,
+        AnzahlSpieltage = RundenKonfiguration.AusJson(r.KonfigurationJson).AnzahlSpieltage,
+        MitRueckspiel = r.MitRueckspiel,
+        AuswaertstorRegelAktiv = r.AuswaertstorRegelAktiv,
+        NeutralerSpielort = r.NeutralerSpielort,
+        Ueberraschungsfaktor = r.Ueberraschungsfaktor,
+        Spielbedeutung = r.Spielbedeutung,
+        Punktevortrag = r.Punktevortrag,
+        Regelwerk = r.Regelwerk is not null ? new RegelwerkOption(r.Regelwerk.Name, r.Regelwerk) : RundeZeile.KeinRegelwerk,
+        PaarungFestVorgegeben = r.PaarungFestVorgegeben,
+        VorgegebeneAuslosungsart = RundenFormularViewModel.AuslosungsartVorgabeOptionFuer(r.VorgegebeneAuslosungsart),
+        StandardRangliste = standardRangliste,
+        Topfregel = r.Topfregel,
+        LaenderRangliste = laenderRangliste,
+        MeisterTopLaenderAnzahl = r.MeisterTopLaenderAnzahl,
+        GegnerJeTopf = r.GegnerJeTopf,
+        KombinationstabelleJson = r.KombinationstabelleJson,
+        VorgegebeneAuslosungsregeln = [.. r.VorgegebeneAuslosungsregeln],
+        VorgegebeneGruppenposition = r.VorgegebeneGruppenposition,
+        GastgeberGruppen = [.. r.GastgeberGruppen],
+        TitelverteidigerGruppe = r.TitelverteidigerGruppe,
+        TabellenBereiche = [.. r.TabellenBereiche.OrderBy(b => b.PlatzVon)
+            .Select(b => new TabellenBereichEingabe(b.PlatzVon, b.PlatzBis, b.Art, b.Bezeichnung))]
+    };
+
+    public static TurnierRundeEingabe ZuEingabe(RundeZeile z, bool eingangUeberUebergangsregeln) => new TurnierRundeEingabe(
+        Name: z.Name,
+        Rundenart: z.Rundenart,
+        EingangsMannschaftsanzahl: z.EingangsMannschaftsanzahl,
+        AusgangsMannschaftsanzahl: z.AusgangsMannschaftsanzahl,
+        RegelwerkId: z.Regelwerk.Wert?.Id,
+        MitRueckspiel: z.MitRueckspiel,
+        AuswaertstorRegelAktiv: z.AuswaertstorRegelAktiv,
+        KonfigurationJson: new RundenKonfiguration(z.AnzahlSpieltage).ZuJson(),
+        GruppenAnzahl: z.GruppenAnzahl,
+        EingangUeberUebergangsregeln: eingangUeberUebergangsregeln,
+        PaarungFestVorgegeben: z.PaarungFestVorgegeben,
+        VorgegebeneAuslosungsart: z.VorgegebeneAuslosungsart.Wert,
+        KombinationstabelleJson: z.KombinationstabelleJson,
+        StandardRanglisteId: z.StandardRangliste.Wert,
+        Topfregel: z.Topfregel,
+        MeisterTopLaenderAnzahl: z.MeisterTopLaenderAnzahl,
+        LaenderRanglisteId: z.LaenderRangliste.Wert,
+        GegnerJeTopf: z.GegnerJeTopf,
+        NeutralerSpielort: z.NeutralerSpielort,
+        Ueberraschungsfaktor: z.Ueberraschungsfaktor,
+        Spielbedeutung: z.Spielbedeutung,
+        Punktevortrag: z.Punktevortrag,
+        VorgegebeneAuslosungsregeln: z.VorgegebeneAuslosungsregeln,
+        TabellenBereiche: z.TabellenBereiche,
+        VorgegebeneGruppenposition: z.VorgegebeneGruppenposition,
+        GastgeberGruppen: z.GastgeberGruppen,
+        TitelverteidigerGruppe: z.TitelverteidigerGruppe).OhneUnwirksameAngaben();
+
+    public static TurnierRunde ZuBerechnung(RundeZeile z) => new TurnierRunde
+    {
+        Name = z.Name,
+        Rundenart = z.Rundenart,
+        EingangsMannschaftsanzahl = z.EingangsMannschaftsanzahl,
+        AusgangsMannschaftsanzahl = z.AusgangsMannschaftsanzahl,
+        GruppenAnzahl = z.GruppenAnzahl,
+        Punktevortrag = z.Punktevortrag
+    };
+}

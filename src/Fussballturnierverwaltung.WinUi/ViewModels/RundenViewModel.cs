@@ -345,37 +345,8 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         BezeichnungenNachziehen();
     }
 
-    private RundeZeile RundeZuZeile(TurnierRunde r) => new()
-    {
-        Id = r.Id,
-        Name = r.Name,
-        Rundenart = r.Rundenart,
-        EingangsMannschaftsanzahl = r.EingangsMannschaftsanzahl,
-        AusgangsMannschaftsanzahl = r.AusgangsMannschaftsanzahl,
-        GruppenAnzahl = r.GruppenAnzahl,
-        AnzahlSpieltage = RundenKonfiguration.AusJson(r.KonfigurationJson).AnzahlSpieltage,
-        MitRueckspiel = r.MitRueckspiel,
-        AuswaertstorRegelAktiv = r.AuswaertstorRegelAktiv,
-        NeutralerSpielort = r.NeutralerSpielort,
-        Ueberraschungsfaktor = r.Ueberraschungsfaktor,
-        Spielbedeutung = r.Spielbedeutung,
-        Punktevortrag = r.Punktevortrag,
-        Regelwerk = r.Regelwerk is not null ? new RegelwerkOption(r.Regelwerk.Name, r.Regelwerk) : RundeZeile.KeinRegelwerk,
-        PaarungFestVorgegeben = r.PaarungFestVorgegeben,
-        VorgegebeneAuslosungsart = RundenFormularViewModel.AuslosungsartVorgabeOptionFuer(r.VorgegebeneAuslosungsart),
-        StandardRangliste = Formular.StandardRanglisteOptionFuer(r.StandardRanglisteId),
-        Topfregel = r.Topfregel,
-        LaenderRangliste = Formular.LaenderRanglisteOptionFuer(r.LaenderRanglisteId),
-        MeisterTopLaenderAnzahl = r.MeisterTopLaenderAnzahl,
-        GegnerJeTopf = r.GegnerJeTopf,
-        KombinationstabelleJson = r.KombinationstabelleJson,
-        VorgegebeneAuslosungsregeln = [.. r.VorgegebeneAuslosungsregeln],
-        VorgegebeneGruppenposition = r.VorgegebeneGruppenposition,
-        GastgeberGruppen = [.. r.GastgeberGruppen],
-        TitelverteidigerGruppe = r.TitelverteidigerGruppe,
-        TabellenBereiche = [.. r.TabellenBereiche.OrderBy(b => b.PlatzVon)
-            .Select(b => new TabellenBereichEingabe(b.PlatzVon, b.PlatzBis, b.Art, b.Bezeichnung))]
-    };
+    private RundeZeile RundeZuZeile(TurnierRunde r) => RundenZeilenAbbildung.ZuZeile(
+        r, Formular.StandardRanglisteOptionFuer(r.StandardRanglisteId), Formular.LaenderRanglisteOptionFuer(r.LaenderRanglisteId));
 
     private void RundenZuruecksetzen(IEnumerable<RundeZeile> runden)
     {
@@ -465,34 +436,8 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// tatsächlichen Vorhandensein eingehender Übergangsregeln abgeleitet: hat eine Runde mindestens einen
     /// Übergangsregel-Block, der auf sie zielt, ist ihr Eingang per Definition regelbasiert und nicht mehr
     /// die unmittelbar vorangehende Runde.</summary>
-    public List<TurnierRundeEingabe> RundenZuEingaben() => Runden.Select(z => new TurnierRundeEingabe(
-        Name: z.Name,
-        Rundenart: z.Rundenart,
-        EingangsMannschaftsanzahl: z.EingangsMannschaftsanzahl,
-        AusgangsMannschaftsanzahl: z.AusgangsMannschaftsanzahl,
-        RegelwerkId: z.Regelwerk.Wert?.Id,
-        MitRueckspiel: z.MitRueckspiel,
-        AuswaertstorRegelAktiv: z.AuswaertstorRegelAktiv,
-        KonfigurationJson: new RundenKonfiguration(z.AnzahlSpieltage).ZuJson(),
-        GruppenAnzahl: z.GruppenAnzahl,
-        EingangUeberUebergangsregeln: AlleUebergaenge.Any(b => b.ZielRunde == z),
-        PaarungFestVorgegeben: z.PaarungFestVorgegeben,
-        VorgegebeneAuslosungsart: z.VorgegebeneAuslosungsart.Wert,
-        KombinationstabelleJson: z.KombinationstabelleJson,
-        StandardRanglisteId: z.StandardRangliste.Wert,
-        Topfregel: z.Topfregel,
-        MeisterTopLaenderAnzahl: z.MeisterTopLaenderAnzahl,
-        LaenderRanglisteId: z.LaenderRangliste.Wert,
-        GegnerJeTopf: z.GegnerJeTopf,
-        NeutralerSpielort: z.NeutralerSpielort,
-        Ueberraschungsfaktor: z.Ueberraschungsfaktor,
-        Spielbedeutung: z.Spielbedeutung,
-        Punktevortrag: z.Punktevortrag,
-        VorgegebeneAuslosungsregeln: z.VorgegebeneAuslosungsregeln,
-        TabellenBereiche: z.TabellenBereiche,
-        VorgegebeneGruppenposition: z.VorgegebeneGruppenposition,
-        GastgeberGruppen: z.GastgeberGruppen,
-        TitelverteidigerGruppe: z.TitelverteidigerGruppe).OhneUnwirksameAngaben()).ToList();
+    public List<TurnierRundeEingabe> RundenZuEingaben() => Runden.Select(z => RundenZeilenAbbildung.ZuEingabe(
+        z, eingangUeberUebergangsregeln: AlleUebergaenge.Any(b => b.ZielRunde == z))).ToList();
 
     public List<UebergangsregelPositionsEingabe> UebergangsregelnZuEingaben() => RegelEingaben(VollstaendigeRegelZeilen());
 
@@ -532,15 +477,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// <summary>Nur für die Ganzgraph-Übergangsregel-Validierung nötig — bewusst rein transiente TurnierRunde-
     /// Objekte (nie persistiert), da neue, noch ungespeicherte Runden hier ebenfalls mitgeprüft werden
     /// müssen und der Validator echte TurnierRunde-Objekte (statt Eingaben) erwartet.</summary>
-    public List<TurnierRunde> RundenFuerBerechnung() => [.. Runden.Select(z => new TurnierRunde
-    {
-        Name = z.Name,
-        Rundenart = z.Rundenart,
-        EingangsMannschaftsanzahl = z.EingangsMannschaftsanzahl,
-        AusgangsMannschaftsanzahl = z.AusgangsMannschaftsanzahl,
-        GruppenAnzahl = z.GruppenAnzahl,
-        Punktevortrag = z.Punktevortrag
-    })];
+    public List<TurnierRunde> RundenFuerBerechnung() => [.. Runden.Select(RundenZeilenAbbildung.ZuBerechnung)];
 
     /// <summary>Klick auf einen Fehler in der Meldungsleiste (#601): wählt die betroffene Runde und öffnet bei einem
     /// Regelfehler die Regel; das Feld sucht danach die Leiste.</summary>
