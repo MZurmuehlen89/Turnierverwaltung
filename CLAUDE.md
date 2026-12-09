@@ -94,43 +94,7 @@ class — so a behaviour change can be traced to one of the two. No behaviour ch
 
 ## Static Analysis
 
-`SonarAnalyzer.CSharp` and `Roslynator.Analyzers` run on every build of the projects under `src/` and `tests/`
-(#498) — never as errors, the build does not fail on findings. Exception: the build of the GUI test variant
-(`build/GuiTests-Ausfuehren.ps1`) runs with `-p:AnalyseAktiv=false` (#732, saves build time per CI job); the findings of
-changed files are read before the review: `pwsh build/Analyse-Auswerten.ps1 -Seit main` (skill `issue-abschluss`).
-
-| File | Purpose |
-|---|---|
-| `Directory.Build.props` | adds both packages, writes one SARIF file per project to `analyse/` (git-ignored) |
-| `.globalconfig` | severities: which rules are on, off or downgraded to `suggestion`, each with its reason |
-| `build/SonarLint.xml` | Sonar thresholds (rule parameters cannot be set in `.globalconfig`) and the exclusion of EF migrations |
-| `.editorconfig` (last section) | path-specific deviations for `tests/`, the migrations and the seed data files (`Seed/Daten`: S138/S107/S3776 off, #515) |
-
-**Warnings are the Clean Code thresholds above**: S3776 (cognitive complexity > 15), S138 (method > 40 lines),
-S107 (more than 5 parameters). When an issue touches a flagged method, consider the split as described under
-Clean Code — the warning is a prompt, not a mandate. Everything else that stays on is either a likely bug or
-cheap to fix; fix new findings instead of suppressing them. A deliberate exception gets a scoped
-`#pragma warning disable/restore` with the reason on the same line (example: S2234 where home and away are
-swapped on purpose for the second leg).
-
-**Evaluation**: after a build, `pwsh build/Analyse-Auswerten.ps1` counts warnings per rule; `-MitHinweisen`
-includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
-
-**Pitfalls** (the first four are handled in the config, keep them in mind when changing it):
-- The analyzer `PackageReference`s must not depend on `AnalyseAktiv` (#745): a build with `-p:AnalyseAktiv=false` and
-  no own `--artifacts-path` would restore `obj/project.assets.json` without them, and every later `--no-restore` build
-  (commit hook) would analyse silently without Sonar/Roslynator. `AnalyseAktiv=false` removes them only before the
-  compiler; a stale restore state fails the build with `ANALYSE745` (fix: `dotnet restore`), and
-  `Analyse-Auswerten.ps1` exits with 1 when a SARIF file lacks either rule group.
-- Sonar ignores `generated_code = true` from `.editorconfig` — exclusions go into `sonar.exclusions` in `build/SonarLint.xml`.
-- The WinUi XAML pre-compile pass (`XamlPreCompile`) runs the compiler without analyzers but with the same
-  `ErrorLog`; `Directory.Build.props` blanks the `ErrorLog` around that target, otherwise an incremental build
-  overwrites the WinUi SARIF file with an empty analysis.
-- The SDK collects `.globalconfig` from **every** parent folder (`root = true` only stops `.editorconfig`), and the
-  compiler drops keys set twice (`MultipleGlobalAnalyzerKeys`). `Directory.Build.props` therefore turns the search off
-  and includes only its own file, so worktrees under `.claude/worktrees/` report the same findings (#600).
-- Findings without a location (`MultipleGlobalAnalyzerKeys`, `AD0001`) usually mean the analysis is incomplete;
-  `Analyse-Auswerten.ps1` lists them even with `-Seit`. S138 only accepts thresholds ≥ 2, below that it crashes (`AD0001`).
+`SonarAnalyzer.CSharp` und `Roslynator.Analyzers` laufen bei jedem Build unter `src/` und `tests/` (#498), nie als Fehler. Neue Befunde beheben statt unterdrücken; eine bewusste Ausnahme bekommt ein begrenztes `#pragma warning disable/restore` mit Begründung in derselben Zeile. Die Clean-Code-Schwellen sind S3776 (Komplexität > 15), S138 (Methode > 40 Zeilen), S107 (> 5 Parameter). Auswertung: `pwsh build/Analyse-Auswerten.ps1 -Seit main` (Skill `issue-abschluss`). Konfiguration, Dateien und Fallstricke (`AnalyseAktiv=false`, `.globalconfig`, SARIF, Stryker-Spannen): `build/CLAUDE.md`.
 
 ## Model recommendation at every issue start (user rule 18.11.2026, binding)
 
@@ -141,46 +105,7 @@ the issue's `## Grobplan`; (2) the switch instruction. Then wait. Details and th
 
 ## Definition of Done (#665)
 
-Procedure and closing-comment template: skill `issue-abschluss`. Two levels: the **issue criteria** say whether the problem is solved (different for every issue), the **general
-DoD** says whether the work is properly finished (the same for every issue). An issue is closed only when both hold.
-
-### Issue criteria
-
-Written into the issue body as a section `## Kriterien` **before the code** (after the blocking/staleness check;
-for effort `hard` together with the plan recap). Numbered K1, K2 …; behind each one, in brackets, the test that pins
-it down (unit test class or GUI scenario) — or why there is none. Effort `simple`: one or two lines are enough.
-A criterion found during the work is added and marked as *nachgetragen*.
-
-| Issue type | Criteria |
-|---|---|
-| Feature with UI | Given/When/Then, including the states *before/in between* (placeholders, not yet drawn, old data, empty rounds); test per criterion, unit tests shown red locally first, GUI counter-check on a throwaway `ci/<nr>-gegenprobe` branch (#591), targeted run only; logic in unit tests, GUI scenario ≤ 30 s (#732) |
-| Feature without UI / improvement | Given/When/Then, unit test per criterion |
-| Bug | reproduction (given/when → wrong result), expected behaviour, cause proven (no candidate fixes), regression test shown red before the fix |
-| Refactoring | target structure named; behaviour unchanged (existing tests green without modification); measured values before/after (complexity, lines) |
-| Performance | measured value before, target value, measured value after (in the issue) |
-| Documentation / chore | what lies where afterwards |
-
-### General DoD
-
-Checked off in the closing comment as a block `**Definition of Done**`, each point *erfüllt*, *entfällt* or skipped
-with a reason:
-
-1. **Criteria** — every issue criterion is met, each with its test (or the stated reason there is none).
-2. **Build and unit tests** green, no pending model changes (enforced by the commit hook).
-3. **Code review** — `/code-review high` on the unpushed changes, findings fixed or skipped with a reason
-   (documentation-only pushes excepted).
-4. **GUI tests** — the full run on the push/PR is green; new UI behaviour has a GUI scenario or is listed as a gap.
-5. **Manual gaps** — whatever the GUI tests cannot see (visuals, paths without scenario, real database) has been
-   named and confirmed by the user, or there is none.
-6. **Code quality** — Clean Code rules above followed in touched code, no new analyzer warnings there; every new
-   `RibbonAktion` has a verified `IconGlyph`.
-7. **Documentation** — brought up to date where the code lives (the `CLAUDE.md` next to the core logic; the root only
-   for a new cross-layer rule); GUI coverage (#529), milestone description and seed checked and updated.
-8. **Follow-ups** — every known follow-up topic exists as its own issue (prefix, labels, phase), not only as a
-   sentence in the comment.
-9. **Closing comment** — commit hashes, deviations from the issue text, reasons for non-obvious decisions, this
-   DoD block.
-
+Zwei Ebenen: die **Issue-Kriterien** (`## Kriterien` im Issue-Body, K1, K2 …, je Issue-Typ anders, vor dem Code geschrieben – Tabelle im Skill `issue-start`) sagen, ob das Problem gelöst ist; die **allgemeine DoD** (9 Punkte: Kriterien, Build/Tests, Code-Review, GUI-Tests, manuelle Lücken, Code-Qualität, Doku, Folge-Issues, Schlusskommentar) sagt, ob die Arbeit sauber fertig ist – Ablauf und Kommentar-Vorlage im Skill `issue-abschluss`. Geschlossen wird erst, wenn beide Ebenen erfüllt sind.
 
 ## Claude Code Hooks (#586)
 
