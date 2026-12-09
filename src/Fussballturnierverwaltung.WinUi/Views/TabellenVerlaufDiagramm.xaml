@@ -13,7 +13,7 @@
         <Rectangle x:Name="TextPrimaer" Visibility="Collapsed" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
         <Rectangle x:Name="TextSekundaer" Visibility="Collapsed" Fill="{ThemeResource TextFillColorSecondaryBrush}" />
         <Rectangle x:Name="LinieGrau" Visibility="Collapsed" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
-        <Rectangle x:Name="Hintergrund" Visibility="Collapsed" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+        <Rectangle x:Name="Hintergrund" Visibility="Collapsed" Fill="{ThemeResource VerlaufPunktHintergrundBrush}" />
         <Rectangle x:Name="Raster" Visibility="Collapsed" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
         <Rectangle x:Name="Auswahl" Visibility="Collapsed" Fill="{ThemeResource SubtleFillColorSecondaryBrush}" />
 

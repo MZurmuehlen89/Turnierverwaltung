@@ -39,6 +39,10 @@
                          und flaches Menügrün. -->
                     <SolidColorBrush x:Key="BereichsbildUeberlagerungBrush" Color="#66FFFFFF" />
                     <SolidColorBrush x:Key="SeitenPanelBrush" Color="#80F3F3F3" />
+                    <!-- Füllung/Ring der Punkte im Tabellenverlauf (#728): deckend, damit die Linie nicht durch den
+                         Punkt scheint, aber im Ton des sichtbaren Panels (Panel + Überlagerung über einem mittleren
+                         Bildton) statt im vollen Seitenhintergrund. -->
+                    <SolidColorBrush x:Key="VerlaufPunktHintergrundBrush" Color="#D3D3D3" />
                     <SolidColorBrush x:Key="MenueHintergrundBrush" Color="#2E6B24" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
@@ -55,6 +59,7 @@
                     <SolidColorBrush x:Key="SiegerHintergrundBrush" Color="#3A3121" />
                     <SolidColorBrush x:Key="BereichsbildUeberlagerungBrush" Color="#66000000" />
                     <SolidColorBrush x:Key="SeitenPanelBrush" Color="#80202020" />
+                    <SolidColorBrush x:Key="VerlaufPunktHintergrundBrush" Color="#363636" />
                     <SolidColorBrush x:Key="MenueHintergrundBrush" Color="#173A17" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
