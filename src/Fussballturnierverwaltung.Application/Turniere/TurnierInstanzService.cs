@@ -291,41 +291,4 @@ public class TurnierInstanzService(
             throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
         await repository.LoeschenMitSpielen(id, ct);
     }
-
-    /// <summary>Prüft ob jede Runde so viele Eingangsteams hat wie die Vorrunde Ausgangsteams liefert.</summary>
-    public static ValidationErgebnis RundenUebergaengeValidieren(IReadOnlyList<TurnierRundeEingabe> runden)
-    {
-        var fehler = new List<string>();
-
-        for (int i = 1; i < runden.Count; i++)
-        {
-            var runde = runden[i];
-
-            if (runde.AuswaertstorRegelAktiv && !runde.MitRueckspiel)
-                fehler.Add($"Runde {i + 1} ('{runde.Name}'): Auswärtstorregel ist nur bei Hin-/Rückspiel-Runden gültig.");
-
-            if (runde.EingangUeberUebergangsregeln)
-                continue; // Eingang wird über Uebergangsregeln definiert (separat geprüft, siehe UebergangsregelValidator)
-
-            // K.o.-Geschwisterpaar (Finale + Spiel um Platz 3) speist sich beide aus derselben Vorrunde,
-            // siehe RundenartErweiterungen.IstEndspielGeschwister (Issue #178).
-            int vorrundeIndex = i >= 2 && runde.Rundenart.IstEndspielGeschwister(runden[i - 1].Rundenart)
-                ? i - 2
-                : i - 1;
-            var vorrunde = runden[vorrundeIndex];
-
-            if (runde.EingangsMannschaftsanzahl != vorrunde.AusgangsMannschaftsanzahl)
-                fehler.Add($"Runde {i + 1} ('{runde.Name}') erwartet {runde.EingangsMannschaftsanzahl} " +
-                           $"Mannschaften, Runde {vorrundeIndex + 1} ('{vorrunde.Name}') liefert aber {vorrunde.AusgangsMannschaftsanzahl}.");
-        }
-
-        foreach (var runde in runden)
-        {
-            if (runde.AusgangsMannschaftsanzahl >= runde.EingangsMannschaftsanzahl && runde.Rundenart != Rundenart.Liga)
-                fehler.Add($"Runde '{runde.Name}': Ausgangsteams ({runde.AusgangsMannschaftsanzahl}) " +
-                           $"dürfen bei K.-o.-Runden nicht ≥ Eingangsteams ({runde.EingangsMannschaftsanzahl}) sein.");
-        }
-
-        return fehler.Count == 0 ? ValidationErgebnis.Ok() : ValidationErgebnis.MitFehlern([.. fehler]);
-    }
 }
