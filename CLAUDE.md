@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Where things go:** this root file holds only what applies in every session across all layers. Feature knowledge goes
 into the `CLAUDE.md` next to the core logic (at most one line of core rule plus a pointer here); measurement series stay
-in the issue; recurring procedures are skills in `.claude/skills/`. A sub-`CLAUDE.md` is created only for a folder with
+in the issue; recurring procedures are skills in `.claude/skills/`. Limits (15 KB per file, hook warning) and the procedure for shortening: skill `claude-md-pflege`. A sub-`CLAUDE.md` is created only for a folder with
 ≥ ~1 KB of non-obvious rules, not in reserve.
 
 ## Database
