@@ -9,7 +9,7 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// <summary>Übergangsregeln der Runden-Seite (#725): hält die Blöcke, lädt und verdrahtet sie und leitet daraus ab, was
 /// Formular, Prüfung und Speichern brauchen. Die Rundenliste wird nie gespeichert: das Laden weist eine neue Sammlung zu,
 /// deshalb übergibt der Aufrufer sie bei Bedarf.</summary>
-internal sealed class RundenUebergaenge
+public sealed class RundenUebergaenge
 {
     private readonly List<UebergangsregelBlock> _bloecke = [];
 

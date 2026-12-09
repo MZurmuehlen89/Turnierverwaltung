@@ -45,6 +45,7 @@ public static class DienstRegistrierung
         services.AddScoped<RegelwerkValidator>();
         services.AddScoped<TurnierValidator>();
         services.AddScoped<UebergangsregelValidator>();
+        services.AddScoped<RundenPruefung>();
         services.AddScoped<VerbandsQuoteValidator>();
         services.AddScoped<LandesQuoteValidator>();
         services.AddScoped<AuslosungsValidator>();

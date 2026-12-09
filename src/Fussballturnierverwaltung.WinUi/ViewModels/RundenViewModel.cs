@@ -31,8 +31,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 {
     private readonly TurnierInstanzService _service;
     private readonly UebergangsregelService _uebergangsregelService;
-    private readonly TurnierValidator _turnierValidator;
-    private readonly UebergangsregelValidator _uebergangsregelValidator;
+    private readonly RundenPruefung _pruefung;
     private readonly ILogger<RundenViewModel> _logger;
     private int _populiertGerade;
 
@@ -196,14 +195,12 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     public RundenViewModel(
         TurnierInstanzService service, UebergangsregelService uebergangsregelService,
-        TurnierValidator turnierValidator, UebergangsregelValidator uebergangsregelValidator,
-        RundenFormularViewModel formular, ILogger<RundenViewModel> logger)
+        RundenPruefung pruefung, RundenFormularViewModel formular, ILogger<RundenViewModel> logger)
     {
         _logger = logger;
         _service = service;
         _uebergangsregelService = uebergangsregelService;
-        _turnierValidator = turnierValidator;
-        _uebergangsregelValidator = uebergangsregelValidator;
+        _pruefung = pruefung;
         Formular = formular;
         Formular.Geaendert += AenderungMerken;
         _uebergaenge.Geaendert += UebergaengeVeraendert;
@@ -393,21 +390,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     private void AktualisiereRundenFehler()
     {
-        var regelZeilen = _uebergaenge.VollstaendigeRegelZeilen();
-        _meldungen = Runden.Count == 0
-            ? RundenMeldungen.Keine
-            : RundenMeldungen.Verteilen(Runden,
-                [.. _turnierValidator.RundenValidieren(RundenZuEingaben()).Meldungen, .. KoRegelwerkFehler()],
-                _uebergaenge.Bloecke, regelZeilen,
-                _uebergangsregelValidator.Validieren(RundenFuerBerechnung(), RundenUebergaenge.RegelEingaben(Runden, regelZeilen)).Meldungen);
+        _meldungen = _pruefung.Pruefen(Runden, RundenZuEingaben(), _uebergaenge, Formular.StandardRegelwerk);
         RundenFehler = _meldungen.Alle;
     }
-
-    /// <summary>#624: K.-o.-Runden brauchen ein wirksames Regelwerk (eigenes oder Turnierstandard) mit Entscheidungsverfahren.</summary>
-    private IEnumerable<Feldfehler> KoRegelwerkFehler() => Runden
-        .Select((z, index) => (Text: KoRegelwerk.Fehler(z.Name, z.Rundenart, z.Regelwerk.Wert, Formular.StandardRegelwerk), index))
-        .Where(x => x.Text is not null)
-        .Select(x => new Feldfehler(x.Text!, nameof(RundeZeile.Regelwerk), x.index));
 
     /// <summary>Nur für die Ganzgraph-Übergangsregel-Validierung nötig — bewusst rein transiente TurnierRunde-
     /// Objekte (nie persistiert), da neue, noch ungespeicherte Runden hier ebenfalls mitgeprüft werden
