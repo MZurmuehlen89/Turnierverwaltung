@@ -53,7 +53,12 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     // betrachteten Spiels, dann kurz die Vorschau-Karte des neuen (noch unsimulierten) Spiels auf,
     // bevor das fertige Ergebnis erscheint (Nutzer-Fund beim #317-Test). Bewusst getrennt von
     // IstLadend, das eigenständig (und verschachtelt) in TurnierSpielSimulierenAsync gesetzt wird.
-    [ObservableProperty] private bool _istVorauswahlLadend;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InhaltDeckkraft))]
+    private bool _istVorauswahlLadend;
+
+    /// <summary>Während des Vorauswahl-Ladens unsichtbar statt eingeklappt (#728): Auswahl und Bildlaufposition bleiben.</summary>
+    public double InhaltDeckkraft => IstVorauswahlLadend ? 0 : 1;
 
     // ── Runde/Spiel-Auswahl ───────────────────────────────────────────────────
 

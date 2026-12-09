@@ -40,7 +40,8 @@
             </StackPanel>
         </Border>
 
-        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*">
+        <!-- Opacity statt Visibility: Auswahl und Bildlaufposition bleiben beim Laden erhalten (#728) -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" Opacity="{Binding InhaltDeckkraft}">
 
             <!-- Team-Vorschau-Karte vor der Simulation -->
             <Border Grid.Row="0" Margin="16,16,16,0"
@@ -86,18 +87,19 @@
             <views:SpielberichtControl Grid.Row="2" Margin="16,12,16,16"
                 LeerZustandText="Spiel auswählen und auf 'Turnierspiel simulieren' klicken — oder über Spielplan → 'Spielverlauf ansehen' springen." />
 
-            <!-- Deckt Vorschau-Karte/Protokoll komplett ab, solange der automatische Vorauswahl-Pfad
-                 ("Ausführlich simulieren"/"Spielverlauf ansehen" aus dem Spielplan) läuft — sonst blitzen
-                 dort nacheinander das alte Protokoll des zuvor betrachteten Spiels und kurz die
-                 Vorschau-Karte des neuen (noch unsimulierten) Spiels auf, bevor das Ergebnis erscheint. -->
-            <Border Grid.Row="0" Grid.RowSpan="3" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
-                    Visibility="{Binding IstVorauswahlLadend, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                    <ProgressRing IsActive="True" Width="32" Height="32" />
-                    <TextBlock Text="Lädt …" Opacity="0.7" />
-                </StackPanel>
-            </Border>
-
         </Grid>
+
+        <!-- Solange der automatische Vorauswahl-Pfad ("Ausführlich simulieren"/"Spielverlauf ansehen" aus dem
+             Spielplan) läuft, ist der Inhalt darüber unsichtbar – sonst blitzen dort nacheinander das alte
+             Protokoll des zuvor betrachteten Spiels und kurz die Vorschau-Karte des neuen (noch unsimulierten)
+             Spiels auf. Statt ihn mit einem deckenden Rechteck zu verdecken (#728), bleibt das Bereichsbild
+             sichtbar. Der durchsichtige Hintergrund fängt Klicks ab. -->
+        <Border Grid.Row="1" Background="Transparent"
+                Visibility="{Binding IstVorauswahlLadend, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <ProgressRing IsActive="True" Width="32" Height="32" />
+                <TextBlock Text="Lädt …" Opacity="0.7" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>
