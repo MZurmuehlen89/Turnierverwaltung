@@ -20,9 +20,9 @@ public sealed class RundenPruefung(TurnierValidator turnierValidator, Uebergangs
         if (runden.Count == 0) return RundenMeldungen.Keine;
         var regelZeilen = uebergaenge.VollstaendigeRegelZeilen();
         return RundenMeldungen.Verteilen(runden,
-            [.. turnierValidator.RundenValidieren(eingaben).Meldungen, .. KoRegelwerkFehler(runden, standardRegelwerk)],
+            turnierValidator.RundenValidieren(eingaben).Meldungen.Concat(KoRegelwerkFehler(runden, standardRegelwerk)).ToList(),
             uebergaenge.Bloecke, regelZeilen,
-            uebergangsregelValidator.Validieren([.. runden.Select(RundenZeilenAbbildung.ZuBerechnung)],
+            uebergangsregelValidator.Validieren(runden.Select(RundenZeilenAbbildung.ZuBerechnung).ToList(),
                 RundenUebergaenge.RegelEingaben(runden, regelZeilen)).Meldungen);
     }
 
