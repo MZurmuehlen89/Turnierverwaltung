@@ -23,16 +23,16 @@ $modell = @($dateien | Where-Object { $_ -match '^src/Fussballturnierverwaltung\
     $_ -match '^src/Fussballturnierverwaltung\.Infrastructure/Persistenz/(Konfigurationen/|Migrationen/|TurnierverwaltungDbContext\.cs)' })
 
 # ── Größenwarnung für CLAUDE.md (#711) ────────────────────────
-# Warnt nur (blockiert nie): Root > 20 KB, Unter-CLAUDE.md > 15 KB – sie werden in jeder Sitzung bzw. beim Anfassen
+# Warnt nur (blockiert nie): Root > 15 KB, Unter-CLAUDE.md > 15 KB – sie werden in jeder Sitzung bzw. beim Anfassen
 # des Ordners komplett geladen. Ausweg: Feature-Wissen an den Fundort, Messreihen ins Issue, Abläufe in einen Skill.
 $zuGross = @(git ls-files '*CLAUDE.md' | Where-Object { Test-Path $_ } | ForEach-Object {
-    $grenze = if ($_ -eq 'CLAUDE.md') { 20KB } else { 15KB }
+    $grenze = if ($_ -eq 'CLAUDE.md') { 15KB } else { 15KB }
     $groesse = (Get-Item $_).Length
     if ($groesse -gt $grenze) { "$_ ($groesse Bytes, Grenze $grenze)" }
 })
 if ($zuGross.Count -gt 0) {
     $warnung = "Warnung (kein Blocker, #711): CLAUDE.md zu groß – " + ($zuGross -join '; ') +
-        ". Kürzen: Feature-Wissen in die CLAUDE.md am Fundort, Messreihen ins Issue, Abläufe in einen Skill."
+        ". Kürzen: Feature-Wissen in die CLAUDE.md am Fundort, Messreihen ins Issue, Abläufe in einen Skill (Skill `claude-md-pflege`)."
     @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $warnung } } | ConvertTo-Json -Compress -Depth 4
 }
 
