@@ -524,6 +524,46 @@ public sealed class ImportExportAusgabeTests : IDisposable
     }
 
     [Fact]
+    public async Task Import_NichtGeschlossenesAnfuehrungszeichen_WirftStattRestDerDateiZuVerschlucken()
+    {
+        LaenderAnlegen();
+        File.WriteAllLines(_datei,
+        [
+            ImportKopf,
+            "Verein 5\" Zoll;VZ;Verein;LAN;70;70;70;75;65;;;;",
+            "Zweite;ZW;Verein;LAN;70;70;70;75;65;;;;"
+        ]);
+
+        Func<Task> aktion = () => Service().MannschaftenImportierenAsync(_datei);
+
+        (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*nicht geschlossen*");
+    }
+
+    [Fact]
+    public async Task Import_CrLfOhneSchlusszeilenumbruch_LiestAlleZeilen()
+    {
+        LaenderAnlegen();
+        File.WriteAllText(_datei,
+            ImportKopf + "\r\nEins;E1;Verein;LAN;70;70;70;75;65;;;;\r\n\r\nZwei;Z2;Verein;LAN;70;70;70;75;65;;;;");
+
+        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+
+        (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((2, 0, 0));
+    }
+
+    [Fact]
+    public async Task Import_ZeileNurAusTrennzeichen_WirdAlsFehlerGemeldet()
+    {
+        LaenderAnlegen();
+        File.WriteAllLines(_datei, [ImportKopf, ";;;;;;;;;;;;", "Eins;E1;Verein;LAN;70;70;70;75;65;;;;"]);
+
+        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+
+        ergebnis.Neu.Should().Be(1);
+        ergebnis.FehlerMeldungen.Should().Contain("Zeile 2: Pflichtfeld 'Name' fehlt oder ist leer.");
+    }
+
+    [Fact]
     public async Task Import_FehlendeOptionaleSpalten_NutzenDieStandardwerte()
     {
         LaenderAnlegen();

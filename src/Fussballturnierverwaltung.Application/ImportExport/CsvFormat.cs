@@ -20,7 +20,7 @@ internal static class CsvFormat
         for (int i = 1; i < zeilen.Count; i++)
         {
             var werte = zeilen[i];
-            if (werte.All(string.IsNullOrWhiteSpace)) continue;
+            if (werte.Count == 1 && string.IsNullOrWhiteSpace(werte[0])) continue; // leere Zeile
             var zeile = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (int j = 0; j < Math.Min(header.Count, werte.Count); j++)
                 zeile[header[j].Trim()] = werte[j].Trim();
@@ -50,6 +50,8 @@ internal static class CsvFormat
                 else AusserhalbLesen(c);
             }
 
+            if (_inAnfuehrung)
+                throw new InvalidOperationException("Die Datei ist fehlerhaft: ein Anführungszeichen wird nicht geschlossen.");
             if (_aktuell.Length > 0 || _felder.Count > 0)
                 ZeileBeenden();
             return _zeilen;
@@ -98,7 +100,7 @@ internal static class CsvFormat
 
     private static string CsvFeld(string wert)
     {
-        if (wert.Contains(Trennzeichen) || wert.Contains('"') || wert.Contains('\n'))
+        if (wert.Contains(Trennzeichen) || wert.Contains('"') || wert.Contains('\n') || wert.Contains('\r'))
             return $"\"{wert.Replace("\"", "\"\"")}\"";
         return wert;
     }
