@@ -11,7 +11,6 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// Geprüft werden Invarianten, keine festen Ergebnisse.</summary>
 public sealed class SimulierenVariantenTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
-
     [Fact]
     public void MiniTurnier_GruppeAuswahlUndRunde_TreffenNurIhreSpiele()
     {
