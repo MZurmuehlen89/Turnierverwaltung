@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Serilog;
 
 namespace Fussballturnierverwaltung.WinUi.Helpers;
 
@@ -43,8 +44,14 @@ internal sealed class BereichsbildAnzeige(Image hinten, Image vorn, UIElement ue
         }
     }
 
+    // Ein Tippfehler im Namen oder eine fehlende Datei zeigt sonst nur ein leeres Panel (#728)
     private static BitmapImage Laden(string name)
-        => new(new Uri($"ms-appx:///Assets/Bereiche/{name}.jpg"));
+    {
+        var bild = new BitmapImage(new Uri($"ms-appx:///Assets/Bereiche/{name}.jpg"));
+        bild.ImageFailed += (_, e) =>
+            Log.Warning("Bereichsbild {Name} konnte nicht geladen werden: {Fehler}", name, e.ErrorMessage);
+        return bild;
+    }
 
     private void Ueberblenden(BitmapImage neu)
     {
