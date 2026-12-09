@@ -44,7 +44,8 @@ public class AuslosungsErgebnisViewModel : ObservableObject
         ArtSetzen(AuslosungsErgebnisartErmittlung.Von(detail));
         GegnerMatrix.Zeigen(IstGegnerMatrixergebnis ? GegnerMatrixBuilder.Aufbauen(detail, qualifikanten, alleRunden) : []);
         GruppenErgebnisse = IstGruppenergebnis ? GruppenErgebnisseAus(detail, qualifikanten, alleRunden) : [];
-        ErgebnisseAnzeige = IstGruppenergebnis ? [] : PaarungsErgebnisseAus(detail, qualifikanten, alleRunden);
+        // Nur Paarungsergebnisse bauen die Paarungen auf; bei Matrix und Gruppen bliebe das Control ausgeblendet (#770).
+        ErgebnisseAnzeige = IstPaarungsergebnis ? PaarungsErgebnisseAus(detail, qualifikanten, alleRunden) : [];
     }
 
     /// <summary>Die Gegner-Matrix baut sich erst mit dem Einblenden des Ergebnisses auf (#428).</summary>
