@@ -41,6 +41,12 @@ public partial class TurnierTabKoordinator : ObservableObject
 
     public ViewModelBase AktivesTab => Tabs[AktiverTabIndex];
 
+    /// <summary>Der Reiter, dessen Wechsel schon bestätigt ist (#728): <see cref="AktiverTabIndex"/> springt vor
+    /// der Rückfrage (<see cref="TabVerlassenBestaetigen"/>) schon auf den Zielreiter, der Pivot kennt kein
+    /// „Changing“. Was nur zum bestätigten Reiter gehört (das Bereichsbild), liest diesen Wert, damit eine
+    /// fremde Eigenschaftsmeldung während der Rückfrage es nicht zu früh wechselt.</summary>
+    public int BestaetigterTabIndex => _vorherigesTab is null ? AktiverTabIndex : Array.IndexOf(Tabs, _vorherigesTab);
+
     /// <summary>Turniere/Vorlagen-Filter (Issue #297) — Standard ist "nur Turniere" (Status ≠ Vorlage).</summary>
     public IEnumerable<TurnierInstanz> InstanzenGefiltert
     {

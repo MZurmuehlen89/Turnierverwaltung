@@ -171,7 +171,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
     // ── IRibbonAware — Wert-Delegation an das aktive Tab-Kind (analog WPF-Original TurnierDefinitionViewModel) ──
     public string RibbonTabTitel => "Turniere";
-    public string? Bereichsbild => TabKoordinator.AktiverTabIndex switch
+    public string? Bereichsbild => TabKoordinator.BestaetigterTabIndex switch
     {
         1 => "bereich-runden",
         2 => "bereich-vorbelegung",

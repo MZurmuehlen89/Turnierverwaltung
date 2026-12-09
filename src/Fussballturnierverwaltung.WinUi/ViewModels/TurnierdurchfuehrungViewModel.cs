@@ -190,7 +190,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
     // ── IRibbonAware — Wert-Delegation an das aktive Tab-Kind (analog TurnierlisteViewModel) ──
     public string RibbonTabTitel => "Turnierdurchführung";
-    public string? Bereichsbild => TabKoordinator.AktiverTabIndex switch
+    public string? Bereichsbild => TabKoordinator.BestaetigterTabIndex switch
     {
         1 => "bereich-spielplan",
         2 => "bereich-simulation",
