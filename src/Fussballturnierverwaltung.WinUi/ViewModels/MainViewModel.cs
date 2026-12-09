@@ -70,61 +70,26 @@ public partial class MainViewModel : ObservableObject
             AktuellesViewModel.PropertyChanged += OnAktuellesViewModelPropertyChanged;
     }
 
-    private List<NavigationsGruppe> NavigationsGruppenErstellen()
-    {
-        var gruppen = new List<NavigationsGruppe>();
+    private List<NavigationsGruppe> NavigationsGruppenErstellen() =>
+    [
+        Gruppe("Stammdaten",
+            EintragErstellen<MannschaftenViewModel>("Mannschaften", "Mannschaften"),
+            EintragErstellen<LaenderUndVerbaendeViewModel>("Länder & Verbände", "LaenderUndVerbaende"),
+            EintragErstellen<RegelwerkeViewModel>("Regelwerke", "Regelwerke"),
+            EintragErstellen<RanglistenViewModel>("Ranglisten", "Ranglisten")),
+        Gruppe("Turniere",
+            EintragErstellen<TurnierlisteViewModel>("Turniere", "Turniere"),
+            EintragErstellen<TurnierdurchfuehrungViewModel>("Turnierdurchführung", "Turnierdurchfuehrung")),
+        Gruppe("Einzelspiel",
+            EintragErstellen<EinzelspielSimulationsViewModel>("Einzelspiel-Simulation", "EinzelspielSimulation")),
+        Gruppe("Import / Export",
+            EintragErstellen<ImportExportViewModel>("Import / Export", "ImportExport")),
+        Gruppe("Wartung",
+            EintragErstellen<DatenbankwartungViewModel>("Datenbankwartung", "Datenbankwartung")),
+    ];
 
-        gruppen.Add(new NavigationsGruppe
-        {
-            Titel = "Stammdaten",
-            Eintraege =
-            [
-                EintragErstellen<MannschaftenViewModel>("Mannschaften",           "Mannschaften"           ),
-                EintragErstellen<LaenderUndVerbaendeViewModel>("Länder & Verbände",      "LaenderUndVerbaende"    ),
-                EintragErstellen<RegelwerkeViewModel>("Regelwerke",             "Regelwerke"             ),
-                EintragErstellen<RanglistenViewModel>("Ranglisten",             "Ranglisten"             ),
-            ]
-        });
-
-        gruppen.Add(new NavigationsGruppe
-        {
-            Titel = "Turniere",
-            Eintraege =
-            [
-                EintragErstellen<TurnierlisteViewModel>("Turniere",               "Turniere"               ),
-                EintragErstellen<TurnierdurchfuehrungViewModel>("Turnierdurchführung",    "Turnierdurchfuehrung"   ),
-            ]
-        });
-
-        gruppen.Add(new NavigationsGruppe
-        {
-            Titel = "Einzelspiel",
-            Eintraege =
-            [
-                EintragErstellen<EinzelspielSimulationsViewModel>("Einzelspiel-Simulation", "EinzelspielSimulation" ),
-            ]
-        });
-
-        gruppen.Add(new NavigationsGruppe
-        {
-            Titel = "Import / Export",
-            Eintraege =
-            [
-                EintragErstellen<ImportExportViewModel>("Import / Export",        "ImportExport"           ),
-            ]
-        });
-
-        gruppen.Add(new NavigationsGruppe
-        {
-            Titel = "Wartung",
-            Eintraege =
-            [
-                EintragErstellen<DatenbankwartungViewModel>("Datenbankwartung",       "Datenbankwartung"       ),
-            ]
-        });
-
-        return gruppen;
-    }
+    private static NavigationsGruppe Gruppe(string titel, params NavigationsEintrag[] eintraege) =>
+        new() { Titel = titel, Eintraege = eintraege };
 
     // Genau der Eintrag der offenen Seite ist markiert – auch bei Navigation aus dem Code (#269 K9)
     partial void OnAktuellesViewModelChanged(ViewModelBase? value)
