@@ -67,9 +67,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         _host = HostErstellen();
-        var zufallsquelle = _host.Services.GetRequiredService<Zufallsquelle>();
-        if (zufallsquelle.FesterSeed is { } seed)
-            Log.Warning("Fester Zufalls-Seed {Seed} aktiv (Zufall:Seed): Auslosungen und Simulationen wiederholen sich.", seed);
+        FestenSeedWarnen();
         _host.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
         if (!await DatenbankVorbereitenAsync()) return;
@@ -79,13 +77,24 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
     private static IHost HostErstellen()
     {
-        var logPfad = Path.Combine(Datenpfade.Logs, "turnierverwaltung-.log");
-
         // Vor dem Host: Serilog braucht den Schalter schon beim Aufbau (#413).
         var ablaufprotokoll = new Ablaufprotokoll(new EinstellungenService());
 
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddSingleton(ablaufprotokoll);
+        SerilogEinrichten(builder, ablaufprotokoll);
+        builder.Services.AddInfrastruktur(builder.Configuration);
+
+        // Fester Seed nur für GUI-Tests (#519, #494), sonst bleibt Zufall wie bisher
+        var zufallsquelle = new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed"));
+        builder.Services.AddAnwendung(zufallsquelle);
+
+        return builder.Build();
+    }
+
+    private static void SerilogEinrichten(HostApplicationBuilder builder, Ablaufprotokoll ablaufprotokoll)
+    {
+        var logPfad = Path.Combine(Datenpfade.Logs, "turnierverwaltung-.log");
         builder.Services.AddSerilog((_, lc) => lc
             .ReadFrom.Configuration(builder.Configuration)
             .MinimumLevel.Override(Ablaufprotokoll.KATEGORIE, ablaufprotokoll.Schwelle)
@@ -94,13 +103,12 @@ public partial class App : global::Microsoft.UI.Xaml.Application
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 7,
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {Message:lj}{NewLine}{Exception}"));
-        builder.Services.AddInfrastruktur(builder.Configuration);
+    }
 
-        // Fester Seed nur für GUI-Tests (#519, #494), sonst bleibt Zufall wie bisher
-        var zufallsquelle = new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed"));
-        builder.Services.AddAnwendung(zufallsquelle);
-
-        return builder.Build();
+    private void FestenSeedWarnen()
+    {
+        if (_host.Services.GetRequiredService<Zufallsquelle>().FesterSeed is { } seed)
+            Log.Warning("Fester Zufalls-Seed {Seed} aktiv (Zufall:Seed): Auslosungen und Simulationen wiederholen sich.", seed);
     }
 
     private void HauptfensterZeigen()
