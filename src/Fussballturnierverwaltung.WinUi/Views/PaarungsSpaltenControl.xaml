@@ -13,11 +13,13 @@
         <StackPanel x:Name="BlaetterLeiste" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"
                     Visibility="Collapsed">
             <Button x:Name="ZurueckButton" Padding="8,4" Click="ZurueckButton_Click"
+                    AutomationProperties.AutomationId="Paarungen.Zurueck"
                     ToolTipService.ToolTip="Vorherige Paarungen">
                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE76B;" FontSize="12" />
             </Button>
-            <TextBlock x:Name="SeitenText" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+            <TextBlock x:Name="SeitenText" AutomationProperties.AutomationId="Paarungen.Seitentext" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
             <Button x:Name="WeiterButton" Padding="8,4" Click="WeiterButton_Click"
+                    AutomationProperties.AutomationId="Paarungen.Weiter"
                     ToolTipService.ToolTip="Nächste Paarungen">
                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE76C;" FontSize="12" />
             </Button>

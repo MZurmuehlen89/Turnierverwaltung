@@ -327,6 +327,24 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
         return ergebnis.ToDictionary(e => e.Key, e => (IReadOnlyList<string>)e.Value);
     }
 
+    // ── Paarungsergebnis: Blättern (#507) ──────────────────────────────────────
+
+    /// <summary>Seitenanzeige der Paarungen („Paarungen 1–32 von 68“); nur vorhanden, wenn nicht alle Paarungen auf
+    /// eine Seite passen.</summary>
+    public string PaarungenSeitentext => fenster.TextOf("Paarungen.Seitentext");
+
+    public bool PaarungenZurueckMoeglich => fenster.FindById("Paarungen.Zurueck").IsEnabled;
+
+    public bool PaarungenWeiterMoeglich => fenster.FindById("Paarungen.Weiter").IsEnabled;
+
+    /// <summary>Blättert eine Seite weiter (<paramref name="vor"/>) oder zurück und wartet auf die neue Seitenanzeige.</summary>
+    public void PaarungenBlaettern(bool vor)
+    {
+        string vorher = PaarungenSeitentext;
+        fenster.ActivateById(vor ? "Paarungen.Weiter" : "Paarungen.Zurueck");
+        Wait.Until(() => PaarungenSeitentext != vorher, Wait.DefaultTimeout, "neue Seitenanzeige der Paarungen");
+    }
+
     // ── Ziehung von Hand ──────────────────────────────────────────────────────
 
     public string HandAnsage => fenster.TextOf("HandZiehung.Ansage");
