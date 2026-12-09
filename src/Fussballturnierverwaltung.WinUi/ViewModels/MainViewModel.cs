@@ -55,16 +55,26 @@ public partial class MainViewModel : ObservableObject
         _themeService = themeService;
         IstDunkelModus = _themeService.AktuellerModus == ThemeModus.Dunkel;
 
-        _navigation.AktuellesViewModelGeaendert += (_, _) =>
-        {
-            if (AktuellesViewModel is not null)
-                AktuellesViewModel.PropertyChanged -= OnAktuellesViewModelPropertyChanged;
-            AktuellesViewModel = _navigation.AktuellesViewModel;
-            if (AktuellesViewModel is not null)
-                AktuellesViewModel.PropertyChanged += OnAktuellesViewModelPropertyChanged;
-        };
+        _navigation.AktuellesViewModelGeaendert += (_, _) => AufAktuellesViewModelGeaendert();
 
-        NavigationsGruppen.Add(new NavigationsGruppe
+        foreach (var gruppe in NavigationsGruppenErstellen())
+            NavigationsGruppen.Add(gruppe);
+    }
+
+    private void AufAktuellesViewModelGeaendert()
+    {
+        if (AktuellesViewModel is not null)
+            AktuellesViewModel.PropertyChanged -= OnAktuellesViewModelPropertyChanged;
+        AktuellesViewModel = _navigation.AktuellesViewModel;
+        if (AktuellesViewModel is not null)
+            AktuellesViewModel.PropertyChanged += OnAktuellesViewModelPropertyChanged;
+    }
+
+    private List<NavigationsGruppe> NavigationsGruppenErstellen()
+    {
+        var gruppen = new List<NavigationsGruppe>();
+
+        gruppen.Add(new NavigationsGruppe
         {
             Titel = "Stammdaten",
             Eintraege =
@@ -76,7 +86,7 @@ public partial class MainViewModel : ObservableObject
             ]
         });
 
-        NavigationsGruppen.Add(new NavigationsGruppe
+        gruppen.Add(new NavigationsGruppe
         {
             Titel = "Turniere",
             Eintraege =
@@ -86,7 +96,7 @@ public partial class MainViewModel : ObservableObject
             ]
         });
 
-        NavigationsGruppen.Add(new NavigationsGruppe
+        gruppen.Add(new NavigationsGruppe
         {
             Titel = "Einzelspiel",
             Eintraege =
@@ -95,7 +105,7 @@ public partial class MainViewModel : ObservableObject
             ]
         });
 
-        NavigationsGruppen.Add(new NavigationsGruppe
+        gruppen.Add(new NavigationsGruppe
         {
             Titel = "Import / Export",
             Eintraege =
@@ -104,7 +114,7 @@ public partial class MainViewModel : ObservableObject
             ]
         });
 
-        NavigationsGruppen.Add(new NavigationsGruppe
+        gruppen.Add(new NavigationsGruppe
         {
             Titel = "Wartung",
             Eintraege =
@@ -112,6 +122,8 @@ public partial class MainViewModel : ObservableObject
                 EintragErstellen<DatenbankwartungViewModel>("Datenbankwartung",       "Datenbankwartung"       ),
             ]
         });
+
+        return gruppen;
     }
 
     // Genau der Eintrag der offenen Seite ist markiert – auch bei Navigation aus dem Code (#269 K9)
