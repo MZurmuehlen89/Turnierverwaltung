@@ -143,7 +143,7 @@ public sealed partial class PaarungsSpaltenControl : UserControl
     {
         SpaltenGrid.Children.Clear();
         SpaltenGrid.ColumnDefinitions.Clear();
-        int erster = _seite * aufteilung.Spalten * aufteilung.Zeilen;
+        int erster = aufteilung.ErsterIndex(_seite);
         for (int s = 0; s < aufteilung.Spalten; s++)
         {
             var teil = _eintraege.Skip(erster + s * aufteilung.Zeilen).Take(aufteilung.Zeilen).ToList();
@@ -165,7 +165,7 @@ public sealed partial class PaarungsSpaltenControl : UserControl
 
     private void BlaetterleisteAnzeigen(PaarungsSpaltenAufteilung aufteilung, int anzahl)
     {
-        int erster = _seite * aufteilung.Spalten * aufteilung.Zeilen;
+        int erster = aufteilung.ErsterIndex(_seite);
         int letzter = Math.Min(anzahl, erster + aufteilung.Spalten * aufteilung.Zeilen);
         BlaetterLeiste.Visibility = aufteilung.Seiten > 1 ? Visibility.Visible : Visibility.Collapsed;
         SeitenText.Text = $"Paarungen {erster + 1}–{letzter} von {anzahl}";

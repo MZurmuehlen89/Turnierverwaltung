@@ -48,6 +48,19 @@ public class PaarungsSpaltenAufteilungTests
         a.SpaltenBreite.Should().Be(380);
     }
 
+    [Fact]
+    public void KeinePaarung_WirftAusnahme() =>
+        FluentActions.Invoking(() => Berechnen(0, 792)).Should().Throw<ArgumentOutOfRangeException>();
+
+    [Fact]
+    public void ErsterIndex_ZaehltSeitenweise()
+    {
+        var a = Berechnen(32, 1204);   // 2 Seiten à 2 Spalten à 8 Zeilen
+
+        a.ErsterIndex(0).Should().Be(0);
+        a.ErsterIndex(1).Should().Be(16);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]

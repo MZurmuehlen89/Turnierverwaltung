@@ -18,6 +18,8 @@ public sealed record PaarungsSpaltenAufteilung(int Seiten, int Spalten, int Zeil
     /// <param name="breite">Verfügbare Breite; vor dem ersten Layout 0 — dann mit zwei Spalten beginnen.</param>
     public static PaarungsSpaltenAufteilung Berechnen(int anzahl, double breite, PaarungsSpaltenGrenzen grenzen)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(anzahl, 1);
+
         int zeilenMax = Math.Max(1, grenzen.ZeilenJeSpalte);
         int spaltenGesamt = (int)Math.Ceiling(anzahl / (double)zeilenMax);
         int passend = breite <= 0
@@ -36,4 +38,7 @@ public sealed record PaarungsSpaltenAufteilung(int Seiten, int Spalten, int Zeil
 
         return new PaarungsSpaltenAufteilung(seiten, spalten, zeilen, spaltenBreite);
     }
+
+    /// <summary>Index der ersten Paarung auf <paramref name="seite"/> (0-basiert).</summary>
+    public int ErsterIndex(int seite) => seite * Spalten * Zeilen;
 }

@@ -157,8 +157,8 @@ public sealed partial class SpielZeitstrahlControl : UserControl
         MarkerFlaeche.Children.Clear();
         if (breite <= 0) return;
 
-        // #361: Taktikwechsel stehen nur im Spielbericht – auf dem kompakten Zeitstrahl wären sie Marker ohne Symbol.
         double auswaertsTop = Zeichenflaeche.Height - MARKER_GROESSE;
+        // #361: Taktikwechsel stehen nur im Spielbericht – auf dem kompakten Zeitstrahl wären sie Marker ohne Symbol.
         foreach (var zeile in zeilen.Where(z => !z.IstTrenner && !z.IstElfmeterschuss && !z.IstTaktikwechsel))
         {
             var marker = MarkerErzeugen(zeile);
