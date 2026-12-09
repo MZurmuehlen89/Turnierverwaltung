@@ -5,7 +5,6 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
-using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
@@ -55,7 +54,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     {
         PaarungFestVorgabeMelden();
         foreach (var runde in Runden)
-            runde.UnstimmigkeitText = _uebergaenge.UnstimmigkeitErmitteln(runde);
+            runde.UnstimmigkeitText = _uebergaenge.Unstimmigkeit(runde);
         UebergaengeGeaendert?.Invoke();
     }
 
@@ -114,6 +113,14 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     private void AenderungMerken()
     {
         IsDirty = true;
+        PruefenUndMelden();
+    }
+
+    /// <summary>Während Zurücksetzen und Laden ist eine Blockänderung keine Nutzeränderung – auch nicht die eines alten,
+    /// schon geleerten Blocks, in den ein noch offenes Regelformular zurückschreibt (#297).</summary>
+    private void UebergaengeVeraendert()
+    {
+        if (_populiertGerade == 0) IsDirty = true;
         PruefenUndMelden();
     }
 
@@ -199,11 +206,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         _uebergangsregelValidator = uebergangsregelValidator;
         Formular = formular;
         Formular.Geaendert += AenderungMerken;
-        _uebergaenge.Geaendert += () =>
-        {
-            if (_populiertGerade == 0) IsDirty = true;
-            PruefenUndMelden();
-        };
+        _uebergaenge.Geaendert += UebergaengeVeraendert;
         _vorlagenQuelle = new UebergangsVorlagenQuelle(service, uebergangsregelService);
         Vorschlag = new UebergangsVorschlagViewModel(this); // vor dem Editor: dessen Kopf liest den neuen Stand
         UebergangsregelEditor = new UebergangsregelEditorViewModel(this);
@@ -364,9 +367,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     // ── Übergangsregel-Datenhaltung (öffentlich, vom Übergangsregel-Editor genutzt) ─────
 
-    public void UebergangHinzufuegen(UebergangsregelBlock block) => _uebergaenge.UebergangHinzufuegen(block);
+    public void UebergangHinzufuegen(UebergangsregelBlock block) => _uebergaenge.Hinzufuegen(block);
 
-    public void UebergangEntfernen(UebergangsregelBlock block) => _uebergaenge.UebergangEntfernen(block);
+    public void UebergangEntfernen(UebergangsregelBlock block) => _uebergaenge.Entfernen(block);
 
     // ── Validierung ───────────────────────────────────────────────────────────
 

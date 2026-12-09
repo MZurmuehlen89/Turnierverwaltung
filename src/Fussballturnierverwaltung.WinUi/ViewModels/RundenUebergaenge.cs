@@ -3,21 +3,26 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
-using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
+/// <summary>Übergangsregeln der Runden-Seite (#725): hält die Blöcke, lädt und verdrahtet sie und leitet daraus ab, was
+/// Formular, Prüfung und Speichern brauchen. Die Rundenliste wird nie gespeichert: das Laden weist eine neue Sammlung zu,
+/// deshalb übergibt der Aufrufer sie bei Bedarf.</summary>
 internal sealed class RundenUebergaenge
 {
-    private readonly List<UebergangsregelBlock> _alleUebergaenge = [];
+    private readonly List<UebergangsregelBlock> _bloecke = [];
 
-    public IReadOnlyList<UebergangsregelBlock> Bloecke => _alleUebergaenge;
+    public IReadOnlyList<UebergangsregelBlock> Bloecke => _bloecke;
 
+    /// <summary>Ein Block kam hinzu, fiel weg oder wurde geändert – auch ein schon entfernter, dessen Formular noch offen ist.
+    /// Leeren, Laden und <see cref="RundeEntfernt"/> melden nichts; was daraus folgt, entscheidet das RundenViewModel.</summary>
     public event Action? Geaendert;
 
-    public string? UnstimmigkeitErmitteln(RundeZeile runde) => UebergangsAbdeckung.Unstimmigkeit(
+    /// <summary>Hinweis, wenn die ausgehenden Regeln der Runde nicht ihren Ausgang abdecken.</summary>
+    public string? Unstimmigkeit(RundeZeile runde) => UebergangsAbdeckung.Unstimmigkeit(
         runde.AusgangsMannschaftsanzahl,
-        _alleUebergaenge
+        _bloecke
             .Where(b => b.QuellRunde == runde)
             .Select(b => b.Zeilen.Sum(z => UebergangsAbdeckung.Plaetze(z.PlatzierungVon, z.PlatzierungBis, z.AnzahlBeste)))
             .ToList());
@@ -29,7 +34,7 @@ internal sealed class RundenUebergaenge
     {
         if (zeile is null || !TabellenZonen.HatTabelle(zeile.Rundenart)) return false;
 
-        var quellen = _alleUebergaenge
+        var quellen = _bloecke
             .Where(b => b.ZielRunde == zeile && b.QuellRunde is not null && b.QuellRunde != zeile)
             .Select(b => b.QuellRunde!)
             .Distinct()
@@ -37,11 +42,13 @@ internal sealed class RundenUebergaenge
         return quellen.Count == 1 && TabellenZonen.HatTabelle(quellen[0].Rundenart);
     }
 
-    public bool HatEingehende(RundeZeile? runde) => _alleUebergaenge.Any(b => b.ZielRunde == runde);
+    /// <summary>Hat die Runde eine eingehende Regel? Dann kommt ihr Eingang über Übergangsregeln.</summary>
+    public bool HatEingehende(RundeZeile? runde) => _bloecke.Any(b => b.ZielRunde == runde);
 
+    /// <summary>Jede Regelzeile zeigt Gruppen in der Bezeichnung ihrer Quellrunde (#710).</summary>
     public void BezeichnungenNachziehen()
     {
-        foreach (var block in _alleUebergaenge)
+        foreach (var block in _bloecke)
             foreach (var zeile in block.Zeilen)
                 zeile.Bezeichnung = block.QuellRunde?.Bezeichnung ?? Gruppenbezeichnung.Buchstaben;
     }
@@ -64,35 +71,33 @@ internal sealed class RundenUebergaenge
                 AnzahlBeste = r.AnzahlBeste
             });
             var block = UebergangsregelBlock.AusBestehendenZeilenErstellen(quellZeile, zielZeile, blockZeilen);
-            VerdrahteBlock(block);
-            _alleUebergaenge.Add(block);
+            Verdrahten(block);
+            _bloecke.Add(block);
         }
     }
 
-    public void Leeren() => _alleUebergaenge.Clear();
+    public void Leeren() => _bloecke.Clear();
 
-    // Regeln, die auf die entfernte Runde verweisen, sind sonst verwaist.
+    /// <summary>Entfernt die Regeln der Runde, sie wären sonst verwaist.</summary>
     public void RundeEntfernt(RundeZeile entfernt) =>
-        _alleUebergaenge.RemoveAll(b => b.QuellRunde == entfernt || b.ZielRunde == entfernt);
+        _bloecke.RemoveAll(b => b.QuellRunde == entfernt || b.ZielRunde == entfernt);
 
-    public void UebergangHinzufuegen(UebergangsregelBlock block)
+    public void Hinzufuegen(UebergangsregelBlock block)
     {
-        VerdrahteBlock(block);
-        _alleUebergaenge.Add(block);
+        Verdrahten(block);
+        _bloecke.Add(block);
         Geaendert?.Invoke();
     }
 
-    public void UebergangEntfernen(UebergangsregelBlock block)
+    public void Entfernen(UebergangsregelBlock block)
     {
-        _alleUebergaenge.Remove(block);
+        _bloecke.Remove(block);
         Geaendert?.Invoke();
     }
 
-    private void VerdrahteBlock(UebergangsregelBlock block)
-    {
-        block.Geaendert += () => Geaendert?.Invoke();
-    }
+    private void Verdrahten(UebergangsregelBlock block) => block.Geaendert += () => Geaendert?.Invoke();
 
+    /// <summary>Regeln als Eingaben mit 1-basierter Rundenposition, in der Reihenfolge der übergebenen Zeilen.</summary>
     public static List<UebergangsregelPositionsEingabe> RegelEingaben(
         IList<RundeZeile> runden, IEnumerable<(UebergangsregelBlock Block, UebergangsregelZeile Zeile)> regelZeilen) =>
         [.. regelZeilen.Select(x => new UebergangsregelPositionsEingabe(
@@ -102,7 +107,7 @@ internal sealed class RundenUebergaenge
     /// <summary>Zeilen der Regeln mit Quelle und Ziel – nur sie werden gespeichert und geprüft; ihre Reihenfolge ist die
     /// Unterzeile der Prüffehler (#601).</summary>
     public List<(UebergangsregelBlock Block, UebergangsregelZeile Zeile)> VollstaendigeRegelZeilen() =>
-        [.. _alleUebergaenge
+        [.. _bloecke
             .Where(b => b.QuellRunde is not null && b.ZielRunde is not null && b.QuellRunde != b.ZielRunde)
             .SelectMany(b => b.Zeilen.Select(z => (b, z)))];
 }
