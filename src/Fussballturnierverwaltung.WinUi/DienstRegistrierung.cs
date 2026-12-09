@@ -25,8 +25,20 @@ public static class DienstRegistrierung
 {
     public static IServiceCollection AddAnwendung(this IServiceCollection services, Zufallsquelle zufallsquelle)
     {
-        // Validatoren & Services (Mannschaften, #281; Länder & Verbände, #282; Regelwerke, #283;
-        // Turniere/Vorlagen vereinheitlicht, #297)
+        ValidatorenRegistrieren(services);
+        StammdatenUndTurniereRegistrieren(services);
+        AuslosungRegistrieren(services);
+        TabelleUndSpielplanRegistrieren(services);
+        SimulationUndAuswertungRegistrieren(services);
+        StammdatenViewModelsRegistrieren(services);
+        AblaufViewModelsRegistrieren(services);
+        OberflaecheRegistrieren(services, zufallsquelle);
+        return services;
+    }
+
+    /// <summary>Validatoren (Mannschaften, #281; Länder &amp; Verbände, #282; Regelwerke, #283; Turniere/Vorlagen vereinheitlicht, #297).</summary>
+    private static void ValidatorenRegistrieren(IServiceCollection services)
+    {
         services.AddScoped<MannschaftValidator>();
         services.AddScoped<LandValidator>();
         services.AddScoped<VerbandValidator>();
@@ -40,6 +52,11 @@ public static class DienstRegistrierung
         services.AddScoped<SpielErgebnisValidator>();
         services.AddScoped<ImportValidator>();
         services.AddScoped<DatenbankVerbindungValidator>();
+    }
+
+    /// <summary>Fachdienste für Stammdaten, Regelwerke und Turniere.</summary>
+    private static void StammdatenUndTurniereRegistrieren(IServiceCollection services)
+    {
         services.AddScoped<MannschaftService>();
         services.AddScoped<LandService>();
         services.AddScoped<VerbandService>();
@@ -51,9 +68,19 @@ public static class DienstRegistrierung
         services.AddScoped<VerbandsQuoteService>();
         services.AddScoped<LandesQuoteService>();
         services.AddScoped<KontingentvorgabeService>();
+    }
+
+    /// <summary>Fachdienste der Auslosung.</summary>
+    private static void AuslosungRegistrieren(IServiceCollection services)
+    {
         services.AddScoped<AuslosungsPruefung>();
         services.AddScoped<AuslosungsVorbereitung>();
         services.AddScoped<AuslosungService>();
+    }
+
+    /// <summary>Tabelle, Statistik, Spielplan-Generatoren (<c>ISpielplanGenerator</c> mehrfach), Ergebnisse und Turnierbaum.</summary>
+    private static void TabelleUndSpielplanRegistrieren(IServiceCollection services)
+    {
         services.AddScoped<TabellenService>();
         services.AddScoped<StatistikService>();
         services.AddScoped<TurnierausgangService>();
@@ -76,10 +103,19 @@ public static class DienstRegistrierung
         services.AddScoped<TurnierBaumService>();
         services.AddScoped<BracketLeser>();
         services.AddScoped<TabellenbedarfQuelle>();
+    }
+
+    /// <summary>Simulation, Ranglisten und Import/Export.</summary>
+    private static void SimulationUndAuswertungRegistrieren(IServiceCollection services)
+    {
         services.AddScoped<SimulationsService>();
         services.AddScoped<RanglisteService>();
         services.AddScoped<ImportExportService>();
+    }
 
+    /// <summary>ViewModels der Runden, Stammdaten und Turniere.</summary>
+    private static void StammdatenViewModelsRegistrieren(IServiceCollection services)
+    {
         // RundenViewModel ist Datenhalter für Runden und Übergangsregeln (Issue #297/#348) — Scoped, damit
         // TurnierlisteViewModel innerhalb derselben Navigations-Scope dieselbe Instanz erhält.
         services.AddTransient<RundenFormularViewModel>();
@@ -98,6 +134,11 @@ public static class DienstRegistrierung
         services.AddTransient<TurnierkopfViewModel>();
         services.AddTransient<VorbelegungViewModel>();
         services.AddTransient<TurnierlisteViewModel>();
+    }
+
+    /// <summary>ViewModels von Auslosung, Spielplan, Simulation und Auswertung.</summary>
+    private static void AblaufViewModelsRegistrieren(IServiceCollection services)
+    {
         services.AddTransient<AuslosungViewModel>();
         services.AddTransient<AuslosungsTeilnehmerpool>();
         services.AddTransient<LostopfBefuellung>();
@@ -120,7 +161,11 @@ public static class DienstRegistrierung
         services.AddTransient<DatenbankwartungViewModel>();
         services.AddTransient<VerbindungsFormularViewModel>();
         services.AddTransient<SicherungViewModel>();
+    }
 
+    /// <summary>Navigation, Hauptfenster und Oberflächendienste.</summary>
+    private static void OberflaecheRegistrieren(IServiceCollection services, Zufallsquelle zufallsquelle)
+    {
         // Navigation & Hauptfenster
         // AusgewaehlteTurnierInstanzService (#299) haelt die Instanzauswahl geteilt zwischen "Turniere" und
         // "Turnierdurchführung" — zwingend Singleton, da NavigationService bei jeder Navigation den Scope
@@ -131,6 +176,5 @@ public static class DienstRegistrierung
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<MainViewModel>();
-        return services;
     }
 }
