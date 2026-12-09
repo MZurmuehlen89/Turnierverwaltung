@@ -89,7 +89,7 @@ public partial class MainViewModel : ObservableObject
     ];
 
     private static NavigationsGruppe Gruppe(string titel, params NavigationsEintrag[] eintraege) =>
-        new() { Titel = titel, Eintraege = eintraege };
+        new() { Titel = titel, Eintraege = [.. eintraege] };
 
     // Genau der Eintrag der offenen Seite ist markiert – auch bei Navigation aus dem Code (#269 K9)
     partial void OnAktuellesViewModelChanged(ViewModelBase? value)
