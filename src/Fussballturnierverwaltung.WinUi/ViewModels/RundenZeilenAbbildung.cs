@@ -1,12 +1,14 @@
-using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
+/// <summary>Umwandlung einer Runde zwischen Datenmodell, Formularzeile und Eingabe (#725). Zustandslos und je eine Zeile:
+/// Was aus der ganzen Rundenliste oder den Übergangsregeln folgt, ermittelt der Aufrufer und übergibt es.</summary>
 internal static class RundenZeilenAbbildung
 {
+    /// <summary>Zeile aus einer gespeicherten Runde; die Ranglisten-Optionen kommen aus den Auswahllisten des Formulars.</summary>
     public static RundeZeile ZuZeile(TurnierRunde r, StandardRanglisteOption standardRangliste, LaenderRanglisteOption laenderRangliste) => new()
     {
         Id = r.Id,
@@ -39,6 +41,7 @@ internal static class RundenZeilenAbbildung
             .Select(b => new TabellenBereichEingabe(b.PlatzVon, b.PlatzBis, b.Art, b.Bezeichnung))]
     };
 
+    /// <summary>Eingabe zum Prüfen und Speichern; Angaben, die für die Rundenart nicht gelten, fallen zuletzt weg.</summary>
     public static TurnierRundeEingabe ZuEingabe(RundeZeile z, bool eingangUeberUebergangsregeln) => new TurnierRundeEingabe(
         Name: z.Name,
         Rundenart: z.Rundenart,
@@ -68,7 +71,8 @@ internal static class RundenZeilenAbbildung
         GastgeberGruppen: z.GastgeberGruppen,
         TitelverteidigerGruppe: z.TitelverteidigerGruppe).OhneUnwirksameAngaben();
 
-    public static TurnierRunde ZuBerechnung(RundeZeile z) => new TurnierRunde
+    /// <summary>Nie gespeicherte Runde mit den Werten, die Übergangsprüfung und Vorschlag brauchen.</summary>
+    public static TurnierRunde ZuBerechnung(RundeZeile z) => new()
     {
         Name = z.Name,
         Rundenart = z.Rundenart,
