@@ -17,7 +17,7 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen,
     IMannschaftsAnzeige, ISpielAnzeige
 {
-    private readonly TurnierInstanzService _instanzService;
+    private readonly TurnierFortschrittService _fortschrittService;
 
     public SpielplanViewModel SpielplanVm { get; }
     public TurnierBaumViewModel TurnierBaumVm { get; }
@@ -56,11 +56,11 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
     public string? FortschrittAnzeige { get; private set; }
 
     public SpielplanUndBaumViewModel(
-        TurnierInstanzService instanzService,
+        TurnierFortschrittService fortschrittService,
         SpielplanViewModel spielplanVm,
         TurnierBaumViewModel turnierBaumVm)
     {
-        _instanzService = instanzService;
+        _fortschrittService = fortschrittService;
         SpielplanVm = spielplanVm;
         TurnierBaumVm = turnierBaumVm;
 
@@ -155,7 +155,7 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
             return;
         }
 
-        var fortschritt = await _instanzService.FortschrittAbrufenAsync(instanz.Id);
+        var fortschritt = await _fortschrittService.FortschrittAbrufenAsync(instanz.Id);
         FortschrittAnzeige = fortschritt.RundenGesamt == 0
             ? null
             : $"Runde {Math.Min(fortschritt.RundenAbgeschlossen + 1, fortschritt.RundenGesamt)} von {fortschritt.RundenGesamt} · " +

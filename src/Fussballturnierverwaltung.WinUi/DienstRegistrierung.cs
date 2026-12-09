@@ -63,6 +63,7 @@ public static class DienstRegistrierung
         services.AddScoped<KoRegelwerkPruefung>();
         services.AddScoped<RegelwerkService>();
         services.AddScoped<TurnierInstanzService>();
+        services.AddScoped<TurnierFortschrittService>();
         services.AddScoped<TurnierKlonService>();
         services.AddScoped<UebergangsregelService>();
         services.AddScoped<VerbandsQuoteService>();

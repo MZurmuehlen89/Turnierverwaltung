@@ -6,7 +6,6 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Turniere;
 
@@ -22,9 +21,7 @@ public class TurnierFortschrittTests
         befuellen(ctx);
         await ctx.SaveChangesAsync();
 
-        // FortschrittAbrufenAsync braucht nur die beiden Repositories.
-        var service = new TurnierInstanzService(null!, new TurnierRundeRepository(ctx), new SpielRepository(ctx),
-            null!, null!, null!, NullLogger<TurnierInstanzService>.Instance);
+        var service = new TurnierFortschrittService(new TurnierRundeRepository(ctx), new SpielRepository(ctx));
         return await service.FortschrittAbrufenAsync(1);
     }
 
