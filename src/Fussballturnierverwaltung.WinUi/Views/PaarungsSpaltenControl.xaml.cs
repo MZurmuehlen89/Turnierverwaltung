@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System.Collections;
@@ -31,8 +32,6 @@ public sealed partial class PaarungsSpaltenControl : UserControl
     public static readonly DependencyProperty MaxSpaltenBreiteProperty = DependencyProperty.Register(
         nameof(MaxSpaltenBreite), typeof(double), typeof(PaarungsSpaltenControl),
         new PropertyMetadata(480d, (d, _) => ((PaarungsSpaltenControl)d).Aufbauen(erzwingen: true)));
-
-    private const double SPALTEN_ABSTAND = 32;
 
     private List<object> _eintraege = [];
     private int _seite;
@@ -122,23 +121,12 @@ public sealed partial class PaarungsSpaltenControl : UserControl
 
         // Vor dem ersten Layout ist die Breite 0 — dann mit zwei Spalten beginnen, SizeChanged korrigiert.
         double breite = ActualWidth;
-        int zeilenMax = Math.Max(1, ZeilenJeSpalte);
-        int spaltenGesamt = (int)Math.Ceiling(anzahl / (double)zeilenMax);
-        int passend = breite <= 0
-            ? 2
-            : Math.Max(2, (int)Math.Floor((breite + SPALTEN_ABSTAND) / (MinSpaltenBreite + SPALTEN_ABSTAND)));
-
-        // Seiten und Spalten ausgleichen: 32 Paarungen bei Platz für drei Spalten → 2 Seiten mit je zwei
-        // Spalten (16 + 16) statt 24 + 8; 12 Paarungen → 6 + 6 statt 8 + 4.
-        int seiten = (int)Math.Ceiling(spaltenGesamt / (double)passend);
-        int spalten = (int)Math.Ceiling(spaltenGesamt / (double)seiten);
-        int zeilen = (int)Math.Ceiling(anzahl / (double)(seiten * spalten));
+        var aufteilung = PaarungsSpaltenAufteilung.Berechnen(
+            anzahl, breite, new PaarungsSpaltenGrenzen(ZeilenJeSpalte, MinSpaltenBreite, MaxSpaltenBreite));
+        int seiten = aufteilung.Seiten, spalten = aufteilung.Spalten, zeilen = aufteilung.Zeilen;
+        double spaltenBreite = aufteilung.SpaltenBreite;
 
         _seite = Math.Clamp(_seite, 0, seiten - 1);
-
-        double spaltenBreite = breite <= 0
-            ? MinSpaltenBreite
-            : Math.Clamp((breite - SPALTEN_ABSTAND * (spalten - 1)) / spalten, 0, MaxSpaltenBreite);
 
         if (erzwingen || _aufgebaut != (spalten, zeilen, _seite))
         {
@@ -155,7 +143,7 @@ public sealed partial class PaarungsSpaltenControl : UserControl
                 {
                     ItemsSource = teil,
                     ItemTemplate = PaarungTemplate,
-                    Margin = new Thickness(s == 0 ? 0 : SPALTEN_ABSTAND, 0, 0, 0),
+                    Margin = new Thickness(s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Top
                 };
                 Grid.SetColumn(liste, s);
@@ -171,6 +159,6 @@ public sealed partial class PaarungsSpaltenControl : UserControl
         }
 
         for (int s = 0; s < SpaltenGrid.ColumnDefinitions.Count; s++)
-            SpaltenGrid.ColumnDefinitions[s].Width = new GridLength(spaltenBreite + (s == 0 ? 0 : SPALTEN_ABSTAND));
+            SpaltenGrid.ColumnDefinitions[s].Width = new GridLength(spaltenBreite + (s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND));
     }
 }
