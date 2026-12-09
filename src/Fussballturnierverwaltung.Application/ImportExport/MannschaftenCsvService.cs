@@ -21,11 +21,32 @@ public class MannschaftenCsvService(
     ImportValidator importValidator,
     ILogger<MannschaftenCsvService> logger)
 {
+    private const int STANDARD_RATING = 70;
+    private const int STANDARD_HEIMSTAERKE = 75;
+    private const int STANDARD_AUSWAERTSSTAERKE = 65;
+
     // ── IMPORT ────────────────────────────────────────────────────────────
 
     /// <summary>Importiert Mannschaften aus einer CSV-Datei.</summary>
     public async Task<ImportErgebnis> MannschaftenImportierenAsync(
         string dateipfad, CancellationToken ct = default)
+    {
+        var datensaetze = await DatensaetzeLesenAsync(dateipfad, ct);
+        var landLookup = await LandLookupLadenAsync(ct);
+
+        var bilanz = new ImportBilanz();
+        for (int i = 0; i < datensaetze.Count; i++)
+            await ZeileImportierenAsync(datensaetze[i], i + 2, landLookup, bilanz, ct); // +2: Zeile 1 = Header
+
+        logger.LogInformation(
+            "Import abgeschlossen: {Neu} neu, {Akt} aktualisiert, {Err} Fehler.",
+            bilanz.Neu, bilanz.Aktualisiert, bilanz.FehlerMeldungen.Count);
+
+        return bilanz.Ergebnis();
+    }
+
+    private static async Task<IReadOnlyList<IDictionary<string, string>>> DatensaetzeLesenAsync(
+        string dateipfad, CancellationToken ct)
     {
         if (!File.Exists(dateipfad))
             throw new FileNotFoundException($"Datei nicht gefunden: {dateipfad}");
@@ -36,93 +57,108 @@ public class MannschaftenCsvService(
         if (!datensaetze.Any())
             throw new InvalidOperationException("Die Datei enthält keine Datenzeilen.");
 
-        // Alle verfügbaren Länder als FIFA-Code-Lookup laden
+        return datensaetze;
+    }
+
+    /// <summary>Alle verfügbaren Länder als FIFA-Code-Lookup.</summary>
+    private async Task<Dictionary<string, int>> LandLookupLadenAsync(CancellationToken ct)
+    {
         var laender = await landRepository.AlleFindenAsync(ct);
-        var landLookup = laender.ToDictionary(
-            l => l.FifaCode.ToUpperInvariant(), l => l.Id);
+        return laender.ToDictionary(l => l.FifaCode.ToUpperInvariant(), l => l.Id);
+    }
 
-        int neu = 0, aktualisiert = 0;
-        var fehlerMeldungen = new List<string>();
-
-        for (int i = 0; i < datensaetze.Count; i++)
+    /// <summary>Verarbeitet eine Zeile; ein Fehler landet in der Bilanz, die übrigen Zeilen laufen weiter.</summary>
+    private async Task ZeileImportierenAsync(
+        IDictionary<string, string> zeile, int zeilennummer, Dictionary<string, int> landLookup,
+        ImportBilanz bilanz, CancellationToken ct)
+    {
+        var valErgebnis = importValidator.ValidierenMannschaft(zeile, zeilennummer);
+        if (valErgebnis.IstUngueltig)
         {
-            var zeile = datensaetze[i];
-            var valErgebnis = importValidator.ValidierenMannschaft(zeile, i + 2);
-
-            if (valErgebnis.IstUngueltig)
-            {
-                fehlerMeldungen.AddRange(valErgebnis.Fehler);
-                continue;
-            }
-
-            var fifaCode = Wert(zeile, "LandFifaCode").ToUpperInvariant();
-            if (!landLookup.TryGetValue(fifaCode, out int landId))
-            {
-                fehlerMeldungen.Add($"Zeile {i + 2}: Land mit FIFA-Code '{fifaCode}' nicht gefunden.");
-                continue;
-            }
-
-            try
-            {
-                var name     = Wert(zeile, "Name");
-                var vorhanden = await mannschaftRepository.FindenNachNameAsync(name, ct);
-
-                if (vorhanden is not null)
-                {
-                    // Upsert: vorhandene Mannschaft aktualisieren (Mannschaftsart bleibt erhalten)
-                    var aktualisierenEingabe = new MannschaftAktualisierenEingabe(
-                        Name:             name,
-                        Kurzname:         Wert(zeile, "Kurzname"),
-                        LandId:           landId,
-                        OffensivRating:   ParseInt(zeile, "OffensivRating",   70),
-                        MittelfeldRating: ParseInt(zeile, "MittelfeldRating", 70),
-                        DefensivRating:   ParseInt(zeile, "DefensivRating",   70),
-                        Heimstaerke:      ParseInt(zeile, "Heimstaerke",      75),
-                        Auswaertsstaerke: ParseInt(zeile, "Auswaertsstaerke", 65),
-                        // Die CSV kennt kein Wappen; null hieße „entfernen“ (so übergibt es die Mannschaftspflege), #681.
-                        Wappen:           vorhanden.Wappen,
-                        Grundausrichtung: ParseEnum<Grundausrichtung>(zeile, "Grundausrichtung"),
-                        Flexibilitaet:    ParseEnum<Flexibilitaet>(zeile, "Flexibilitaet"),
-                        Kondition:        ParseEnum<Kondition>(zeile, "Kondition"),
-                        Nervenstaerke:    ParseEnum<Nervenstaerke>(zeile, "Nervenstaerke"));
-
-                    await mannschaftService.AktualisierenAsync(vorhanden.Id, aktualisierenEingabe, ct);
-                    aktualisiert++;
-                }
-                else
-                {
-                    var erstellenEingabe = new MannschaftErstellenEingabe(
-                        Name:             name,
-                        Kurzname:         Wert(zeile, "Kurzname"),
-                        Mannschaftsart:   Enum.TryParse<Mannschaftsart>(
-                                              Wert(zeile, "Mannschaftsart", "Verein"), true, out var art)
-                                          ? art : Mannschaftsart.Verein,
-                        LandId:           landId,
-                        OffensivRating:   ParseInt(zeile, "OffensivRating",   70),
-                        MittelfeldRating: ParseInt(zeile, "MittelfeldRating", 70),
-                        DefensivRating:   ParseInt(zeile, "DefensivRating",   70),
-                        Heimstaerke:      ParseInt(zeile, "Heimstaerke",      75),
-                        Auswaertsstaerke: ParseInt(zeile, "Auswaertsstaerke", 65),
-                        Grundausrichtung: ParseEnum<Grundausrichtung>(zeile, "Grundausrichtung") ?? Grundausrichtung.Ausgeglichen,
-                        Flexibilitaet:    ParseEnum<Flexibilitaet>(zeile, "Flexibilitaet") ?? Flexibilitaet.Normal,
-                        Kondition:        ParseEnum<Kondition>(zeile, "Kondition") ?? Kondition.Normal,
-                        Nervenstaerke:    ParseEnum<Nervenstaerke>(zeile, "Nervenstaerke") ?? Nervenstaerke.Normal);
-
-                    await mannschaftService.ErstellenAsync(erstellenEingabe, ct);
-                    neu++;
-                }
-            }
-            catch (Exception ex)
-            {
-                fehlerMeldungen.Add($"Zeile {i + 2}: {ex.Message}");
-            }
+            bilanz.FehlerMeldungen.AddRange(valErgebnis.Fehler);
+            return;
         }
 
-        logger.LogInformation(
-            "Import abgeschlossen: {Neu} neu, {Akt} aktualisiert, {Err} Fehler.",
-            neu, aktualisiert, fehlerMeldungen.Count);
+        var fifaCode = Wert(zeile, "LandFifaCode").ToUpperInvariant();
+        if (!landLookup.TryGetValue(fifaCode, out int landId))
+        {
+            bilanz.FehlerMeldungen.Add($"Zeile {zeilennummer}: Land mit FIFA-Code '{fifaCode}' nicht gefunden.");
+            return;
+        }
 
-        return new ImportErgebnis(neu, aktualisiert, fehlerMeldungen.Count, fehlerMeldungen);
+        try
+        {
+            await MannschaftSpeichernAsync(zeile, landId, bilanz, ct);
+        }
+        catch (Exception ex)
+        {
+            bilanz.FehlerMeldungen.Add($"Zeile {zeilennummer}: {ex.Message}");
+        }
+    }
+
+    private async Task MannschaftSpeichernAsync(
+        IDictionary<string, string> zeile, int landId, ImportBilanz bilanz, CancellationToken ct)
+    {
+        var name = Wert(zeile, "Name");
+        var vorhanden = await mannschaftRepository.FindenNachNameAsync(name, ct);
+
+        if (vorhanden is not null)
+        {
+            // Upsert: vorhandene Mannschaft aktualisieren (Mannschaftsart bleibt erhalten)
+            await mannschaftService.AktualisierenAsync(
+                vorhanden.Id, AktualisierenEingabe(zeile, name, landId, vorhanden.Wappen), ct);
+            bilanz.Aktualisiert++;
+        }
+        else
+        {
+            await mannschaftService.ErstellenAsync(ErstellenEingabe(zeile, name, landId), ct);
+            bilanz.Neu++;
+        }
+    }
+
+    private static MannschaftAktualisierenEingabe AktualisierenEingabe(
+        IDictionary<string, string> zeile, string name, int landId, byte[]? wappen) => new(
+        Name:             name,
+        Kurzname:         Wert(zeile, "Kurzname"),
+        LandId:           landId,
+        OffensivRating:   ParseInt(zeile, "OffensivRating",   STANDARD_RATING),
+        MittelfeldRating: ParseInt(zeile, "MittelfeldRating", STANDARD_RATING),
+        DefensivRating:   ParseInt(zeile, "DefensivRating",   STANDARD_RATING),
+        Heimstaerke:      ParseInt(zeile, "Heimstaerke",      STANDARD_HEIMSTAERKE),
+        Auswaertsstaerke: ParseInt(zeile, "Auswaertsstaerke", STANDARD_AUSWAERTSSTAERKE),
+        // Die CSV kennt kein Wappen; null hieße „entfernen“ (so übergibt es die Mannschaftspflege), #681.
+        Wappen:           wappen,
+        // Fehlt die Spalte, bleibt die Spielweise der vorhandenen Mannschaft unverändert (null).
+        Grundausrichtung: ParseEnum<Grundausrichtung>(zeile, "Grundausrichtung"),
+        Flexibilitaet:    ParseEnum<Flexibilitaet>(zeile, "Flexibilitaet"),
+        Kondition:        ParseEnum<Kondition>(zeile, "Kondition"),
+        Nervenstaerke:    ParseEnum<Nervenstaerke>(zeile, "Nervenstaerke"));
+
+    private static MannschaftErstellenEingabe ErstellenEingabe(
+        IDictionary<string, string> zeile, string name, int landId) => new(
+        Name:             name,
+        Kurzname:         Wert(zeile, "Kurzname"),
+        Mannschaftsart:   Enum.TryParse<Mannschaftsart>(Wert(zeile, "Mannschaftsart", "Verein"), true, out var art)
+                              ? art : Mannschaftsart.Verein,
+        LandId:           landId,
+        OffensivRating:   ParseInt(zeile, "OffensivRating",   STANDARD_RATING),
+        MittelfeldRating: ParseInt(zeile, "MittelfeldRating", STANDARD_RATING),
+        DefensivRating:   ParseInt(zeile, "DefensivRating",   STANDARD_RATING),
+        Heimstaerke:      ParseInt(zeile, "Heimstaerke",      STANDARD_HEIMSTAERKE),
+        Auswaertsstaerke: ParseInt(zeile, "Auswaertsstaerke", STANDARD_AUSWAERTSSTAERKE),
+        Grundausrichtung: ParseEnum<Grundausrichtung>(zeile, "Grundausrichtung") ?? Grundausrichtung.Ausgeglichen,
+        Flexibilitaet:    ParseEnum<Flexibilitaet>(zeile, "Flexibilitaet") ?? Flexibilitaet.Normal,
+        Kondition:        ParseEnum<Kondition>(zeile, "Kondition") ?? Kondition.Normal,
+        Nervenstaerke:    ParseEnum<Nervenstaerke>(zeile, "Nervenstaerke") ?? Nervenstaerke.Normal);
+
+    /// <summary>Zählt, was der Import neu angelegt, aktualisiert und abgelehnt hat.</summary>
+    private sealed class ImportBilanz
+    {
+        public int Neu { get; set; }
+        public int Aktualisiert { get; set; }
+        public List<string> FehlerMeldungen { get; } = [];
+
+        public ImportErgebnis Ergebnis() => new(Neu, Aktualisiert, FehlerMeldungen.Count, FehlerMeldungen);
     }
 
     // ── EXPORT – Mannschaften ─────────────────────────────────────────────
