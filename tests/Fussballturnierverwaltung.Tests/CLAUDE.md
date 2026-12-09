@@ -121,37 +121,4 @@ simply re-run.
 
 ## CI (GitHub Actions, #525)
 
-| Workflow | Runner | Trigger | Runs |
-|---|---|---|---|
-| `.github/workflows/unit-tests.yml` | `ubuntu-latest` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests) |
-| `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
-| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | Stryker run in 8 jobs or targeted (see above) |
-
-- The repo is public, so Actions minutes are free (#636). The unit tests stay on Linux: faster feedback, and it
-  catches Windows assumptions (next point).
-- Pull requests from forks run with a read-only token and no secrets (the repo has none); every run of an outside
-  contributor needs the owner's approval (repo setting, #636).
-- Because unit tests run on **Linux**, test code must not assume Windows: no fixed paths like `C:\…` (build them from
-  `Path.GetTempPath()`/`Path.Combine`), mind case-sensitive file names, use `/` in MSBuild paths. The job runs with
-  `LANG=de_DE.UTF-8` and `TZ=Europe/Berlin` like the development machine.
-- Both jobs write TRX (artifact) and a Markdown summary (job summary) via xunit's own reporters
-  (`--report-xunit-trx/-markdown` under MTP, `-result-trx/-result-markdown` for the GUI tests' in-process runner).
-- Running a GUI scenario in CI: push the work to a branch `ci/<issue>` (unit tests and the full GUI run start there
-  automatically, `main` stays untouched until everything is green); a targeted run on top:
-  `gh workflow run gui-tests.yml --ref ci/<issue> -f xunit_argumente="-class Fussballturnierverwaltung.GuiTests.<Klasse>"`.
-  Follow a run with `gh run watch <id> --exit-status`, download evidence with `gh run download <id> -n gui-tests-belege-<Teil>`.
-  `concurrency` groups by ref and event: a new push cancels the previous push run, a manual run cancels only an
-  earlier manual run on the same ref — start the second of two manual runs only after the first has finished.
-- **Parallel full run (#732):** without a filter the workflow runs the classes in **6 jobs** (matrix `teil`; split by
-  the measured seconds in `build/gui-laufzeiten.json`, refresh it with `GuiTests-Aufteilen.ps1 -Aktualisieren`). Job
-  `Abgleich` fails when a class ran in no job or in two. A red job is re-run alone; with a manual filter only job 1
-  runs. Number of parts: matrix list *and* script default `-Teile 6`.
-- GUI job: starts the pre-installed but disabled service `postgresql-x64-17` and runs `build/PostgreSQL-Einrichten.ps1`
-  (admin password `root` from the image readme); on failure `artifacts/guitest/laeufe/` is
-  uploaded as artifact `gui-tests-belege-<Teil>` (screenshots, log tails, app log). The job logs the screen resolution and
-  tries to raise it to 1920×1080.
-
-### No self-hosted runner (#609 dropped in #636)
-
-**Do not register a self-hosted runner for this public repo:** a pull request from a fork can change a workflow to
-`runs-on: self-hosted` and run its own code on that machine. History and the scripts `build/GuiRunner-VM*`: #609.
+Workflows, Jobs, Wiederholung roter Jobs und Laufzeiten: `.github/CLAUDE.md` (wird beim Anfassen von `.github/` geladen – bei CI-Fragen direkt lesen).
