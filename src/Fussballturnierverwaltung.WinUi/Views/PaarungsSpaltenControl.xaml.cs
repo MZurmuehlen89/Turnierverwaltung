@@ -112,53 +112,71 @@ public sealed partial class PaarungsSpaltenControl : UserControl
         int anzahl = _eintraege.Count;
         if (anzahl == 0)
         {
-            SpaltenGrid.Children.Clear();
-            SpaltenGrid.ColumnDefinitions.Clear();
-            BlaetterLeiste.Visibility = Visibility.Collapsed;
-            _aufgebaut = (0, 0, -1);
+            LeerAnzeigen();
             return;
         }
 
         // Vor dem ersten Layout ist die Breite 0 — dann mit zwei Spalten beginnen, SizeChanged korrigiert.
-        double breite = ActualWidth;
         var aufteilung = PaarungsSpaltenAufteilung.Berechnen(
-            anzahl, breite, new PaarungsSpaltenGrenzen(ZeilenJeSpalte, MinSpaltenBreite, MaxSpaltenBreite));
-        int seiten = aufteilung.Seiten, spalten = aufteilung.Spalten, zeilen = aufteilung.Zeilen;
-        double spaltenBreite = aufteilung.SpaltenBreite;
+            anzahl, ActualWidth, new PaarungsSpaltenGrenzen(ZeilenJeSpalte, MinSpaltenBreite, MaxSpaltenBreite));
 
-        _seite = Math.Clamp(_seite, 0, seiten - 1);
+        _seite = Math.Clamp(_seite, 0, aufteilung.Seiten - 1);
 
-        if (erzwingen || _aufgebaut != (spalten, zeilen, _seite))
+        if (erzwingen || _aufgebaut != (aufteilung.Spalten, aufteilung.Zeilen, _seite))
         {
-            SpaltenGrid.Children.Clear();
-            SpaltenGrid.ColumnDefinitions.Clear();
-            int erster = _seite * spalten * zeilen;
-            for (int s = 0; s < spalten; s++)
-            {
-                var teil = _eintraege.Skip(erster + s * zeilen).Take(zeilen).ToList();
-                if (teil.Count == 0) break;
-
-                SpaltenGrid.ColumnDefinitions.Add(new ColumnDefinition());
-                var liste = new ItemsControl
-                {
-                    ItemsSource = teil,
-                    ItemTemplate = PaarungTemplate,
-                    Margin = new Thickness(s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Top
-                };
-                Grid.SetColumn(liste, s);
-                SpaltenGrid.Children.Add(liste);
-            }
-            _aufgebaut = (spalten, zeilen, _seite);
-
-            int letzter = Math.Min(anzahl, erster + spalten * zeilen);
-            BlaetterLeiste.Visibility = seiten > 1 ? Visibility.Visible : Visibility.Collapsed;
-            SeitenText.Text = $"Paarungen {erster + 1}–{letzter} von {anzahl}";
-            ZurueckButton.IsEnabled = _seite > 0;
-            WeiterButton.IsEnabled = _seite < seiten - 1;
+            SpaltenNeuAufbauen(aufteilung);
+            BlaetterleisteAnzeigen(aufteilung, anzahl);
         }
 
+        SpaltenBreitenSetzen(aufteilung.SpaltenBreite);
+    }
+
+    private void LeerAnzeigen()
+    {
+        SpaltenGrid.Children.Clear();
+        SpaltenGrid.ColumnDefinitions.Clear();
+        BlaetterLeiste.Visibility = Visibility.Collapsed;
+        _aufgebaut = (0, 0, -1);
+    }
+
+    private void SpaltenNeuAufbauen(PaarungsSpaltenAufteilung aufteilung)
+    {
+        SpaltenGrid.Children.Clear();
+        SpaltenGrid.ColumnDefinitions.Clear();
+        int erster = _seite * aufteilung.Spalten * aufteilung.Zeilen;
+        for (int s = 0; s < aufteilung.Spalten; s++)
+        {
+            var teil = _eintraege.Skip(erster + s * aufteilung.Zeilen).Take(aufteilung.Zeilen).ToList();
+            if (teil.Count == 0) break;
+
+            SpaltenGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            var liste = new ItemsControl
+            {
+                ItemsSource = teil,
+                ItemTemplate = PaarungTemplate,
+                Margin = new Thickness(s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Top
+            };
+            Grid.SetColumn(liste, s);
+            SpaltenGrid.Children.Add(liste);
+        }
+        _aufgebaut = (aufteilung.Spalten, aufteilung.Zeilen, _seite);
+    }
+
+    private void BlaetterleisteAnzeigen(PaarungsSpaltenAufteilung aufteilung, int anzahl)
+    {
+        int erster = _seite * aufteilung.Spalten * aufteilung.Zeilen;
+        int letzter = Math.Min(anzahl, erster + aufteilung.Spalten * aufteilung.Zeilen);
+        BlaetterLeiste.Visibility = aufteilung.Seiten > 1 ? Visibility.Visible : Visibility.Collapsed;
+        SeitenText.Text = $"Paarungen {erster + 1}–{letzter} von {anzahl}";
+        ZurueckButton.IsEnabled = _seite > 0;
+        WeiterButton.IsEnabled = _seite < aufteilung.Seiten - 1;
+    }
+
+    private void SpaltenBreitenSetzen(double spaltenBreite)
+    {
         for (int s = 0; s < SpaltenGrid.ColumnDefinitions.Count; s++)
-            SpaltenGrid.ColumnDefinitions[s].Width = new GridLength(spaltenBreite + (s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND));
+            SpaltenGrid.ColumnDefinitions[s].Width =
+                new GridLength(spaltenBreite + (s == 0 ? 0 : PaarungsSpaltenAufteilung.SPALTEN_ABSTAND));
     }
 }
