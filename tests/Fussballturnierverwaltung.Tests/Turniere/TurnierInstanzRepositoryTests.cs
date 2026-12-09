@@ -172,4 +172,24 @@ public class TurnierInstanzRepositoryTests
         var geladen = await repo.FindenNachIdMitRundenAsync(instanzId);
         geladen!.Runden.Single().TabellenBereiche.Should().ContainSingle(b => b.Bezeichnung == "Abstieg");
     }
+
+    // ── Feldabdeckung (#511, K2) ──────────────────────────────────────────────
+
+    [Fact]
+    public async Task RundenErsetzenAsync_AktualisiertJedesEinfacheRundenfeldAufAbweichendenWert()
+    {
+        using var ctx = NeuerContext();
+        var instanzId = await InstanzAnlegenAsync(ctx);
+        var repo = new TurnierInstanzRepository(ctx);
+        await repo.RundenErsetzenAsync(instanzId, [new TurnierRunde { TurnierInstanzId = instanzId, Name = "Alt", Reihenfolge = 1 }]);
+
+        var soll = RundenFeldAbdeckung.AbweichendeRunde();
+        soll.TurnierInstanzId = instanzId;
+        await repo.RundenErsetzenAsync(instanzId, [soll]);
+
+        ctx.ChangeTracker.Clear();
+        var geladen = await ctx.TurnierRunden.SingleAsync(r => r.TurnierInstanzId == instanzId);
+        RundenFeldAbdeckung.Abweichungen(soll, geladen).Should().BeEmpty(
+            "jedes Feld, das RundeUebernehmen vergisst, geht beim Speichern still verloren");
+    }
 }

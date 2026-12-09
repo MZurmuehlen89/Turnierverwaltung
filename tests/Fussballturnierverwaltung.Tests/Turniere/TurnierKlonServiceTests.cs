@@ -342,4 +342,56 @@ public class TurnierKlonServiceTests
 
         (await ctx.Auslosungen.Where(a => a.TurnierInstanzId == klon.Id).ToListAsync()).Should().BeEmpty();
     }
+
+    // ── Feldabdeckung (#511, K1/K3) ───────────────────────────────────────────
+
+    private static async Task<(TurnierverwaltungDbContext Ctx, TurnierRunde Quelle, TurnierInstanz Klon)> AbweichendeRundeKlonenAsync()
+    {
+        var ctx = NeuerContext();
+        var quelle = RundenFeldAbdeckung.AbweichendeRunde();
+        quelle.TurnierInstanzId = 50;
+        quelle.TabellenBereiche = [new TabellenBereich { PlatzVon = 3, PlatzBis = 4, Art = TabellenBereichArt.Relegation, Bezeichnung = "Quelle" }];
+        ctx.TurnierInstanzen.Add(new TurnierInstanz { Id = 50, Name = "Quelle", SaisonOderJahr = "2026", Status = TurnierStatus.Geplant });
+        ctx.TurnierRunden.Add(quelle);
+        await ctx.SaveChangesAsync();
+
+        var klon = await ServiceFuer(ctx).KlonenAsync(50, "Klon", "2027", TurnierStatus.Geplant);
+        return (ctx, quelle, klon);
+    }
+
+    [Fact]
+    public void RundenFeldAbdeckung_PruefteMehrAlsDreiSigFelder()
+    {
+        // Schutz gegen eine leere Reflection-Auswahl, die jeden Feldtest still bestehen ließe.
+        RundenFeldAbdeckung.GeprueftEigenschaften().Count.Should().BeGreaterThan(25);
+    }
+
+    [Fact]
+    public async Task KlonenAsync_KopiertJedesEinfacheRundenfeldMitAbweichendemWert()
+    {
+        var (ctx, quelle, klon) = await AbweichendeRundeKlonenAsync();
+        using var _ = ctx;
+
+        RundenFeldAbdeckung.Abweichungen(quelle, klon.Runden.Single()).Should().BeEmpty(
+            "jedes Feld, das RundeKopieren vergisst, geht beim Klonen still verloren");
+    }
+
+    [Fact]
+    public async Task KlonenAsync_ListenUndTabellenbereicheSindEigeneObjekteDesKlons()
+    {
+        var (ctx, quelle, klon) = await AbweichendeRundeKlonenAsync();
+        using var _ = ctx;
+        var kopie = klon.Runden.Single();
+
+        kopie.VorgegebeneAuslosungsregeln.Should().NotBeSameAs(quelle.VorgegebeneAuslosungsregeln);
+        kopie.GastgeberGruppen.Should().NotBeSameAs(quelle.GastgeberGruppen);
+        var vorher = quelle.GastgeberGruppen.ToList();
+        kopie.GastgeberGruppen.Add(99);
+        quelle.GastgeberGruppen.Should().Equal(vorher);
+
+        var bereich = kopie.TabellenBereiche.Single();
+        bereich.Should().NotBeSameAs(quelle.TabellenBereiche.Single());
+        bereich.Bezeichnung = "Klon";
+        quelle.TabellenBereiche.Single().Bezeichnung.Should().Be("Quelle");
+    }
 }
