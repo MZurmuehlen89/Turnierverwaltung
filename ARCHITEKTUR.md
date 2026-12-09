@@ -171,7 +171,7 @@ Galt für das frühere Konsolenprojekt (Root-Namespace `Fussballturnierverwaltun
 
 **Entscheidung:** Das Startup-Projekt (WinUi) verwendet `Microsoft.Extensions.Hosting` für DI, Logging (Serilog) und Konfiguration.
 
-**Begründung:** Standardisierter Aufbau; als es noch mehrere Oberflächen gab, teilten sie sich so denselben Registrierungscode. Alle Services werden in `App.xaml.cs` registriert, `InfrastrukturErweiterungen.AddInfrastruktur()` kapselt die Infrastructure-Registrierung.
+**Begründung:** Standardisierter Aufbau; als es noch mehrere Oberflächen gab, teilten sie sich so denselben Registrierungscode. `App.HostErstellen` baut den Host; die Fach- und Oberflächendienste registriert `DienstRegistrierung.AddAnwendung` (WinUi, themenweise Methoden, #512), `InfrastrukturErweiterungen.AddInfrastruktur()` kapselt die Infrastructure-Registrierung.
 
 ### AD-007: NavigationService erstellt einen neuen DI-Scope pro Navigation
 
