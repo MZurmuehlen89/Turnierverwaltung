@@ -30,6 +30,8 @@ public class TurnierKlonService(
                 TurnierValidator.VorlagenEindeutigkeitValidieren(neuerName, quelle.Variante, null, vorlagen));
         }
 
+        // Reihenfolge ist Pflicht: die Regeln verweisen auf Zielrunden, die erst nach allen Runden existieren.
+        // Gespeichert wird genau einmal, am Ende.
         var neu = KopfKopieren(quelle, neuerName, neueSaisonOderJahr, zielStatus);
         var rundenNachQuellId = RundenKopieren(quelle, neu);
         UebergangsregelnKopieren(quelle, rundenNachQuellId);
@@ -45,8 +47,7 @@ public class TurnierKlonService(
 
     private static TurnierInstanz KopfKopieren(
         TurnierInstanz quelle, string neuerName, string neueSaisonOderJahr, TurnierStatus zielStatus)
-    {
-        var neu = new TurnierInstanz
+        => new()
         {
             Name                  = neuerName.Trim(),
             SaisonOderJahr        = neueSaisonOderJahr.Trim(),
@@ -62,9 +63,8 @@ public class TurnierKlonService(
             StandardRegelwerkId   = quelle.StandardRegelwerkId,
             DynamischeTeamstaerkeAktiv = quelle.DynamischeTeamstaerkeAktiv
         };
-        return neu;
-    }
 
+    /// <summary>Liefert die Zuordnung Quell-Id → neue Runde für die Übergangsregeln und Vorbelegungen.</summary>
     private static Dictionary<int, TurnierRunde> RundenKopieren(TurnierInstanz quelle, TurnierInstanz neu)
     {
         var rundenNachQuellId = new Dictionary<int, TurnierRunde>();
@@ -77,15 +77,14 @@ public class TurnierKlonService(
         return rundenNachQuellId;
     }
 
-    // Die Regeln kommen nach allen Runden, weil sie auf noch nicht angelegte Zielrunden verweisen können.
     private static void UebergangsregelnKopieren(TurnierInstanz quelle, Dictionary<int, TurnierRunde> rundenNachQuellId)
     {
-        foreach (var runde in quelle.Runden)
-        foreach (var regel in runde.Uebergangsregeln)
+        foreach (var regel in quelle.Runden.SelectMany(r => r.Uebergangsregeln))
         {
-            rundenNachQuellId[regel.QuellRundeId].Uebergangsregeln.Add(new Uebergangsregel
+            var quellRunde = rundenNachQuellId[regel.QuellRundeId];
+            quellRunde.Uebergangsregeln.Add(new Uebergangsregel
             {
-                QuellRunde     = rundenNachQuellId[regel.QuellRundeId],
+                QuellRunde     = quellRunde,
                 ZielRunde      = rundenNachQuellId[regel.ZielRundeId],
                 GruppeIndex    = regel.GruppeIndex,
                 PlatzierungVon = regel.PlatzierungVon,
