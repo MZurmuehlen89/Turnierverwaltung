@@ -66,6 +66,19 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        _host = HostErstellen();
+        var zufallsquelle = _host.Services.GetRequiredService<Zufallsquelle>();
+        if (zufallsquelle.FesterSeed is { } seed)
+            Log.Warning("Fester Zufalls-Seed {Seed} aktiv (Zufall:Seed): Auslosungen und Simulationen wiederholen sich.", seed);
+        _host.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
+
+        if (!await DatenbankVorbereitenAsync()) return;
+
+        HauptfensterZeigen();
+    }
+
+    private static IHost HostErstellen()
+    {
         var logPfad = Path.Combine(Datenpfade.Logs, "turnierverwaltung-.log");
 
         // Vor dem Host: Serilog braucht den Schalter schon beim Aufbau (#413).
@@ -85,16 +98,13 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
         // Fester Seed nur für GUI-Tests (#519, #494), sonst bleibt Zufall wie bisher
         var zufallsquelle = new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed"));
-
         builder.Services.AddAnwendung(zufallsquelle);
 
-        _host = builder.Build();
-        if (zufallsquelle.FesterSeed is { } seed)
-            Log.Warning("Fester Zufalls-Seed {Seed} aktiv (Zufall:Seed): Auslosungen und Simulationen wiederholen sich.", seed);
-        _host.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
+        return builder.Build();
+    }
 
-        if (!await DatenbankVorbereitenAsync()) return;
-
+    private void HauptfensterZeigen()
+    {
         _window = new MainWindow(
             _host.Services.GetRequiredService<MainViewModel>(),
             _host.Services.GetRequiredService<ThemeService>(),
