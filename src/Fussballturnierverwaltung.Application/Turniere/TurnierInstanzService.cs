@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Turniere;
 
+#pragma warning disable S107 // Turnier, Runden und Regeln werden gemeinsam geprüft und gespeichert; weiteres Teilen wäre eine Aufteilung nur für die Zahl (#511)
 public class TurnierInstanzService(
     ITurnierInstanzRepository repository,
     ITurnierRundeRepository rundeRepository,
@@ -16,6 +17,7 @@ public class TurnierInstanzService(
     UebergangsregelService uebergangsregelService,
     KoRegelwerkPruefung koRegelwerkPruefung, // #624: Konfigurationspruefung K.-o.-Runde ↔ Regelwerk
     ILogger<TurnierInstanzService> logger)
+#pragma warning restore S107
 {
     public Task<IReadOnlyList<TurnierInstanz>> AlleAbrufenAsync(CancellationToken ct = default)
         => repository.AlleFindenMitVorlageAsync(ct);
