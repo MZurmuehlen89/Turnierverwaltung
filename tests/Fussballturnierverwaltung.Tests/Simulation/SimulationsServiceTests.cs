@@ -293,6 +293,34 @@ public class SimulationsServiceTests
         Gespielt().Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
     }
 
+    // #773 (MiniTurnier_GruppeAuswahlUndRunde_TreffenNurIhreSpiele): Gruppe zurücksetzen, nur die Auswahl simulieren,
+    // die ganze Runde zurücksetzen – jede Ebene trifft genau ihre Spiele.
+    [Fact]
+    public async Task GruppeZuruecksetzen_AuswahlSimulieren_RundeZuruecksetzen_TreffenNurIhreSpiele()
+    {
+        await using var ctx = SimulationsDienste.NeuerContext();
+        GrunddatenAnlegen(ctx, mannschaften: 8);
+        GruppenphaseAnlegen(ctx);
+        ctx.SaveChanges();
+        var service = SimulationsDienste.Service(ctx, TestZufall.Folge());
+        var ergebnisse = SimulationsDienste.ErgebnisService(ctx);
+        int[] gruppeA = [1, 2, 3, 4];
+        int[] Gespielt() => [.. SpieleMitErgebnis(ctx).Where(s => s.Ergebnis != null).Select(s => s.Id)];
+
+        (await service.GruppeSimulierenAsync(1, gruppeA, seed: 1)).Should().Be(4);
+        Gespielt().Should().Equal(1, 2, 3, 4);
+
+        await ergebnisse.MehrereErgebnisseLoeschenAsync([1, 2, 3, 4]);
+        Gespielt().Should().BeEmpty("die Gruppe ist zurückgesetzt");
+
+        (await service.SpieleSimulierenAsync([2, 7], seed: 2)).Should().Be(2);
+        Gespielt().Should().Equal(2, 7);
+
+        await ergebnisse.MehrereErgebnisseLoeschenAsync([.. SpieleMitErgebnis(ctx).Select(s => s.Id)]);
+        Gespielt().Should().BeEmpty();
+        SpieleMitErgebnis(ctx).Should().HaveCount(8, "das Zurücksetzen löscht keine Spiele");
+    }
+
     // ── Spielbedeutung (#668, K4) ─────────────────────────────────────────────
 
     // Der Service gibt die Spielbedeutung der Runde an die Engine weiter: gleicher Seed, gleiches Spiel wie ein

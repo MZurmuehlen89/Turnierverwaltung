@@ -21,13 +21,20 @@ internal static class SimulationsDienste
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+    /// <summary>Der Ergebnis-Dienst der App (Ergebnisse setzen und zurücksetzen) auf demselben Kontext.</summary>
+    public static SpielErgebnisService ErgebnisService(TurnierverwaltungDbContext ctx)
+    {
+        var dienste = new SpielplanDienste(ctx);
+        return new SpielErgebnisService(
+            new SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
+            NullLogger<SpielErgebnisService>.Instance);
+    }
+
     public static SimulationsService Service(TurnierverwaltungDbContext ctx, Zufallsquelle zufallsquelle)
     {
         var spielRepo = new SpielRepository(ctx);
         var instanzRepo = new TurnierInstanzRepository(ctx);
-        var dienste = new SpielplanDienste(ctx);
-        var ergebnisService = new SpielErgebnisService(
-            spielRepo, new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade, NullLogger<SpielErgebnisService>.Instance);
+        var ergebnisService = ErgebnisService(ctx);
         return new SimulationsService(
             spielRepo, instanzRepo, ergebnisService, new SimulationsLaufRepository(ctx),
             new TabellenbedarfQuelle(new TurnierRundeRepository(ctx), new UebergangsregelRepository(ctx), new RegelwerkRepository(ctx),

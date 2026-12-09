@@ -20,10 +20,11 @@ internal sealed class SpielplanDienste
         var mannschaftRepo = new MannschaftRepository(ctx);
         var auslosungRepo = new AuslosungRepository(ctx);
         var uebergangsregelRepo = new UebergangsregelRepository(ctx);
-        var tabellen  = new TabellenService(rundeRepo, spielRepo, new RegelwerkRepository(ctx), new RanglisteRepository(ctx), new AuslosungRepository(ctx), new UebergangsregelRepository(ctx));
+        var tabellen = new TabellenService(rundeRepo, spielRepo, new RegelwerkRepository(ctx), new RanglisteRepository(ctx), new AuslosungRepository(ctx), new UebergangsregelRepository(ctx));
         var generatoren = new SpielplanGeneratorFactory(
             [new KoRundeGenerator(), new RoundRobinGenerator(), new TopfLigaGenerator(TestZufall.Folge()), new SchweizerSystemGenerator()]);
 
+        TabellenService = tabellen;
         Quellverknuepfung = new KoQuellverknuepfung(rundeRepo, spielRepo, NullLogger<KoQuellverknuepfung>.Instance);
         var zwischenspeicher = new TabellenZwischenspeicher(tabellen, spielRepo);
         Aufloesung = new PlatzhalterAufloesung(
@@ -43,6 +44,7 @@ internal sealed class SpielplanDienste
         Qualifikanten = new QualifikantenAufloesung(Aufloesung, zwischenspeicher, rundeRepo, mannschaftRepo);
     }
 
+    public TabellenService TabellenService { get; }
     public SpielplanService Spielplan { get; }
     public SchweizerRundenfolge Schweizer { get; }
     public KoQuellverknuepfung Quellverknuepfung { get; }
