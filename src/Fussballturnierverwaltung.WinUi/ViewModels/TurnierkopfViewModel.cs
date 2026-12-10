@@ -12,7 +12,6 @@ using Fussballturnierverwaltung.WinUi.Dialoge;
 using Fussballturnierverwaltung.WinUi.Helpers;
 using Fussballturnierverwaltung.WinUi.Navigation;
 using Fussballturnierverwaltung.WinUi.Ribbon;
-using Fussballturnierverwaltung.WinUi.Views;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -434,9 +433,9 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         // Vor dem Öffnen fragen — der Erstellen-Dialog ist selbst ein ContentDialog, nur einer kann offen sein.
         if (!await AenderungBestaetigtAsync()) return;
 
-        var dialog = new AusVorlageErstellenDialog(_service, _klonService);
-        await _dialogService.AnzeigenAsync(dialog);
-        if (dialog.ViewModel.ErstellteInstanz is { } neu)
+        var viewModel = new AusVorlageErstellenViewModel(_service, _klonService);
+        await _dialogService.AusVorlageErstellenAnzeigenAsync(viewModel);
+        if (viewModel.ErstellteInstanz is { } neu)
             InstanzGeaendert?.Invoke(neu);
     }
 

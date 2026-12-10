@@ -176,7 +176,9 @@ public static class DienstRegistrierung
         services.AddSingleton<AusgewaehlteTurnierInstanzService>();
         services.AddSingleton(zufallsquelle);
         services.AddSingleton<ThemeService>();
-        services.AddSingleton<IDialogService, DialogService>();
+        // MainWindow braucht die konkrete Klasse (XamlRoot, Fenster); die ViewModels dieselbe Instanz als Schnittstelle (#610).
+        services.AddSingleton<DialogService>();
+        services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<DialogService>());
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<MainViewModel>();
     }

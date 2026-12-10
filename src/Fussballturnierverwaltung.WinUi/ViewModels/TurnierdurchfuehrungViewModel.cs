@@ -5,7 +5,6 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.WinUi.Dialoge;
 using Fussballturnierverwaltung.WinUi.Navigation;
 using Fussballturnierverwaltung.WinUi.Ribbon;
-using Fussballturnierverwaltung.WinUi.Views;
 using Microsoft.Extensions.Logging;
 using System.Windows.Input;
 
@@ -130,8 +129,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         // und davon kann nur einer gleichzeitig offen sein (#406).
         if (!await AuslosungTab.VerlassenBestaetigtAsync()) return;
 
-        var dialog = new TurnierAuswahlDialog(TabKoordinator);
-        await _dialogService.AnzeigenAsync(dialog);
+        await _dialogService.TurnierAuswahlAnzeigenAsync(TabKoordinator);
     }
 
     public override async Task AktivierenAsync()

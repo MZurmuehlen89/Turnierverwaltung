@@ -1,5 +1,4 @@
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
+using Fussballturnierverwaltung.WinUi.ViewModels;
 
 namespace Fussballturnierverwaltung.WinUi.Dialoge;
 
@@ -18,12 +17,6 @@ public enum UngespeichertAntwort
 /// </summary>
 public interface IDialogService
 {
-    void XamlRootSetzen(XamlRoot root);
-
-    /// <summary>Vom MainWindow beim Start gesetzt — nötig für <see cref="BilddateiWaehlenAsync"/>,
-    /// da FileOpenPicker unter WinUI 3 Desktop ein Fenster-Handle (HWND) braucht.</summary>
-    void FensterSetzen(Window fenster);
-
     Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync();
 
     Task<bool> BestaetigenAsync(string titel, string nachricht);
@@ -42,8 +35,11 @@ public interface IDialogService
     /// Standardordner (Dokumente) und muss ggf. selbst navigieren.</summary>
     Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige);
 
-    /// <summary>Setzt den aktuellen XamlRoot auf den übergebenen, selbst erstellten ContentDialog
-    /// (#285) und zeigt ihn an — ViewModels bauen ihre eigenen, fachspezifischen ContentDialogs, kennen aber keinen
-    /// XamlRoot; das übernimmt zentral dieser Service (siehe Klassenkommentar oben).</summary>
-    Task<ContentDialogResult> AnzeigenAsync(ContentDialog dialog);
+    /// <summary>Zeigt den „Aus Vorlage erstellen“-Dialog (#297) für das übergebene ViewModel; das Ergebnis steht danach
+    /// in <see cref="AusVorlageErstellenViewModel.ErstellteInstanz"/>. Die Rückfrage vor dem Öffnen gehört dem Aufrufer:
+    /// es kann nur ein ContentDialog offen sein (#406).</summary>
+    Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel);
+
+    /// <summary>Zeigt die Popup-Turnierauswahl (#300); die Auswahl wirkt sofort im Koordinator, der Dialog schließt nur.</summary>
+    Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator);
 }

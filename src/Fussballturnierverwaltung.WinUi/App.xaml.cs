@@ -116,7 +116,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         _window = new MainWindow(
             _host.Services.GetRequiredService<MainViewModel>(),
             _host.Services.GetRequiredService<ThemeService>(),
-            _host.Services.GetRequiredService<IDialogService>());
+            _host.Services.GetRequiredService<DialogService>());
         _window.Activate();
         // Das Startfenster (#49) lief ohne Hauptfenster – ab jetzt beendet das Schließen des letzten Fensters die App.
         DispatcherShutdownMode = DispatcherShutdownMode.OnLastWindowClose;

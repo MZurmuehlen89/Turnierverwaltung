@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.WinUi.Views;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
@@ -9,7 +11,11 @@ public class DialogService : IDialogService
     private XamlRoot? _xamlRoot;
     private Window? _fenster;
 
+    /// <summary>Vom MainWindow beim Start gesetzt (der XamlRoot erst nach <c>Loaded</c>).</summary>
     public void XamlRootSetzen(XamlRoot root) => _xamlRoot = root;
+
+    /// <summary>Vom MainWindow beim Start gesetzt — nötig für die Datei-Dialoge, da FileOpenPicker unter WinUI 3
+    /// Desktop ein Fenster-Handle (HWND) braucht.</summary>
     public void FensterSetzen(Window fenster) => _fenster = fenster;
 
     public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync()
@@ -47,7 +53,13 @@ public class DialogService : IDialogService
         return await AnzeigenAsync(dialog) == ContentDialogResult.Primary;
     }
 
-    public async Task<ContentDialogResult> AnzeigenAsync(ContentDialog dialog)
+    public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)
+        => await AnzeigenAsync(new AusVorlageErstellenDialog(viewModel));
+
+    public async Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator)
+        => await AnzeigenAsync(new TurnierAuswahlDialog(tabKoordinator));
+
+    private async Task<ContentDialogResult> AnzeigenAsync(ContentDialog dialog)
     {
         dialog.XamlRoot = _xamlRoot;
         // Popups (ContentDialog eingeschlossen) hängen nicht im Visual Tree unterhalb von RootGrid und

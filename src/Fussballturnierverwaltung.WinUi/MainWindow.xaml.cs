@@ -24,7 +24,7 @@ public sealed partial class MainWindow : Window
     private int _neuUnterpunkteAnzahl;
 
     private readonly ThemeService _themeService;
-    private readonly IDialogService _dialogService;
+    private readonly DialogService _dialogService;
     private readonly DispatcherQueueTimer _ribbonAktualisierenTimer;
     private readonly BereichsbildAnzeige _bereichsbild;
 
@@ -32,7 +32,7 @@ public sealed partial class MainWindow : Window
 
     public LadeanzeigeViewModel Ladeanzeige { get; }
 
-    public MainWindow(MainViewModel viewModel, ThemeService themeService, IDialogService dialogService)
+    public MainWindow(MainViewModel viewModel, ThemeService themeService, DialogService dialogService)
     {
         ViewModel = viewModel;
         _themeService = themeService;

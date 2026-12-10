@@ -53,9 +53,11 @@ dialog (found while porting the Ranglisten-Import in #285; the import was remove
 workarounds: (1) merge a parent-dialog + child-dialog pair into one ContentDialog with a list+form layout, or
 better make it a page tab, which avoids the problem entirely; (2) replace a child dialog with an inline expanding
 form directly in the triggering row/element instead of a popup. A `ViewModel`-owned
-`ContentDialog` also has no `XamlRoot` of its own — `IDialogService.AnzeigenAsync(ContentDialog)` sets it
-centrally (mirrors the WPF original, where the ViewModel directly opens the `Window`; see
-`TurnierkopfViewModel.AusVorlageErstellenAsync`).
+`ContentDialog` also has no `XamlRoot` of its own. ViewModels never see a `ContentDialog` (#610, the ViewModel layer must
+stay free of WinUI types): `IDialogService` has one method per dialog (`AusVorlageErstellenAnzeigenAsync(viewModel)`,
+`TurnierAuswahlAnzeigenAsync(koordinator)`), `DialogService` builds the dialog and sets the `XamlRoot`. `MainWindow` gets
+the concrete `DialogService` (`XamlRootSetzen`, `FensterSetzen`); `IDialogService` is the **same** singleton instance,
+otherwise the ViewModels' dialogs have no `XamlRoot`.
 
 **`Flyout.Content` sizing is fought over by two containers**: the System-provided `FlyoutPresenter` that wraps
 whatever you assign to `Flyout.Content` has its own default `MaxWidth` and its own internal scroll handling,

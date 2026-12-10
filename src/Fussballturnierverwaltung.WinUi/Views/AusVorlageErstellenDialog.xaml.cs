@@ -1,4 +1,3 @@
-using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.WinUi.ViewModels;
 using Microsoft.UI.Xaml.Controls;
 
@@ -8,10 +7,10 @@ public sealed partial class AusVorlageErstellenDialog : ContentDialog
 {
     public AusVorlageErstellenViewModel ViewModel { get; }
 
-    public AusVorlageErstellenDialog(TurnierInstanzService instanzService, TurnierKlonService klonService)
+    public AusVorlageErstellenDialog(AusVorlageErstellenViewModel viewModel)
     {
         InitializeComponent();
-        ViewModel = new AusVorlageErstellenViewModel(instanzService, klonService);
+        ViewModel = viewModel;
         DataContext = ViewModel;
         Loaded += async (_, _) => await ViewModel.LadenAsync();
     }
