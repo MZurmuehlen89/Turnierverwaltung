@@ -5,10 +5,11 @@ using static Fussballturnierverwaltung.GuiTests.MiniTurnier;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Kernablauf (#522): Turnier aus Vorlage anlegen → Runde für Runde auslosen und simulieren → das Ergebnis
-/// ist in sich stimmig — im Spielplan, im Turnierbaum (#534: rundenweise und Gesamtübersicht zeigen dieselben Spiele,
-/// das Siegerfeld den Finalsieger) und in der Statistik (Gesamttabelle, Platzierungen). Geprüft werden nur Invarianten, keine festen Werte: Der Seed (4711) macht einen Fehlschlag
-/// reproduzierbar, aber gewollte Änderungen an Auslosung oder Simulation sollen den Test nicht brechen.</summary>
+/// <summary>Kernablauf (#522): Turnier aus Vorlage anlegen → Runde für Runde auslosen und simulieren → der Spielplan
+/// zeigt alle Spiele und der Turnierbaum (#534) in beiden Ansichten dieselben K.-o.-Spiele, das Siegerfeld den
+/// Finalsieger. Die Fachinvarianten des Ablaufs (K.-o.-Folge, Gesamtbilanz, Platzierungen, Halbfinale über Kreuz)
+/// prüft <c>GruppenUndKoAblaufTests</c> als Unit-Test (#775); hier bleibt die Verdrahtung und die Anzeige des
+/// Baums. Der Seed (4711) macht einen Fehlschlag reproduzierbar.</summary>
 public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     [Fact]
@@ -32,17 +33,10 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
         var spielplan = turnier.Spielplan();
         var fortschritt = spielplan.Fortschritt;
         var baum = BaumLesen(spielplan);
-        var statistik = turnier.Statistik();
-        statistik.AuswertungWaehlen("Gesamt");
-        var tabelle = statistik.Tabelle();
-        statistik.AuswertungWaehlen("Turnier");
-        var platzierungen = statistik.Platzierungen();
 
-        AlleSpieleGespielt(fortschritt, spiele);
-        string sieger = KoRundenFolgerichtig(spiele);
+        fortschritt.Should().Be((SPIELE_GESAMT, SPIELE_GESAMT));
+        string sieger = spiele[FINALE].Single().Sieger!;
         BaumZeigtDieKoSpiele(baum, spiele, sieger);
-        GesamttabelleStimmig(tabelle, spiele);
-        PlatzierungenStimmig(platzierungen, spiele);
         TestContext.Current.TestOutputHelper?.WriteLine($"Turniersieger: {sieger}");
     }
 
@@ -76,33 +70,7 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
         return new BaumStand(rundenweise.Distinct().ToList(), siegerRundenweise, gesamt, siegerGesamt);
     }
 
-    // ── Invarianten ───────────────────────────────────────────────────────────
-
-    private static void AlleSpieleGespielt(
-        (int Gespielt, int Gesamt) fortschritt, Dictionary<string, IReadOnlyList<SpielZeile>> spiele)
-    {
-        fortschritt.Should().Be((SPIELE_GESAMT, SPIELE_GESAMT));
-        spiele[GRUPPENPHASE].Should().HaveCount(SPIELE_GRUPPENPHASE);
-        foreach (var (runde, anzahl) in KoRunden)
-            spiele[runde].Should().HaveCount(anzahl, $"{runde} hat {anzahl} Spiel(e)");
-        spiele.Values.SelectMany(s => s).Should().OnlyContain(s => s.IstGespielt);
-        Teams(spiele[GRUPPENPHASE]).Should().HaveCount(TEAMS);
-    }
-
-    /// <summary>Halbfinalsieger spielen das Finale, Halbfinalverlierer um Platz 3, K.-o.-Spiele enden nie
-    /// unentschieden. Liefert den Turniersieger.</summary>
-    private static string KoRundenFolgerichtig(Dictionary<string, IReadOnlyList<SpielZeile>> spiele)
-    {
-        var koSpiele = KoRunden.SelectMany(r => spiele[r.Runde]).ToList();
-        koSpiele.Should().OnlyContain(s => s.Sieger != null, "ein K.-o.-Spiel hat immer einen Sieger");
-
-        var halbfinale = spiele[HALBFINALE];
-        Teams(halbfinale).Should().HaveCount(4).And.BeSubsetOf(Teams(spiele[GRUPPENPHASE]));
-        Teams(spiele[FINALE]).Should().BeEquivalentTo(halbfinale.Select(s => s.Sieger!));
-        Teams(spiele[SPIEL_UM_PLATZ_DREI]).Should().BeEquivalentTo(halbfinale.Select(s => s.Verlierer!));
-
-        return spiele[FINALE].Single().Sieger!;
-    }
+    // ── Anzeige ───────────────────────────────────────────────────────────────
 
     /// <summary>Beide Ansichten des Baums zeigen genau die K.-o.-Spiele des Spielplans mit ihrem Stand, das
     /// Siegerfeld den Finalsieger.</summary>
@@ -116,26 +84,4 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
             "die Gesamtübersicht zeigt die K.-o.-Spiele wie der Spielplan");
         (baum.SiegerRundenweise, baum.SiegerGesamt).Should().Be((sieger, sieger), "das Siegerfeld zeigt den Finalsieger");
     }
-
-    /// <summary>Platzierungen der Statistik: Finalsieger, Finalverlierer, Sieger und Verlierer des Spiels um Platz 3.</summary>
-    private static void PlatzierungenStimmig(
-        IReadOnlyList<string> platzierungen, Dictionary<string, IReadOnlyList<SpielZeile>> spiele)
-    {
-        var finale = spiele[FINALE].Single();
-        var platzDrei = spiele[SPIEL_UM_PLATZ_DREI].Single();
-        platzierungen.Should().Equal(finale.Sieger, finale.Verlierer, platzDrei.Sieger, platzDrei.Verlierer);
-    }
-
-    /// <summary>Gesamttabelle: die 8 Teams, Halbfinalisten mit 5 Spielen, alle anderen mit 3.</summary>
-    private static void GesamttabelleStimmig(
-        IReadOnlyList<TabellenZeile> tabelle, Dictionary<string, IReadOnlyList<SpielZeile>> spiele)
-    {
-        tabelle.Should().HaveCount(TEAMS);
-        var halbfinalisten = Teams(spiele[HALBFINALE]);
-        TabellenPruefung.Stimmig(tabelle,
-            Teams(spiele[GRUPPENPHASE]).ToDictionary(t => t, t => halbfinalisten.Contains(t) ? 5 : 3));
-    }
-
-    private static HashSet<string> Teams(IEnumerable<SpielZeile> spiele) =>
-        [.. spiele.SelectMany(s => new[] { s.Heim, s.Auswaerts })];
 }
