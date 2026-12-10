@@ -1,8 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Statistiken;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
-using Microsoft.UI.Text;
-using Windows.UI.Text;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
@@ -56,7 +54,6 @@ public record StatistikSpalte(string Titel, string Erlaeuterung, double Breite);
 
 public record StatistikZelle(string Text, double Breite, bool Hervorgehoben = false)
 {
-    public FontWeight Schriftstaerke => Hervorgehoben ? FontWeights.Bold : FontWeights.Normal;
 }
 
 /// <param name="Mannschaft">Für das Wappen; <c>null</c> bei Zeilen, die keine einzelne Mannschaft zeigen.</param>

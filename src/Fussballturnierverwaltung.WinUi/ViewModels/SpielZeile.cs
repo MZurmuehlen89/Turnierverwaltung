@@ -55,7 +55,6 @@ public partial class SpielZeile : ObservableObject
     /// <summary>Erste Zeile einer Hin-/Rückspiel-Paarung nach der ersten (Issue #340) — bekommt Abstand nach oben,
     /// damit Paarungen wie in der kicker-Paarungsansicht als Block erkennbar sind.</summary>
     public bool IstPaarungsStart { get; init; }
-    public Microsoft.UI.Xaml.Thickness PaarungsAbstand => IstPaarungsStart ? new(0, 10, 0, 0) : new(0);
     public string GruppeAnzeige => GruppeNummer.HasValue ? $"Gr.{GruppenKennung.Kennung(GruppeNummer.Value, Gruppenart)}" : "";
 
     /// <summary>Zwischenüberschrift über der ersten Zeile einer Gruppe in der Spieltag-Ansicht der Gruppenphase

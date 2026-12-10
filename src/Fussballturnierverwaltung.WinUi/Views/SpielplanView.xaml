@@ -107,7 +107,7 @@
                                   ContextRequested="SpielListView_ContextRequested">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid ColumnDefinitions="46,40,40,*,110,*,90" RowDefinitions="Auto,Auto" Padding="8,4" Margin="{Binding PaarungsAbstand}">
+                                    <Grid ColumnDefinitions="46,40,40,*,110,*,90" RowDefinitions="Auto,Auto" Padding="8,4" Margin="{Binding IstPaarungsStart, Converter={StaticResource PaarungsAbstand}}">
                                         <TextBlock Grid.Column="0" Text="{Binding SpieltagAnzeige}" AutomationProperties.AutomationId="Spiel.Kennung" FontSize="12" Opacity="0.6" />
                                         <TextBlock Grid.Column="1" Text="{Binding Spielnummer}" FontSize="12" Opacity="0.6" />
                                         <TextBlock Grid.Column="2" Text="{Binding GruppeAnzeige}" FontSize="11" Opacity="0.6" />

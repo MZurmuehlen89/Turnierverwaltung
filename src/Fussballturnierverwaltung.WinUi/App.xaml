@@ -67,6 +67,9 @@
 
             <!-- Global verfügbare Converter, analog zu Fussballturnierverwaltung.Wpf\App.xaml -->
             <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:FettWennWahrConverter x:Key="FettWennWahr" />
+            <conv:PaarungsAbstandConverter x:Key="PaarungsAbstand" />
+            <conv:TopfPaarLueckeConverter x:Key="TopfPaarLuecke" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
             <conv:TrennerSichtbarkeitConverter x:Key="TrennerSichtbarkeit" />

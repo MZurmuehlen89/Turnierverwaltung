@@ -40,7 +40,7 @@
                                        Width="18" Height="18" Stretch="Uniform" />
                                 <TextBlock Text="{Binding HeimName}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            AutomationProperties.AutomationId="TurnierBaum.KarteHeim"
-                                           FontWeight="{Binding HeimSchrift}" />
+                                           FontWeight="{Binding HeimIstSieger, Converter={StaticResource FettWennWahr}}" />
                             </StackPanel>
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding HeimScore}" FontSize="15" FontWeight="Bold" Margin="8,10,12,4" VerticalAlignment="Center"
                                        AutomationProperties.AutomationId="TurnierBaum.KarteHeimTore" />
@@ -54,7 +54,7 @@
                                        Width="18" Height="18" Stretch="Uniform" />
                                 <TextBlock Text="{Binding AuswaertsName}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            AutomationProperties.AutomationId="TurnierBaum.KarteAuswaerts"
-                                           FontWeight="{Binding AuswaertsSchrift}" />
+                                           FontWeight="{Binding AuswaertsIstSieger, Converter={StaticResource FettWennWahr}}" />
                             </StackPanel>
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AuswaertsScore}" FontSize="15" FontWeight="Bold" Margin="8,4,12,10" VerticalAlignment="Center"
                                        AutomationProperties.AutomationId="TurnierBaum.KarteAuswaertsTore" />
@@ -89,7 +89,7 @@
                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding HeimName}" FontSize="12"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                    AutomationProperties.AutomationId="TurnierBaum.KarteHeim"
-                                   FontWeight="{Binding HeimSchrift}" />
+                                   FontWeight="{Binding HeimIstSieger, Converter={StaticResource FettWennWahr}}" />
                         <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding HeimScore}" FontSize="13" FontWeight="Bold"
                                    VerticalAlignment="Center" AutomationProperties.AutomationId="TurnierBaum.KarteHeimTore" />
 
@@ -100,7 +100,7 @@
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AuswaertsName}" FontSize="12"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                    AutomationProperties.AutomationId="TurnierBaum.KarteAuswaerts"
-                                   FontWeight="{Binding AuswaertsSchrift}" />
+                                   FontWeight="{Binding AuswaertsIstSieger, Converter={StaticResource FettWennWahr}}" />
                         <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding AuswaertsScore}" FontSize="13" FontWeight="Bold"
                                    VerticalAlignment="Center" AutomationProperties.AutomationId="TurnierBaum.KarteAuswaertsTore" />
 

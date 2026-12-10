@@ -2,9 +2,7 @@ using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
-using Microsoft.UI.Text;
 using System.Globalization;
-using Windows.UI.Text;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
@@ -50,8 +48,6 @@ public class BracketKnotenAnzeige
     public bool IstPlatzhalterSpiel { get; init; }
     public bool HeimIstSieger { get; init; }
     public bool AuswaertsIstSieger { get; init; }
-    public FontWeight HeimSchrift => HeimIstSieger ? FontWeights.Bold : FontWeights.Normal;
-    public FontWeight AuswaertsSchrift => AuswaertsIstSieger ? FontWeights.Bold : FontWeights.Normal;
     public bool HatErgebnis { get; init; }
     public string HeimScore { get; init; } = "";
     public string AuswaertsScore { get; init; } = "";

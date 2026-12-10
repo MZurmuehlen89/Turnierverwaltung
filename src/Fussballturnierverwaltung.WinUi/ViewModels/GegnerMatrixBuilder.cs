@@ -3,7 +3,6 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
-using Microsoft.UI.Xaml;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -18,8 +17,6 @@ public static class GegnerMatrixBuilder
     private const string LEERE_ZELLE = "–";
     private const string HEIM = "Heim";
     private const string AUSWAERTS = "Auswärts";
-    private static readonly Thickness _rand = new(0, 0, 2, 0);
-    private static readonly Thickness _randNachTopfPaar = new(0, 0, 14, 0);
 
     /// <summary>Je Lostopf eine Matrix: Zeilen = Teams des Topfs, Spalten = je Gegner-Topf Heim- und
     /// Auswärtsgegner — jede Zelle ist eine eigene Instanz, damit die Hervorhebung pro Vorkommen gesetzt wird.
@@ -45,13 +42,13 @@ public static class GegnerMatrixBuilder
     }
 
     private static List<GegnerMatrixSpalte> Spalten(IReadOnlyList<GegnerPlanTopf> plan) =>
-        [.. plan.SelectMany(t => new[] { new GegnerMatrixSpalte(t.Name, HEIM, _rand), new GegnerMatrixSpalte(t.Name, AUSWAERTS, _rand) })];
+        [.. plan.SelectMany(t => new[] { new GegnerMatrixSpalte(t.Name, HEIM, false), new GegnerMatrixSpalte(t.Name, AUSWAERTS, false) })];
 
     private static List<GegnerMatrixSpalte> KompakteSpalten(IReadOnlyList<GegnerPlanTopf> plan) =>
-        [.. plan.Select((t, index) => new GegnerMatrixSpalte(t.Name, "", RandNach(index)))];
+        [.. plan.Select((t, index) => new GegnerMatrixSpalte(t.Name, "", LueckeNach(index)))];
 
     // Nach jedem Topf-Paar (1/2, 3/4, …) ein breiterer Abstand: aus jedem Paar ein Heim- und ein Auswärtsgegner.
-    private static Thickness RandNach(int topfIndex) => topfIndex % 2 == 1 ? _randNachTopfPaar : _rand;
+    private static bool LueckeNach(int topfIndex) => topfIndex % 2 == 1;
 
     private static GegnerMatrixZeile Zeile(GegnerPlanZeile zeile, Anzeigekontext kontext) => new()
     {
@@ -59,8 +56,8 @@ public static class GegnerMatrixBuilder
         Gegner = zeile.GegnerJeTopf
             .SelectMany(g => new[]
             {
-                Zelle(g.Heim, kontext, HEIM, kompakt: false, _rand),
-                Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: false, _rand),
+                Zelle(g.Heim, kontext, HEIM, kompakt: false, lueckeNachTopfPaar: false),
+                Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: false, lueckeNachTopfPaar: false),
             })
             .ToList(),
     };
@@ -70,22 +67,22 @@ public static class GegnerMatrixBuilder
         Team   = Zelle(zeile.Team, kontext),
         Gegner = zeile.GegnerJeTopf
             .Select((g, index) => g.Heim is not null
-                ? Zelle(g.Heim, kontext, HEIM, kompakt: true, RandNach(index))
-                : Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: true, RandNach(index)))
+                ? Zelle(g.Heim, kontext, HEIM, kompakt: true, LueckeNach(index))
+                : Zelle(g.Auswaerts, kontext, AUSWAERTS, kompakt: true, LueckeNach(index)))
             .ToList(),
     };
 
     private static GegnerMatrixZelle Zelle(
-        GegnerPlanTeam? team, Anzeigekontext kontext, string seite, bool kompakt, Thickness rand) =>
+        GegnerPlanTeam? team, Anzeigekontext kontext, string seite, bool kompakt, bool lueckeNachTopfPaar) =>
         team is null
-            ? new GegnerMatrixZelle { Kurzname = LEERE_ZELLE, Rand = rand }
-            : MitTeam(team, kontext, seite, kompakt, rand);
+            ? new GegnerMatrixZelle { Kurzname = LEERE_ZELLE, LueckeNachTopfPaar = lueckeNachTopfPaar }
+            : MitTeam(team, kontext, seite, kompakt, lueckeNachTopfPaar);
 
     private static GegnerMatrixZelle Zelle(GegnerPlanTeam team, Anzeigekontext kontext) =>
-        MitTeam(team, kontext, seite: null, kompakt: false, _rand);
+        MitTeam(team, kontext, seite: null, kompakt: false, lueckeNachTopfPaar: false);
 
     private static GegnerMatrixZelle MitTeam(
-        GegnerPlanTeam team, Anzeigekontext kontext, string? seite, bool kompakt, Thickness rand)
+        GegnerPlanTeam team, Anzeigekontext kontext, string? seite, bool kompakt, bool lueckeNachTopfPaar)
     {
         var mannschaft = team.Mannschaft ?? kontext.Qualifikanten.Fuer(team.PlatzhalterName);
         var name = mannschaft?.Name ?? kontext.PlatzhalterText(team.PlatzhalterName) ?? "?";
@@ -98,7 +95,7 @@ public static class GegnerMatrixBuilder
             Wappen     = MannschaftsIcon.Fuer(mannschaft),
             Seite      = seite,
             ZeigeSeite = kompakt,
-            Rand       = rand,
+            LueckeNachTopfPaar = lueckeNachTopfPaar,
         };
     }
 }

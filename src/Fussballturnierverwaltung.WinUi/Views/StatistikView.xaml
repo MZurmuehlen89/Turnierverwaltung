@@ -42,7 +42,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ZellenTemplate" x:DataType="vm:StatistikZelle">
-            <TextBlock Text="{Binding Text}" Width="{Binding Breite}" FontSize="12" FontWeight="{Binding Schriftstaerke}"
+            <TextBlock Text="{Binding Text}" Width="{Binding Breite}" FontSize="12" FontWeight="{Binding Hervorgehoben, Converter={StaticResource FettWennWahr}}"
                        AutomationProperties.AutomationId="Statistik.Zelle"
                        TextAlignment="Center" VerticalAlignment="Center" />
         </DataTemplate>

@@ -20,8 +20,8 @@ public class GegnerMatrixZelle : ObservableObject
     public string? Seite { get; init; }
     /// <summary>Kompakte Matrix (#469): die Seite steht als „H“/„A“ in der Zelle statt im Spaltenkopf.</summary>
     public bool ZeigeSeite { get; init; }
-    /// <summary>Abstand zur nächsten Zelle — in der kompakten Matrix breiter nach jedem Topf-Paar.</summary>
-    public Microsoft.UI.Xaml.Thickness Rand { get; init; } = new(0, 0, 2, 0);
+    /// <summary>Lücke zur nächsten Zelle — in der kompakten Matrix breiter nach jedem Topf-Paar (Converter in WinUi).</summary>
+    public bool LueckeNachTopfPaar { get; init; }
     private bool _istHervorgehoben;
     public bool IstHervorgehoben { get => _istHervorgehoben; set => SetProperty(ref _istHervorgehoben, value); }
     /// <summary>TV-Modus (#364): noch nicht aufgedeckte Zellen zeigen "…" statt des Gegners.</summary>
@@ -65,7 +65,7 @@ public class GegnerMatrixZeile : ObservableObject
 }
 
 /// <param name="Seite">„Heim“/„Auswärts“, in der kompakten Matrix leer.</param>
-public record GegnerMatrixSpalte(string TopfName, string Seite, Microsoft.UI.Xaml.Thickness Rand);
+public record GegnerMatrixSpalte(string TopfName, string Seite, bool LueckeNachTopfPaar);
 
 /// <param name="IstKompakt">Eine Spalte je Topf statt je Topf Heim und Auswärts (#469).</param>
 public record GegnerMatrixTopf(
