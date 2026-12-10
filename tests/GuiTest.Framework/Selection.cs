@@ -111,7 +111,8 @@ public static class Selection
     /// (<see cref="ItemMatcher.NameReflectsDisplay"/>) — otherwise the names say nothing and the whole list is read.</summary>
     public static bool Offers(this AutomationElement list, string text)
     {
-        if (FindItemByName(list, [text]) is not null) return true;
+        // The entry just realized may be recycled before it is read: look again before giving up on the names.
+        if (Wait.Within(() => FindItemByName(list, [text]) is not null, TimeSpan.FromSeconds(1))) return true;
         if (!list.Patterns.ItemContainer.TryGetPattern(out var container)) return OffersByReading(list, text);
 
         var first = container.FindItemByProperty(null, null, null);

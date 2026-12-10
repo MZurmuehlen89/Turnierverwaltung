@@ -120,6 +120,9 @@ with the test scenarios; there is no big-bang pass over all views.
   finds the field by reference to the `Feldfehler`, so form and Leiste must get the same instances.
 - `ListView` items report their data object's `ToString()` as UIA name, `ItemsControl` rows are flat text — both
   need explicit names/containers once a test addresses them (findings in #520).
+  A type bound as a combo box entry returns its displayed text from `ToString()` (`Land`, `MannschaftAuswahl`,
+  `TurnierInstanz` = name + space + variant; #778): `Selection.SelectItem`/`Offers` then find the entry by its UIA name
+  without realizing the entries before it — without it they fall back to reading the whole list (seconds per search).
 
 ## Wiederholungsspiel display (#547, #247, #691)
 
