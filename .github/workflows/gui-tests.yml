@@ -57,9 +57,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
+      # Kein setup-dotnet (#781): Das Image bringt die SDKs 8 bis 11 mit, und `dotnet` nimmt mit und ohne setup-dotnet
+      # dasselbe SDK (gemessen: 11.0.100, das neueste installierte – global.json legt keines fest). Der Schritt
+      # kostete je Job 24–36 s. Auch einen NuGet-Cache (actions/cache) gibt es bewusst nicht: Ihn wiederherzustellen
+      # (~1 GB) dauerte 28–37 s und sparte am Restore nur 38 s (von 46–59 auf 10–15 s), unterm Strich höchstens 10 s.
 
       # Virtualisierte Listen und das Layout hängen von der Fenstergröße ab: Auflösung festhalten und hochsetzen,
       # soweit der Runner es zulässt (windows-2025: Standard 1024×768)

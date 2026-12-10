@@ -34,6 +34,13 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an Workflows und CI.
   uploaded as artifact `gui-tests-belege-<Teil>` (screenshots, log tails, app log). The job logs the screen resolution and
   tries to raise it to 1920×1080.
 
+- **Fixed part per GUI job (#781, measured):** checkout 5–7 s, PostgreSQL 4–22 s, resolution 4–11 s, `dotnet restore` of
+  the WinUi variant 46–59 s, build 43–87 s (csc ~30 s, XAML compiler ~20 s), test project 9–13 s. The GUI job has **no
+  `setup-dotnet`** (the image brings SDK 8–11; `dotnet` picks 11.0.100 with and without it; saved 24–36 s) and **no
+  NuGet cache** (restoring ~1 GB took 28–37 s and saved 38 s of restore: net ≤ 10 s, not worth it). Do not re-add
+  either without a new measurement; `-bl` and `-clp:PerformanceSummary` on the `dotnet build` in
+  `GuiTests-Ausfuehren.ps1` show where build time goes. Build once and distribute as an artifact: option after #609.
+
 ### No self-hosted runner (#609 dropped in #636)
 
 **Do not register a self-hosted runner for this public repo:** a pull request from a fork can change a workflow to
