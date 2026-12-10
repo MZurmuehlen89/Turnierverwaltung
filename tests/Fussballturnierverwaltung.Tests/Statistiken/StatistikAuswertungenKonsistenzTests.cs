@@ -33,7 +33,7 @@ public class StatistikAuswertungenKonsistenzTests
 
     private static async Task<Liga> SimulierteLigaAsync(int seed)
     {
-        var ctx = SimulationsDienste.NeuerContext();
+        var ctx = SimulationsDienste.NeuerContext(); // lebt mit dem Ergebnis: der TabellenService liest später daraus
         LigaAnlegen(ctx);
         var dienste = new SpielplanDienste(ctx);
         await dienste.Spielplan.GenerierenAsync(RUNDE, [.. Enumerable.Range(1, TEAMS)]);

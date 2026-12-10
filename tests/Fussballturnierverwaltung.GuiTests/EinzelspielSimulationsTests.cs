@@ -7,8 +7,8 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// <summary>Freie Einzelspiel-Simulation (#536): ein Einzelspiel sowie Hin- und Rückspiel zweier Seed-Mannschaften.
 /// Die Simulation speichert nichts, der Seed bleibt also unverändert. Geprüft werden nur Invarianten – Gesamtstand
 /// ist die Summe beider Spiele, der Sieger folgt aus Gesamtstand bzw. Elfmeterschießen –, keine festen Ergebnisse.
-/// Die Auswärtstorregel (#539) ist eine Checkbox, die nur mit „Mit Rückspiel“ erscheint; sie entscheidet bei
-/// ausgeglichenem Gesamtstand vor dem Regelwerk und zählt nur die Tore der regulären Spielzeit.</summary>
+/// Die Auswärtstorregel (#539) ist eine Checkbox, die nur mit „Mit Rückspiel“ erscheint; dass sie bei ausgeglichenem
+/// Gesamtstand vor dem Regelwerk entscheidet, prüfen Unit-Tests (#776).</summary>
 public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private const string HEIM = "Deutschland";

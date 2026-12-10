@@ -27,7 +27,8 @@ public sealed class ImportExportTests(TurnierverwaltungApp app) : IClassFixture<
         File.ReadAllText(_datei).Should().Contain(name, "die Datei enthält die neue Mannschaft");
 
         importExport = app.Hauptfenster.ImportExportOeffnen();
-        importExport.MannschaftenImportieren(_datei).Should().Contain("1 aktualisiert", "die Mannschaft ist schon vorhanden");
+        importExport.MannschaftenImportieren(_datei).Should().Contain("aktualisiert").And.NotContain("neu",
+            "alle exportierten Mannschaften sind schon vorhanden");
         importExport.Fehlermeldung.Should().BeEmpty();
 
         app.Hauptfenster.MannschaftenOeffnen().Eintrag(name).Should().Be(original);
