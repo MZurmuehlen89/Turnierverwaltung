@@ -3,8 +3,10 @@ using FlaUI.Core.Definitions;
 
 namespace GuiTest.Framework;
 
-/// <summary>Choosing entries in combo boxes, tabs, menus and lists. Items bound to data objects often report the
-/// object's <c>ToString()</c> as their UIA name (a type name), so entries are matched by the texts they display.</summary>
+/// <summary>Choosing entries in combo boxes, tabs, menus and lists. Items bound to data objects report the
+/// object's <c>ToString()</c> as their UIA name — for many types just the type name, so entries are matched by the
+/// texts they display. Types whose <c>ToString()</c> is the displayed text (joined by a space, #778) are found by
+/// name, without realizing the entries before them.</summary>
 public static class Selection
 {
     /// <summary>Selects the combo box entry that displays all <paramref name="texts"/> (exact match each), e.g. a
@@ -18,11 +20,20 @@ public static class Selection
         comboBox.Expand();
         try
         {
-            var item = Wait.UntilFound(
-                () => comboBox.Items.FirstOrDefault(Matches) ?? comboBox.FindItem(Matches),
+            // Find and select in one attempt: a just realized entry may not be selectable for a moment ("not
+            // available"), and the next attempt finds it again.
+            Wait.Until(
+                () =>
+                {
+                    var item = comboBox.Items.FirstOrDefault(Matches)
+                               ?? comboBox.FindItemByName(texts)
+                               ?? comboBox.FindItem(Matches);
+                    if (item is null) return false;
+                    item.Patterns.SelectionItem.Pattern.Select();
+                    return true;
+                },
                 Wait.DefaultTimeout,
                 $"combo box entry '{string.Join(" | ", texts)}'");
-            item.Patterns.SelectionItem.Pattern.Select();
         }
         finally
         {
@@ -76,6 +87,47 @@ public static class Selection
     public static AutomationElement? FindItem(this AutomationElement list, Func<AutomationElement, bool> matches) =>
         RealizedItems(list).FirstOrDefault(matches);
 
+    /// <summary>The entry that displays all <paramref name="texts"/>, found through its UIA name and realized alone
+    /// (#778): the ItemContainer pattern searches virtualized entries by name without realizing the ones before it.
+    /// This only works for entries whose name is their displayed texts joined by a space
+    /// (<see cref="ItemMatcher.NameKey"/>); null if there is none — then the caller reads the list
+    /// (<see cref="FindItem"/>). The hit is checked against the texts it really displays.</summary>
+    public static AutomationElement? FindItemByName(this AutomationElement list, IReadOnlyList<string> texts)
+    {
+        if (!list.Patterns.ItemContainer.TryGetPattern(out var container)) return null;
+
+        var item = container.FindItemByProperty(null, list.Automation.PropertyLibrary.Element.Name, ItemMatcher.NameKey(texts));
+        if (item is null) return null;
+
+        bool realizedBefore = false;
+        Realize(item, ref realizedBefore);
+        // A just realized entry that is not scrolled into view yet cannot be selected: Select fails with "not available".
+        if (item.Patterns.ScrollItem.TryGetPattern(out var scroll)) scroll.ScrollIntoView();
+        return ItemMatcher.Matches(item.NameOrEmpty(), DisplayedTexts(item), texts) ? item : null;
+    }
+
+    /// <summary>Whether a list offers an entry that displays <paramref name="text"/> (#778). A hit by name says yes.
+    /// No hit says no only if the first entry proves that names are the displayed texts here
+    /// (<see cref="ItemMatcher.NameReflectsDisplay"/>) — otherwise the names say nothing and the whole list is read.</summary>
+    public static bool Offers(this AutomationElement list, string text)
+    {
+        if (FindItemByName(list, [text]) is not null) return true;
+        if (!list.Patterns.ItemContainer.TryGetPattern(out var container)) return OffersByReading(list, text);
+
+        var first = container.FindItemByProperty(null, null, null);
+        if (first is null) return false;
+
+        string nameBeforeRealize = first.NameOrEmpty();
+        bool realizedBefore = false;
+        Realize(first, ref realizedBefore);
+        if (ItemMatcher.NameReflectsDisplay(nameBeforeRealize, DisplayedTexts(first), first.NameOrEmpty())) return false;
+
+        return OffersByReading(list, text);
+    }
+
+    private static bool OffersByReading(AutomationElement list, string text) =>
+        FindItem(list, item => ItemMatcher.Matches(item.NameOrEmpty(), DisplayedTexts(item), [text])) is not null;
+
     // Realizing list items in quick succession makes a virtualizing list hand out rows that still show an earlier item, in
     // whole or field by field. Measured on the CI runner with 306 rows (#569): without a pause 90–100 of 306 pairs
     // missing, 10 ms still 21, 30/60 ms none (as did reading each row again after 20/50 ms, which only lengthened the
@@ -99,15 +151,18 @@ public static class Selection
              item is not null;
              item = container.FindItemByProperty(item, null, null))
         {
-            if (item.Patterns.VirtualizedItem.TryGetPattern(out var virtualized))
-            {
-                if (realizedBefore)
-                    Thread.Sleep(_pauseBeforeRealize);
-                virtualized.Realize();
-                realizedBefore = true;
-            }
+            Realize(item, ref realizedBefore);
             yield return item;
         }
+    }
+
+    private static void Realize(AutomationElement item, ref bool realizedBefore)
+    {
+        if (!item.Patterns.VirtualizedItem.TryGetPattern(out var virtualized)) return;
+        if (realizedBefore)
+            Thread.Sleep(_pauseBeforeRealize);
+        virtualized.Realize();
+        realizedBefore = true;
     }
 
     /// <summary>The texts an element displays, in tree order.</summary>
@@ -133,5 +188,20 @@ public static class ItemMatcher
         if (wanted.Count == 1 && itemName == wanted[0]) return true;
         var displayed = displayedTexts.Select(t => t.Trim()).ToHashSet(StringComparer.Ordinal);
         return wanted.All(displayed.Contains);
+    }
+
+    /// <summary>The UIA name an entry has when its data object's <c>ToString()</c> is the displayed text (#778): the
+    /// wanted texts joined by a space — a template shown as "Mini-Turnier" and "8 Teams" is named "Mini-Turnier 8 Teams".</summary>
+    public static string NameKey(IReadOnlyList<string> wanted) => string.Join(' ', wanted);
+
+    /// <summary>Whether an unrealized entry was named like the text it displays — the premise for concluding "not
+    /// offered" from a failed search by name. The displayed text is what the entry's text elements show, joined by a
+    /// space (<see cref="NameKey"/>); an entry without text elements (a list item showing a bound member as its
+    /// content) shows its name after realizing. False for an entry that shows nothing or was named after its type.</summary>
+    public static bool NameReflectsDisplay(string nameBeforeRealize, IReadOnlyList<string> displayedTexts, string nameAfterRealize)
+    {
+        var texts = displayedTexts.Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
+        string shown = texts.Count > 0 ? NameKey(texts) : nameAfterRealize;
+        return shown.Length > 0 && nameBeforeRealize == shown;
     }
 }

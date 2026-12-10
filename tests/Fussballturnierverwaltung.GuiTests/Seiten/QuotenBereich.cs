@@ -86,9 +86,20 @@ public sealed class QuotenBereich(Window fenster)
     public IReadOnlyList<string> SpielklassenAngebot(int zeile) =>
         Angebot(Feld(SPIELKLASSE, zeile).AsComboBox(), _ => true);
 
-    /// <summary>Ob die Länder-Auswahl der Zeile <paramref name="land"/> anbietet.</summary>
-    public bool LandAngeboten(int zeile, string land) =>
-        Angebot(Feld(LAND, zeile).AsComboBox(), t => t == land).Count > 0;
+    /// <summary>Ob die Länder-Auswahl der Zeile <paramref name="land"/> anbietet — ohne die ganze Liste zu lesen (#778).</summary>
+    public bool LandAngeboten(int zeile, string land)
+    {
+        var auswahl = Feld(LAND, zeile).AsComboBox();
+        auswahl.Expand();
+        try
+        {
+            return auswahl.Offers(land);
+        }
+        finally
+        {
+            auswahl.Collapse();
+        }
+    }
 
     private static IReadOnlyList<string> Angebot(ComboBox auswahl, Func<string, bool> filter)
     {
