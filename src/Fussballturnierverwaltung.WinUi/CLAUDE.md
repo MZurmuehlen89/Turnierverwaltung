@@ -43,8 +43,8 @@ mismatch (found in #280's manual test).
 
 **`ThemeService.AktuellerModus` must be loaded in its constructor, not lazily on first apply.** `MainViewModel`
 is resolved via DI before `MainWindow` exists (its constructor is called first, and `MainWindow` is the one
-that calls `ThemeService.AnwendenAusEinstellungen()`) — if `AktuellerModus` only gets its real value on that
-later call, `MainViewModel.IstDunkelModus` (read in *its* constructor) captures the stale default and the
+that applies the mode: it reads `AktuellerModus` once and follows `ThemeService.ModusGeaendert`, #610) — if
+`AktuellerModus` only gets its real value later, `MainViewModel.IstDunkelModus` (read in *its* constructor) captures the stale default and the
 Dark-Mode toggle shows the wrong state until the user clicks it once (found in #280's manual test).
 
 **Only one `ContentDialog` can be shown at a time per `XamlRoot`** — a second `ShowAsync()` while one is
