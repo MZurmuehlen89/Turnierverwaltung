@@ -73,6 +73,35 @@ public sealed class MannschaftenCsvTests : IDisposable
         (neu.Grundausrichtung, neu.Flexibilitaet).Should().Be((Grundausrichtung.SehrOffensiv, Flexibilitaet.Starr));
     }
 
+    /// <summary>Rundlauf wie im GUI-Test <c>ImportExportTests</c> (#776): Eine Mannschaft wird exportiert, gelöscht und aus
+    /// der Datei wieder importiert — nur sie ist neu, die übrigen bleiben unverändert, und sie steht mit denselben
+    /// Werten wieder in der Datenbank.</summary>
+    [Fact]
+    public async Task ExportLoeschenReimport_StelltDieGeloeschteMannschaftMitDenselbenWertenWiederHer()
+    {
+        var team = TeamAnlegen(Grundausrichtung.SehrOffensiv, Flexibilitaet.Starr);
+        var land = team.Land!;
+        _ctx.Mannschaften.Add(new Mannschaft { Name = "Bleibt", Kurzname = "BL", Land = land, OffensivRating = 50, MittelfeldRating = 50, DefensivRating = 50, Heimstaerke = 100, Auswaertsstaerke = 100 });
+        _ctx.SaveChanges();
+        var vorher = (team.Name, team.Kurzname, team.LandId, team.OffensivRating, team.MittelfeldRating, team.DefensivRating,
+            team.Heimstaerke, team.Auswaertsstaerke);
+        await Service().MannschaftenExportierenCsvAsync(_datei);
+        (await File.ReadAllTextAsync(_datei)).Should().Contain(team.Name, "die Datei enthält die Mannschaft");
+        _ctx.Mannschaften.Remove(team);
+        _ctx.SaveChanges();
+        (await _ctx.Mannschaften.AnyAsync(m => m.Name == "Testelf")).Should().BeFalse();
+
+        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+
+        (ergebnis.Neu, ergebnis.Fehler).Should().Be((1, 0), "nur die gelöschte Mannschaft fehlte: " + string.Join("; ", ergebnis.FehlerMeldungen));
+        ergebnis.Aktualisiert.Should().Be(1, "die vorhandene wird mit ihren eigenen Werten überschrieben");
+        _ctx.ChangeTracker.Clear();
+        var neu = await _ctx.Mannschaften.SingleAsync(m => m.Name == "Testelf");
+        (neu.Name, neu.Kurzname, neu.LandId, neu.OffensivRating, neu.MittelfeldRating, neu.DefensivRating,
+            neu.Heimstaerke, neu.Auswaertsstaerke).Should().Be(vorher);
+        (await _ctx.Mannschaften.CountAsync()).Should().Be(2);
+    }
+
     // ── Kondition (#677, K9) ──────────────────────────────────────────────
 
     [Fact]

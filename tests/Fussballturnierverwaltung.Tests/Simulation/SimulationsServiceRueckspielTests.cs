@@ -67,6 +67,32 @@ public class SimulationsServiceRueckspielTests
         lagen.Should().BeEquivalentTo("gesamt", "auswaertstore", "verfahren");
     }
 
+    /// <summary>#776 (vorher GUI-Test <c>EinzelspielSimulationsTests</c>): Entscheidet die Auswärtstorregel, nennt die
+    /// Gesamtwertung „nach Auswärtstorregel“, der Sieger ist das Team mit den meisten Auswärtstoren, und das Rückspiel
+    /// kennt weder Verlängerung noch Elfmeterschießen — das Regelwerk kommt nicht mehr dran. Die Gesamtwertung ist die
+    /// Summe beider Spiele. Hinspiel 1:1; gesucht über mehrere Seeds, die Lage muss vorkommen.</summary>
+    [Fact]
+    public void AuswaertstorRegelEntscheidet_GesamtwertungNenntSieMitAuswaertstorSiegerVorDemRegelwerk()
+    {
+        int gefunden = 0;
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var rueckspiel = RueckspielMitRegel(seed);
+            if (rueckspiel.EntscheidungArt != EntscheidungArt.Auswaertstorregel) continue;
+            gefunden++;
+
+            var gesamt = FreiePaarungGesamt.Bewerten(_hinspielEinsZuEins, rueckspiel);
+            gesamt.Zusatz.Should().Be("nach Auswärtstorregel", $"Seed {seed}");
+            (gesamt.HeimTore, gesamt.AuswaertsTore).Should().Be((1 + rueckspiel.AuswaertsToreRegulaer, 1 + rueckspiel.HeimToreRegulaer));
+            gesamt.HeimTore.Should().Be(gesamt.AuswaertsTore, "die Auswärtstorregel greift nur bei ausgeglichenem Gesamtstand");
+            // Hinspiel-Heim = Rückspiel-Gast: seine Auswärtstore sind die des Rückspiels, die des Hinspiel-Gasts die 1 aus dem Hinspiel
+            gesamt.Sieger.Should().Be(rueckspiel.AuswaertsToreRegulaer > 1 ? PaarungSieger.Heim : PaarungSieger.Auswaerts, $"Seed {seed}");
+            (rueckspiel.HeimToreVerlaengerung, rueckspiel.HeimElfmetertore).Should().Be(((int?)null, (int?)null),
+                "die Regel greift vor Verlängerung und Elfmeterschießen");
+        }
+        gefunden.Should().BeGreaterThan(0, "unter 60 Seeds endet ein Rückspiel mit ausgeglichenem Gesamtstand und ungleichen Auswärtstoren");
+    }
+
     [Fact]
     public void AuswaertstorRegelInaktiv_NieAuswaertstorregel()
     {
