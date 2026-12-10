@@ -180,6 +180,7 @@ public static class DienstRegistrierung
         services.AddSingleton<DialogService>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<DialogService>());
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<INavigationsMenue, NavigationsMenue>();
         services.AddSingleton<MainViewModel>();
     }
 }

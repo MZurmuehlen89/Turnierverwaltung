@@ -1,4 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Fussballturnierverwaltung.WinUi.ViewModels;
 using System.Windows.Input;
 
 namespace Fussballturnierverwaltung.WinUi.Navigation;
@@ -22,6 +24,17 @@ public partial class NavigationsEintrag : ObservableObject
 
     /// <summary>UIA-<c>ItemStatus</c> für GUI-Tests: <c>Aktiv</c> beim Eintrag der offenen Seite, sonst leer.</summary>
     public string Status => IstAktiv ? "Aktiv" : string.Empty;
+
+    /// <summary>Eintrag, der die Seite <typeparamref name="TViewModel"/> über den <see cref="INavigationService"/> öffnet.</summary>
+    public static NavigationsEintrag Erstellen<TViewModel>(INavigationService navigation, string titel, string ziel)
+        where TViewModel : ViewModelBase
+        => new()
+        {
+            Titel = titel,
+            AutomationId = $"Navigation.{ziel}",
+            ZielTyp = typeof(TViewModel),
+            Befehl = new AsyncRelayCommand(() => navigation.NavigiereZuAsync<TViewModel>()),
+        };
 }
 
 public class NavigationsGruppe

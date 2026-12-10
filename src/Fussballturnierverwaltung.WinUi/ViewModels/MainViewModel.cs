@@ -49,7 +49,7 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<NavigationsGruppe> NavigationsGruppen { get; } = [];
 
-    public MainViewModel(INavigationService navigation, ThemeService themeService)
+    public MainViewModel(INavigationService navigation, ThemeService themeService, INavigationsMenue menue)
     {
         _navigation = navigation;
         _themeService = themeService;
@@ -57,7 +57,7 @@ public partial class MainViewModel : ObservableObject
 
         _navigation.AktuellesViewModelGeaendert += (_, _) => AufAktuellesViewModelGeaendert();
 
-        foreach (var gruppe in NavigationsGruppenErstellen())
+        foreach (var gruppe in menue.Erstellen(navigation))
             NavigationsGruppen.Add(gruppe);
     }
 
@@ -69,27 +69,6 @@ public partial class MainViewModel : ObservableObject
         if (AktuellesViewModel is not null)
             AktuellesViewModel.PropertyChanged += OnAktuellesViewModelPropertyChanged;
     }
-
-    private List<NavigationsGruppe> NavigationsGruppenErstellen() =>
-    [
-        Gruppe("Stammdaten",
-            EintragErstellen<MannschaftenViewModel>("Mannschaften", "Mannschaften"),
-            EintragErstellen<LaenderUndVerbaendeViewModel>("Länder & Verbände", "LaenderUndVerbaende"),
-            EintragErstellen<RegelwerkeViewModel>("Regelwerke", "Regelwerke"),
-            EintragErstellen<RanglistenViewModel>("Ranglisten", "Ranglisten")),
-        Gruppe("Turniere",
-            EintragErstellen<TurnierlisteViewModel>("Turniere", "Turniere"),
-            EintragErstellen<TurnierdurchfuehrungViewModel>("Turnierdurchführung", "Turnierdurchfuehrung")),
-        Gruppe("Einzelspiel",
-            EintragErstellen<EinzelspielSimulationsViewModel>("Einzelspiel-Simulation", "EinzelspielSimulation")),
-        Gruppe("Import / Export",
-            EintragErstellen<ImportExportViewModel>("Import / Export", "ImportExport")),
-        Gruppe("Wartung",
-            EintragErstellen<DatenbankwartungViewModel>("Datenbankwartung", "Datenbankwartung")),
-    ];
-
-    private static NavigationsGruppe Gruppe(string titel, params NavigationsEintrag[] eintraege) =>
-        new() { Titel = titel, Eintraege = [.. eintraege] };
 
     // Genau der Eintrag der offenen Seite ist markiert – auch bei Navigation aus dem Code (#269 K9)
     partial void OnAktuellesViewModelChanged(ViewModelBase? value)
@@ -131,13 +110,4 @@ public partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(HatLoeschenAktion));
         }
     }
-
-    private NavigationsEintrag EintragErstellen<TViewModel>(string titel, string ziel) where TViewModel : ViewModelBase
-        => new()
-        {
-            Titel = titel,
-            AutomationId = $"Navigation.{ziel}",
-            ZielTyp = typeof(TViewModel),
-            Befehl = new AsyncRelayCommand(() => _navigation.NavigiereZuAsync<TViewModel>()),
-        };
 }
