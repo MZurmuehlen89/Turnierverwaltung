@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.UI.Dispatching;
+using Fussballturnierverwaltung.WinUi.Helpers;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -82,12 +82,12 @@ public partial class GegnerMatrixViewModel : ObservableObject
     {
         if (Matrizen.Count >= _alleMatrizen.Count) return;
 
-        DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, () =>
+        OberflaechenTakt.Einreihen(() =>
         {
             if (lauf != _aufbauLauf) return;
             Matrizen.Add(_alleMatrizen[Matrizen.Count]);
             NaechsteMatrixEinreihen(lauf);
-        });
+        }, imLeerlauf: true);
     }
 
     /// <summary>Team anklicken (eigene Zeile oder als Gegner in einer Zelle) → in allen Matrizen hervorheben und

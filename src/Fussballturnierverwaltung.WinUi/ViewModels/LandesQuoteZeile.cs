@@ -5,7 +5,6 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.WinUi.Helpers;
-using Microsoft.UI.Dispatching;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -54,8 +53,7 @@ public partial class LandesQuoteZeile : ObservableObject
         set
         {
             if (value is not null) Spielklasse = value;
-            else DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-                DispatcherQueuePriority.Low, () => OnPropertyChanged(nameof(SpielklasseAuswahl)));
+            else OberflaechenTakt.Einreihen(() => OnPropertyChanged(nameof(SpielklasseAuswahl)), imLeerlauf: true);
         }
     }
 

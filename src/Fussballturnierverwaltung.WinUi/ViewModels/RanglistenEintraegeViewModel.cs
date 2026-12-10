@@ -102,9 +102,7 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
     }
 
     private void NachComboBoxResetWiederherstellen() =>
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
-            () => OnPropertyChanged(nameof(MannschaftVerbandFilterAuswahl)));
+        OberflaechenTakt.Einreihen(() => OnPropertyChanged(nameof(MannschaftVerbandFilterAuswahl)), imLeerlauf: true);
 
     // Kanonische Options-Instanzen: die ComboBox gleicht SelectedItem per Referenz ab (#347).
     public IReadOnlyList<VerbandFilterOption> VerbandFilterOptionen { get; private set; } = [_allesVerband];

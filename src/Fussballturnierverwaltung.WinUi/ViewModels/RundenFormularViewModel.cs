@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.WinUi.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
@@ -663,8 +664,7 @@ public partial class RundenFormularViewModel : ObservableObject
     /// <summary>Stellt eine vom ComboBox-Reset verworfene Auswahl nach dem Laden wieder her — auf niedriger
     /// Priorität, damit die Wiederherstellung erst nach dem laufenden Lade-/Layoutdurchgang greift.</summary>
     private void NachComboBoxResetWiederherstellen(Action wiederherstellen) =>
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OhneRueckschreiben(wiederherstellen));
+        OberflaechenTakt.Einreihen(() => OhneRueckschreiben(wiederherstellen), imLeerlauf: true);
 
     /// <summary>Wie <see cref="NachComboBoxResetWiederherstellen"/> für Felder, deren richtigen Wert die gezeigte
     /// Zeile hält — sofern bis dahin noch dieselbe Runde gezeigt wird.</summary>

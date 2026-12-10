@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.WinUi.Helpers;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -132,8 +133,7 @@ public partial class TabellenBereichZeile : ObservableObject
         {
             if (value is null)
             {
-                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-                    Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OnPropertyChanged(nameof(Art)));
+                OberflaechenTakt.Einreihen(() => OnPropertyChanged(nameof(Art)), imLeerlauf: true);
                 return;
             }
             SetProperty(ref _art, value);

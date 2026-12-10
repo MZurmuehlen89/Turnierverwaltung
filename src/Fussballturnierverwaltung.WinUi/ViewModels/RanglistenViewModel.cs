@@ -82,8 +82,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         set
         {
             if (value is not null) Art = value.Art;
-            else Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-                Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OnPropertyChanged(nameof(ArtAuswahl)));
+            else OberflaechenTakt.Einreihen(() => OnPropertyChanged(nameof(ArtAuswahl)), imLeerlauf: true);
         }
     }
 

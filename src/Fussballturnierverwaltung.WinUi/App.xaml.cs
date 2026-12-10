@@ -66,6 +66,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        OberflaechenTaktHinterlegen();
         _host = HostErstellen();
         FestenSeedWarnen();
         _host.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
@@ -74,6 +75,15 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
         HauptfensterZeigen();
     }
+
+    /// <summary>Muss vor dem ersten ViewModel geschehen (#610): <see cref="OberflaechenTakt"/> reiht in die
+    /// <c>DispatcherQueue</c> des aufrufenden UI-Threads ein, mit der bisherigen Priorität.</summary>
+    private static void OberflaechenTaktHinterlegen() =>
+        OberflaechenTakt.Hinterlegen((aktion, imLeerlauf) =>
+            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
+                imLeerlauf ? Microsoft.UI.Dispatching.DispatcherQueuePriority.Low
+                           : Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal,
+                () => aktion()));
 
     private static IHost HostErstellen()
     {

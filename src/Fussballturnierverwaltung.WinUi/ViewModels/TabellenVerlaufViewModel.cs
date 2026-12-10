@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.WinUi.Helpers;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
@@ -149,8 +150,7 @@ public partial class TabellenVerlaufViewModel : ObservableObject
     }
 
     private void AuswahlSpaeterMelden(string eigenschaft) =>
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OnPropertyChanged(eigenschaft));
+        OberflaechenTakt.Einreihen(() => OnPropertyChanged(eigenschaft), imLeerlauf: true);
 
     private void GruppeWaehlen(int gruppenNummer) =>
         AusgewaehlteGruppe = Gruppen.FirstOrDefault(g => g.Nummer == gruppenNummer) ?? AusgewaehlteGruppe;

@@ -1,4 +1,3 @@
-using Microsoft.UI.Dispatching;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.Helpers;
@@ -98,8 +97,8 @@ internal static class SammlungsAbgleich
     /// ComboBox-Change-Handler heraus auszuführen. Fund #335: Wird die ItemsSource der EINEN ComboBox verändert,
     /// während der native WinUI-XAML-Kern noch mitten in der Verarbeitung des SelectionChanged der ANDEREN
     /// ComboBox steckt, führte das reproduzierbar zu einer <c>COMException (0x8000FFFF, "Schwerwiegender
-    /// Fehler")</c> ohne verwertbaren Managed-Stack. Über <see cref="DispatcherQueue.TryEnqueue(DispatcherQueueHandler)"/>
+    /// Fehler")</c> ohne verwertbaren Managed-Stack. Über <see cref="OberflaechenTakt.Einreihen"/>
     /// läuft die Mutation erst, nachdem die aktuelle Bindungsoperation vollständig abgeschlossen ist.</summary>
     public static void Verzoegert(Action abgleichen) =>
-        DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() => abgleichen());
+        OberflaechenTakt.Einreihen(abgleichen);
 }

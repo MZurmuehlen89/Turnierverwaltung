@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Domain.Enums;
-using Microsoft.UI.Dispatching;
+using Fussballturnierverwaltung.WinUi.Helpers;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
@@ -64,7 +64,7 @@ public partial class TeilnehmerFilterViewModel : ObservableObject
             LandFilterAnVerbandAnpassen();
             // Die Länderliste erst nach dem laufenden SelectionChanged umbauen: eine ComboBox-ItemsSource aus dem
             // Auswahlwechsel einer anderen ComboBox heraus zu ändern, ließ WinUI abstürzen (#335).
-            DispatcherQueue.GetForCurrentThread()?.TryEnqueue(LandFilterOptionenSynchronisieren);
+            OberflaechenTakt.Einreihen(LandFilterOptionenSynchronisieren);
             Geaendert?.Invoke();
         }
     }
