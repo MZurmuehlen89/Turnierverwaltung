@@ -54,4 +54,8 @@ public class TurnierInstanz : BasisEntitaet
     public ICollection<SimulationsLauf> SimulationsLaeufe { get; set; } = new List<SimulationsLauf>();
     public ICollection<VerbandsQuote> VerbandsQuoten { get; set; } = new List<VerbandsQuote>();
     public ICollection<LandesQuote> LandesQuoten { get; set; } = new List<LandesQuote>();
+
+    // #778: Der UIA-Name eines (noch nicht angezeigten) Eintrags einer Auswahlliste ist ToString() des gebundenen
+    // Objekts; Name und Variante, wie die Vorlagenauswahl sie zeigt, lassen die GUI-Tests einen Eintrag exakt finden.
+    public override string ToString() => string.IsNullOrEmpty(Variante) ? Name : $"{Name} {Variante}";
 }

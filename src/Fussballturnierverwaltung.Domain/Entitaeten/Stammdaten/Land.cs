@@ -19,4 +19,8 @@ public class Land : BasisEntitaet
     public Rangliste? Rangliste { get; set; }
 
     public ICollection<Mannschaft> Mannschaften { get; set; } = new List<Mannschaft>();
+
+    // #778: Der UIA-Name eines (noch nicht angezeigten) Eintrags einer Auswahlliste ist ToString() des gebundenen
+    // Objekts; der Anzeigetext darin lässt die GUI-Tests einen Eintrag exakt finden, ohne die Liste zu realisieren.
+    public override string ToString() => Name;
 }
