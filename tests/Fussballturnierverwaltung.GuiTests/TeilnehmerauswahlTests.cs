@@ -38,14 +38,15 @@ internal static class QuotenTurnier
 /// <summary>„Töpfe automatisch befüllen“ nach Kontingent (#573): Die 2. Bundesliga hat Vereine aus ganz Deutschland
 /// im Pool; ohne Kontingent nähme die Automatik nach der Ligapyramide die Bundesligisten. Mit dem Kontingent
 /// „Deutschland · 2. Bundesliga · 18“, das die Vorlage seit #574 aus dem Seed mitbringt, kommen genau die Plätze der
-/// zweiten Spielklasse in die Töpfe – die Soll-Liste liest der Test aus der Pyramide, auf die Deutschland verweist.</summary>
-public sealed class KontingentBefuellenTests(TurnierverwaltungApp app, TestDatenbank datenbank)
+/// zweiten Spielklasse in die Töpfe. Welche Vereine das sind, prüft <c>VorlagenAuslosungTests</c> als Unit-Test (#774);
+/// hier nur die Verdrahtung: Kontingent aus dem Seed, Befüllen, Pool ohne Mängel.</summary>
+public sealed class KontingentBefuellenTests(TurnierverwaltungApp app)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private const string SAISON = "Saison";
 
     [Fact]
-    public async Task Kontingent_BefuelltGenauDieVereineDerSpielklasse()
+    public void Kontingent_BefuelltDieToepfeUndErfuelltDasKontingent()
     {
         string name = app.Hauptfenster.TurnierAusVorlageErstellen("2. Bundesliga", "18 Teams");
         var turniere = app.Hauptfenster.TurniereOeffnen();
@@ -62,39 +63,10 @@ public sealed class KontingentBefuellenTests(TurnierverwaltungApp app, TestDaten
         auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
         auslosung.ToepfeAutomatischBefuellen();
 
-        var soll = await ZweiteSpielklasseAsync();
-        var ist = await InDenToepfenAsync(name);
-        soll.Should().HaveCount(18, "die Pyramide hat 18 Plätze in der 2. Bundesliga");
-        ist.Should().BeEquivalentTo(soll);
         auslosung.PoolMaengel.Should().BeEmpty("der Pool erfüllt das Kontingent");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
-
-    /// <summary>Die Vereine der zweiten Spielklasse in der Rangliste, auf die Deutschland verweist: die Plätze hinter
-    /// dem letzten Abschnitt der ersten Spielklasse bis zum letzten der zweiten.</summary>
-    private Task<IReadOnlyList<string>> ZweiteSpielklasseAsync() =>
-        datenbank.SpalteLesenAsync(
-            """
-            SELECT m."Name" FROM "Laender" l
-            JOIN "RanglistenEintraege" e ON e."RanglisteId" = l."RanglisteId"
-            JOIN "Mannschaften" m ON m."Id" = e."MannschaftId"
-            WHERE l."Name" = 'Deutschland'
-              AND e."Rang" > (SELECT MAX(a."BisPlatz") FROM "RanglistenAbschnitte" a WHERE a."RanglisteId" = l."RanglisteId" AND a."Spielklasse" = 1)
-              AND e."Rang" <= (SELECT MAX(a."BisPlatz") FROM "RanglistenAbschnitte" a WHERE a."RanglisteId" = l."RanglisteId" AND a."Spielklasse" = 2)
-            """);
-
-    private Task<IReadOnlyList<string>> InDenToepfenAsync(string turnier) =>
-        datenbank.SpalteLesenAsync(
-            """
-            SELECT m."Name" FROM "LostopfEintraege" le
-            JOIN "Lostoepfe" l ON l."Id" = le."LostopfId"
-            JOIN "Auslosungen" a ON a."Id" = l."AuslosungId"
-            JOIN "TurnierInstanzen" t ON t."Id" = a."TurnierInstanzId"
-            JOIN "Mannschaften" m ON m."Id" = le."MannschaftId"
-            WHERE t."Name" = @turnier
-            """,
-            ("@turnier", turnier));
 }
 
 /// <summary>Quote anklicken (#573, seit #576 im Teilnehmerpool, seit #593 als Zeile der Quotenliste): Ein Klick auf die Landesquote filtert die

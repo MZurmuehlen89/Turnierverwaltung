@@ -7,7 +7,7 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// <summary>Nebenwege der Auslosung (#533): zurücksetzen und neu losen, bei der Ziehung von Hand den letzten Zug
 /// zurücknehmen und abbrechen, im TV-Modus den Rest sofort anzeigen, und eine Auslosungs-Regel, deren Wirkung im
 /// Spielplan sichtbar wird. Jeder Test legt sein eigenes Mini-Turnier an.</summary>
-public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app, TestDatenbank datenbank)
+public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     /// <summary>Nach dem Zurücksetzen lässt sich neu losen, ohne dass Spiele doppelt im Spielplan stehen.</summary>
@@ -71,24 +71,17 @@ public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app, TestDaten
             .Should().BeEquivalentTo(gezogen);
     }
 
-    /// <summary>Mit der Konföderationsverteilung landen die beiden CONMEBOL-Teams in verschiedenen Gruppen – sie
-    /// spielen in der Gruppenphase also nie gegeneinander. Der Test legt eine eigene Rangliste mit genau seinen acht
-    /// Nationen an, damit die Töpfe nicht vom Seed-Stand der FIFA-Weltrangliste abhängen.</summary>
+    /// <summary>Die Regel „Konföderationsverteilung“ lässt sich setzen, die Auslosung läuft durch, der Spielplan steht.
+    /// Dass die Südamerikaner in verschiedene Gruppen kommen, prüft <c>KonfoederationsverteilungTests</c> als Unit-Test (#774).</summary>
     [Fact]
-    public async Task Konfoederationsverteilung_TrenntDieSuedamerikaner()
+    public void Konfoederationsverteilung_AuslosungLaeuftDurch()
     {
-        string rangliste = await TestRanglisten.NationenAnlegenAsync(datenbank, _nationen);
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster, rangliste: rangliste);
+        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
         auslosung.RegelSetzen("Konfoederationsverteilung", aktiv: true);
 
         auslosung.Durchfuehren();
 
-        var spiele = GruppenphaseSpiele(turnier);
-        spiele.Should().HaveCount(SPIELE_GRUPPENPHASE);
-        spiele.SelectMany(s => new[] { s.Heim, s.Auswaerts }).Should().Contain(["Argentinien", "Brasilien"]);
-        spiele.Should().NotContain(s =>
-            (s.Heim == "Argentinien" && s.Auswaerts == "Brasilien") ||
-            (s.Heim == "Brasilien" && s.Auswaerts == "Argentinien"));
+        GruppenphaseSpiele(turnier).Should().HaveCount(SPIELE_GRUPPENPHASE);
     }
 
     /// <summary>Eine abgeschlossene Auslosung lässt keine Regeländerung zu (#626): die Schalter sind gesperrt und
@@ -107,11 +100,6 @@ public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app, TestDaten
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
-
-    /// <summary>Acht Nationalmannschaften aus drei Konföderationen: fünf UEFA-Teams, Argentinien und Brasilien
-    /// (CONMEBOL) sowie Marokko (CAF) – in dieser Reihenfolge, also je Topf zwei Teams.</summary>
-    private static readonly string[] _nationen =
-        ["Spanien", "Argentinien", "Frankreich", "England", "Portugal", "Brasilien", "Marokko", "Belgien"];
 
     private static IReadOnlyList<SpielZeile> GruppenphaseSpiele(TurnierdurchfuehrungSeite turnier) =>
         turnier.SpieleDerRunde(GRUPPENPHASE);
