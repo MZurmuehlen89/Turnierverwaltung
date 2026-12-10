@@ -1,22 +1,17 @@
 using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Domain.Enums;
-using Microsoft.UI.Xaml;
 
 namespace Fussballturnierverwaltung.WinUi.Helpers;
 
-/// <summary>Hält wie <see cref="Fussballturnierverwaltung.WinUi.Dialoge.DialogService"/> eine
-/// Referenz auf das Wurzelelement, dessen <see cref="FrameworkElement.RequestedTheme"/> beim
-/// Umschalten gesetzt wird — MainViewModel kennt kein UI-Element, das MainWindow setzt die
-/// Referenz beim Start.</summary>
+/// <summary>Lädt, wechselt und speichert den Hell-/Dunkel-Modus (#610: ohne UI-Typen). Den Wechsel setzt die
+/// Oberfläche selbst um: <c>MainWindow</c> übernimmt den Startwert und hört auf <see cref="ModusGeaendert"/>.</summary>
 public class ThemeService
 {
     private readonly EinstellungenService _einstellungenService;
-    private FrameworkElement? _root;
 
-    // Sofort im Konstruktor geladen, nicht erst bei AnwendenAusEinstellungen(): MainViewModel liest
-    // AktuellerModus bereits in seinem eigenen Konstruktor, der per DI VOR MainWindow (und damit vor
-    // dem RootSetzen/AnwendenAusEinstellungen-Aufruf) aufgelöst wird — sonst bliebe IstDunkelModus im
-    // ViewModel auf dem Default "Hell" hängen, bis der Nutzer den Toggle einmal betätigt.
+    // Sofort im Konstruktor geladen, nicht erst beim Anwenden im MainWindow: MainViewModel liest
+    // AktuellerModus bereits in seinem eigenen Konstruktor, der per DI VOR MainWindow aufgelöst wird — sonst
+    // bliebe IstDunkelModus im ViewModel auf dem Default "Hell" hängen, bis der Nutzer den Toggle einmal betätigt.
     public ThemeModus AktuellerModus { get; private set; }
 
     public ThemeService(EinstellungenService einstellungenService)
@@ -25,24 +20,17 @@ public class ThemeService
         AktuellerModus = _einstellungenService.Laden().ThemeModus;
     }
 
-    public void RootSetzen(FrameworkElement root) => _root = root;
-
-    public void AnwendenAusEinstellungen() => Anwenden(AktuellerModus);
+    /// <summary>Der Modus hat gewechselt; die Oberfläche setzt ihn um. Kommt vor dem Speichern.</summary>
+    public event Action<ThemeModus>? ModusGeaendert;
 
     public void Umschalten()
     {
         var neuerModus = AktuellerModus == ThemeModus.Hell ? ThemeModus.Dunkel : ThemeModus.Hell;
-        Anwenden(neuerModus);
+        AktuellerModus = neuerModus;
+        ModusGeaendert?.Invoke(neuerModus);
 
         var einstellungen = _einstellungenService.Laden();
         einstellungen.ThemeModus = neuerModus;
         _einstellungenService.Speichern(einstellungen);
-    }
-
-    private void Anwenden(ThemeModus modus)
-    {
-        if (_root is not null)
-            _root.RequestedTheme = modus == ThemeModus.Hell ? ElementTheme.Light : ElementTheme.Dark;
-        AktuellerModus = modus;
     }
 }

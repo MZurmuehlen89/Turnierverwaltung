@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.WinUi.Dialoge;
 using Fussballturnierverwaltung.WinUi.Helpers;
 using Fussballturnierverwaltung.WinUi.Ribbon;
@@ -50,8 +51,9 @@ public sealed partial class MainWindow : Window
         RootGrid.Loaded += (_, _) => _dialogService.XamlRootSetzen(RootGrid.XamlRoot);
         _dialogService.FensterSetzen(this);
 
-        _themeService.RootSetzen(RootGrid);
-        _themeService.AnwendenAusEinstellungen();
+        // Startwert übernehmen und jedem späteren Wechsel folgen; erst anwenden, dann speichert der Dienst.
+        ThemeAnwenden(_themeService.AktuellerModus);
+        _themeService.ModusGeaendert += ThemeAnwenden;
 
         // Debounce für den CommandBar-Rebuild (Issue #338-Folgefund): RibbonZusatzGruppen hängt an
         // AusgewaehlteSpiel/AusgewaehlteRunde einiger Fach-ViewModels (z.B. SpielplanViewModel) — bei
@@ -75,6 +77,9 @@ public sealed partial class MainWindow : Window
         NeuUnterpunkteAktualisieren();
         RibbonZusatzGruppenAktualisieren();
     }
+
+    private void ThemeAnwenden(ThemeModus modus) =>
+        RootGrid.RequestedTheme = modus == ThemeModus.Hell ? ElementTheme.Light : ElementTheme.Dark;
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
