@@ -14,14 +14,18 @@ public partial class BereichsbilderTests
     private static partial Regex BildnameRegex();
 
     // Beim Bauen festgehalten (AssemblyMetadata im csproj), nicht aus dem Quellpfad abgeleitet
-    private static string WinUiOrdner() =>
+    private static string ProjektOrdner(string projekt) =>
         Path.Combine(
             typeof(BereichsbilderTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .Single(a => a.Key == "RepoWurzel").Value!,
-            "src", "Fussballturnierverwaltung.WinUi");
+            "src", projekt);
 
+    private static string WinUiOrdner() => ProjektOrdner("Fussballturnierverwaltung.WinUi");
+
+    // Die ViewModels liegen seit #610 in Praesentation; vier bleiben in WinUi (Datenbankwartung, Ladeanzeige)
     private static SortedSet<string> VerwendeteNamen() =>
-        [.. Directory.EnumerateFiles(Path.Combine(WinUiOrdner(), "ViewModels"), "*.cs")
+        [.. new[] { ProjektOrdner("Fussballturnierverwaltung.Praesentation"), WinUiOrdner() }
+            .SelectMany(ordner => Directory.EnumerateFiles(Path.Combine(ordner, "ViewModels"), "*.cs"))
             .SelectMany(datei => BildnameRegex().Matches(File.ReadAllText(datei)).Select(m => m.Groups[1].Value))];
 
     private static SortedSet<string> VorhandeneDateien() =>
