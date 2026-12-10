@@ -13,7 +13,7 @@ namespace Fussballturnierverwaltung.GuiTests;
 public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     [Fact]
-    public void MiniTurnier_KomplettDurchgespielt_ErgibtStimmigesErgebnis()
+    public void MiniTurnier_KomplettDurchgespielt_ZeigtSpielplanUndTurnierbaum()
     {
         var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
         auslosung.Durchfuehren();
