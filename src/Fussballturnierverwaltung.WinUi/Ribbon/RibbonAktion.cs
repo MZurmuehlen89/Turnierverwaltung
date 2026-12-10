@@ -45,7 +45,7 @@ public sealed record RibbonUnteraktion(
     string Header, ICommand Befehl, string? IconGlyph = null, string? SperrHinweis = null, string? AutomationId = null);
 
 /// <summary>Ein an-/abschaltbarer Menüpunkt in einem <see cref="RibbonAktion.ToggleUnterpunkte"/>-Flyout.
-/// Bewusst ohne Binding-Mechanismus (kein <see cref="Microsoft.UI.Xaml.Data.Binding"/>-Objekt wie im
+/// Bewusst ohne Binding-Mechanismus (kein <c>Microsoft.UI.Xaml.Data.Binding</c>-Objekt wie im
 /// WPF-Original) — <paramref name="Setzen"/> wird beim Klick imperativ aufgerufen (analog zu <see
 /// cref="RibbonAktion.Befehl"/>, das ebenfalls kein deklaratives Binding braucht).
 /// <paramref name="SperrHinweis"/>: gesetzt = Umschalter ausgegraut, der Hinweis erklärt warum (#331).

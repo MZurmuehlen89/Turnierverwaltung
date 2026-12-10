@@ -294,7 +294,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
     // ── Töpfe von Hand befüllen und leeren ────────────────────────────────────
 
     /// <summary>Aufgerufen aus dem Drop-Handler des Codebehind (Drag&amp;Drop aus "Verfügbar" auf einen
-    /// Lostopf, Precedent: <see cref="Views.VorbelegungPage"/>).</summary>
+    /// Lostopf, Precedent: <c>VorbelegungPage</c>).</summary>
     public Task TeilnehmerZuTopfHinzufuegenAsync(int topfId, TeilnehmerAnzeige teilnehmer)
         => TeilnehmerZuTopfHinzufuegenAsync(topfId, [teilnehmer]);
 
