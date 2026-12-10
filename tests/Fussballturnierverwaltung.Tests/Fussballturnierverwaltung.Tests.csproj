@@ -50,6 +50,7 @@
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Domain\Fussballturnierverwaltung.Domain.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
   </ItemGroup>
 
 </Project>
