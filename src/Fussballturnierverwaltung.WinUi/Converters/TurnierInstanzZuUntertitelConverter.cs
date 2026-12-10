@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.UI.Xaml.Data;
@@ -19,6 +20,6 @@ public class TurnierInstanzZuUntertitelConverter : IValueConverter
     {
         if (instanz.Status == TurnierStatus.Vorlage)
             return string.IsNullOrWhiteSpace(instanz.Variante) ? "Vorlage" : instanz.Variante;
-        return $"{TurnierStatusZuTextConverter.StatusAnzeigeName(instanz.Status)} · {instanz.SaisonOderJahr}";
+        return $"{TurnierStatusText.StatusAnzeigeName(instanz.Status)} · {instanz.SaisonOderJahr}";
     }
 }

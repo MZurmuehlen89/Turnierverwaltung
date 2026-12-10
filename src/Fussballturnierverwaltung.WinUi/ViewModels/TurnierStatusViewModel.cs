@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Converters;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;
 
@@ -15,7 +15,7 @@ public partial class TurnierStatusViewModel : ObservableObject
 {
     // Feste Instanzen: Die ComboBox gleicht SelectedItem per Referenz ab (#347).
     private static readonly IReadOnlyList<TurnierStatusOption> _optionen =
-        Enum.GetValues<TurnierStatus>().Select(s => new TurnierStatusOption(TurnierStatusZuTextConverter.StatusAnzeigeName(s), s)).ToList();
+        Enum.GetValues<TurnierStatus>().Select(s => new TurnierStatusOption(TurnierStatusText.StatusAnzeigeName(s), s)).ToList();
 
     private readonly Func<TurnierStatus, Task<bool>> _wechseln;
     private int _reaktionenAusgesetzt;
