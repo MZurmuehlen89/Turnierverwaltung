@@ -12,13 +12,23 @@ namespace Fussballturnierverwaltung.WinUi.ViewModels;
 /// Basisklasse.</summary>
 public sealed partial class HandZiehungWahl(int wert, Action<int> waehlen) : ObservableObject
 {
-    [ObservableProperty] private bool _istWaehlbar;
+    public const string STATUS_WAEHLBAR = "wählbar";
+    public const string STATUS_GESPERRT = "gesperrt";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Status))]
+    private bool _istWaehlbar;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Opacity))]
+    [NotifyPropertyChangedFor(nameof(Status))]
     private string? _sperrGrund;
 
     public double Opacity => SperrGrund is null ? 1.0 : 0.4;
+
+    /// <summary>Wählbarkeit für die Bedienungshilfe (#779, <c>AutomationProperties.ItemStatus</c>): „wählbar“, sonst
+    /// der Sperrgrund. Die GUI-Tests klicken damit direkt die wählbare Fläche an, statt jede anzuprobieren.</summary>
+    public string Status => IstWaehlbar ? STATUS_WAEHLBAR : SperrGrund ?? STATUS_GESPERRT;
 
     public void Waehlen()
     {

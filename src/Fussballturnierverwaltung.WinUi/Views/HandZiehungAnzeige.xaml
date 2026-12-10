@@ -84,6 +84,7 @@
                                                             HervorhebungHintergrund="{StaticResource WaehlbarBrush}"
                                                             HervorhebungRahmen="{ThemeResource AccentFillColorDefaultBrush}"
                                                             ToolTipService.ToolTip="{Binding Wahl.SperrGrund}"
+                                                            AutomationProperties.ItemStatus="{Binding Wahl.Status}"
                                                             Ausgeloest="Team_Ausgeloest"
                                                             AutomationProperties.AutomationId="HandZiehung.Team"
                                                             AutomationProperties.Name="{Binding Name}">
@@ -122,6 +123,7 @@
                                                 HervorhebungHintergrund="{StaticResource WaehlbarBrush}"
                                                 HervorhebungRahmen="{ThemeResource AccentFillColorDefaultBrush}"
                                                 ToolTipService.ToolTip="{Binding Wahl.SperrGrund}"
+                                                AutomationProperties.ItemStatus="{Binding Wahl.Status}"
                                                 Ausgeloest="Gruppe_Ausgeloest"
                                                 AutomationProperties.AutomationId="HandZiehung.Gruppe"
                                                 AutomationProperties.Name="{Binding Name}">
@@ -141,6 +143,7 @@
                                                                         HervorhebungHintergrund="{StaticResource WaehlbarBrush}"
                                                                         HervorhebungRahmen="{ThemeResource AccentFillColorDefaultBrush}"
                                                                         ToolTipService.ToolTip="{Binding Wahl.SperrGrund}"
+                                                                        AutomationProperties.ItemStatus="{Binding Wahl.Status}"
                                                                         Ausgeloest="Platz_Ausgeloest"
                                                                         AutomationProperties.AutomationId="HandZiehung.Platz"
                                                                         AutomationProperties.Name="{Binding Position}">

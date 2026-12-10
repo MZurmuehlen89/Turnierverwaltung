@@ -404,6 +404,27 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
         WarteBisAbgeschlossen();
     }
 
+    /// <summary>Die Anzeige „wählbar“ einer Klickfläche der Hand-Ziehung (#779, <c>ItemStatus</c>); gesperrte zeigen
+    /// ihren Sperrgrund.</summary>
+    private const string WAEHLBAR = "wählbar";
+
+    /// <summary>Der Status (<c>ItemStatus</c>) aller Klickflächen mit <paramref name="automationId"/> in Anzeige-Reihenfolge:
+    /// „wählbar“ oder der Sperrgrund.</summary>
+    public IReadOnlyList<string> HandFlaechenStatus(string automationId) =>
+        [.. fenster.FindAllById(automationId).Select(f => f.ItemStatus())];
+
+    /// <summary>Klickt auf die erste Fläche mit <paramref name="automationId"/>, die nicht wählbar ist. Das
+    /// ändert nichts: weder Ansage noch Fortschritt.</summary>
+    public void HandGesperrteFlaecheKlicken(string automationId)
+    {
+        var flaeche = fenster.FindAllById(automationId).First(f => f.ItemStatus() != WAEHLBAR);
+        string ansage = HandAnsage;
+        string fortschritt = HandFortschritt;
+        flaeche.Activate();
+        if (Wait.Within(() => HandAnsage != ansage || HandFortschritt != fortschritt, TimeSpan.FromMilliseconds(500)))
+            throw new InvalidOperationException($"Die gesperrte Fläche '{automationId}' hat den Klick angenommen.");
+    }
+
     private void HandSchrittAusfuehren()
     {
         string ansage = HandAnsage;
@@ -413,16 +434,18 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
             : ansage.EndsWith("ziehe die Position", StringComparison.Ordinal) ? "HandZiehung.Platz"
             : "HandZiehung.Team";
 
-        // Die Ansage erscheint vor den Klickflächen – direkt nach dem Start fand der Test schon einmal noch keine.
-        var kandidaten = Wait.UntilFound(() => fenster.FindAllById(flaeche) is { Count: > 0 } gefunden ? gefunden : null,
-            Wait.DefaultTimeout, $"Klickflächen '{flaeche}'");
-        foreach (var kandidat in kandidaten)
-        {
-            kandidat.Activate();
-            if (Wait.Within(() => HandAnsage != ansage || HandFortschritt != fortschritt, TimeSpan.FromMilliseconds(500)))
-                return;
-        }
-        throw new InvalidOperationException($"Kein Element '{flaeche}' angenommen bei der Ansage „{ansage}“.");
+        // Ansage und Klickflächen ändern sich nicht im selben Augenblick: gewartet wird auf eine wählbare Fläche (#779).
+        // Stand sie nur noch aus dem vorigen Schritt da und der Klick bleibt wirkungslos, wird eine neue gesucht.
+        Wait.Until(
+            () =>
+            {
+                var waehlbar = fenster.FindAllById(flaeche).FirstOrDefault(f => f.ItemStatus() == WAEHLBAR);
+                if (waehlbar is null) return false;
+                waehlbar.Activate();
+                return Wait.Within(() => HandAnsage != ansage || HandFortschritt != fortschritt,
+                    TimeSpan.FromMilliseconds(500));
+            },
+            Wait.DefaultTimeout, $"wählbare Klickfläche '{flaeche}' bei der Ansage „{ansage}“");
     }
 
     private void WarteBisAbgeschlossen()
