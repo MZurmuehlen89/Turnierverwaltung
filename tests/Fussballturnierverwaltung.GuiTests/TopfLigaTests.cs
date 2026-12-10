@@ -3,11 +3,12 @@ using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Rundenart „Topf-Liga“ (#560), an der Ligaphase der UEFA-Klubwettbewerbe: Champions League (4 Töpfe à 9,
-/// je 2 Gegner aus jedem Topf) und Conference League (6 Töpfe à 6, je 1 Gegner). Die Vorlagen geben „Kein gleiches
-/// Land“ vor: kein Gegner aus dem eigenen Land, höchstens zwei aus demselben Land. Nur ausgelost, nicht simuliert –
-/// das Rechnen der Tabelle deckt <see cref="LigaTests"/> ab. Die Regeln der Auslosung (kein Gegner aus dem eigenen Land, je
-/// Topf zwei Gegner, Heim-/Auswärtshälfte) prüft <c>VorlagenAuslosungTests</c> als Unit-Test (#774); hier nur die Verdrahtung.</summary>
+/// <summary>Rundenart „Topf-Liga“ (#560), an der Ligaphase der UEFA-Klubwettbewerbe, hier die Champions League
+/// (4 Töpfe à 9, je 2 Gegner aus jedem Topf). Nur ausgelost, nicht simuliert – das Rechnen der Tabelle deckt
+/// <see cref="LigaTests"/> ab. Die Regeln der Auslosung (kein Gegner aus dem eigenen Land, je Topf zwei Gegner,
+/// Heim-/Auswärtshälfte; auch Conference League mit 6 Töpfen) prüft <c>VorlagenAuslosungTests</c> als Unit-Test (#774);
+/// hier nur die Verdrahtung. Das Szenario liegt mit 31 s knapp über dem Zeitbudget: Es legt 36 Vereine an und baut
+/// den Spielplan mit 144 Spielen, beides ohne Klickweg nicht kürzer.</summary>
 public sealed class TopfLigaTests(TurnierverwaltungApp app, TestDatenbank datenbank)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
