@@ -1,17 +1,19 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Import und Export über die Windows-Dateidialoge (#537). Rundlauf: Eine eigene Mannschaft wird exportiert,
-/// gelöscht und aus der exportierten Datei wieder importiert – danach steht sie mit denselben Werten in der Liste.
-/// Die Datei liegt im Temp-Ordner unter eindeutigem Namen und wird am Ende gelöscht.</summary>
+/// <summary>Import und Export über die Windows-Dateidialoge (#537, gekürzt in #776): Eine eigene Mannschaft wird
+/// exportiert und die Datei wieder importiert — beide Dialoge laufen, die Meldungen zeigen Pfad und Ergebnis, die
+/// Mannschaft bleibt unverändert in der Liste. Dass eine gelöschte Mannschaft aus der Datei mit denselben Werten
+/// wiederkommt, prüft <c>MannschaftenCsvTests</c> als Unit-Test. Die Datei liegt im Temp-Ordner unter eindeutigem
+/// Namen und wird am Ende gelöscht.</summary>
 public sealed class ImportExportTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private readonly string _datei = Path.Combine(Path.GetTempPath(), $"GuiTest_{Guid.NewGuid():N}.csv");
 
     [Fact]
-    public void Mannschaften_ExportUndReimport_StelltDieGeloeschteMannschaftWiederHer()
+    public void Mannschaften_ExportUndImport_ZeigenPfadUndErgebnisUndLassenDieMannschaftUnveraendert()
     {
         string name = $"GuiTest {Guid.NewGuid().ToString("N")[..8]}";
         var mannschaften = app.Hauptfenster.MannschaftenOeffnen();
@@ -24,13 +26,8 @@ public sealed class ImportExportTests(TurnierverwaltungApp app) : IClassFixture<
         importExport.Status.Should().Contain(_datei, "exportiert wird an den im Dialog eingegebenen Pfad");
         File.ReadAllText(_datei).Should().Contain(name, "die Datei enthält die neue Mannschaft");
 
-        mannschaften = app.Hauptfenster.MannschaftenOeffnen();
-        mannschaften.Auswaehlen(name);
-        mannschaften.Loeschen(bestaetigen: true);
-        mannschaften.NichtMehrGelistetAbwarten(name).Should().BeTrue();
-
         importExport = app.Hauptfenster.ImportExportOeffnen();
-        importExport.MannschaftenImportieren(_datei).Should().Contain("1 neu", "nur die gelöschte Mannschaft fehlte");
+        importExport.MannschaftenImportieren(_datei).Should().Contain("1 aktualisiert", "die Mannschaft ist schon vorhanden");
         importExport.Fehlermeldung.Should().BeEmpty();
 
         app.Hauptfenster.MannschaftenOeffnen().Eintrag(name).Should().Be(original);

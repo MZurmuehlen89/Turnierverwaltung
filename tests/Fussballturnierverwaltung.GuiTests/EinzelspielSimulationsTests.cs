@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 using GuiTest.Framework;
 
@@ -126,24 +126,23 @@ public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : ICla
         }
     }
 
-    /// <summary>#539: Mit aktiver Regel entscheiden bei Gleichstand nach 180 Minuten die Auswärtstore – das Regelwerk
-    /// (hier mit Verlängerung) kommt nicht mehr dran. Gesucht wird eine Paarung, bei der das eintritt; der Hinweis
-    /// „nach Auswärtstorregel“ im Rückspielkopf zeigt es an.</summary>
+    /// <summary>#539, gekürzt in #776: Mit aktiver Auswärtstorregel läuft Hin- und Rückspiel bis zur Gesamtwertung, die
+    /// zur Summe beider Spiele passt. Dass bei Gleichstand nach 180 Minuten die Auswärtstore vor dem Regelwerk
+    /// entscheiden, prüfen <c>SimulationsServiceRueckspielTests</c> und <c>FreiePaarungGesamtTests</c> als Unit-Tests;
+    /// eine Paarung dafür zu suchen kostete hier bis zu 35 Simulationen.</summary>
     [Fact]
-    public void HinUndRueckspiel_MitAuswaertstorregel_EntscheidenDieAuswaertstoreVorDemRegelwerk()
+    public void HinUndRueckspiel_MitAuswaertstorregel_ZeigtDieGesamtwertung()
     {
-        _seite.MannschaftenWaehlen(HEIM, AUSWAERTS);
+        _seite.MannschaftenWaehlen(HEIM, SCHWACHE_GEGNER[0]);
         _seite.RegelwerkWaehlen(MIT_VERLAENGERUNG);
         _seite.MitRueckspielSetzen(true);
         _seite.AuswaertstorregelSetzen(true);
-        _seite.HinspielSimulieren();
+        _seite.HinspielEingeben(3, 1);
 
-        var paarung = GleichstandHerbeifuehren(p => p.Rueckspiel.NachAuswaertstorregel);
+        var paarung = _seite.RueckspielSimulieren();
 
-        paarung.Gesamt.Entscheidung.Should().Be("nach Auswärtstorregel");
-        paarung.Siegerzeile.Should().NotBe(HinUndRueckspiel.UNENTSCHIEDEN);
-        paarung.Rueckspiel.Zwischenstaende.Should().NotContain("n.V.", "die Regel greift vor der Verlängerung");
         PruefeGesamtwertung(paarung);
+        _seite.Fehlermeldung.Should().BeEmpty();
     }
 
     /// <summary>#539: Die Checkbox gibt es nur mit „Mit Rückspiel“; ein Wechsel verwirft das Rückspiel (es hing von der
@@ -207,9 +206,8 @@ public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : ICla
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 
-    private HinRueckAnzeige GleichstandHerbeifuehren(Func<HinRueckAnzeige, bool>? gesucht = null)
+    private HinRueckAnzeige GleichstandHerbeifuehren()
     {
-        gesucht ??= p => HinUndRueckspiel.GleichstandNach180(p.Hinspiel, p.Rueckspiel);
         var gelesen = new List<string>();
         foreach (string gegner in GESTAFFELTE_GEGNER)
         {
@@ -219,7 +217,7 @@ public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : ICla
                 int heim = Math.Max(differenz, 0), auswaerts = Math.Max(-differenz, 0);
                 _seite.HinspielEingeben(heim, auswaerts);
                 var paarung = _seite.RueckspielSimulieren();
-                if (gesucht(paarung))
+                if (HinUndRueckspiel.GleichstandNach180(paarung.Hinspiel, paarung.Rueckspiel))
                     return paarung;
                 gelesen.Add($"{gegner} {heim}:{auswaerts} → {paarung.Rueckspiel.Score}");
             }
