@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 public partial class NavigationsEintrag : ObservableObject
 {

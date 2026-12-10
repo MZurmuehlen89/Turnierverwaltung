@@ -6,7 +6,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Spieltag-Fokus des Spielplans (#402, aus <see cref="SpielplanViewModel"/> herausgelöst): welche
 /// Spieltage die gerade betrachteten Spiele haben, welcher davon gezeigt wird (Issue #363, Vorbild kicker.de:

@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Formular „Neue Auslosung“ (#496): Runde, Name, Auslosungsart und Anzahl Lostöpfe. Kind-ViewModel von
 /// <see cref="AuslosungViewModel"/>, ohne Datenbankzugriff — welche Runden auslosbar sind, ermittelt das

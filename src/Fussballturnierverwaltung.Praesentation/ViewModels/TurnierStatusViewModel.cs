@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 public record TurnierStatusOption(string Anzeige, TurnierStatus Wert);
 

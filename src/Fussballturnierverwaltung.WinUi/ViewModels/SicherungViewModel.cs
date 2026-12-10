@@ -5,7 +5,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
-using Fussballturnierverwaltung.WinUi.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.WinUi.Helpers;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;

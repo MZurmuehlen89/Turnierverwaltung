@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Große Kennzahl oben auf der Turnierseite.</summary>
 public record Kachel(string Bezeichnung, string Wert, string? Erlaeuterung = null);

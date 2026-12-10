@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Übergangsregeln der Runden-Seite (#725): hält die Blöcke, lädt und verdrahtet sie und leitet daraus ab, was
 /// Formular, Prüfung und Speichern brauchen. Die Rundenliste wird nie gespeichert: das Laden weist eine neue Sammlung zu,

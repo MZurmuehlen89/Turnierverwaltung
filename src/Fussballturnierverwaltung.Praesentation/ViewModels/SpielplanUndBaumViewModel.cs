@@ -1,10 +1,10 @@
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
-using Fussballturnierverwaltung.WinUi.Navigation;
-using Fussballturnierverwaltung.WinUi.Ribbon;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>
 /// "Spielplan &amp; Baum"-Tab der Turnierdurchführung (#301, ersetzt den Platzhalter aus #299) —

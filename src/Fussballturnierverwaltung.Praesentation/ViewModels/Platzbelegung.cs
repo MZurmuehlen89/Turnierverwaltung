@@ -4,10 +4,10 @@ using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Die Platzbelegung einer Runde in der Vorbelegung: das Raster aus Gruppen oder Paarungen, die noch
 /// verfügbaren Teilnehmer und das Platzieren und Entfernen von Hand. Arbeitet ohne Datenbank — Laden und Speichern

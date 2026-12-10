@@ -2,7 +2,7 @@ using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Listenquelle des Spielplans (#490, aus <see cref="SpielplanViewModel"/> herausgelöst): welche Spiele
 /// die Liste zeigt — in der Mannschaftsansicht (#479) die der Mannschaft über alle Runden, sonst die der Runde,

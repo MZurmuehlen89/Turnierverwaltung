@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 // ── Ziehung von Hand (#482) ──
 // Feste Anzeige-Objekte: sie entstehen einmal beim Start und ändern danach nur ihre Eigenschaften — so baut WinUI

@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Datenhaltung des "Aus Vorlage erstellen"-Dialogs (Issue #297-Nachzug) — nutzt den seit #294
 /// bestehenden <see cref="TurnierKlonService"/>, der bislang in keiner UI verdrahtet war (Scope-Lücke aus

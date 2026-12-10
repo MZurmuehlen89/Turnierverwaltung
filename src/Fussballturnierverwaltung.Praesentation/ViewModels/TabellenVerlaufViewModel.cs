@@ -3,9 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eintrag der Auswahl „Tabelle“: Stand nach einem Spieltag bzw. der aktuelle (<c>null</c>).</summary>
 public sealed record TabellenStandOption(int? Spieltag)

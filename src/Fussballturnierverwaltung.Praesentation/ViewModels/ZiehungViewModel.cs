@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>TV-Modus: schrittweise Live-Ziehung einer bereits feststehenden Auslosung (#303, Issue #5) — Banner,
 /// Fokus-Ansicht und Gesamtübersicht für Gruppenphase/K.-o.-Runde (#408) sowie Gegner-Matrix der Ligaphase (#364).

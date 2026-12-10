@@ -4,10 +4,10 @@ using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Was nach einer Aktion auf mehreren Spielen mit der Spiel-Auswahl geschieht.</summary>
 public enum AuswahlDanach { Aufheben, MitMehrfachauswahlAufheben, Wiederherstellen }

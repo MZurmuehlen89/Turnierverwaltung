@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Runden-Kontext des Spielplans (#490, aus <see cref="SpielplanViewModel"/> herausgelöst):
 /// Gruppentabellen, Team→Gruppe-Zuordnung und erlaubte Entscheidungsverfahren der Runde, mit der Formular und

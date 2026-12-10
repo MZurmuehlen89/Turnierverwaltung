@@ -7,13 +7,13 @@ using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Dialoge;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 public record KontinentOption(string Anzeige, Kontinent? Wert);
 

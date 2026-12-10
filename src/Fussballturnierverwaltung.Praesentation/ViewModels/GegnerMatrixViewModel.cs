@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ergebnisanzeige der Ligaphase als Gegner-Matrix je Topf (#362) samt Team-Fokus: ein angeklicktes
 /// Team wird in allen Matrizen hervorgehoben und seine Gegnerliste eingeblendet. Kind-ViewModel von

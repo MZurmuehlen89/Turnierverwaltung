@@ -4,15 +4,15 @@ using Fussballturnierverwaltung.Application.ImportExport;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Dialoge;
-using Fussballturnierverwaltung.WinUi.Navigation;
-using Fussballturnierverwaltung.WinUi.Ribbon;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>
 /// #290, 1:1-Port aus Wpf/ViewModels/ImportExportViewModel.cs — letzter Menüpunkt der WinUI3-Migration.

@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.UI.Xaml.Data;
 
 namespace Fussballturnierverwaltung.WinUi.Converters;

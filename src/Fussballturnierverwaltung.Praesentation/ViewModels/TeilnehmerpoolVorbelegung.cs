@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Lädt, woraus der Teilnehmerpool einer Auslosung entsteht (#576): Quoten samt Ranglisten, die zugelassenen
 /// Mannschaften, die Rangliste der Automatik und die Teams vorab für Topf 1. Den Pool selbst schlägt

@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Spielplan;
-using Fussballturnierverwaltung.WinUi.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Rückfrage vor einer Aktion, die den Spielplan einer Runde ersetzt (Auslosung durchführen, Paarung der
 /// Vorbelegung abschließen). Ersetzt wird ohne Rückfrage — wer auslost oder die Paarungen abschließt, will den

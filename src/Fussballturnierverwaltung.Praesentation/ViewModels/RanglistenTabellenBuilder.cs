@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Statistiken;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Bringt die Ranglisten aus <see cref="StatistikBerechnung"/> in die Spalten- und Zellenform der
 /// Ansicht (#327) — je Auswertung die Spalten, die sie braucht.</summary>

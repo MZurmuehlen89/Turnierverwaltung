@@ -2,9 +2,9 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
-using Fussballturnierverwaltung.WinUi.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Vorbereitung von „Spielplan neu generieren“ im Spielplan (#490 aus dem <see cref="SpielplanViewModel"/>
 /// herausgelöst).</summary>

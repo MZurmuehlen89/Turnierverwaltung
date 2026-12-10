@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Woher die Teilnehmer einer Runde in der Vorbelegung kommen: Platzhalter aus den Vorrunden oder, für eine
 /// Runde ohne Vorgänger, die Teilnehmer des Turniers. Eine Instanz je Turnier, erzeugt vom

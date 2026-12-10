@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Stammdaten;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Anzeige der Ziehung von Hand (#482): Ansage, Lostöpfe, Gruppen bzw. Paarungen — anklickbar ist nur, was
 /// der aktuelle Schritt anbietet. Die Logik liegt in <see cref="ManuelleZiehung"/>, dieses Kind-ViewModel von

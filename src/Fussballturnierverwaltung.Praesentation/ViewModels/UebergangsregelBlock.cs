@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eine Übergangsregel (Quelle→Ziel + Detailzeilen) — zentrale Datenhaltung in
 /// <see cref="RundenViewModel"/>.AlleUebergaenge. Bearbeitet wird sie AUSSCHLIESSLICH

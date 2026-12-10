@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>TV-Ziehung einer Gruppenphase oder K.-o.-Runde (#408, Vorbild UEFA-Gruppenauslosung bzw. DFB-Pokal):
 /// spielt die feststehenden Ziehungsschritte nacheinander auf der Anzeige des <see cref="ZiehungViewModel"/> ab.

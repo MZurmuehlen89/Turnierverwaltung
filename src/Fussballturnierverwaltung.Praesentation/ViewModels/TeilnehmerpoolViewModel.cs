@@ -3,11 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Was der Teilnehmerpool von seinem Eltern-ViewModel braucht: Bescheid, wenn sich der Pool geändert hat.</summary>
 public interface ITeilnehmerpoolKontext

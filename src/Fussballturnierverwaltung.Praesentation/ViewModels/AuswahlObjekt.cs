@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Neutrales Objekt einer Auswahl und einer Ranglisten-Zeile (#729): eine Mannschaft oder ein Land mit Id,
 /// Name, weiteren Suchtexten, Bild (Wappen bzw. Flagge) und Verband für den Verbandsfilter.</summary>

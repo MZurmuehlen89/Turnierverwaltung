@@ -8,7 +8,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>„Töpfe automatisch befüllen“ (#119): legt die noch verfügbaren Mannschaften nach einer Rangliste in die
 /// Lostöpfe einer Auslosung. Aus <see cref="LostopfArbeitsbereichViewModel"/> herausgezogen (#573); läuft unter dem

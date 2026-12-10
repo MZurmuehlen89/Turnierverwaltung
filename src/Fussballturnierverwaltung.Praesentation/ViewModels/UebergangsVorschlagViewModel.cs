@@ -6,7 +6,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eine wählbare Möglichkeit eines Vorschlags mit fertigem Anzeigetext und Herkunft.</summary>
 public sealed record VorschlagsOptionAnzeige(VorschlagsOption Option, string Beschreibung, string Herkunft);

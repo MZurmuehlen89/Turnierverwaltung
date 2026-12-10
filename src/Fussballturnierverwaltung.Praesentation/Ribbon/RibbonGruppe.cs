@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Ribbon;
+namespace Fussballturnierverwaltung.Praesentation.Ribbon;
 
 public sealed class RibbonGruppe
 {

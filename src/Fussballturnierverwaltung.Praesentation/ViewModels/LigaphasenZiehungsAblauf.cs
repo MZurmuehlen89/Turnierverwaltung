@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>TV-Ziehung der Ligaphase (#364, Vorbild UEFA-Live-Show) auf der Anzeige des
 /// <see cref="ZiehungViewModel"/>: Topf für Topf wird Team für Team gezogen (Reihenfolge innerhalb des Topfs nur für

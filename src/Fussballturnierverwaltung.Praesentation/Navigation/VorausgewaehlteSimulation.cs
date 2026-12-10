@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 /// <summary>
 /// Wird vom Spielplan-Tab an den Simulation-Tab übergeben, um ein Turnierspiel direkt beim

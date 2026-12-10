@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ein Platz im Block „Platzierungen“; <paramref name="Erlaeuterung"/> nennt, wodurch er feststeht.</summary>
 public record PlatzierungsZeile(int Platz, Mannschaft Mannschaft, string Erlaeuterung)

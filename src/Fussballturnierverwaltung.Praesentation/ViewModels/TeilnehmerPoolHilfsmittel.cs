@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Teilnehmer-/Platzhalter-Ermittlung für den Team-Pool einer Runde (Issue #297) — 1:1 aus
 /// Wpf/ViewModels/TeilnehmerPoolHilfsmittel.cs portiert (reine Domain-Konsumenten-Logik ohne WPF-Bezug),

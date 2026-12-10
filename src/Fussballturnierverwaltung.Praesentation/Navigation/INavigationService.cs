@@ -1,6 +1,6 @@
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 public interface INavigationService
 {

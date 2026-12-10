@@ -2,11 +2,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Stammdaten;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Zeile einer Mannschaftsliste im Turnierkopf (Gastgeber #352, Titelverteidiger #577). Ein <c>null</c> aus
 /// der ComboBox kommt nur transient (Auswahl vor <c>Loaded</c> gesetzt, siehe WinUi-CLAUDE.md) und wird ignoriert —

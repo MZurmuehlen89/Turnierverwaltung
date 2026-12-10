@@ -8,7 +8,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eine bearbeitbare Zeile der Abschnittstabelle (#477). NumberBoxen liefern double, leer = NaN.</summary>
 public partial class AbschnittBearbeitungZeile : ObservableObject

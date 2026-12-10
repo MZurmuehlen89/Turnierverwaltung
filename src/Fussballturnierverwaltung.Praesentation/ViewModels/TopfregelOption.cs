@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Option der „Topfregel“-ComboBox im Rundenformular (#577). Feste Liste (Referenzabgleich der ComboBox).</summary>
 public record TopfregelOption(string Anzeige, Topfregel Wert)

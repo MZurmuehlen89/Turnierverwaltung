@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 // ── Darstellungstypen des Auslosung-Reiters: Lostöpfe, Ergebnisanzeige, Regeln, Quoten, ComboBox-Optionen ──
 

@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ziel des Kontextmenüs einer Turnierbaum-Karte (<c>SpielKontextmenue</c>, #62): das Spiel im
 /// Spielplan zeigen oder seine Simulation öffnen.</summary>

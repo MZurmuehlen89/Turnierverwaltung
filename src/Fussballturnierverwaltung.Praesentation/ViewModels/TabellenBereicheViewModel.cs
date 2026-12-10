@@ -3,10 +3,10 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Tabellenbereiche der gewählten Runde im Rundenformular (Issue #420) — Kind-ViewModel von
 /// <see cref="RundenFormularViewModel"/>. Jede Änderung schreibt die vollständige Liste in die gezeigte

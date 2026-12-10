@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Application.Statistiken;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ein Wert mit einer Angabe daneben: auf der Mannschaftsseite der Platz unter allen Mannschaften des Turniers
 /// (<c>null</c>, wo ein Platz nichts aussagt, z.B. bei der Zahl der Spiele), auf der Turnierseite der Anteil.</summary>

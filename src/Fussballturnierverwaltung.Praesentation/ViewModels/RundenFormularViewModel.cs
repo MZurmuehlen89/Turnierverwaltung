@@ -6,11 +6,11 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Rundenformular des „Runden“-Reiters (#435): die Felder der gewählten Runde samt abgeleiteten
 /// Schaltern, Vorschlägen und Auswahllisten. Kind-ViewModel von <see cref="RundenViewModel"/> — das Formular

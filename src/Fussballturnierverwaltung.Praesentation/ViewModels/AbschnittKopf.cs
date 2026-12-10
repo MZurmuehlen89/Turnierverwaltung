@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Kopfzeile eines aufklappbaren Bereichs (Turnierkopf #399, Runden #476): Titel plus Kurzfassung des
 /// Inhalts, damit auch zugeklappt erkennbar bleibt, ob etwas festgelegt ist.</summary>

@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Quotenliste neben dem Teilnehmerpool (#423, seit #576 der Pool statt der Lostöpfe, seit #593 eine Spalte statt
 /// Kacheln): je Verband bzw. Land, wie viele

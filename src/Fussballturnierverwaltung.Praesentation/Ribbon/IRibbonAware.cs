@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.Ribbon;
+namespace Fussballturnierverwaltung.Praesentation.Ribbon;
 
 /// <summary>Pendant zum WPF-Original in src\Fussballturnierverwaltung.Wpf\Ribbon\IRibbonAware.cs —
 /// bewusst unabhängige Kopie, da beide Startprojekte keine Abhängigkeit zueinander haben dürfen. Hier gegen

@@ -1,12 +1,12 @@
 using Fussballturnierverwaltung.Application.Diagnose;
-using Fussballturnierverwaltung.WinUi.Dialoge;
-using Fussballturnierverwaltung.WinUi.Helpers;
-using Fussballturnierverwaltung.WinUi.Ribbon;
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 public class NavigationService : INavigationService
 {

@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Serialisiert asynchrone DbContext-Zugriffe, die durch unabhängige Fire-and-Forget-Ketten (z.B.
 /// zwei schnell aufeinanderfolgende, unabhängige WinUI-Auswahländerungen) überlappen könnten, und fängt die

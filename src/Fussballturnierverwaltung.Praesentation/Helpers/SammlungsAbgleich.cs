@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 /// <summary>Gleicht eine gebundene <see cref="ObservableCollection{T}"/> per Schlüssel mit einer Zielliste ab,
 /// statt sie neu anzulegen (Issue #388): Eine neue ItemsSource-Instanz lässt eine ListView an den Anfang

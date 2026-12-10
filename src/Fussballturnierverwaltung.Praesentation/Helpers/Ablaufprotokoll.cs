@@ -3,7 +3,7 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 /// <summary>Schalter für das Ablaufprotokoll (#413): hebt die Log-Schwelle der eigenen Namensräume von Warnung
 /// auf Information, sodass Nutzeraktionen, Wechsel und Ladevorgänge samt Dauer im Log mitlaufen

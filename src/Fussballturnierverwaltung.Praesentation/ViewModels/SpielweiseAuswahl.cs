@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ein Knopf der Spielweise: Grundausrichtung, Flexibilität, Kondition oder Nervenstärke. <see cref="IstGewaehlt"/> hängt TwoWay am
 /// RadioButton; wird er gewählt, meldet die Option das ihrer Auswahl.</summary>

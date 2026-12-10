@@ -1,7 +1,10 @@
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.WinUi.Dialoge;
 using Fussballturnierverwaltung.WinUi.Helpers;
-using Fussballturnierverwaltung.WinUi.Ribbon;
 using Fussballturnierverwaltung.WinUi.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;

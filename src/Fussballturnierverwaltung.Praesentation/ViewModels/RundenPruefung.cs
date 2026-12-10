@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Prüft die Runden und Übergangsregeln des Runden-Tabs (#725 C): beide Validatoren und das K.-o.-Regelwerk (#624)
 /// in einem Ablauf. Die Regelzeilen, die an den Validator und an <see cref="RundenMeldungen"/> gehen, stammen aus

@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Application.Simulation;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 
 /// <summary>Issue #341/#247: Anzeige eines Spiels mit eigener Uhr (Hinspiel, Rückspiel, Spiel, Wiederholungsspiel) –

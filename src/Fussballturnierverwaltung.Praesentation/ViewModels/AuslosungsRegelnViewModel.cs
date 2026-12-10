@@ -2,9 +2,9 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Ribbon;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Regel-Schalter der geöffneten Auslosung (#423): Aufbau, Speichern samt gegenseitigem Ausschluss,
 /// Sperren je Auslosungsart/Rundenart und die Schalterliste für das Ribbon-Flyout "Auslosungs-Regeln". Nicht an

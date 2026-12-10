@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Auslosungen;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Feste Gruppenköpfe einer Gruppenphase im Rundeneditor (Issue #487): Gruppen der Gastgeber („A, B, D“) und
 /// des Titelverteidigers („A“). Eine ungültige Eingabe zeigt sofort den Fehler und wird nicht übernommen.</summary>

@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ziel des Kontextmenüs an einer Mannschaft im Turnier (<c>MannschaftsKontextmenue</c>): alle
 /// Spiele der Mannschaft im Spielplan (#479) bzw. ihre Statistik (#324).</summary>

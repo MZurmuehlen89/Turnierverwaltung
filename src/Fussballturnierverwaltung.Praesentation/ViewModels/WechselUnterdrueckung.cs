@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Hält die Reaktion auf eine Auswahländerung an, solange das ViewModel die Auswahl selbst setzt oder
 /// die Liste dahinter neu aufbaut: <c>using (_spielWechsel.Betreten()) { … }</c>, die Reaktion prüft

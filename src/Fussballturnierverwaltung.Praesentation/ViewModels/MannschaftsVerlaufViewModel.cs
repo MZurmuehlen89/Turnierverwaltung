@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Kurve einer Tabellenrunde auf der Mannschaftsseite: die Tabelle (Liga bzw. Gruppe), in der die Mannschaft
 /// spielt, mit ihr hervorgehoben.</summary>

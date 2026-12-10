@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.WinUi.ViewModels;
 
 namespace Fussballturnierverwaltung.WinUi.Navigation;

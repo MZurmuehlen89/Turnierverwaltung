@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Übergangsregel-Bereich im Runden-Detail (Issue #348, vorher eigener Reiter "Übergänge" aus #297) —
 /// Eingehende/Ausgehende Übergangsregeln der fokussierten Runde (rein lesende Zusammenfassung, Klick wählt eine

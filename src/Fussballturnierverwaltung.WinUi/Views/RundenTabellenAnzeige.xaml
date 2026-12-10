@@ -6,7 +6,7 @@
     x:Class="Fussballturnierverwaltung.WinUi.Views.RundenTabellenAnzeige"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:Fussballturnierverwaltung.WinUi.ViewModels"
+    xmlns:vm="using:Fussballturnierverwaltung.Praesentation.ViewModels"
     xmlns:views="using:Fussballturnierverwaltung.WinUi.Views"
     xmlns:tabelle="using:Fussballturnierverwaltung.Application.Tabelle">
 

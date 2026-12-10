@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 /// <summary>Lädt, wechselt und speichert den Hell-/Dunkel-Modus (#610: ohne UI-Typen). Den Wechsel setzt die
 /// Oberfläche selbst um: <c>MainWindow</c> übernimmt den Startwert und hört auf <see cref="ModusGeaendert"/>.</summary>

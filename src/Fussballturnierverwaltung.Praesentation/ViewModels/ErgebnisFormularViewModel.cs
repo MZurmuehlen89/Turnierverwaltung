@@ -8,7 +8,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.ComponentModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ergebnis-Leiste des Spielplans (#402, aus <see cref="SpielplanViewModel"/> herausgelöst; seit #391 eine
 /// Leiste unter der Spielliste): die Eingabefelder eines Spiels in der Reihenfolge des Spielverlaufs, welche

@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eintrag der Auswahl „Spielbedeutung“ im Rundenformular (#668), dazu der Zusatz, mit dem Spielplan und
 /// Spielprotokoll sie nennen.</summary>

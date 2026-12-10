@@ -7,7 +7,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ergebnis einer abgeschlossenen Auslosung: Gruppen, Gegner-Matrix der Ligaphase oder Paarungen (#496).
 /// Kind-ViewModel von <see cref="AuslosungViewModel"/>, ohne Datenbankzugriff.</summary>

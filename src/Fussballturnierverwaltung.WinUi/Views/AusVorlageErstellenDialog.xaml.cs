@@ -1,4 +1,4 @@
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Fussballturnierverwaltung.WinUi.Views;

@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Application.Abstraktionen;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Meldungen der Runden-Prüfung (#601): verteilt sie auf Runden, Tabellenbereiche und Übergangsregel-Zeilen und
 /// merkt sich zu jeder Meldung, welche Runde (und Regel) ein Klick in der Meldungsleiste zeigen muss.

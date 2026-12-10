@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Die Teilnehmer einer Auslosung samt den Mannschaften, die hinter ihren Platzhaltern schon feststehen.</summary>
 public sealed record AuslosungsTeilnehmer(IReadOnlyList<TeilnehmerAnzeige> Teilnehmer, Qualifikanten Qualifikanten);

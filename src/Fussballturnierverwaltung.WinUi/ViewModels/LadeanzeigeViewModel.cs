@@ -1,5 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.UI.Dispatching;
 
 namespace Fussballturnierverwaltung.WinUi.ViewModels;

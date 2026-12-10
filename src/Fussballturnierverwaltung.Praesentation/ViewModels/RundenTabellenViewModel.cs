@@ -7,7 +7,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 public class UebergreifendeRangfolgeAnzeige
 {

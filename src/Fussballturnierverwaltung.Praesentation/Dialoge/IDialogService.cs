@@ -1,6 +1,6 @@
-using Fussballturnierverwaltung.WinUi.ViewModels;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 
-namespace Fussballturnierverwaltung.WinUi.Dialoge;
+namespace Fussballturnierverwaltung.Praesentation.Dialoge;
 
 public enum UngespeichertAntwort
 {

@@ -1,6 +1,6 @@
 using Fussballturnierverwaltung.Domain.Enums;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eintrag der Auswahl „Punkteübernahme“ im Rundenformular (#355): wie viele Punkte die Runde aus der Tabelle ihrer
 /// Quellrunde mitnimmt.</summary>

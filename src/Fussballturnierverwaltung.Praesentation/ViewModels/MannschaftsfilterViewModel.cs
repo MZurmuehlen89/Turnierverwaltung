@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ein Eintrag der Mannschaftsauswahl; <see cref="Alle"/> steht für „kein Filter“.</summary>
 public sealed record MannschaftsOption(int Id, string Name, byte[]? Wappen)

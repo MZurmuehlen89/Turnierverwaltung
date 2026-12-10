@@ -1,7 +1,7 @@
 using Fussballturnierverwaltung.Application.Diagnose;
 using Microsoft.Extensions.Logging;
 
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 internal static class LoeschPruefung
 {

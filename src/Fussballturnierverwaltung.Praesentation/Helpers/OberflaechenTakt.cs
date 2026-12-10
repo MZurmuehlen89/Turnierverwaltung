@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 /// <summary>Reiht eine Aktion auf den nächsten Tick der Oberfläche ein (#610): ViewModels müssen manche Änderungen
 /// erst nach der laufenden Bindungsoperation melden (#335, #447), kennen dafür aber keine <c>DispatcherQueue</c>.

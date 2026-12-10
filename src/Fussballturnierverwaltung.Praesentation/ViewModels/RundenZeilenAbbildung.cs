@@ -2,7 +2,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Umwandlung einer Runde zwischen Datenmodell, Formularzeile und Eingabe (#725). Zustandslos und je eine Zeile:
 /// Was aus der ganzen Rundenliste oder den Übergangsregeln folgt, ermittelt der Aufrufer und übergibt es.</summary>

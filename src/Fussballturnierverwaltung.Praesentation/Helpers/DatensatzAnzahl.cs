@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Helpers;
+namespace Fussballturnierverwaltung.Praesentation.Helpers;
 
 /// <summary>Einheitlicher Text für die Datensatzanzahl in der Fußzeile der Stammdaten-Listen (Issue #366):
 /// ohne Filter „300 Mannschaften“, mit aktivem Filter „64 von 300 Mannschaften“ — auch wenn der Filter

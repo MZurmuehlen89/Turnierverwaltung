@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 public interface IHatUngespeicherteAenderungen
 {

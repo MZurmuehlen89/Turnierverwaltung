@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Statistiken;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Bereich „Mannschaft“ im Statistik-Reiter (#324): eine Mannschaft wählen, darunter alle ihre Werte mit Platz
 /// im Turnier, Tore nach Spielabschnitt und ihre Spiele. Rechnet nur auf den Spielen, die

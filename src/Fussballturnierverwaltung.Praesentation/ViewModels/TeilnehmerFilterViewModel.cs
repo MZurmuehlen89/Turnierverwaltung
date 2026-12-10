@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.WinUi.Helpers;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Filter über der Liste der verfügbaren Teams einer Auslosung: Freitext, Kontinentalverband (#421) und
 /// Land (#344). Welche der beiden Auswahlfilter angeboten werden, folgt aus dem Turnier: der Verband, wenn der

@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.Navigation;
+namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
 /// <summary>
 /// Ein ViewModel, dessen Seite (bzw. aktiver Reiter) ein Hintergrundbild im Inhaltsbereich zeigt (#269).

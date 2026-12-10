@@ -1,4 +1,4 @@
-namespace Fussballturnierverwaltung.WinUi.ViewModels;
+namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Wartezeiten der automatischen TV-Ziehung je Art des Schritts.</summary>
 internal static class ZiehungsTempo

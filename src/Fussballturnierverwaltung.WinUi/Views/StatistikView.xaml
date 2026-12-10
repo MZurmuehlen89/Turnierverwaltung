@@ -6,7 +6,7 @@
     xmlns:stat="using:Fussballturnierverwaltung.Application.Statistiken"
     xmlns:tabelle="using:Fussballturnierverwaltung.Application.Tabelle"
     xmlns:views="using:Fussballturnierverwaltung.WinUi.Views"
-    xmlns:vm="using:Fussballturnierverwaltung.WinUi.ViewModels">
+    xmlns:vm="using:Fussballturnierverwaltung.Praesentation.ViewModels">
 
     <UserControl.Resources>
 
