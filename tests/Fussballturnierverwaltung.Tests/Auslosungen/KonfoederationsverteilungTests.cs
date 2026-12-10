@@ -139,6 +139,28 @@ public class KonfoederationsverteilungTests
         }
     }
 
+    // Zwei Südamerikaner bei acht Teams auf zwei Gruppen (Auslosungs-Nebenwege, #533/#774): sie spielen nie in derselben Gruppe.
+    [Fact]
+    public async Task NachToepfen_ZweiSuedamerikanerAufZweiGruppen_LandenInVerschiedenenGruppen()
+    {
+        for (int lauf = 0; lauf < WIEDERHOLUNGEN; lauf++)
+        {
+            var argentinien = Team(CONMEBOL);
+            var brasilien = Team(CONMEBOL);
+            Lostopf[] toepfe =
+            [
+                Topf(1, Team(UEFA), argentinien), Topf(2, Team(UEFA), Team(UEFA)),
+                Topf(3, Team(UEFA), brasilien), Topf(4, Team(CAF), Team(UEFA)),
+            ];
+
+            var gruppen = await GruppenAuslosen(Auslosungsart.NachToepfen, 2, toepfe, AuslosungsRegelArt.Konfoederationsverteilung);
+
+            gruppen.Should().HaveCount(2);
+            gruppen.Should().NotContain(g => g.Contains(argentinien) && g.Contains(brasilien));
+            gruppen.Should().OnlyContain(g => AnzahlAusVerband(g, CONMEBOL) == 1);
+        }
+    }
+
     [Fact]
     public async Task NachToepfen_OhneRegel_BleibtFreiVerteilt()
     {
