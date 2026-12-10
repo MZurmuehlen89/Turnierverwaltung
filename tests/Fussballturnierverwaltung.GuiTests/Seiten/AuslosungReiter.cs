@@ -406,12 +406,19 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
 
     /// <summary>Die Anzeige „wählbar“ einer Klickfläche der Hand-Ziehung (#779, <c>ItemStatus</c>); gesperrte zeigen
     /// ihren Sperrgrund.</summary>
-    private const string WAEHLBAR = "wählbar";
+    /// <remarks>Gleicher Text wie <c>HandZiehungWahl.STATUS_WAEHLBAR</c> in WinUi (das Testprojekt kennt WinUi nicht).</remarks>
+    public const string WAEHLBAR = "wählbar";
 
     /// <summary>Der Status (<c>ItemStatus</c>) aller Klickflächen mit <paramref name="automationId"/> in Anzeige-Reihenfolge:
     /// „wählbar“ oder der Sperrgrund.</summary>
     public IReadOnlyList<string> HandFlaechenStatus(string automationId) =>
         [.. fenster.FindAllById(automationId).Select(f => f.ItemStatus())];
+
+    /// <summary>Wartet, bis die Stati der Klickflächen mit <paramref name="automationId"/> <paramref name="erwartet"/>
+    /// erfüllen — der Status zieht der Ansage um einen Augenblick nach.</summary>
+    public void HandFlaechenStatusAbwarten(string automationId, Func<IReadOnlyList<string>, bool> erwartet) =>
+        Wait.Until(() => erwartet(HandFlaechenStatus(automationId)), Wait.DefaultTimeout,
+            $"Status der Klickflächen '{automationId}'");
 
     /// <summary>Klickt auf die erste Fläche mit <paramref name="automationId"/>, die nicht wählbar ist. Das
     /// ändert nichts: weder Ansage noch Fortschritt.</summary>

@@ -32,10 +32,10 @@ public sealed class AuslosungsAnzeigeTests(TurnierverwaltungApp app) : IClassFix
         auslosung.HandZiehungStarten();
         // #779: Die Wählbarkeit steht für die Bedienungshilfe an jeder Klickfläche. Erst sind alle Teams wählbar, nach
         // dem gezogenen Team ist die Gruppe an der Reihe, und die Teams sind gesperrt.
-        auslosung.HandFlaechenStatus("HandZiehung.Team").Should().OnlyContain(s => s == "wählbar");
+        auslosung.HandFlaechenStatus("HandZiehung.Team").Should().OnlyContain(s => s == Seiten.AuslosungReiter.WAEHLBAR);
         auslosung.HandEinenSchrittZiehen();
-        auslosung.HandFlaechenStatus("HandZiehung.Team").Should().NotContain("wählbar");
-        auslosung.HandFlaechenStatus("HandZiehung.Gruppe").Should().Contain("wählbar");
+        auslosung.HandFlaechenStatusAbwarten("HandZiehung.Team", status => !status.Contains(Seiten.AuslosungReiter.WAEHLBAR));
+        auslosung.HandFlaechenStatusAbwarten("HandZiehung.Gruppe", status => status.Contains(Seiten.AuslosungReiter.WAEHLBAR));
         auslosung.HandGesperrteFlaecheKlicken("HandZiehung.Team");
         auslosung.HandZiehungDurchspielen();
         auslosung.HandFortschritt.Should().Be($"{TEAMS} von {TEAMS} Teams gezogen");
