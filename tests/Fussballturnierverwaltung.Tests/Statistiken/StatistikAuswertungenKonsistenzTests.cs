@@ -170,8 +170,8 @@ public class StatistikAuswertungenKonsistenzTests
         var nachErstem = await liga.Tabellen.TabelleBerechnenAsync(RUNDE, bisSpieltag: 1);
         var punkteErsterSpieltag = liga.Spiele.Where(s => s.Spieltag == 1).SelectMany(s => new[]
         {
-            (Team: s.HeimMannschaftId!.Value, Punkte: PunkteFuer(s, s.HeimMannschaftId!.Value)),
-            (Team: s.AuswaertsMannschaftId!.Value, Punkte: PunkteFuer(s, s.AuswaertsMannschaftId!.Value)),
+            (Team: s.HeimMannschaftId!.Value, Punkte: PunkteFuer(s, s.HeimMannschaftId.Value)),
+            (Team: s.AuswaertsMannschaftId!.Value, Punkte: PunkteFuer(s, s.AuswaertsMannschaftId.Value)),
         }).ToDictionary(p => p.Team, p => p.Punkte);
         nachErstem.Select(e => e.Mannschaft.Id).Should().BeEquivalentTo(punkteErsterSpieltag.Keys);
         nachErstem.Select(e => punkteErsterSpieltag[e.Mannschaft.Id]).Should().BeInDescendingOrder("nach dem 1. Spieltag");

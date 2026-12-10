@@ -80,7 +80,7 @@ public sealed class MannschaftenCsvTests : IDisposable
     public async Task ExportLoeschenReimport_StelltDieGeloeschteMannschaftMitDenselbenWertenWiederHer()
     {
         var team = TeamAnlegen(Grundausrichtung.SehrOffensiv, Flexibilitaet.Starr);
-        var land = team.Land!;
+        var land = team.Land;
         _ctx.Mannschaften.Add(new Mannschaft { Name = "Bleibt", Kurzname = "BL", Land = land, OffensivRating = 50, MittelfeldRating = 50, DefensivRating = 50, Heimstaerke = 100, Auswaertsstaerke = 100 });
         _ctx.SaveChanges();
         var vorher = (team.Name, team.Kurzname, team.LandId, team.OffensivRating, team.MittelfeldRating, team.DefensivRating,
