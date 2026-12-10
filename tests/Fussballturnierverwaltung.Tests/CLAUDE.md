@@ -11,6 +11,8 @@ set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Ei
 
 **Runner:** xunit.v3 on the Microsoft Testing Platform (MTP v2), fixed repo-wide in `global.json` (#497). Every test project in this repo must use MTP too — `dotnet test` cannot mix runners. MTP syntax differs from VSTest: the project is passed with `--project`, filters use `--filter-class`/`--filter-method` (xunit options) instead of `--filter`, coverage is `--coverage --coverage-output-format cobertura` (`Microsoft.Testing.Extensions.CodeCoverage`; coverlet does not run under MTP). Results land in `TestResults\` of the current directory (git-ignored).
 
+**ViewModel tests (#610):** `Praesentation/` tests ViewModels, `NavigationService` and helpers without a UI. Code that must run "later" goes through `OberflaechenTakt`; tests collect it with `SammelKontext` (own `SynchronizationContext`, restored on dispose) and never call `OberflaechenTakt.Hinterlegen` (static, test classes run in parallel). Dialogs are hand-written fakes of `IDialogService`.
+
 Die Tests der Spielplan-Dienste bauen ihre Dienste über `Spielplan/SpielplanDienste` (ein Objektgraph wie in der App) und ihre Turniere über `Spielplan/SpielplanTestdaten` auf.
 
 **Zufall (#755):** Tests ziehen über `TestZufall.Folge()` (feste Seed-Folge: jeder Vorgang anders, jeder Lauf gleich),
@@ -19,7 +21,7 @@ Lauf abhängig. Breite Zufallssuche gehört in ein `Explicit`-Messwerkzeug, nich
 
 **Architecture tests** (`Architektur/`, #540, NetArchTest.eNhancedEdition): `SchichtabhaengigkeitenTests` enforce the
 dependency direction of the root `CLAUDE.md` (Domain without other layers, EF Core or `Microsoft.Extensions`;
-Application without Infrastructure and EF Core; nothing on WinUi, which the test project cannot load).
+Application without Infrastructure and EF Core; Praesentation (#610) without Infrastructure, `Microsoft.UI`/`Windows`/WinRT and with `net10.0` and only Domain/Application as project references; nothing on Praesentation or WinUi; WinUi itself the test project cannot load).
 `KonventionenTests` enforce placement and naming: repository interfaces in Application, classes in
 `Infrastructure.Repositories`; EF configurations end on `Konfiguration` under `Persistenz.Konfigurationen`; entities
 (`BasisEntitaet`) under `Domain.Entitaeten`, Domain enums in `Domain.Enums`; `…Validator` in `Application.Validierung`;

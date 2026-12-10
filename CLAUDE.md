@@ -13,9 +13,9 @@ See `src/Fussballturnierverwaltung.Infrastructure/CLAUDE.md` (connection string,
 
 ## Architecture
 
-**Clean Architecture**, **dependency direction:** `Domain ← Application ← Infrastructure ← WinUi`
+**Clean Architecture**, **dependency direction:** `Domain ← Application ← Praesentation ← WinUi`, `Infrastructure` beside `Praesentation` (WinUi references both)
 
-Domain has no external dependencies. `WinUi` is the sole startup project, referencing `Infrastructure` and all Application-layer services.
+Domain has no external dependencies. `WinUi` is the sole startup project, referencing `Infrastructure`, `Praesentation` and all Application-layer services. `Praesentation` (#610, net10.0, no Windows/UI/Infrastructure dependency, enforced by `SchichtabhaengigkeitenTests`) holds the ViewModels, `Navigation`, `Ribbon` and `IDialogService`, so ViewModel logic is unit-testable on Linux; four host ViewModels (Datenbankwartung, Sicherung, Verbindungsformular, Ladeanzeige) stay in WinUi.
 
 Note: Console, WPF, and an Avalonia feasibility spike previously existed alongside WinUi (see Issue #326 for their archived architecture/status before removal). WPF was the original desktop GUI but was retired because native WPF controls (`DataGrid`, `TextBox`, `ComboBox`) bind directly to `SystemColors` keys instead of inheritable styles, making a clean Dark Mode structurally unworkable — this drove the WinUI3 rebuild (#279ff.). Console was the original UI before any graphical one existed. Avalonia was a side-by-side feasibility spike (#278) evaluated against WinUI3 and not pursued further.
 
@@ -25,7 +25,7 @@ Note: Console, WPF, and an Avalonia feasibility spike previously existed alongsi
 1. **Domain**: entity in `Entitaeten/`, enum in `Enums/`
 2. **Application**: repository interface + service class; validator if user input is involved
 3. **Infrastructure**: EF Core configuration in `Persistenz/Konfigurationen/`, repository implementation, migration
-4. **WinUi**: ViewModel + View pair, registered in DI, wired into navigation — see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md` for the exact pattern and its pitfalls
+4. **Praesentation + WinUi**: ViewModel (Praesentation) + View (WinUi), registered in DI, wired into navigation — see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md` for the exact pattern and its pitfalls
 
 **DI registration** lives in `DienstRegistrierung.cs` (WinUi, themed methods; started from `App.HostErstellen`, #512; see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`) and `InfrastrukturErweiterungen.cs` (Infrastructure). All services are `Scoped` except `EinstellungenService` (reads/writes a JSON file, holds no DbContext) and
 `Verbindungseinstellung` (#49: caches the connection string for the whole run; the start window switches it via
@@ -73,7 +73,7 @@ New code and every refactoring follow this fixed selection from Clean Code Devel
 | **FCoI** (red) | Composition over inheritance: child ViewModels are composed, no new inheritance hierarchies. |
 | **Information Hiding / Tell, don't ask** (yellow/green) | Child ViewModels expose state read-only; the parent calls methods instead of writing into their fields. |
 | **Boy Scout Rule** (red) | Touched code is brought in line with these principles as part of the change (same rule as for formatting). |
-| **Automated unit tests** (yellow) | Logic that becomes pure/stateless through a split gets tests — as far as the test project can reach it (it does not reference `WinUi`). |
+| **Automated unit tests** (yellow) | Logic that becomes pure/stateless through a split gets tests — as far as the test project can reach it (it references `Praesentation`, not `WinUi`). |
 
 **Thresholds** (project convention, not part of CCD) at which a split must be considered — and the reason stated
 if it is not done: method > ~40 lines, class > ~400 lines, more than ~5 constructor dependencies. These are

@@ -4,6 +4,8 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
 
 ## WinUi Patterns
 
+**ViewModel layer (#610):** ViewModels, `Navigation`, `Ribbon`, `IDialogService`, `ThemeService` live in `Praesentation` (no `Microsoft.UI`/`Windows`/Infrastructure); Views, Converters, `DialogService` and the four host ViewModels stay here. A new ViewModel goes to Praesentation and gets UI things via an interface (`OberflaechenTakt.Einreihen`) or a bool plus Converter, never a WinUI type.
+
 **DI-Registrierung (#512):** `DienstRegistrierung.AddAnwendung` (themenweise Methoden, je < 40 Zeilen) ruft `App.HostErstellen`. Neue Dienste/ViewModels in die passende Methode; Reihenfolge und Mehrfacheinträge (`ISpielplanGenerator` viermal) nicht ohne Grund ändern. `Ablaufprotokoll`/`Zufallsquelle` entstehen einmal vor dem Host.
 
 **`ViewModelTemplateSelector`** (`src/Fussballturnierverwaltung.WinUi/ViewModelTemplateSelector.cs`) is the
@@ -41,11 +43,7 @@ Without it the grid stays transparent and WinUI 3's window backdrop (Mica) follo
 of the app-internal `RequestedTheme` — if they diverge (e.g. system in dark, app in light), text and background
 mismatch (found in #280's manual test).
 
-**`ThemeService.AktuellerModus` must be loaded in its constructor, not lazily on first apply.** `MainViewModel`
-is resolved via DI before `MainWindow` exists (its constructor is called first, and `MainWindow` is the one
-that applies the mode: it reads `AktuellerModus` once and follows `ThemeService.ModusGeaendert`, #610) — if
-`AktuellerModus` only gets its real value later, `MainViewModel.IstDunkelModus` (read in *its* constructor) captures the stale default and the
-Dark-Mode toggle shows the wrong state until the user clicks it once (found in #280's manual test).
+**`ThemeService.AktuellerModus` must be loaded in its constructor, not lazily.** `MainViewModel` is resolved via DI before `MainWindow` exists and reads it in *its* constructor; a lazy value leaves the Dark-Mode toggle wrong until the first click (#280). `MainWindow` applies it and follows `ModusGeaendert` (#610).
 
 **Only one `ContentDialog` can be shown at a time per `XamlRoot`** — a second `ShowAsync()` while one is
 already open throws. This blocks any WPF-Window-dialog pattern that nests a child dialog inside a parent
@@ -53,11 +51,9 @@ dialog (found while porting the Ranglisten-Import in #285; the import was remove
 workarounds: (1) merge a parent-dialog + child-dialog pair into one ContentDialog with a list+form layout, or
 better make it a page tab, which avoids the problem entirely; (2) replace a child dialog with an inline expanding
 form directly in the triggering row/element instead of a popup. A `ViewModel`-owned
-`ContentDialog` also has no `XamlRoot` of its own. ViewModels never see a `ContentDialog` (#610, the ViewModel layer must
-stay free of WinUI types): `IDialogService` has one method per dialog (`AusVorlageErstellenAnzeigenAsync(viewModel)`,
-`TurnierAuswahlAnzeigenAsync(koordinator)`), `DialogService` builds the dialog and sets the `XamlRoot`. `MainWindow` gets
-the concrete `DialogService` (`XamlRootSetzen`, `FensterSetzen`); `IDialogService` is the **same** singleton instance,
-otherwise the ViewModels' dialogs have no `XamlRoot`.
+`ContentDialog` also has no `XamlRoot` of its own: `IDialogService` has one method per dialog
+(`AusVorlageErstellenAnzeigenAsync`, `TurnierAuswahlAnzeigenAsync`), `DialogService` builds it and sets the `XamlRoot`.
+`MainWindow` gets the concrete `DialogService`; `IDialogService` is the **same** singleton instance, else no `XamlRoot`.
 
 **`Flyout.Content` sizing is fought over by two containers**: the System-provided `FlyoutPresenter` that wraps
 whatever you assign to `Flyout.Content` has its own default `MaxWidth` and its own internal scroll handling,
