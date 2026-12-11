@@ -40,13 +40,13 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
         quoten.Zeile(1).Should().Be(pokal, "nachgerückt wird hinter dem Bundesliga-Kontingent");
 
         turniere.Kopf().Speichern();
-        quoten = ErneutOeffnen(name, zeilen: 2);
+        (turniere, quoten) = ErneutOeffnen(name, zeilen: 2);
         new[] { quoten.Zeile(0), quoten.Zeile(1) }.Should().BeEquivalentTo([erstes, pokal]);
 
         // Entfernen (#662, K6): die zweite Zeile ist nach Speichern und erneutem Öffnen weg, die erste bleibt
         quoten.Entfernen(1);
-        app.Hauptfenster.TurniereOeffnen().Kopf().Speichern();
-        quoten = ErneutOeffnen(name, zeilen: 1);
+        turniere.Kopf().Speichern();
+        (_, quoten) = ErneutOeffnen(name, zeilen: 1);
         quoten.Zeile(0).Should().Be(erstes, "nur das entfernte Kontingent ist weg");
     }
 
@@ -85,8 +85,10 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
 
     private (TurnierlisteSeite Turniere, string Name) TurnierAnlegen() => KontingentTurnier.Anlegen(app);
 
-    /// <summary>Verlässt die Seite, öffnet das Turnier wieder und wartet auf die gespeicherten Zeilen.</summary>
-    private QuotenBereich ErneutOeffnen(string name, int zeilen)
+    /// <summary>Verlässt die Seite, öffnet das Turnier wieder und wartet auf die gespeicherten Zeilen. Wer danach
+    /// speichert, nutzt die gelieferte Seite: ein erneutes „Turniere öffnen“ bei ungespeicherter Änderung ließe die App
+    /// nach „Ungespeicherte Änderungen“ fragen.</summary>
+    private (TurnierlisteSeite Turniere, QuotenBereich Quoten) ErneutOeffnen(string name, int zeilen)
     {
         app.Hauptfenster.MannschaftenOeffnen();
         var turniere = app.Hauptfenster.TurniereOeffnen();
@@ -95,7 +97,7 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
         quoten.Aufklappen();
         Abwarten(() => quoten.Zeilen == zeilen);
         quoten.Zeilen.Should().Be(zeilen, "so viele Kontingente sind gespeichert");
-        return quoten;
+        return (turniere, quoten);
     }
 
     private static void Abwarten(Func<bool> erfuellt) => KontingentTurnier.Abwarten(erfuellt);
