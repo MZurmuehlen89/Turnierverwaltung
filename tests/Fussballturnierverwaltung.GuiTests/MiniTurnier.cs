@@ -53,7 +53,9 @@ internal static class MiniTurnier
 
         foreach (var (runde, _) in KoRunden)
         {
-            aufbau.AuslosungVorbereiten(turnier, runde);
+            // Die Rangliste bleibt in der Auslosungsseite gewählt, auch für die K.-o.-Runden: Der Klickweg befüllt deren
+            // Töpfe mit derselben, und ohne Rangliste wäre die Automatik nicht möglich.
+            aufbau.AuslosungVorbereiten(turnier, runde, rangliste: rangliste);
             aufbau.Auslosen(turnier, runde);
             aufbau.RundeSimulieren(turnier, runde);
         }
