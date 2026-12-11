@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
@@ -16,11 +17,6 @@ public sealed class AuswaertstorUndElfmeterTests(TurnierverwaltungApp app) : ICl
     public void Rueckspiel_MitElfmeterschiessenEintragen_ZeigtDenHinweisImSpielplan()
     {
         var turnier = TurnierAufbauen();
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen(HALBFINALE, "Zufällig");
-        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
-        auslosung.ToepfeAutomatischBefuellen();
-        auslosung.Durchfuehren();
 
         var paare = Spielstand.HinUndRueckspiele(turnier.SpieleDerRunde(HALBFINALE));
         paare.Should().HaveCount(2, "zwei Paarungen mit Hin- und Rückspiel");
@@ -42,19 +38,9 @@ public sealed class AuswaertstorUndElfmeterTests(TurnierverwaltungApp app) : ICl
     private TurnierdurchfuehrungSeite TurnierAufbauen()
     {
         string name = HandTurnier.EindeutigerName();
-        var turniere = app.Hauptfenster.TurniereOeffnen();
-        turniere.Anlegen(name, "2027", 4, HandTurnier.REGELWERK);
-
-        var runden = turniere.Runden();
-        runden.Anlegen(HALBFINALE, "K.o.-Runde", 4, 2);
-        runden.MitRueckspiel(auswaertstorregel: true);
-        runden.Anlegen(FINALE, "Finale", 2, 1);
-        runden.Auswaehlen(HALBFINALE);
-        runden.AusgehendeRegelAnlegen(FINALE);
-        runden.Speichern();
-
-        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnen();
-        turnier.GewaehltesTurnier.Should().Be(name);
-        return turnier;
+        // Turnier und Auslosung der Halbfinals entstehen über die Dienste (#780); geprüft wird die Ergebnis-Eingabe.
+        HandTurnier.HalbfinaleUndFinalePerDienstAufbauen(app.Aufbau, name, HandTurnier.REGELWERK, mitRueckspiel: true);
+        app.Aufbau.AuslosungDurchfuehren(name, HALBFINALE, Auslosungsart.Zufall, MiniTurnier.RANGLISTE);
+        return app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
     }
 }

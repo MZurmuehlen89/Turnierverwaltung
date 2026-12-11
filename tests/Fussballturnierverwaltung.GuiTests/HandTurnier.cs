@@ -63,6 +63,17 @@ internal static class HandTurnier
                 new(2, 3, 1, 1, 1), new(2, 3, 2, 1, 1),
             ]);
 
+    /// <summary>Kleines Turnier aus Halbfinale (4 → 2) und Finale über die Dienste (#780), optional mit Hin- und Rückspiel
+    /// und Auswärtstorregel im Halbfinale. Die Auslosung der Halbfinals bleibt offen.</summary>
+    public static void HalbfinaleUndFinalePerDienstAufbauen(
+        Szenarioaufbau aufbau, string name, string regelwerk, bool mitRueckspiel = false) =>
+        aufbau.TurnierVonHand(name, "2027", 4, regelwerk,
+            [
+                new(HALBFINALE, Rundenart.KoRunde, 4, 2, null, MitRueckspiel: mitRueckspiel, AuswaertstorRegelAktiv: mitRueckspiel),
+                new(FINALE, Rundenart.Finale, 2, 1, null, EingangUeberUebergangsregeln: true),
+            ],
+            [new(1, 2, 1, 1, 1), new(1, 2, 2, 1, 1)]);
+
     /// <summary>Wie <see cref="Aufbauen"/>, aber über die Dienste (#780), samt abgeschlossener Vorbelegung des Halbfinales.
     /// Öffnen: <c>Hauptfenster.TurnierdurchfuehrungOeffnenFuer</c>.</summary>
     public static void PerDienstAufbauen(Szenarioaufbau aufbau, string name)

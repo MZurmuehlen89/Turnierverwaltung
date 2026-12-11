@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 using GuiTest.Framework;
 
@@ -76,23 +77,10 @@ public sealed class WiederholungsspielTests(TurnierverwaltungApp app) : IClassFi
     private (TurnierdurchfuehrungSeite Turnier, SpielplanReiter Spielplan, IReadOnlyList<SpielZeile> Halbfinale) TurnierAufbauen()
     {
         string name = HandTurnier.EindeutigerName();
-        var turniere = app.Hauptfenster.TurniereOeffnen();
-        turniere.Anlegen(name, "2027", 4, REGELWERK);
-
-        var runden = turniere.Runden();
-        runden.Anlegen(HALBFINALE, "K.o.-Runde", 4, 2);
-        runden.Anlegen(FINALE, "Finale", 2, 1);
-        runden.Auswaehlen(HALBFINALE);
-        runden.AusgehendeRegelAnlegen(FINALE);
-        runden.Speichern();
-
-        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnen();
-        turnier.GewaehltesTurnier.Should().Be(name);
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen(HALBFINALE, "Zufällig");
-        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
-        auslosung.ToepfeAutomatischBefuellen();
-        auslosung.Durchfuehren();
+        // Turnier und Auslosung der Halbfinals entstehen über die Dienste (#780); geprüft wird die Eingabe der Ergebnisse.
+        HandTurnier.HalbfinaleUndFinalePerDienstAufbauen(app.Aufbau, name, REGELWERK);
+        app.Aufbau.AuslosungDurchfuehren(name, HALBFINALE, Auslosungsart.Zufall, MiniTurnier.RANGLISTE);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
 
         var halbfinale = turnier.SpieleDerRunde(HALBFINALE);
         halbfinale.Should().HaveCount(2);
