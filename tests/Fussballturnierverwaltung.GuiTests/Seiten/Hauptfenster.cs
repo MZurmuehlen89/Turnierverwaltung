@@ -110,6 +110,14 @@ public sealed class Hauptfenster(Window fenster)
         return turnier;
     }
 
+    /// <summary>Öffnet die Turnierdurchführung für ein Turnier, das neben der App angelegt wurde (#780): Die App kennt es
+    /// nicht als gewähltes, es wird erst in der Turnierliste gewählt.</summary>
+    public TurnierdurchfuehrungSeite TurnierdurchfuehrungOeffnenFuer(string name)
+    {
+        TurniereOeffnen().Kopf().Auswaehlen(name);
+        return TurnierdurchfuehrungOeffnen(name);
+    }
+
     public EinzelspielSeite EinzelspielSimulationOeffnen()
     {
         Oeffnen(Bereich.EinzelspielSimulation);

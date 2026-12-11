@@ -23,4 +23,24 @@ internal static class TestTurniere
             FROM "TurnierInstanzen" t WHERE t."Id" = r."TurnierInstanzId" AND t."Name" = @turnier;
             """,
             ("@turnier", turnier));
+
+    /// <summary>Alle Spiele des Turniers mit Paarung und Ergebnis, Runde für Runde in Spielreihenfolge – eine Zeile je
+    /// Spiel, zum Vergleich zweier Turniere (#780, K4). Mannschaften stehen mit ihrer Id, die in allen Turnieren
+    /// derselben Datenbank gleich ist.</summary>
+    public static Task<IReadOnlyList<string>> SpielstaendeLesenAsync(TestDatenbank datenbank, string turnier) =>
+        datenbank.SpalteLesenAsync(
+            """
+            SELECT r."Name" || ' #' || s."Spielnummer" || ': ' || COALESCE(s."HeimMannschaftId"::text, '?') || '-' || COALESCE(s."AuswaertsMannschaftId"::text, '?')
+                || ' ' || COALESCE(e."HeimToreRegulaer"::text || ':' || e."AuswaertsToreRegulaer"::text, 'offen')
+                || ' vl ' || COALESCE(e."HeimToreVerlaengerung"::text, '-') || ':' || COALESCE(e."AuswaertsToreVerlaengerung"::text, '-')
+                || ' el ' || COALESCE(e."HeimElfmetertore"::text, '-') || ':' || COALESCE(e."AuswaertsElfmetertore"::text, '-')
+                || ' sieger ' || COALESCE(e."SiegerMannschaftId"::text, '-')
+            FROM "Spiele" s
+            JOIN "TurnierRunden" r ON r."Id" = s."TurnierRundeId"
+            JOIN "TurnierInstanzen" t ON t."Id" = s."TurnierInstanzId"
+            LEFT JOIN "SpielErgebnisse" e ON e."SpielId" = s."Id"
+            WHERE t."Name" = @turnier
+            ORDER BY r."Reihenfolge", s."Spielnummer"
+            """,
+            ("@turnier", turnier));
 }

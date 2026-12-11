@@ -40,6 +40,39 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
         TestContext.Current.TestOutputHelper?.WriteLine($"Turniersieger: {sieger}");
     }
 
+    /// <summary>K4 (#780): Der Dienstaufbau (<c>Szenarioaufbau</c>) ergibt dasselbe Turnier wie der Klickweg – je Runde
+    /// dieselben Paarungen, Ergebnisse und Sieger. Weicht ein ViewModel vom Dienstaufbau ab (ein Schritt mehr, eine andere
+    /// Reihenfolge), zeigt das hier und nicht erst in einem Szenario, das auf dem Aufbau steht.</summary>
+    [Fact]
+    public async Task MiniTurnier_PerDienstAufgebaut_ErgibtDasselbeWieDerKlickweg()
+    {
+        string perKlick = KlickturnierDurchspielen();
+        string perDienst = Aufbauen(app.Aufbau, Stand.Komplett);
+
+        var klick = await TestTurniere.SpielstaendeLesenAsync(app.Datenbank, perKlick);
+        var dienst = await TestTurniere.SpielstaendeLesenAsync(app.Datenbank, perDienst);
+
+        klick.Should().HaveCount(SPIELE_GESAMT);
+        dienst.Should().Equal(klick, "der Dienstaufbau muss denselben Zustand ergeben wie die Klicks");
+    }
+
+    private string KlickturnierDurchspielen()
+    {
+        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
+        string name = turnier.GewaehltesTurnier;
+        auslosung.Durchfuehren();
+        turnier.RundeSimulieren(GRUPPENPHASE, SPIELE_GRUPPENPHASE);
+        foreach (var (runde, anzahl) in KoRunden)
+        {
+            var koAuslosung = turnier.Auslosung();
+            koAuslosung.Anlegen(runde);
+            koAuslosung.ToepfeAutomatischBefuellen();
+            koAuslosung.Durchfuehren();
+            turnier.RundeSimulieren(runde, anzahl);
+        }
+        return name;
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 
     // ── Turnierbaum lesen ─────────────────────────────────────────────────────

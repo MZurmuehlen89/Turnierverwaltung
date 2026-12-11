@@ -14,9 +14,11 @@ public sealed class TurnierverwaltungApp : IDisposable
     private readonly AppSession _sitzung;
     private readonly string _datenpfad;
     private readonly string _belegOrdner;
+    private Szenarioaufbau? _aufbau;
 
     public TurnierverwaltungApp(TestDatenbank datenbank)
     {
+        Datenbank = datenbank;
         _datenpfad = Path.Combine(datenbank.LaufOrdner, "app");
         _belegOrdner = Path.Combine(datenbank.LaufOrdner, "fehlschlaege");
 
@@ -36,6 +38,12 @@ public sealed class TurnierverwaltungApp : IDisposable
 
     public Hauptfenster Hauptfenster { get; }
 
+    public TestDatenbank Datenbank { get; }
+
+    /// <summary>Baut den Ausgangszustand eines Szenarios ohne Klicks auf (#780). Erst benutzbar, wenn die App gestartet
+    /// ist: sie legt die Datenbank beim ersten Start an.</summary>
+    public Szenarioaufbau Aufbau => _aufbau ??= new Szenarioaufbau(Datenbank);
+
     /// <summary>Aus dem Dispose der Testklasse aufzurufen: Ist der Test fehlgeschlagen, legt es Bildschirmfoto und
     /// Log-Ende im Lauf-Ordner ab und hängt beides an das Testergebnis (Anhänge erscheinen nur in Ergebnisdateien).</summary>
     public void BeiFehlschlagBelegeSichern()
@@ -52,7 +60,11 @@ public sealed class TurnierverwaltungApp : IDisposable
         kontext.AddAttachment("App-Log (Ende)", log);
     }
 
-    public void Dispose() => _sitzung.Dispose();
+    public void Dispose()
+    {
+        _sitzung.Dispose();
+        _aufbau?.Dispose();
+    }
 
     private string NeuestesLog() =>
         new DirectoryInfo(Path.Combine(_datenpfad, "logs")) is { Exists: true } logs

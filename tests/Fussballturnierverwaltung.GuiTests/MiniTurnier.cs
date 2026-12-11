@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
@@ -24,6 +25,40 @@ internal static class MiniTurnier
     /// Töpfe sich mit den Qualifikanten der Vorrunde befüllen.</summary>
     public static IReadOnlyList<(string Runde, int Spiele)> KoRunden { get; } =
         [(HALBFINALE, 2), (SPIEL_UM_PLATZ_DREI, 1), (FINALE, 1)];
+
+    /// <summary>Wie weit <see cref="Aufbauen"/> das Turnier ohne Klicks bringt.</summary>
+    public enum Stand
+    {
+        /// <summary>Auslosung der Gruppenphase angelegt, Töpfe aus der Rangliste befüllt, nicht ausgelost.</summary>
+        GruppenauslosungVorbereitet,
+        GruppenAusgelost,
+        GruppenSimuliert,
+        /// <summary>Alle K.-o.-Runden ausgelost und simuliert, das Turnier ist entschieden.</summary>
+        Komplett,
+    }
+
+    /// <summary>Legt ein Mini-Turnier an und bringt es über die Dienste bis <paramref name="bis"/> (#780); liefert seinen
+    /// Namen. Öffnen: <c>Hauptfenster.TurnierdurchfuehrungOeffnenFuer</c>.</summary>
+    public static string Aufbauen(Szenarioaufbau aufbau, Stand bis, Auslosungsart? auslosungsart = null, string rangliste = RANGLISTE)
+    {
+        string turnier = aufbau.TurnierAusVorlage(VORLAGE, VARIANTE);
+        aufbau.AuslosungVorbereiten(turnier, GRUPPENPHASE, auslosungsart, rangliste);
+        if (bis == Stand.GruppenauslosungVorbereitet) return turnier;
+
+        aufbau.Auslosen(turnier, GRUPPENPHASE);
+        if (bis == Stand.GruppenAusgelost) return turnier;
+
+        aufbau.RundeSimulieren(turnier, GRUPPENPHASE);
+        if (bis == Stand.GruppenSimuliert) return turnier;
+
+        foreach (var (runde, _) in KoRunden)
+        {
+            aufbau.AuslosungVorbereiten(turnier, runde);
+            aufbau.Auslosen(turnier, runde);
+            aufbau.RundeSimulieren(turnier, runde);
+        }
+        return turnier;
+    }
 
     /// <summary>Legt ein neues Mini-Turnier unter eindeutigem Namen an, öffnet es in der Turnierdurchführung und
     /// bereitet die Auslosung der Gruppenphase bis zu befüllten Töpfen aus <paramref name="rangliste"/> vor.</summary>
