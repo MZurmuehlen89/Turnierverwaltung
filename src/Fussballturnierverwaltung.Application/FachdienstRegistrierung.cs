@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Fussballturnierverwaltung.Application;
 
 /// <summary>Registrierung der Fachdienste von Application (#780): ein Objektgraph für die App und für die
-/// GUI-Tests, die ihren Ausgangszustand über dieselben Dienste aufbauen. ViewModels und Oberflächendienste
-/// bleiben bei <c>DienstRegistrierung</c> in WinUi.</summary>
+/// GUI-Tests, die ihren Ausgangszustand über dieselben Dienste aufbauen. Die ViewModels registriert <c>AddPraesentation</c> (#782), die Oberflächendienste
+/// <c>DienstRegistrierung</c> in WinUi.</summary>
 public static class FachdienstRegistrierung
 {
     public static IServiceCollection AddFachdienste(this IServiceCollection services)

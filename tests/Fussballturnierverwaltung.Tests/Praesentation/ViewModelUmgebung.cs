@@ -1,0 +1,66 @@
+using Fussballturnierverwaltung.Application;
+using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Praesentation;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Tests.Zufall;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fussballturnierverwaltung.Tests.Praesentation;
+
+/// <summary>Objektgraph der App für ViewModel-Tests (#782): echte Fachdienste und Repositories (dieselben
+/// Registrierungen wie die App) auf EF InMemory, der Dialogdienst ist eine <see cref="DialogAttrappe"/>. Was nur
+/// PostgreSQL zeigt (Speichern und Neuladen, Kaskaden, Sortierung), prüft weiter der GUI-Roundtrip.
+/// <para>Ein Scope je Umgebung, wie die Seite in der App: Alle ViewModels eines Tests teilen den DbContext.
+/// <see cref="Vorbereiten"/> legt Daten in einem eigenen Scope an, damit das ViewModel sie laden muss statt sie
+/// schon nachverfolgt vorzufinden.</para></summary>
+internal sealed class ViewModelUmgebung : IDisposable
+{
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+
+    public ViewModelUmgebung()
+    {
+        var datenbank = Guid.NewGuid().ToString();
+        var dienste = new ServiceCollection();
+        dienste.AddLogging();
+        dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
+        dienste.AddRepositories();
+        dienste.AddFachdienste();
+        dienste.AddPraesentation();
+        // Die Dienste, die in der App DienstRegistrierung (WinUi) beisteuert.
+        dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
+        dienste.AddSingleton(TestZufall.Folge());
+        dienste.AddSingleton<IDialogService>(Dialog);
+        _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        _scope = _provider.CreateScope();
+    }
+
+    public DialogAttrappe Dialog { get; } = new();
+
+    /// <summary>Der DbContext der Umgebung — derselbe, den die ViewModels bekommen.</summary>
+    public TurnierverwaltungDbContext Kontext => Erzeugen<TurnierverwaltungDbContext>();
+
+    /// <summary>Liefert ein ViewModel (oder einen anderen registrierten Dienst) aus dem Scope der Umgebung.</summary>
+    public T Erzeugen<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
+
+    public object Erzeugen(Type typ) => _scope.ServiceProvider.GetRequiredService(typ);
+
+    /// <summary>Legt Daten in einem eigenen Scope an und speichert sie; das ViewModel sieht sie danach wie nach einem
+    /// Neustart der Seite.</summary>
+    public void Vorbereiten(Action<TurnierverwaltungDbContext> anlegen)
+    {
+        using var scope = _provider.CreateScope();
+        var kontext = scope.ServiceProvider.GetRequiredService<TurnierverwaltungDbContext>();
+        anlegen(kontext);
+        kontext.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+    }
+}

@@ -6,7 +6,7 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
 
 **ViewModel layer (#610):** ViewModels, `Navigation`, `Ribbon`, `IDialogService`, `ThemeService` live in `Praesentation` (no `Microsoft.UI`/`Windows`/Infrastructure); Views, Converters, `DialogService` and the four host ViewModels stay here. A new ViewModel goes to Praesentation and gets UI things via an interface (`OberflaechenTakt.Einreihen`) or a bool plus Converter, never a WinUI type.
 
-**DI-Registrierung (#512):** `DienstRegistrierung.AddAnwendung` (themenweise Methoden, je < 40 Zeilen) ruft `App.HostErstellen`. Neue Dienste/ViewModels in die passende Methode; Reihenfolge und Mehrfacheinträge (`ISpielplanGenerator` viermal) nicht ohne Grund ändern. `Ablaufprotokoll`/`Zufallsquelle` entstehen einmal vor dem Host.
+**DI-Registrierung (#512):** `DienstRegistrierung.AddAnwendung` (themenweise Methoden, je < 40 Zeilen) ruft `App.HostErstellen`. Die ViewModels aus Praesentation stehen seit #782 in `PraesentationsRegistrierung.AddPraesentation` (auch die ViewModel-Tests nutzen sie), hier nur die Host-ViewModels und die Oberflächendienste. Neue Dienste/ViewModels in die passende Methode; Reihenfolge und Mehrfacheinträge (`ISpielplanGenerator` viermal) nicht ohne Grund ändern. `Ablaufprotokoll`/`Zufallsquelle` entstehen einmal vor dem Host.
 
 **`ViewModelTemplateSelector`** (`src/Fussballturnierverwaltung.WinUi/ViewModelTemplateSelector.cs`) is the
 WinUI3 equivalent of the WPF `MainWindow.xaml` implicit `DataType`-`DataTemplate`s: `x:Bind` is strongly typed
