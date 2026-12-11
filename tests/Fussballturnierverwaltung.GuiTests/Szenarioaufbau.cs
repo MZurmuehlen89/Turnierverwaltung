@@ -76,7 +76,7 @@ public sealed class Szenarioaufbau : IDisposable
             var regelwerk = (await sp.GetRequiredService<RegelwerkService>().AlleAbrufenAsync()).Single(r => r.Name == standardRegelwerk);
             var service = sp.GetRequiredService<TurnierInstanzService>();
             var instanz = await service.ErstellenAsync(new TurnierInstanzErstellenEingabe(
-                name, "", "2027", TurnierKategorie.Benutzerdefiniert, mannschaften, null, null,
+                name, "", SAISON, TurnierKategorie.Benutzerdefiniert, mannschaften, null, null,
                 StandardRegelwerkId: regelwerk.Id));
             await service.RundenUndUebergaengeErsetzenAsync(
                 instanz.Id, [.. runden.Select(r => r.OhneUnwirksameAngaben())], regeln);
