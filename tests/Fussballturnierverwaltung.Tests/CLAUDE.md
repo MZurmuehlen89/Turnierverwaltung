@@ -93,6 +93,19 @@ xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contai
 `artifacts/guitest` (the MSIX/F5 build cannot be started with environment variables) and starts the tests with
 `dotnet run`. The tests take over mouse and keyboard — do not run them while the user is working without asking.
 
+- **Scenario set-up via services (#780):** `app.Aufbau` (`Szenarioaufbau`, GuiTests) builds a scenario's starting state
+  without clicks against the run's test database: tournament from template (`TurnierAusVorlage`), from hand
+  (`TurnierVonHand`), draw prepared/run (`AuslosungVorbereiten`, `Auslosen`, `VorbelegungAbschliessen`), simulate
+  (`RundeSimulieren`); `MiniTurnier.Aufbauen(…, Stand)` and `HandTurnier.*PerDienstAufbauen` compose it. It uses its own
+  DI container with `AddFachdienste()` (Application) and the fixed seed 4711, so it yields the same tournament as the
+  click path (`TurnierAblaufTests` compares both). Clicks stay where the click path itself is the subject (template,
+  tournament from hand, draw creation/execution, simulation: `TurnierAblauf`, `TurnierVonHandAblauf`, `AuslosungsAnzeige`,
+  `AuslosungsNebenwege`, `Teilnehmerpool`, `PunktevortragTabelle`, `DfbPokal`, `KlubWm`, `TopfLiga`, `Liga`, `NachSetzliste`,
+  `SimulierenVarianten` for the simulation click). **After building, open the tournament via
+  `Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name)`** (the page shows the tournament selected in the list, and it waits
+  until the tabs have loaded – leaving the page earlier made the app unreachable in CI). The draw page keeps the last
+  chosen ranking: prepare K.-o. draws with the same ranking. Logic that the ViewModels hold (draw type, pot filling)
+  is rebuilt in `Szenarioaufbau` – when a ViewModel changes there, `TurnierAblaufTests` turns red.
 - `Fussballturnierverwaltung.GuiTests` is deliberately **not** run by `dotnet test` or the Test Explorer:
   `IsTestingPlatformApplication=false` (under MTP `IsTestProject=false` alone is not enough), so it runs on xunit's
   in-process runner.
