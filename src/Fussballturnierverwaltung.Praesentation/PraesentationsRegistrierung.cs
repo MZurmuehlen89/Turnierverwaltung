@@ -1,0 +1,65 @@
+using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fussballturnierverwaltung.Praesentation;
+
+/// <summary>Registrierung der ViewModels von Praesentation (#782): ein Objektgraph für die App und für die
+/// ViewModel-Tests. Die Host-ViewModels (Datenbankwartung, Verbindungsformular, Sicherung), die Navigation und
+/// die Oberflächendienste bleiben bei <c>DienstRegistrierung</c> in WinUi.</summary>
+public static class PraesentationsRegistrierung
+{
+    public static IServiceCollection AddPraesentation(this IServiceCollection services)
+    {
+        StammdatenViewModelsRegistrieren(services);
+        AblaufViewModelsRegistrieren(services);
+        return services;
+    }
+
+    /// <summary>ViewModels der Runden, Stammdaten und Turniere.</summary>
+    private static void StammdatenViewModelsRegistrieren(IServiceCollection services)
+    {
+        // RundenViewModel ist Datenhalter für Runden und Übergangsregeln (Issue #297/#348) — Scoped, damit
+        // TurnierlisteViewModel innerhalb derselben Navigations-Scope dieselbe Instanz erhält.
+        services.AddTransient<RundenFormularViewModel>();
+        services.AddScoped<RundenViewModel>();
+        services.AddScoped<RundenPruefung>();
+
+        // ViewModels (Transient = neuer Scope bei jeder Navigation)
+        services.AddTransient<PlatzhalterViewModel>();
+        services.AddTransient<MannschaftenViewModel>();
+        services.AddTransient<LaenderUndVerbaendeViewModel>();
+        services.AddTransient<LandEditorViewModel>();
+        services.AddTransient<VerbandEditorViewModel>();
+        services.AddTransient<RegelwerkeViewModel>();
+        services.AddTransient<AuslosungsfilterViewModel>();
+        services.AddTransient<TitelGastgeberViewModel>();
+        services.AddTransient<TurnierQuotenViewModel>();
+        services.AddTransient<TurnierkopfViewModel>();
+        services.AddTransient<VorbelegungViewModel>();
+        services.AddTransient<TurnierlisteViewModel>();
+    }
+
+    /// <summary>ViewModels von Auslosung, Spielplan, Simulation und Auswertung.</summary>
+    private static void AblaufViewModelsRegistrieren(IServiceCollection services)
+    {
+        services.AddTransient<AuslosungViewModel>();
+        services.AddTransient<AuslosungsTeilnehmerpool>();
+        services.AddTransient<LostopfBefuellung>();
+        services.AddTransient<TeilnehmerpoolVorbelegung>();
+        services.AddTransient<SpielplanRundenKontext>();
+        services.AddTransient<SpiellistenQuelle>();
+        services.AddTransient<NeuGenerierungsRueckfrage>();
+        services.AddTransient<SpielplanViewModel>();
+        services.AddTransient<RundenTabellenViewModel>();
+        services.AddTransient<TurnierBaumViewModel>();
+        services.AddTransient<SpielplanUndBaumViewModel>();
+        services.AddTransient<SimulationsViewModel>();
+        services.AddTransient<TabellenVerlaufViewModel>();
+        services.AddTransient<MannschaftsVerlaufViewModel>();
+        services.AddTransient<StatistikViewModel>();
+        services.AddTransient<TurnierdurchfuehrungViewModel>();
+        services.AddTransient<RanglistenViewModel>();
+        services.AddTransient<EinzelspielSimulationsViewModel>();
+        services.AddTransient<ImportExportViewModel>();
+    }
+}
