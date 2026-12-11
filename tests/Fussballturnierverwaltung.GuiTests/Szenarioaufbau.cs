@@ -69,14 +69,14 @@ public sealed class Szenarioaufbau : IDisposable
     /// (<c>TurnierInstanzService.ErstellenAsync</c>) und der Runden-Reiter (<c>RundenViewModel.Speichern</c>:
     /// <c>RundenUndUebergaengeErsetzenAsync</c>); die Runden-Eingaben tragen nur, was das Szenario braucht, den Rest
     /// die Vorgaben der Eingabe.</summary>
-    public void TurnierVonHand(string name, string saison, int mannschaften, string standardRegelwerk,
+    public void TurnierVonHand(string name, int mannschaften, string standardRegelwerk,
         IReadOnlyList<TurnierRundeEingabe> runden, IReadOnlyList<UebergangsregelPositionsEingabe> regeln) =>
         Ausfuehren(async sp =>
         {
             var regelwerk = (await sp.GetRequiredService<RegelwerkService>().AlleAbrufenAsync()).Single(r => r.Name == standardRegelwerk);
             var service = sp.GetRequiredService<TurnierInstanzService>();
             var instanz = await service.ErstellenAsync(new TurnierInstanzErstellenEingabe(
-                name, "", saison, TurnierKategorie.Benutzerdefiniert, mannschaften, null, null,
+                name, "", "2027", TurnierKategorie.Benutzerdefiniert, mannschaften, null, null,
                 StandardRegelwerkId: regelwerk.Id));
             await service.RundenUndUebergaengeErsetzenAsync(
                 instanz.Id, [.. runden.Select(r => r.OhneUnwirksameAngaben())], regeln);

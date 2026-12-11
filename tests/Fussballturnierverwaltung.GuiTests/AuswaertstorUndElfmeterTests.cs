@@ -11,7 +11,6 @@ namespace Fussballturnierverwaltung.GuiTests;
 public sealed class AuswaertstorUndElfmeterTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private const string HALBFINALE = "Halbfinale";
-    private const string FINALE = "Finale";
 
     [Fact]
     public void Rueckspiel_MitElfmeterschiessenEintragen_ZeigtDenHinweisImSpielplan()
