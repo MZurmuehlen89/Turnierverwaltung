@@ -82,6 +82,12 @@ public sealed class Szenarioaufbau : IDisposable
                 instanz.Id, [.. runden.Select(r => r.OhneUnwirksameAngaben())], regeln);
         });
 
+    /// <summary>Legt ein Regelwerk ohne Entscheidungsverfahren an (3/1/0 Punkte), wie ein frisch angelegtes der
+    /// Regelwerkpflege (#782). Wie <c>RegelwerkService.ErstellenAsync</c>.</summary>
+    public void RegelwerkOhneVerfahren(string name) =>
+        Ausfuehren(async sp => await sp.GetRequiredService<RegelwerkService>().ErstellenAsync(
+            new RegelwerkErstellenEingabe(name, "", null, null, null, 3, 1, 0, [])));
+
     /// <summary>Schließt die Vorbelegung einer Runde mit fest vorgegebener Paarung ab: Heim und Auswärts je Paarung als
     /// Platzhalter. Wie <c>VorbelegungWorkspace.Abschliessen</c> inklusive Turnierbaum.</summary>
     public void VorbelegungAbschliessen(string turnier, string runde, IReadOnlyList<(string Heim, string Auswaerts)> paarungen) =>

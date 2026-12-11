@@ -99,7 +99,8 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
     private const string PLAYOFFS = "Playoffs";
 
     /// <summary>Wie die Champions League ab 2024/25: Topf-Liga 36 → 24, danach K.-o. 16 → 8. Die Vorlagen belegen die
-    /// K.-o.-Runde mit Platz 9–24, die Rechenregel schlägt Platz 1–16 vor (Unit-Test <c>SeedUebergangsVorschlagTests</c>).</summary>
+    /// K.-o.-Runde mit Platz 9–24, die Rechenregel schlägt Platz 1–16 vor (Unit-Tests <c>SeedUebergangsVorschlagTests</c>
+    /// und <c>UebergangsVorschlagViewModelTests</c>).</summary>
     private RundenReiter TopfLigaMitPlayoffsAnlegen()
     {
         var turniere = app.Hauptfenster.TurniereOeffnen();
@@ -110,46 +111,23 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
         return runden;
     }
 
-    /// <summary>Zwei Optionen: keine ist vorgewählt, die Herkunft nennt Vorlage bzw. Rechenregel, „Vorschläge übernehmen“
-    /// ist gesperrt, und „Übernehmen“ an der zweiten Option legt deren Regel an (#723, K2).</summary>
+    /// <summary>Zwei Optionen (#723, K2): „Übernehmen“ an der zweiten legt deren Regel an. Welche Optionen mit welchem Text
+    /// und welcher Herkunft entstehen und dass keine vorgewählt ist, prüft <c>UebergangsVorschlagViewModelTests</c> (#782).
+    /// „Selbst anlegen“ (#724) öffnet vorher ein leeres Regelformular ohne Quellrunde, der Vorschlag bleibt: ihre Verdrahtung
+    /// belegt kein anderes Szenario, deshalb ein Schritt hier statt eines eigenen Tests.</summary>
     [Fact]
-    public void MehrereOptionen_ZweiteUebernehmen_LegtDieRechenregelAn()
+    public void MehrereOptionen_SelbstAnlegenUndZweiteUebernehmen()
     {
         var runden = TopfLigaMitPlayoffsAnlegen();
-
         runden.VorschlagOptionenAbwarten(2).Should().BeTrue("Vorlage und Rechenregel ergeben zwei Optionen");
-        runden.VorschlagTextAbwarten(0).Should().Be("Ligaphase: Platz 9–24");
-        runden.VorschlagTextAbwarten(1).Should().Be("Ligaphase: Platz 1–16");
-        var herkuenfte = runden.VorschlagHerkuenfteAbwarten(2);
-        herkuenfte[0].Should().Contain("UEFA Champions League");
-        herkuenfte[1].Should().Contain("Rechenregel");
-        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag · Fehler").Should().Be("Vorschlag · Fehler", "keine Option ist vorgewählt, die Lücke im Eingang ist ein Fehler");
-        runden.VorschlaegeUebernehmenFreigabeAbwarten(false).Should().BeFalse("keine Option ist eindeutig");
+
+        runden.VorschlagSelbstAnlegen();
+        runden.RegelformularOffenAbwarten().Should().BeTrue("„Selbst anlegen“ öffnet das Regelformular");
+        runden.VorschlagTextAbwarten().Should().NotBeEmpty("der Vorschlag bleibt stehen");
 
         runden.VorschlagUebernehmen(position: 1);
         runden.VorschlagVerschwindetAbwarten().Should().BeTrue("die Lücke ist geschlossen");
-        runden.MarkeAbwarten(PLAYOFFS, "Regel").Should().Be("Regel");
-        // Platz 1–16 allein verteilt nicht alle 24 Ausgangsteams der Ligaphase: Speichern geht erst mit weiteren Regeln.
-        runden.FehlerAbwarten("verteilen zusammen 16 Mannschaften").Should().NotBeEmpty("die Regel hat 16 Plätze angelegt");
         runden.Abbrechen();
-    }
-
-    /// <summary>„Selbst anlegen“ öffnet ein leeres Regelformular ohne Quellrunde; der Vorschlag bleibt und die Marke
-    /// bleibt „Vorschlag“, weil eine Regel ohne Quelle nicht zählt (#724, #723 K3).</summary>
-    [Fact]
-    public void SelbstAnlegen_OeffnetLeeresFormular_VorschlagBleibt()
-    {
-        var runden = TopfLigaMitPlayoffsAnlegen();
-        runden.VorschlagOptionenAbwarten(2).Should().BeTrue();
-
-        runden.VorschlagSelbstAnlegen();
-
-        runden.RegelformularOffenAbwarten().Should().BeTrue();
-        runden.RegelQuelle.Should().BeEmpty("das Formular ist leer, ohne Quellrunde");
-        runden.VorschlagTextAbwarten().Should().NotBeEmpty("der Vorschlag bleibt stehen");
-        runden.MarkeAbwarten(PLAYOFFS, "Vorschlag").Should().Be("Vorschlag", "eine Regel ohne Quelle zählt nicht");
-
-        runden.Abbrechen(); // die unvollständige Regel soll nicht gespeichert werden
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

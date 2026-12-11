@@ -78,13 +78,6 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Wartet, bis der Vorschlag der gewählten Runde genau <paramref name="anzahl"/> Optionen zeigt (#723).</summary>
     public bool VorschlagOptionenAbwarten(int anzahl) => Wait.Within(() => Vorschlagstexte.Count == anzahl, Wait.DefaultTimeout);
 
-    /// <summary>Die Herkunftsangaben der Vorschlags-Optionen der gewählten Runde in Reihenfolge, sobald es <paramref name="anzahl"/> sind (#723).</summary>
-    public IReadOnlyList<string> VorschlagHerkuenfteAbwarten(int anzahl)
-    {
-        Wait.Within(() => fenster.FindAllById("Runden.VorschlagHerkunft").Count == anzahl, Wait.DefaultTimeout);
-        return [.. fenster.FindAllById("Runden.VorschlagHerkunft").Select(e => e.Name ?? string.Empty)];
-    }
-
     /// <summary>Übernimmt die Option <paramref name="position"/> (ab 0) des Vorschlags der gewählten Runde („Übernehmen“);
     /// ab der zweiten wartet es vorher, bis die Option da ist.</summary>
     public void VorschlagUebernehmen(int position = 0)
@@ -106,10 +99,6 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
         Aufklappen("Runden.UebergaengeBereich");
         fenster.ActivateById("Runden.VorschlagSelbstAnlegen");
     }
-
-    /// <summary>Die im offenen Regelformular gewählte Quellrunde; leer, wenn keine gewählt ist (#723).</summary>
-    public string RegelQuelle =>
-        fenster.FindById("Runden.RegelQuelle").AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
 
     /// <summary>Verwirft die ungespeicherten Änderungen des Reiters („Abbrechen“) und wartet, bis Speichern wieder gesperrt ist.</summary>
     public void Abbrechen()
@@ -191,38 +180,6 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
 
     public void RegelwerkWaehlen(string regelwerk) =>
         fenster.FindById("Runden.Regelwerk").AsComboBox().SelectItem(regelwerk);
-
-    /// <summary>Die Einträge, die die Regelwerk-Auswahl der gezeigten Runde anbietet.</summary>
-    public IReadOnlyList<string> RegelwerkAngebot()
-    {
-        var auswahl = fenster.FindById("Runden.Regelwerk").AsComboBox();
-        auswahl.Expand();
-        try
-        {
-            return auswahl.ReadAllItems(i => i.DisplayedTexts().FirstOrDefault());
-        }
-        finally
-        {
-            auswahl.Collapse();
-        }
-    }
-
-    /// <summary>Die Einträge, die die Auswahl der Standard-Rangliste der gezeigten Runde anbietet (#729).</summary>
-    public IReadOnlyList<string> StandardRanglistenAngebot()
-    {
-        // Die Auswahl liegt im aufklappbaren Bereich „Auslosung“.
-        Aufklappen("Runden.AuslosungBereich");
-        var auswahl = fenster.FindById("Runden.StandardRangliste").AsComboBox();
-        auswahl.Expand();
-        try
-        {
-            return auswahl.ReadAllItems(i => i.DisplayedTexts().FirstOrDefault());
-        }
-        finally
-        {
-            auswahl.Collapse();
-        }
-    }
 
     // ── Topfregel (#577) ──────────────────────────────────────────────────────
 

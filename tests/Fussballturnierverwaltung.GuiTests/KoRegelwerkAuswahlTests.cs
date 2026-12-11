@@ -1,39 +1,36 @@
 using FluentAssertions;
-using Fussballturnierverwaltung.GuiTests.Seiten;
+using Fussballturnierverwaltung.Domain.Enums;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>#624: Das Rundenformular bietet bei K.-o.-Rundenarten nur Regelwerke mit Entscheidungsverfahren an (K1) und
-/// setzt beim Wechsel auf K.-o. ein ungeeignetes Regelwerk zurück (K2). Eigene Klasse und damit eigene App-Sitzung.</summary>
+/// <summary>#624: Das Rundenformular setzt beim Wechsel auf K.-o. ein ungeeignetes Regelwerk zurück (K2) und zeigt dann
+/// „— Turnierstandard —“. Was das Formular bei K.-o. anbietet und wann es zurücksetzt, prüft der ViewModel-Test
+/// <c>RundenViewModelTests.KoRunde_BietetNurRegelwerkeMitVerfahrenAn_RundenartwechselSetztZurueck</c> (#782); hier bleibt die
+/// Verdrahtung der beiden Auswahlfelder. Eigene Klasse und damit eigene App-Sitzung.</summary>
 public sealed class KoRegelwerkAuswahlTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private const string TURNIERSTANDARD = "— Turnierstandard —";
+    private const string LIGARUNDE = "Ligarunde";
 
     [Fact]
-    public void KoRunde_BietetNurRegelwerkeMitVerfahrenAn_RundenartwechselSetztZurueck()
+    public void KoRunde_RundenartwechselSetztEinRegelwerkOhneVerfahrenZurueck()
     {
-        // Ein neu angelegtes Regelwerk hat kein Entscheidungsverfahren.
         string ohneVerfahren = EindeutigerName();
-        app.Hauptfenster.RegelwerkeOeffnen().Anlegen(ohneVerfahren, new Punkte(3, 1, 0));
+        string name = EindeutigerName();
+        app.Aufbau.RegelwerkOhneVerfahren(ohneVerfahren);
+        app.Aufbau.TurnierVonHand(name, 4, REGELWERK, [new(LIGARUNDE, Rundenart.Liga, 4, 2, null)], []);
 
         var turniere = app.Hauptfenster.TurniereOeffnen();
-        turniere.Anlegen(EindeutigerName(), "2027", TEAMS, REGELWERK);
+        turniere.Kopf().Auswaehlen(name);
         var runden = turniere.Runden();
-
-        // Zustand davor: eine Liga-Runde nimmt jedes Regelwerk, auch eines ohne Verfahren.
-        runden.Anlegen("Ligarunde", "Liga", 4, 2);
-        runden.RegelwerkAngebot().Should().Contain(ohneVerfahren);
+        runden.Auswaehlen(LIGARUNDE);
         runden.RegelwerkWaehlen(ohneVerfahren);
-        runden.RegelwerkAbwarten(ohneVerfahren).Should().Be(ohneVerfahren);
+        runden.RegelwerkAbwarten(ohneVerfahren).Should().Be(ohneVerfahren, "davor: eine Liga nimmt auch ein Regelwerk ohne Verfahren");
 
-        // K2: der Wechsel auf K.-o. setzt die Auswahl zurück (der Turnierstandard hat ein Verfahren).
         runden.RundenartWaehlen("K.o.-Runde");
-        runden.RegelwerkAbwarten(TURNIERSTANDARD).Should().Be(TURNIERSTANDARD);
 
-        // K1: bei K.-o. steht das Regelwerk ohne Verfahren nicht mehr zur Wahl, der Turnierstandard schon.
-        var angebot = runden.RegelwerkAngebot();
-        angebot.Should().NotContain(ohneVerfahren).And.Contain(TURNIERSTANDARD).And.Contain(REGELWERK);
+        runden.RegelwerkAbwarten(TURNIERSTANDARD).Should().Be(TURNIERSTANDARD, "der Turnierstandard hat ein Verfahren");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

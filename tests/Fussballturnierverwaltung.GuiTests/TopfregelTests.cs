@@ -4,9 +4,10 @@ using static Fussballturnierverwaltung.GuiTests.HandTurnier;
 namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>#577 (K6, K7): Die Topfregel einer Runde ist ohne Standard-Rangliste gesperrt; Länder-Rangliste und Anzahl
-/// stehen nur bei der dritten Regel im Formular, und ohne Länder-Rangliste lässt sie sich nicht speichern. Eigene
-/// Klasse und damit eigene App-Sitzung: die Ranglisten entstehen vor dem ersten Öffnen des Formulars, das seine
-/// Auswahl einmal lädt.</summary>
+/// stehen nur bei der dritten Regel im Formular. Die Ranglisten-Auswahl (nur Mannschafts-Ranglisten bei der
+/// Standard-Rangliste, #729) und die Fehler ohne Länder-Rangliste prüft <c>RundenViewModelTests</c> (#782); hier bleibt die
+/// Verdrahtung der Felder. Eigene Klasse und damit eigene App-Sitzung: die Ranglisten entstehen vor dem ersten Öffnen des
+/// Formulars, das seine Auswahl einmal lädt.</summary>
 public sealed class TopfregelTests(TurnierverwaltungApp app, TestDatenbank datenbank)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
@@ -38,15 +39,10 @@ public sealed class TopfregelTests(TurnierverwaltungApp app, TestDatenbank daten
         runden.TopfregelWaehlen(MEISTER_REGEL);
         runden.MeisterRegelSichtbar.Should().BeTrue();
 
-        // K6: ohne Länder-Rangliste nicht speicherbar, mit Länder-Rangliste und Anzahl schon
-        runden.FehlerAbwarten("braucht eine Länder-Rangliste")
-            .Should().Contain(f => f.Contains("braucht eine Länder-Rangliste", StringComparison.Ordinal));
-        runden.SpeichernFreigabeAbwarten(false).Should().BeFalse();
-
+        // K6: Länder-Rangliste und Anzahl der dritten Regel sind verdrahtet – mit beiden entfällt der Fehler
         runden.LaenderRanglisteWaehlen(laender + DATUM);
         runden.MeisterAnzahlSetzen(2);
         runden.KeineFehlerAbwarten().Should().BeEmpty();
-        runden.SpeichernFreigabeAbwarten(true).Should().BeTrue();
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

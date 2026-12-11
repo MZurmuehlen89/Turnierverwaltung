@@ -6,8 +6,9 @@ namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Auswahl „Punkteübernahme“ im Rundenformular (#719, Lücke aus #355), an der Vorlage „Belgische Pro League“:
 /// Die Champions-Play-offs übernehmen „halbiert, aufgerundet (Belgien)“. Die Regel, wann die Auswahl erscheint
-/// (<c>PunkteuebernahmeMoeglich</c>), sitzt im WinUi-Projekt, das die Unit-Tests nicht erreichen – deshalb dieses
-/// Szenario. Es simuliert nichts (die Vorlage hat 240 Grunddurchgangsspiele). Eigene Klasse und damit eigene
+/// (<c>PunkteuebernahmeMoeglich</c>, K3: weg bei zweiter Quellrunde und bei K.o.-Runde, „Abbrechen“ stellt sie wieder
+/// her), prüft <c>RundenViewModelTests</c> (#782); die Sichtbarkeit selbst belegen dieses Szenario und
+/// <c>PunktevortragTabelle</c>. Hier bleibt der Roundtrip des Modus. Es simuliert nichts (die Vorlage hat 240 Grunddurchgangsspiele). Eigene Klasse und damit eigene
 /// App-Sitzung: ein Abbruch mit ungespeicherten Änderungen soll nur den eigenen Test treffen.</summary>
 public sealed class PunkteuebernahmeFormularTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
@@ -41,32 +42,6 @@ public sealed class PunkteuebernahmeFormularTests(TurnierverwaltungApp app) : IC
         var geladen = wieder.Runden();
         geladen.Auswaehlen(CHAMPIONS);
         geladen.PunkteuebernahmeAbwarten(ALLE).Should().Be(ALLE, "der gespeicherte Modus gilt nach dem Laden der Seite");
-    }
-
-    /// <summary>K3: Mit einer zweiten Quellrunde und mit der Rundenart „K.o.-Runde“ verschwindet die Auswahl; „Abbrechen“
-    /// stellt sie mit dem gespeicherten Wert wieder her.</summary>
-    [Fact]
-    public void Auswahl_VerschwindetBeiZweiterQuellrundeUndBeiKoRunde_KommtMitAbbrechenZurueck()
-    {
-        var (turniere, _) = TurnierAnlegen();
-        var runden = turniere.Runden();
-        runden.Auswaehlen(CHAMPIONS);
-        runden.PunkteuebernahmeSichtbarAbwarten(true).Should().BeTrue("davor: genau eine Quellrunde, Rundenart Liga");
-
-        runden.RundenartWaehlen("K.o.-Runde");
-        runden.PunkteuebernahmeSichtbarAbwarten(false).Should().BeFalse("eine K.o.-Runde hat keine Tabelle");
-        runden.Abbrechen();
-        runden.PunkteuebernahmeSichtbarAbwarten(true).Should().BeTrue("Abbrechen verwirft die Rundenart");
-        runden.PunkteuebernahmeAbwarten(HALBIERT).Should().Be(HALBIERT, "der gespeicherte Wert ist wieder da");
-
-        runden.Auswaehlen(EUROPE);
-        runden.AusgehendeRegelAnlegen(CHAMPIONS);
-        runden.Auswaehlen(CHAMPIONS);
-        runden.PunkteuebernahmeSichtbarAbwarten(false).Should().BeFalse("die Champions-Play-offs haben jetzt zwei Quellrunden");
-        runden.Abbrechen();
-        runden.Auswaehlen(CHAMPIONS);
-        runden.PunkteuebernahmeSichtbarAbwarten(true).Should().BeTrue("Abbrechen verwirft die zweite Regel");
-        runden.PunkteuebernahmeAbwarten(HALBIERT).Should().Be(HALBIERT);
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
