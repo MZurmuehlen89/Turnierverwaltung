@@ -199,9 +199,12 @@ public sealed class Szenarioaufbau : IDisposable
     }
 
     /// <summary>Ein Scope je Vorgang; die Tests sind synchron (FlaUI), die Dienste asynchron.</summary>
-    private void Ausfuehren(Func<IServiceProvider, Task> vorgang)
+    private void Ausfuehren(Func<IServiceProvider, Task> vorgang, [System.Runtime.CompilerServices.CallerMemberName] string name = "")
     {
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
         using var scope = _dienste.CreateScope();
         vorgang(scope.ServiceProvider).GetAwaiter().GetResult();
+        // Dauer ins Testergebnis: Der Aufbau soll deutlich schneller sein als der Klickweg, das belegen diese Zeilen
+        TestContext.Current.TestOutputHelper?.WriteLine($"Aufbau {name}: {uhr.ElapsedMilliseconds} ms");
     }
 }

@@ -13,9 +13,10 @@ namespace Fussballturnierverwaltung.GuiTests;
 public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     [Fact]
-    public void MiniTurnier_KomplettDurchgespielt_ZeigtSpielplanUndTurnierbaum()
+    public async Task MiniTurnier_KomplettDurchgespielt_ZeigtSpielplanUndTurnierbaum()
     {
         var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
+        string name = turnier.GewaehltesTurnier;
         auslosung.Durchfuehren();
         var spiele = new Dictionary<string, IReadOnlyList<SpielZeile>>
         {
@@ -38,15 +39,15 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
         string sieger = spiele[FINALE].Single().Sieger!;
         BaumZeigtDieKoSpiele(baum, spiele, sieger);
         TestContext.Current.TestOutputHelper?.WriteLine($"Turniersieger: {sieger}");
+
+        await DienstaufbauGleichtDemKlickwegAsync(name);
     }
 
-    /// <summary>K4 (#780): Der Dienstaufbau (<c>Szenarioaufbau</c>) ergibt dasselbe Turnier wie der Klickweg – je Runde
-    /// dieselben Paarungen, Ergebnisse und Sieger. Weicht ein ViewModel vom Dienstaufbau ab (ein Schritt mehr, eine andere
-    /// Reihenfolge), zeigt das hier und nicht erst in einem Szenario, das auf dem Aufbau steht.</summary>
-    [Fact]
-    public async Task MiniTurnier_PerDienstAufgebaut_ErgibtDasselbeWieDerKlickweg()
+    /// <summary>K4 (#780): Der Dienstaufbau (<c>Szenarioaufbau</c>) ergibt dasselbe Turnier wie der eben gegangene Klickweg –
+    /// je Runde dieselben Paarungen, Ergebnisse und Sieger. Weicht ein ViewModel vom Dienstaufbau ab (ein Schritt mehr,
+    /// eine andere Reihenfolge), zeigt das hier und nicht erst in einem Szenario, das auf dem Aufbau steht.</summary>
+    private async Task DienstaufbauGleichtDemKlickwegAsync(string perKlick)
     {
-        string perKlick = KlickturnierDurchspielen();
         string perDienst = Aufbauen(app.Aufbau, Stand.Komplett);
 
         var klick = await TestTurniere.SpielstaendeLesenAsync(app.Datenbank, perKlick);
@@ -54,23 +55,6 @@ public sealed class TurnierAblaufTests(TurnierverwaltungApp app) : IClassFixture
 
         klick.Should().HaveCount(SPIELE_GESAMT);
         dienst.Should().Equal(klick, "der Dienstaufbau muss denselben Zustand ergeben wie die Klicks");
-    }
-
-    private string KlickturnierDurchspielen()
-    {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        string name = turnier.GewaehltesTurnier;
-        auslosung.Durchfuehren();
-        turnier.RundeSimulieren(GRUPPENPHASE, SPIELE_GRUPPENPHASE);
-        foreach (var (runde, anzahl) in KoRunden)
-        {
-            var koAuslosung = turnier.Auslosung();
-            koAuslosung.Anlegen(runde);
-            koAuslosung.ToepfeAutomatischBefuellen();
-            koAuslosung.Durchfuehren();
-            turnier.RundeSimulieren(runde, anzahl);
-        }
-        return name;
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
