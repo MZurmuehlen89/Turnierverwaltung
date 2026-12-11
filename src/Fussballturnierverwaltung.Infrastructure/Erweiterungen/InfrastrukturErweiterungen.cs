@@ -42,6 +42,15 @@ public static class InfrastrukturErweiterungen
         services.AddTransient(_ => PostgresWerkzeuge.Standard());
         services.AddScoped<DatenbankSicherungService>();
 
+        services.AddRepositories();
+
+        return services;
+    }
+
+    /// <summary>Die Repositories ohne Npgsql-Anbindung (#782): die ViewModel-Tests hängen sie an einen DbContext
+    /// auf EF InMemory, ohne die Npgsql-Registrierung aus <see cref="AddInfrastruktur"/> wieder zu entfernen.</summary>
+    public static IServiceCollection AddRepositories(this IServiceCollection services)
+    {
         // Stammdaten-Repositories
         services.AddScoped<IMannschaftRepository, MannschaftRepository>();
         services.AddScoped<ILandRepository, LandRepository>();
