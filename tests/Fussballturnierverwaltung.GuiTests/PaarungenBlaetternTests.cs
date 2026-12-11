@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
-using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
 
@@ -44,13 +43,18 @@ public sealed class PaarungenBlaetternTests(TurnierverwaltungApp app) : IClassFi
 
     private AuslosungReiter KoAuslosungDurchfuehren()
     {
-        // Turnier und Auslosung entstehen über die Dienste (#780); geprüft wird das Blättern im Auslosungsergebnis.
         string name = EindeutigerName();
-        app.Aufbau.TurnierVonHand(name, TEAMS_IN_RUNDE, REGELWERK,
-            [new(RUNDE, Rundenart.KoRunde, TEAMS_IN_RUNDE, PAARUNGEN, null)], []);
-        app.Aufbau.AuslosungDurchfuehren(name, RUNDE, rangliste: MiniTurnier.RANGLISTE);
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(name, "2027", TEAMS_IN_RUNDE, REGELWERK);
+        var runden = turniere.Runden();
+        runden.Anlegen(RUNDE, "K.o.-Runde", TEAMS_IN_RUNDE, PAARUNGEN);
+        runden.Speichern();
 
-        var auslosung = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name).Auslosung();
+        var auslosung = app.Hauptfenster.TurnierdurchfuehrungOeffnen().Auslosung();
+        auslosung.Anlegen(RUNDE);
+        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
+        auslosung.ToepfeAutomatischBefuellen();
+        auslosung.Durchfuehren();
         return auslosung;
     }
 
