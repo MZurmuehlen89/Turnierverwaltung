@@ -92,6 +92,8 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         runden.AusgehendeRegelOeffnen(HALBFINALE);
         runden.RegelPlatzBisSetzen(0, 5);
         Feldmarkierung.FehlerAbwarten(runden.RegelFeld("PlatzBis", 0), ZU_GROSS).Should().Be(ZU_GROSS);
+        // Die Zählung ist die Wartebedingung: erst wenn die Rundenliste beide Fehler zeigt, ist die Prüfung durch (#782)
+        runden.FehlerAnzahlAbwarten(GRUPPENPHASE, "2").Should().Be("2", "die Zeile und die ausgehende Summe");
 
         runden.RegelSchliessen();
         runden.Auswaehlen(HALBFINALE);
