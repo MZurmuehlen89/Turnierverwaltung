@@ -36,7 +36,9 @@ public sealed class GruppensiegerGegenZweiteTests(TurnierverwaltungApp app, Test
         app.Aufbau.AuslosungDurchfuehren(name, GRUPPENPHASE, rangliste: rangliste);
         app.Aufbau.RundeSimulieren(name, GRUPPENPHASE);
         var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
-        var tabellen = turnier.Spielplan().GruppenTabellen();
+        var spielplan = turnier.Spielplan();
+        spielplan.RundeWaehlen(GRUPPENPHASE);
+        var tabellen = spielplan.GruppenTabellen();
 
         AuslosungDurchfuehren(turnier, VIERTELFINALE, rangliste);
         var viertelfinale = turnier.SpieleDerRunde(VIERTELFINALE);
