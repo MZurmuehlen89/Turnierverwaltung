@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
@@ -44,6 +45,31 @@ internal static class HandTurnier
         runden.PaarungFestVorgeben();
         runden.Speichern();
         return turniere;
+    }
+
+    /// <summary>Wie <see cref="RundenAufbauen"/>, aber über die Dienste (#780) – für Szenarien, die das Turnier nur als
+    /// Ausgangszustand brauchen. Das Turnier bleibt in der Liste ungewählt, geöffnet wird es über
+    /// <c>Hauptfenster.TurnierdurchfuehrungOeffnenFuer</c>. Die Vorbelegung des Halbfinales bleibt offen.</summary>
+    public static void RundenPerDienstAufbauen(Szenarioaufbau aufbau, string name) =>
+        aufbau.TurnierVonHand(name, "2027", TEAMS, REGELWERK,
+            [
+                new(GRUPPENPHASE, Rundenart.Gruppenphase, TEAMS, 4, null, GruppenAnzahl: 2),
+                new(HALBFINALE, Rundenart.KoRunde, 4, 2, null, EingangUeberUebergangsregeln: true, PaarungFestVorgegeben: true),
+                new(FINALE, Rundenart.Finale, 2, 1, null, EingangUeberUebergangsregeln: true),
+            ],
+            [
+                // je Gruppe die Plätze 1–2 ins Halbfinale, je Halbfinale der Sieger ins Finale (Standardzeilen des Editors)
+                new(1, 2, 1, 1, 2), new(1, 2, 2, 1, 2),
+                new(2, 3, 1, 1, 1), new(2, 3, 2, 1, 1),
+            ]);
+
+    /// <summary>Wie <see cref="Aufbauen"/>, aber über die Dienste (#780), samt abgeschlossener Vorbelegung des Halbfinales.
+    /// Öffnen: <c>Hauptfenster.TurnierdurchfuehrungOeffnenFuer</c>.</summary>
+    public static void PerDienstAufbauen(Szenarioaufbau aufbau, string name)
+    {
+        RundenPerDienstAufbauen(aufbau, name);
+        aufbau.VorbelegungAbschliessen(name, HALBFINALE,
+            [(KreuzPaarungen[0], KreuzPaarungen[1]), (KreuzPaarungen[2], KreuzPaarungen[3])]);
     }
 
     /// <summary>Wie <see cref="RundenAufbauen"/>, dazu die Halbfinal-Paarungen über Kreuz vorbelegt und abgeschlossen.</summary>

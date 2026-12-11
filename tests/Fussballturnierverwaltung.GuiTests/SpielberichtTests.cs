@@ -14,8 +14,7 @@ public sealed class SpielberichtTests(TurnierverwaltungApp app) : IClassFixture<
     [Fact]
     public void AusfuehrlichUndSpielverlauf_ZeigenDasErgebnisDesSpielplans()
     {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(Aufbauen(app.Aufbau, Stand.GruppenAusgelost));
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(GRUPPENPHASE);
         var spiele = spielplan.Spiele();
@@ -57,8 +56,7 @@ public sealed class SpielberichtTests(TurnierverwaltungApp app) : IClassFixture<
     [Fact]
     public void Grosschancen_Statistik_FuehrtDieAusfuehrlichSimuliertenMannschaften()
     {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(Aufbauen(app.Aufbau, Stand.GruppenAusgelost));
         var spiel = AlleSpieleDerGruppenphase(turnier)[0];
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(GRUPPENPHASE);

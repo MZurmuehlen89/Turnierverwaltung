@@ -17,12 +17,9 @@ public sealed class StatistikAuswertungenTests(TurnierverwaltungApp app) : IClas
     [Fact]
     public void Auswertungen_ZeigenDieMannschaftenDesSpielplans()
     {
-        var turnier = app.Hauptfenster.TurnierAusVorlageAnlegen("Bundesliga", "18 Teams");
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen(SAISON);
-        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
-        auslosung.ToepfeAutomatischBefuellen();
-        auslosung.Durchfuehren();
+        string name = app.Aufbau.TurnierAusVorlage("Bundesliga", "18 Teams");
+        app.Aufbau.AuslosungDurchfuehren(name, SAISON, rangliste: MiniTurnier.RANGLISTE);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(SAISON);
         spielplan.SpieltagWaehlen(1);

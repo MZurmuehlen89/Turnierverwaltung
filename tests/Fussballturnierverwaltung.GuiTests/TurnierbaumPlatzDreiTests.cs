@@ -17,14 +17,7 @@ public sealed class TurnierbaumPlatzDreiTests(TurnierverwaltungApp app) : IClass
     [Fact]
     public void Rundenweise_HalbfinaleMuendetInPlatzDrei_PlatzDreiStehtVorDemFinale()
     {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
-        turnier.RundeSimulieren(GRUPPENPHASE, SPIELE_GRUPPENPHASE);
-        var halbfinale = turnier.Auslosung();
-        halbfinale.Anlegen(HALBFINALE);
-        halbfinale.ToepfeAutomatischBefuellen();
-        halbfinale.Durchfuehren();
-
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(Aufbauen(app.Aufbau, Stand.HalbfinaleAusgelost));
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(HALBFINALE);
         var baum = spielplan.Turnierbaum();

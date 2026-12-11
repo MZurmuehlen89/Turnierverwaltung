@@ -14,13 +14,10 @@ public sealed class PlatzhalterVorschauTests(TurnierverwaltungApp app) : IClassF
     [Fact]
     public void Vorschau_ZeigtDieAktuellenGruppenplaetze()
     {
-        Aufbauen(app.Hauptfenster, EindeutigerName());
-        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnen();
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen(GRUPPENPHASE);
-        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
-        auslosung.ToepfeAutomatischBefuellen();
-        auslosung.Durchfuehren();
+        string name = EindeutigerName();
+        PerDienstAufbauen(app.Aufbau, name);
+        app.Aufbau.AuslosungDurchfuehren(name, GRUPPENPHASE, rangliste: MiniTurnier.RANGLISTE);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
 
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(GRUPPENPHASE);

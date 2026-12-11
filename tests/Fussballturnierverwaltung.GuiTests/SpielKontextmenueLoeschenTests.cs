@@ -19,15 +19,11 @@ public sealed partial class SpielKontextmenueLoeschenTests(TurnierverwaltungApp 
     [Fact]
     public void ErgebnisLoeschen_MitFolgerunde_FragtNachUndSetztDenPlatzhalterZurueck()
     {
-        var (turnier, auslosung) = MiniTurnier.GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
-        turnier.RundeSimulieren(MiniTurnier.GRUPPENPHASE, MiniTurnier.SPIELE_GRUPPENPHASE);
-        var koAuslosung = turnier.Auslosung();
-        koAuslosung.Anlegen(MiniTurnier.HALBFINALE);
-        koAuslosung.ToepfeAutomatischBefuellen();
-        koAuslosung.Durchfuehren();
-        var halbfinaleVorher = turnier.RundeSimulieren(MiniTurnier.HALBFINALE, 2);
-        halbfinaleVorher.Should().OnlyContain(s => s.IstGespielt);
+        // Gruppenphase und Halbfinale entstehen über die Dienste (#780); geprüft wird das Menü am Gruppenspiel.
+        string name = MiniTurnier.Aufbauen(app.Aufbau, MiniTurnier.Stand.HalbfinaleSimuliert);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
+        var halbfinaleVorher = turnier.SpieleDerRunde(MiniTurnier.HALBFINALE);
+        halbfinaleVorher.Should().HaveCount(2).And.OnlyContain(s => s.IstGespielt);
 
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(MiniTurnier.GRUPPENPHASE);

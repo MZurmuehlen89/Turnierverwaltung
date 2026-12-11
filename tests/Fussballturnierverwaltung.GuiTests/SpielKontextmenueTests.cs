@@ -70,13 +70,9 @@ public sealed class SpielKontextmenueTests(TurnierverwaltungApp app) : IClassFix
 
     private TurnierdurchfuehrungSeite GruppenphaseAuslosen()
     {
-        Aufbauen(app.Hauptfenster, EindeutigerName());
-        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnen();
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen(GRUPPENPHASE);
-        auslosung.RanglisteWaehlen(MiniTurnier.RANGLISTE);
-        auslosung.ToepfeAutomatischBefuellen();
-        auslosung.Durchfuehren();
-        return turnier;
+        string name = EindeutigerName();
+        PerDienstAufbauen(app.Aufbau, name);
+        app.Aufbau.AuslosungDurchfuehren(name, GRUPPENPHASE, rangliste: MiniTurnier.RANGLISTE);
+        return app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
     }
 }

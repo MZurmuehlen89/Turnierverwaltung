@@ -33,6 +33,8 @@ internal static class MiniTurnier
         GruppenauslosungVorbereitet,
         GruppenAusgelost,
         GruppenSimuliert,
+        HalbfinaleAusgelost,
+        HalbfinaleSimuliert,
         /// <summary>Alle K.-o.-Runden ausgelost und simuliert, das Turnier ist entschieden.</summary>
         Komplett,
     }
@@ -57,7 +59,9 @@ internal static class MiniTurnier
             // Töpfe mit derselben, und ohne Rangliste wäre die Automatik nicht möglich.
             aufbau.AuslosungVorbereiten(turnier, runde, rangliste: rangliste);
             aufbau.Auslosen(turnier, runde);
+            if (bis == Stand.HalbfinaleAusgelost && runde == HALBFINALE) return turnier;
             aufbau.RundeSimulieren(turnier, runde);
+            if (bis == Stand.HalbfinaleSimuliert && runde == HALBFINALE) return turnier;
         }
         return turnier;
     }

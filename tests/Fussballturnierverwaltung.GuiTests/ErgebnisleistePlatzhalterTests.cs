@@ -12,9 +12,9 @@ public sealed class ErgebnisleistePlatzhalterTests(TurnierverwaltungApp app) : I
     public void SpielMitPlatzhaltern_ZeigtHinweisStattEingabefeldern()
     {
         string name = EindeutigerName();
-        Aufbauen(app.Hauptfenster, name);
+        PerDienstAufbauen(app.Aufbau, name);
 
-        var spielplan = app.Hauptfenster.TurnierdurchfuehrungOeffnen().Spielplan();
+        var spielplan = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name).Spielplan();
         spielplan.RundeWaehlen(HALBFINALE);
         spielplan.SpielWaehlen(KreuzPaarungen[0], KreuzPaarungen[1], platzhalter: true);
 

@@ -14,8 +14,7 @@ public sealed class SimulierenVariantenTests(TurnierverwaltungApp app) : IClassF
     [Fact]
     public void MiniTurnier_GruppeAuswahlUndRunde_TreffenNurIhreSpiele()
     {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(Aufbauen(app.Aufbau, Stand.GruppenAusgelost));
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(GRUPPENPHASE);
         var erstes = spielplan.Spiele()[0];

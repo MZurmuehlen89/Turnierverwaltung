@@ -14,7 +14,10 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
     public void Vorbelegung_SetzenEntfernenAbschliessenZuruecksetzen()
     {
         string name = EindeutigerName();
-        var vorbelegung = RundenAufbauen(app.Hauptfenster, name).Vorbelegung();
+        RundenPerDienstAufbauen(app.Aufbau, name);
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Kopf().Auswaehlen(name);
+        var vorbelegung = turniere.Vorbelegung();
         vorbelegung.RundeWaehlen(HALBFINALE);
         vorbelegung.Plaetze.Should().Equal(Enumerable.Repeat(VorbelegungReiter.FREI, 4));
         vorbelegung.Verfuegbar.Should().BeEquivalentTo(KreuzPaarungen);

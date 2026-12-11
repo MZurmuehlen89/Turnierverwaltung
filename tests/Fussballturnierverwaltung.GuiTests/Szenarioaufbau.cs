@@ -3,7 +3,9 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Application.Turnierbaum;
+using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
@@ -62,6 +64,39 @@ public sealed class Szenarioaufbau : IDisposable
         });
         return name;
     }
+
+    /// <summary>Legt ein Turnier ohne Vorlage an, mit Runden und Übergangsregeln. Wie der Turnierkopf
+    /// (<c>TurnierInstanzService.ErstellenAsync</c>) und der Runden-Reiter (<c>RundenViewModel.Speichern</c>:
+    /// <c>RundenUndUebergaengeErsetzenAsync</c>); die Runden-Eingaben tragen nur, was das Szenario braucht, den Rest
+    /// die Vorgaben der Eingabe.</summary>
+    public void TurnierVonHand(string name, string saison, int mannschaften, string standardRegelwerk,
+        IReadOnlyList<TurnierRundeEingabe> runden, IReadOnlyList<UebergangsregelPositionsEingabe> regeln) =>
+        Ausfuehren(async sp =>
+        {
+            var regelwerk = (await sp.GetRequiredService<RegelwerkService>().AlleAbrufenAsync()).Single(r => r.Name == standardRegelwerk);
+            var service = sp.GetRequiredService<TurnierInstanzService>();
+            var instanz = await service.ErstellenAsync(new TurnierInstanzErstellenEingabe(
+                name, "", saison, TurnierKategorie.Benutzerdefiniert, mannschaften, null, null,
+                StandardRegelwerkId: regelwerk.Id));
+            await service.RundenUndUebergaengeErsetzenAsync(
+                instanz.Id, [.. runden.Select(r => r.OhneUnwirksameAngaben())], regeln);
+        });
+
+    /// <summary>Schließt die Vorbelegung einer Runde mit fest vorgegebener Paarung ab: Heim und Auswärts je Paarung als
+    /// Platzhalter. Wie <c>VorbelegungWorkspace.Abschliessen</c> inklusive Turnierbaum.</summary>
+    public void VorbelegungAbschliessen(string turnier, string runde, IReadOnlyList<(string Heim, string Auswaerts)> paarungen) =>
+        Ausfuehren(async sp =>
+        {
+            var (instanz, rundeEntitaet) = await RundeLadenAsync(sp, turnier, runde);
+            var service = sp.GetRequiredService<AuslosungService>();
+            var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
+                instanz.Id, rundeEntitaet.Id, rundeEntitaet.Name, Auslosungsart.Manuell, IstAutomatisch: false));
+            await service.ManuelleErgebnisseAbschliessenAsync(auslosung.Id,
+            [
+                .. paarungen.Select((p, i) => ManuellePaarungEingabe.FuerPaarung(i + 1, (null, p.Heim), (null, p.Auswaerts)))
+            ]);
+            await sp.GetRequiredService<TurnierBaumService>().NachSpielplanAenderungAktualisierenAsync(instanz.Id);
+        });
 
     // ── Auslosung ─────────────────────────────────────────────────────────────
 

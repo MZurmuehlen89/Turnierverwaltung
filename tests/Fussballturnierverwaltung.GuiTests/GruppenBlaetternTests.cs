@@ -10,8 +10,8 @@ public sealed class GruppenBlaetternTests(TurnierverwaltungApp app) : IClassFixt
     [Fact]
     public void Spielplan_ZeigtBuchstabenUndBlaettertZwischenGruppen_AnDenEndenGesperrt()
     {
-        var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.Durchfuehren();
+        string name = Aufbauen(app.Aufbau, Stand.GruppenAusgelost);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
         var spielplan = turnier.Spielplan();
         spielplan.RundeWaehlen(GRUPPENPHASE);
 

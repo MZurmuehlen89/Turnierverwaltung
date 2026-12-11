@@ -32,13 +32,13 @@ public sealed class GruppensiegerGegenZweiteTests(TurnierverwaltungApp app, Test
         // UEFA-Quote (#574), die ihre Plätze aus der Rangliste des Verbands füllt.
         await TestTurniere.StandardRanglisteEntfernenAsync(datenbank, name);
         await TestTurniere.QuotenEntfernenAsync(datenbank, name);
-        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnen(name);
-
-        AuslosungDurchfuehren(turnier, GRUPPENPHASE, rangliste: rangliste);
-        turnier.RundeSimulieren(GRUPPENPHASE, 48);
+        // Die Gruppenphase entsteht über die Dienste (#780); geprüft wird das Viertelfinale und die Anzeige der Tabellen.
+        app.Aufbau.AuslosungDurchfuehren(name, GRUPPENPHASE, rangliste: rangliste);
+        app.Aufbau.RundeSimulieren(name, GRUPPENPHASE);
+        var turnier = app.Hauptfenster.TurnierdurchfuehrungOeffnenFuer(name);
         var tabellen = turnier.Spielplan().GruppenTabellen();
 
-        AuslosungDurchfuehren(turnier, VIERTELFINALE);
+        AuslosungDurchfuehren(turnier, VIERTELFINALE, rangliste);
         var viertelfinale = turnier.SpieleDerRunde(VIERTELFINALE);
 
         tabellen.Should().HaveCount(4, "die Gruppentabellen stehen neben dem Spielplan der Gruppenphase");
@@ -48,15 +48,13 @@ public sealed class GruppensiegerGegenZweiteTests(TurnierverwaltungApp app, Test
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 
-    /// <summary>Die Topfanzahl stellt die App zur Art passend ein (#564). Ohne <paramref name="rangliste"/> bleibt die
-    /// Rangliste der vorigen Auslosung gewählt – die Töpfe des Viertelfinales füllen sich trotzdem nach Gruppenplatz
-    /// (#565).</summary>
-    private static void AuslosungDurchfuehren(
-        TurnierdurchfuehrungSeite turnier, string runde, string? rangliste = null)
+    /// <summary>Die Topfanzahl stellt die App zur Art passend ein (#564). Die Töpfe des Viertelfinales füllen sich nach
+    /// Gruppenplatz (#565).</summary>
+    private static void AuslosungDurchfuehren(TurnierdurchfuehrungSeite turnier, string runde, string rangliste)
     {
         var auslosung = turnier.Auslosung();
         auslosung.Anlegen(runde);
-        if (rangliste is not null) auslosung.RanglisteWaehlen(rangliste);
+        auslosung.RanglisteWaehlen(rangliste);
         auslosung.ToepfeAutomatischBefuellen();
         auslosung.Durchfuehren();
     }
