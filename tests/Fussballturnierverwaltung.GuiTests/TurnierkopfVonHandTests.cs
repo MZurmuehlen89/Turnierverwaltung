@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
-using GuiTest.Framework;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
 
 namespace Fussballturnierverwaltung.GuiTests;
@@ -15,37 +14,34 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
     private const string ANZAHL_KEINE_ZAHL = "Mannschaftsanzahl muss eine Zahl ≥ 2 sein.";
     private const string ENDE_VOR_START = "Endjahr darf nicht vor dem Startjahr liegen.";
 
-    /// <summary>Ein neues, leeres Formular meldet sofort beide Pflichtfelder; eine ungültige Mannschaftsanzahl kommt
-    /// dazu. Speichern ist genau dann gesperrt, wenn Meldungen dastehen. Gespeicherte Änderungen stehen nach dem
-    /// erneuten Öffnen der Seite noch da.</summary>
+    /// <summary>Ein neues, leeres Formular meldet seine Pflichtfelder in der Meldungsleiste. Gespeicherte Änderungen —
+    /// Basisdaten, Variante und der Schalter „Dynamische Teamstärke“ (#359, K8) — stehen nach dem erneuten Öffnen der Seite
+    /// noch da. Welche Meldungen wann entstehen und wann Speichern gesperrt ist, prüft <c>TurnierkopfViewModelTests</c>
+    /// (#782); ebenso, dass der Schalter ausgeschaltet startet und das Formular ungespeichert macht.</summary>
     [Fact]
-    public void Turnierkopf_PrueftLiveUndSpeichertAenderungen()
+    public void Turnierkopf_MeldetPflichtfelder_UndSpeichertAenderungenInklusiveSchalter()
     {
         var turniere = app.Hauptfenster.TurniereOeffnen();
         var kopf = turniere.Kopf();
         kopf.Neu();
         turniere.KopfFehlerAbwarten(NAME_LEER, SAISON_LEER).Should().BeEquivalentTo(NAME_LEER, SAISON_LEER);
-        SpeichernFreigabeAbwarten(kopf, false).Should().BeFalse();
 
         string name = EindeutigerName();
         kopf.WertSetzen("Name", name);
         kopf.WertSetzen("Saison", "2027");
-        kopf.WertSetzen("Mannschaftsanzahl", "acht");
-        turniere.KopfFehlerAbwarten(ANZAHL_KEINE_ZAHL).Should().Equal(ANZAHL_KEINE_ZAHL);
-        SpeichernFreigabeAbwarten(kopf, false).Should().BeFalse();
-
         kopf.WertSetzen("Mannschaftsanzahl", "8");
         turniere.KopfFehlerAbwarten().Should().BeEmpty();
         kopf.Speichern();
 
         kopf.WertSetzen("Variante", "von Hand");
+        kopf.SchalterSetzen("DynamischeTeamstaerke", true);
         kopf.Speichern();
 
         app.Hauptfenster.MannschaftenOeffnen();
         kopf = app.Hauptfenster.TurniereOeffnen().Kopf();
         kopf.Auswaehlen(name);
-        (kopf.Wert("Saison"), kopf.Wert("Mannschaftsanzahl"), kopf.Wert("Variante"))
-            .Should().Be(("2027", "8", "von Hand"));
+        (kopf.Wert("Saison"), kopf.Wert("Mannschaftsanzahl"), kopf.Wert("Variante"), kopf.Schalter("DynamischeTeamstaerke"))
+            .Should().Be(("2027", "8", "von Hand", true));
     }
 
     /// <summary>Feldmarkierung (#595): Die Pflichtfelder tragen ihren Fehler (HelpText); „Endjahr vor Startjahr“
@@ -74,10 +70,11 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         kopf.Abbrechen();
     }
 
-    /// <summary>Titelverteidiger als Mehrfachauswahl (#577, #731): hinzufügen, speichern, nach erneutem Öffnen noch da;
-    /// eine Zeile entfernen und speichern lässt nur die andere stehen.</summary>
+    /// <summary>Titelverteidiger als Mehrfachauswahl (#577, #731): zwei hinzufügen, einen mit ✕ wieder entfernen, speichern;
+    /// nach erneutem Öffnen steht nur der andere da. Was die Liste wählt und in der Kopfzeile nennt, prüft
+    /// <c>TitelGastgeberViewModelTests</c> (#782).</summary>
     [Fact]
-    public void Titelverteidiger_MehrfachauswahlHinzufuegenEntfernenUndSpeichern()
+    public void Titelverteidiger_HinzufuegenEntfernenUndSpeichern()
     {
         string name = EindeutigerName();
         var turniere = app.Hauptfenster.TurniereOeffnen();
@@ -86,26 +83,15 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         titelverteidiger.Aufklappen();
         titelverteidiger.Hinzufuegen("Spanien");
         titelverteidiger.Hinzufuegen("Frankreich");
-        turniere.Kopf().Speichern();
-
-        titelverteidiger = Neuoeffnen(name);
-        titelverteidiger.Gewaehlte().Should().BeEquivalentTo("Spanien", "Frankreich");
-
         titelverteidiger.Entfernen(titelverteidiger.Gewaehlte().ToList().IndexOf("Spanien"));
         turniere.Kopf().Speichern();
 
-        titelverteidiger = Neuoeffnen(name);
-        titelverteidiger.Gewaehlte().Should().Equal("Frankreich");
-    }
-
-    private TitelverteidigerBereich Neuoeffnen(string turnier)
-    {
         app.Hauptfenster.MannschaftenOeffnen();
-        var turniere = app.Hauptfenster.TurniereOeffnen();
-        turniere.Kopf().Auswaehlen(turnier);
-        var bereich = turniere.Titelverteidiger();
-        bereich.Aufklappen();
-        return bereich;
+        turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Kopf().Auswaehlen(name);
+        titelverteidiger = turniere.Titelverteidiger();
+        titelverteidiger.Aufklappen();
+        titelverteidiger.Gewaehlte().Should().Equal("Frankreich");
     }
 
     [Fact]
@@ -125,10 +111,4 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
-
-    private static bool SpeichernFreigabeAbwarten(StammdatenEditor kopf, bool erwartet)
-    {
-        Wait.Within(() => kopf.SpeichernFreigegeben == erwartet, Wait.DefaultTimeout);
-        return kopf.SpeichernFreigegeben;
-    }
 }
