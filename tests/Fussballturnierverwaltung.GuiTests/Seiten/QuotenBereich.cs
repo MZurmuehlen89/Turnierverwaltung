@@ -8,7 +8,7 @@ namespace Fussballturnierverwaltung.GuiTests.Seiten;
 public sealed record QuotenZeile(string Land, string Spielklasse, bool SpielklasseWaehlbar, int AbPlatz, string Ergibt);
 
 /// <summary>Aufklappbarer Bereich „Quoten“ im Turnierkopf (#572): die Landes-Quoten-Zeilen „Land | Spielklasse |
-/// ab Platz | Anzahl | ergibt“ und der Hinweis auf die freien Plätze. Zeilen werden über ihre Position (ab 0)
+/// ab Platz | Anzahl | ergibt“. Zeilen werden über ihre Position (ab 0)
 /// angesprochen.</summary>
 public sealed class QuotenBereich(Window fenster)
 {
@@ -62,9 +62,6 @@ public sealed class QuotenBereich(Window fenster)
     public void AnzahlSetzen(int zeile, int anzahl) =>
         Feld("Turnierkopf.LandesQuoteAnzahl", zeile).Patterns.RangeValue.Pattern.SetValue(anzahl);
 
-    /// <summary>Ob sich die Anzahl der Zeile ändern lässt — beim Pokalsieger nicht (#583).</summary>
-    public bool AnzahlWaehlbar(int zeile) => Feld("Turnierkopf.LandesQuoteAnzahl", zeile).IsEnabled;
-
     /// <summary>Die Zeile, wie sie gerade dasteht; Auswahllisten über ihren gewählten Eintrag gelesen.</summary>
     public QuotenZeile Zeile(int zeile)
     {
@@ -79,40 +76,6 @@ public sealed class QuotenBereich(Window fenster)
 
     private static string Gewaehlt(AutomationElement auswahl) =>
         auswahl.AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
-
-    public string FreiePlaetze => fenster.TextOf("Turnierkopf.LandesFreiePlaetze");
-
-    /// <summary>Die Einträge, die die Spielklassen-Auswahl der Zeile anbietet.</summary>
-    public IReadOnlyList<string> SpielklassenAngebot(int zeile) =>
-        Angebot(Feld(SPIELKLASSE, zeile).AsComboBox(), _ => true);
-
-    /// <summary>Ob die Länder-Auswahl der Zeile <paramref name="land"/> anbietet — ohne die ganze Liste zu lesen (#778).</summary>
-    public bool LandAngeboten(int zeile, string land)
-    {
-        var auswahl = Feld(LAND, zeile).AsComboBox();
-        auswahl.Expand();
-        try
-        {
-            return auswahl.Offers(land);
-        }
-        finally
-        {
-            auswahl.Collapse();
-        }
-    }
-
-    private static IReadOnlyList<string> Angebot(ComboBox auswahl, Func<string, bool> filter)
-    {
-        auswahl.Expand();
-        try
-        {
-            return auswahl.ReadAllItems(i => i.DisplayedTexts().FirstOrDefault(filter));
-        }
-        finally
-        {
-            auswahl.Collapse();
-        }
-    }
 
     private AutomationElement Feld(string automationId, int zeile)
     {
