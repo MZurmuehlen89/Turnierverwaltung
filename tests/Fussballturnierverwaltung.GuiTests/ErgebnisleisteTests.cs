@@ -32,6 +32,9 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
         spielplan.SpielWaehlen(silverGoal.Heim, silverGoal.Auswaerts);
         leiste.ToreSetzen(Ergebnisleiste.TORE, (1, 1));
         leiste.WarteAufZeile(Ergebnisleiste.VERLAENGERUNG, sichtbar: true);
+        // Bindung der Fehlermeldung: der Stand nach Verlängerung ist kumulativ und darf nicht sinken
+        leiste.ToreSetzen(Ergebnisleiste.VERLAENGERUNG, (0, 1));
+        Wait.Until(() => leiste.Fehler.Contains("unter dem Stand"), Wait.DefaultTimeout, "Fehlermeldung der Live-Prüfung");
         leiste.ToreSetzen(Ergebnisleiste.VERLAENGERUNG, (2, 1));
         Wait.Until(() => leiste.ZeigtSilverGoalHaken, Wait.DefaultTimeout, "Silver-Goal-Haken");
         leiste.SilverGoalHaken(true);

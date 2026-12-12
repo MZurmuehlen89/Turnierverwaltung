@@ -107,7 +107,7 @@ public class TurnierQuotenViewModelTests
     }
 
     [Fact]
-    public async Task KontingentPasstNicht_SetztDenFehlerAnAbPlatz_UndSperrtNichtDieAndereZeile()
+    public async Task KontingentPasstNicht_SetztDenFehlerAnAbPlatz_UndSperrtDasSpeichern()
     {
         using var umgebung = new ViewModelUmgebung();
         using var kontext = new SammelKontext();

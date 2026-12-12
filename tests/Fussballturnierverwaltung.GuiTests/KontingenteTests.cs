@@ -38,6 +38,16 @@ public sealed class KontingenteTests(TurnierverwaltungApp app) : IClassFixture<T
         var pokal = new QuotenZeile("Deutschland", POKALSIEGER, true, 5, "VfB Stuttgart, sonst Bundesliga ab Platz 5");
         Abwarten(() => quoten.Zeile(1) == pokal);
         quoten.Zeile(1).Should().Be(pokal, "nachgerückt wird hinter dem Bundesliga-Kontingent");
+        // Bindungen: Sperre der Anzahl, freie Plätze und die Sperre der Spielklasse ohne Ligapyramide
+        quoten.AnzahlWaehlbar(1).Should().BeFalse("der Pokalsieger hat genau einen Platz");
+        Abwarten(() => quoten.FreiePlaetze == "31 freie Plätze");
+        quoten.FreiePlaetze.Should().Be("31 freie Plätze", "36 Plätze in der Ligaphase, 5 davon für Deutschland");
+        quoten.LandHinzufuegen();
+        quoten.LandWaehlen(2, "Griechenland");
+        Abwarten(() => !quoten.Zeile(2).SpielklasseWaehlbar);
+        quoten.Zeile(2).SpielklasseWaehlbar.Should().BeFalse("ohne Ligapyramide gibt es keine Spielklasse");
+        quoten.Entfernen(2);
+        Abwarten(() => quoten.Zeilen == 2);
 
         turniere.Kopf().Speichern();
         (turniere, quoten) = ErneutOeffnen(name, zeilen: 2);

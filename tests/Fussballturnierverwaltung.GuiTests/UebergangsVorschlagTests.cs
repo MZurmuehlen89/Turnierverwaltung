@@ -120,6 +120,7 @@ public sealed class UebergangsVorschlagTests(TurnierverwaltungApp app) : IClassF
     {
         var runden = TopfLigaMitPlayoffsAnlegen();
         runden.VorschlagOptionenAbwarten(2).Should().BeTrue("Vorlage und Rechenregel ergeben zwei Optionen");
+        runden.VorschlagHerkuenfteAbwarten(2)[1].Should().Contain("Rechenregel", "die Herkunft steht an der Option");
 
         runden.VorschlagSelbstAnlegen();
         runden.RegelformularOffenAbwarten().Should().BeTrue("„Selbst anlegen“ öffnet das Regelformular");
