@@ -5,12 +5,12 @@ using GuiTest.Framework;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Ergebnis-Leiste unter der Spielliste (#391): Silver-Goal-Haken und Losentscheid von Hand, dazu die Leiste bei
-/// einem Spiel mit Platzhaltern (AK7b). Welche Zeilen die Leiste wann zeigt (Verlängerung, Haken, Elfmeterschießen, Los),
+/// <summary>Ergebnis-Leiste unter der Spielliste (#391): Silver-Goal-Haken und Losentscheid von Hand. Welche Zeilen die Leiste wann zeigt (Verlängerung, Haken, Elfmeterschießen, Los),
 /// wann Speichern gesperrt ist und was ein gespeichertes Ergebnis wieder öffnet, prüft <c>ErgebnisFormularViewModelTests</c>
 /// (#782); die Kürzel in der Spielliste prüft <c>SpielErgebnisFormatiererTests</c>. Je Regelwerk ein von Hand aufgebautes
 /// Turnier: Halbfinale (4 Teams, zufällig ausgelost) → Finale. Die Ergebnisse werden von Hand eingetragen – eine Simulation
-/// träfe die Fälle nur zufällig. Das Elfmeterschießen belegt <c>AuswaertstorUndElfmeter</c>.</summary>
+/// träfe die Fälle nur zufällig. Das Elfmeterschießen belegt <c>AuswaertstorUndElfmeter</c>, die Leiste bei einem Spiel mit
+/// Platzhaltern (AK7b) <c>PlatzhalterVorschauTests</c>.</summary>
 public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private const string HALBFINALE = "Halbfinale";
@@ -43,20 +43,13 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
         leiste.SilverGoalAngehakt.Should().BeTrue("ein gespeichertes S.G. öffnet mit gesetztem Haken (AK7a)");
     }
 
-    // AK7b, AK8, AK9
+    // AK8, AK9
     [Fact]
     public void Losentscheid_NachTorloserVerlaengerung()
     {
         var (spielplan, halbfinale) = TurnierAufbauen(VERLAENGERUNG_LOS);
         var leiste = spielplan.Leiste();
         var (los, regulaer) = (halbfinale[0], halbfinale[1]);
-
-        // AK7b: Das Finale besteht noch aus Platzhaltern, die Leiste zeigt dafür keine Eingabefelder
-        spielplan.RundeWaehlen(FINALE);
-        var platzhalterspiel = spielplan.Spiele().Should().ContainSingle().Subject;
-        spielplan.SpielWaehlen(platzhalterspiel.Heim, platzhalterspiel.Auswaerts, platzhalter: true);
-        leiste.ZeigtEingabe.Should().BeFalse("ein Spiel mit Platzhaltern zeigt keine Eingabefelder (AK7b)");
-        spielplan.RundeWaehlen(HALBFINALE);
 
         spielplan.SpielWaehlen(los.Heim, los.Auswaerts);
         leiste.ToreSetzen(Ergebnisleiste.TORE, (0, 0));
