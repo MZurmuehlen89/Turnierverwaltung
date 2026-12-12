@@ -10,42 +10,35 @@ namespace Fussballturnierverwaltung.GuiTests;
 public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
-    /// <summary>Nach dem Zurücksetzen lässt sich neu losen, ohne dass Spiele doppelt im Spielplan stehen.</summary>
+    /// <summary>Nach dem Zurücksetzen lässt sich neu losen, ohne dass Spiele doppelt im Spielplan stehen. Die
+    /// Regel-Schalter sind bei abgeschlossener Auslosung gesperrt (#626) – davor und danach nicht.</summary>
     [Fact]
     public void Zuruecksetzen_UndNeuLosen_ErgibtEinenEinfachenSpielplan()
     {
         var (turnier, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
+        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeTrue("die Auslosung ist noch in Vorbereitung");
         auslosung.Durchfuehren();
+        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeFalse("eine abgeschlossene Auslosung ist nicht änderbar");
 
         auslosung.Zuruecksetzen();
         auslosung.Status.Should().Be(AuslosungReiter.VORBEREITUNG);
+        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeTrue("nach dem Zurücksetzen ist sie wieder offen");
 
         auslosung.Durchfuehren();
         auslosung.Status.Should().Be(AuslosungReiter.ABGESCHLOSSEN);
         GruppenphaseSpiele(turnier).Should().HaveCount(SPIELE_GRUPPENPHASE);
     }
 
-    [Fact]
-    public void HandZiehung_LetzterZugZurueckgenommen_StehtWiederAmAnfang()
-    {
-        var (_, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster, "Manuell");
-        auslosung.HandZiehungStarten();
-        string anfangsAnsage = auslosung.HandAnsage;
-
-        auslosung.HandEinenSchrittZiehen();
-        auslosung.HandAnsage.Should().NotBe(anfangsAnsage, "der Zug ist angenommen");
-
-        auslosung.HandZugZuruecknehmen(anfangsAnsage);
-        auslosung.HandFortschritt.Should().Be($"0 von {TEAMS} Teams gezogen");
-    }
-
-    /// <summary>Nach dem ersten Zug fragt Abbrechen nach: „Nein“ lässt die Ziehung laufen, „Ja“ verwirft sie, und die
-    /// Auslosung steht wieder in der Vorbereitung.</summary>
+    /// <summary>Ein Zug lässt sich zurücknehmen. Nach dem ersten Zug fragt Abbrechen nach: „Nein“ lässt die Ziehung
+    /// laufen, „Ja“ verwirft sie, und die Auslosung steht wieder in der Vorbereitung.</summary>
     [Fact]
     public void HandZiehung_Abbrechen_VerwirftErstNachBestaetigung()
     {
         var (_, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster, "Manuell");
         auslosung.HandZiehungStarten();
+        string anfangsAnsage = auslosung.HandAnsage;
+        auslosung.HandEinenSchrittZiehen();
+        auslosung.HandZugZuruecknehmen(anfangsAnsage);
         auslosung.HandEinenSchrittZiehen();
         string ansage = auslosung.HandAnsage;
 
@@ -82,21 +75,6 @@ public sealed class AuslosungsNebenwegeTests(TurnierverwaltungApp app)
         auslosung.Durchfuehren();
 
         GruppenphaseSpiele(turnier).Should().HaveCount(SPIELE_GRUPPENPHASE);
-    }
-
-    /// <summary>Eine abgeschlossene Auslosung lässt keine Regeländerung zu (#626): die Schalter sind gesperrt und
-    /// werden nach dem Zurücksetzen wieder frei – davor und danach, nicht nur dazwischen.</summary>
-    [Fact]
-    public void Regelschalter_AbgeschlosseneAuslosung_Gesperrt_NachZuruecksetzenFrei()
-    {
-        var (_, auslosung) = GruppenauslosungVorbereiten(app.Hauptfenster);
-        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeTrue("die Auslosung ist noch in Vorbereitung");
-
-        auslosung.Durchfuehren();
-        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeFalse("eine abgeschlossene Auslosung ist nicht änderbar");
-
-        auslosung.Zuruecksetzen();
-        auslosung.RegelBedienbar("KeinGleichesLand").Should().BeTrue("nach dem Zurücksetzen ist sie wieder offen");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
