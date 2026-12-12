@@ -28,9 +28,6 @@ public sealed class Ergebnisleiste(Window fenster, Hauptfenster hauptfenster)
 
     public bool ZeigtLos => fenster.TryFindById("Ergebnis.LosHeim") is not null;
 
-    /// <summary>Die Fehlermeldung der Live-Prüfung, leer ohne Fehler.</summary>
-    public string Fehler => fenster.TryFindById("Ergebnis.Fehler")?.NameOrEmpty() ?? string.Empty;
-
     public bool SpeichernMoeglich => fenster.FindById("Befehlsleiste.Speichern").IsEnabled;
 
     /// <summary>Setzt ein Torpaar, die Felder „Ergebnis.Heim{feld}“ und „Ergebnis.Auswaerts{feld}“. FindById wartet,
