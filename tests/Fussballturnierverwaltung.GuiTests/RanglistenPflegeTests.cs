@@ -28,21 +28,8 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
             .Should().Equal(new RanglistenEintrag(1, "Argentinien"), new(2, "Brasilien"), new(3, "Marokko"));
     }
 
-    [Fact]
-    public void OhneName_WirdNichtGespeichert()
-    {
-        const string MELDUNG = "Name darf nicht leer sein";
-        var seite = app.Hauptfenster.RanglistenOeffnen();
-        seite.Editor.Neu();
-
-        seite.Editor.SpeichernAbgelehnt(MELDUNG).Should().Contain(MELDUNG);
-        seite.Editor.SpeichernFreigegeben.Should().BeTrue("die Eingabe ist noch nicht gespeichert");
-
-        seite.Editor.Abbrechen();
-    }
-
-    /// <summary>↑/↓, „Auf Rang verschieben“ und „Entfernen“ wirken auf die markierten Einträge; die Ränge folgen
-    /// immer der Position, auch in der Datenbank.</summary>
+    /// <summary>↑/↓, „Auf Rang verschieben“ und „Entfernen“ sind an die Liste gebunden; die Ränge stehen fortlaufend in
+    /// der Datenbank. Die Zwischenstände prüft <c>RanglistenEintraegeViewModelTests</c>.</summary>
     [Fact]
     public async Task Umsortieren_UndEntfernen_HaeltDieRaengeFortlaufend()
     {
@@ -52,23 +39,16 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
 
         seite.Markieren("Spanien");
         seite.Runter();
-        seite.ReihenfolgeAbwarten("Frankreich", "Spanien", "England", "Portugal", "Belgien")
-            .Should().Equal("Frankreich", "Spanien", "England", "Portugal", "Belgien");
-
         seite.Markieren("Portugal");
         seite.Hoch();
-        seite.ReihenfolgeAbwarten("Frankreich", "Spanien", "Portugal", "England", "Belgien")
-            .Should().Equal("Frankreich", "Spanien", "Portugal", "England", "Belgien");
-
         seite.Markieren("Belgien");
         seite.AufRangVerschieben(1);
+        // Ein Stand für alle drei Schritte: Fehlt einer davon, stimmt die Reihenfolge nicht
         seite.ReihenfolgeAbwarten("Belgien", "Frankreich", "Spanien", "Portugal", "England")
             .Should().Equal("Belgien", "Frankreich", "Spanien", "Portugal", "England");
 
         seite.Markieren("Spanien", "England");
         seite.Entfernen();
-        seite.EintraegeAbwarten(new(1, "Belgien"), new(2, "Frankreich"), new(3, "Portugal"))
-            .Should().Equal(new RanglistenEintrag(1, "Belgien"), new(2, "Frankreich"), new(3, "Portugal"));
 
         seite.Editor.Speichern();
         (await GespeicherteReihenfolgeAsync(name)).Should().Equal("Belgien", "Frankreich", "Portugal");
@@ -109,9 +89,8 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         seite.KeinTrefferAbwarten().Should().BeTrue("keine Mannschaft der Liste heißt so");
     }
 
-    /// <summary>Zwei Abschnitte teilen die Liste: Trennbänder an Platz 1 und 3, „von Platz“ aus dem Abschnitt davor.
-    /// Ein Name fehlt bzw. „bis Platz“ fällt nicht – das sperrt das Speichern; ein Abschnitt über die Liste hinaus ist
-    /// nur ein Hinweis.</summary>
+    /// <summary>Abschnittstabelle an der Oberfläche: Feldmarkierung samt Sprung, Überhang-Hinweis, Trennbänder und
+    /// Speichern mit Neuladen. Die Prüfregeln und die Sperre des Speicherns prüft <c>RanglistenViewModelTests</c>.</summary>
     [Fact]
     public async Task Abschnitte_TeilenDieListe_UndUngueltigeSperrenDasSpeichern()
     {
@@ -121,26 +100,13 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         seite.LigapyramideAufklappen();
 
         seite.AbschnittHinzufuegen();
-        seite.AbschnittsFehlerAbwarten("Abschnitt 1: Name fehlt.").Should().Equal("Abschnitt 1: Name fehlt.");
-        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("ein Abschnitt hat keinen Namen");
-
         seite.AbschnittBenennen(0, "Oben");
         seite.AbschnittBisPlatzSetzen(0, 2);
         seite.AbschnittHinzufuegen();
         seite.AbschnittBenennen(1, "Unten");
-        seite.AbschnitteAbwarten(new("Oben", 1, 2, 1), new("Unten", 2, 5, 3))
-            .Should().Equal(new LigaAbschnitt("Oben", 1, 2, 1), new("Unten", 2, 5, 3));
-        RanglistenEintrag[] geteilt =
-        [
-            new(1, "Spanien", "Oben · Spielklasse 1"), new(2, "Frankreich"),
-            new(3, "England", "Unten · Spielklasse 2"), new(4, "Portugal"), new(5, "Belgien")
-        ];
-        seite.EintraegeAbwarten(geteilt).Should().Equal(geteilt);
 
         const string NICHT_AUFSTEIGEND = "Abschnitt „Unten“: „bis Platz“ muss größer sein als beim Abschnitt davor (2).";
         seite.AbschnittBisPlatzSetzen(1, 2);
-        seite.AbschnittsFehlerAbwarten(NICHT_AUFSTEIGEND).Should().Equal(NICHT_AUFSTEIGEND);
-        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("„bis Platz“ steigt nicht");
         // #601: nur „bis Platz“ des zweiten Abschnitts ist markiert, die Leiste springt hinein
         Feldmarkierung.FehlerAbwarten(seite.AbschnittsFeld("BisPlatz", 1), NICHT_AUFSTEIGEND).Should().Be(NICHT_AUFSTEIGEND);
         Feldmarkierung.FehlerAbwarten(seite.AbschnittsFeld("BisPlatz", 0), "").Should().BeEmpty();
@@ -149,28 +115,22 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
 
         const string UEBERHANG = "Der letzte Abschnitt reicht bis Platz 7, die Rangliste hat 5 Einträge.";
         seite.AbschnittBisPlatzSetzen(1, 7);
-        seite.AbschnittsFehlerAbwarten().Should().BeEmpty();
+        seite.AbschnittSpielklasseSetzen(1, 3); // #662, K7
         seite.HinweisAbwarten(UEBERHANG).Should().Be(UEBERHANG);
-        seite.SpeichernFreigabeAbwarten(true).Should().BeTrue("der Überhang ist erlaubt");
-
-        // Spielklasse (#662, K7): der zweite Abschnitt gehört zur dritten Klasse; Trennband und Gespeichertes folgen
-        seite.AbschnittSpielklasseSetzen(1, 3);
-        seite.AbschnitteAbwarten(new("Oben", 1, 2, 1), new("Unten", 3, 7, 3))
-            .Should().Equal(new LigaAbschnitt("Oben", 1, 2, 1), new("Unten", 3, 7, 3));
-        RanglistenEintrag[] dritteKlasse =
-        [
-            new(1, "Spanien", "Oben · Spielklasse 1"), new(2, "Frankreich"),
-            new(3, "England", "Unten · Spielklasse 3"), new(4, "Portugal"), new(5, "Belgien")
-        ];
-        seite.EintraegeAbwarten(dritteKlasse).Should().Equal(dritteKlasse);
 
         seite.Editor.Speichern();
         (await GespeicherteAbschnitteAsync(name)).Should().Equal("Oben 1 2", "Unten 3 7");
 
-        // erneut öffnen: nach dem Verlassen der Seite steht alles unverändert da
+        // erneut öffnen: nach dem Verlassen der Seite steht alles unverändert da, samt Trennbändern
         app.Hauptfenster.MannschaftenOeffnen();
         var wieder = app.Hauptfenster.RanglistenOeffnen();
         wieder.Editor.Auswaehlen(name);
+        RanglistenEintrag[] geteilt =
+        [
+            new(1, "Spanien", "Oben · Spielklasse 1"), new(2, "Frankreich"),
+            new(3, "England", "Unten · Spielklasse 3"), new(4, "Portugal"), new(5, "Belgien")
+        ];
+        wieder.EintraegeAbwarten(geteilt).Should().Equal(geteilt);
         wieder.LigapyramideAufklappen();
         wieder.AbschnitteAbwarten(new("Oben", 1, 2, 1), new("Unten", 3, 7, 3))
             .Should().Equal(new LigaAbschnitt("Oben", 1, 2, 1), new("Unten", 3, 7, 3));
@@ -197,32 +157,22 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         (await GespeicherterPokalsiegerAsync(name)).Should().BeEmpty("der Pokalsieger ist entfernt");
     }
 
-    /// <summary>#729 (K7, K8): Die Art ist beim Anlegen wählbar, solange die Liste leer ist; mit dem ersten Eintrag ist
-    /// sie gesperrt, nach dem Entfernen des letzten wieder frei, nach dem Speichern fest. Eine Länder-Rangliste hat
-    /// keine Ligapyramide, ihre Spalte heißt „Land“, und Länder lassen sich wie Mannschaften einfügen.</summary>
+    /// <summary>#729: Eine Länder-Rangliste anlegen – die Art richtet Spaltenkopf und Ligapyramide aus und ist mit
+    /// Einträgen gesperrt. Wann die Art wählbar ist und der Wechsel zwischen den Arten: <c>RanglistenViewModelTests</c>.
+    /// Ohne Namen wird nicht gespeichert, die Meldung steht auf der Seite.</summary>
     [Fact]
     public async Task Laender_Anlegen_ArtWaehlbarSolangeLeer_UndFestNachDemSpeichern()
     {
+        const string NAME_LEER = "Name darf nicht leer sein";
         var seite = app.Hauptfenster.RanglistenOeffnen();
         string name = EindeutigerName();
         seite.Editor.Neu();
-        seite.Art.Should().Be("Mannschaften", "Neu startet mit Mannschaften");
-        seite.ArtWaehlbarAbwarten(true).Should().BeTrue("die Liste ist leer");
-        seite.LigapyramideSichtbarAbwarten(true).Should().BeTrue();
+        seite.Editor.SpeichernAbgelehnt(NAME_LEER).Should().Contain(NAME_LEER);
 
         seite.ArtWaehlen("Länder");
         seite.SpaltenKopfAbwarten("Land").Should().Be("Land");
         seite.LigapyramideSichtbarAbwarten(false).Should().BeFalse("Länder haben keine Ligapyramide");
         seite.Editor.WertSetzen("Name", name);
-
-        seite.MannschaftHinzufuegen("Italien");
-        seite.MannschaftHinzufuegen("Deutschland");
-        seite.ArtWaehlbarAbwarten(false).Should().BeFalse("mit einem Eintrag ist die Art gesperrt");
-
-        seite.Markieren("Italien", "Deutschland");
-        seite.Entfernen();
-        seite.ArtWaehlbarAbwarten(true).Should().BeTrue("nach dem Entfernen des letzten Eintrags ist die Art wieder frei");
-
         seite.MannschaftHinzufuegen("Italien");
         seite.MannschaftHinzufuegen("Deutschland");
         seite.Editor.Speichern();
@@ -232,38 +182,6 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
         seite.Editor.Auswaehlen(name);
         seite.Art.Should().Be("Länder");
         seite.ArtWaehlbarAbwarten(false).Should().BeFalse("nach dem Speichern ist die Art fest");
-    }
-
-    /// <summary>#729 (K10): Der Wechsel zwischen einer Länder- und einer Mannschafts-Rangliste richtet Einträge, Art,
-    /// Spaltenkopf und Ligapyramide neu aus und lässt nichts ungespeichert; „Abbrechen“ stellt den Stand wieder her.</summary>
-    [Fact]
-    public async Task Laender_WechselZwischenArten_UndAbbrechen()
-    {
-        string laender = await TestRanglisten.LaenderAnlegenAsync(datenbank, ["England", "Italien", "Spanien"]);
-        string mannschaften = await TestRanglisten.NationenAnlegenAsync(datenbank, _nationen);
-        var seite = app.Hauptfenster.RanglistenOeffnen();
-
-        seite.Editor.Auswaehlen(laender);
-        seite.Art.Should().Be("Länder");
-        seite.SpaltenKopfAbwarten("Land").Should().Be("Land");
-        seite.LigapyramideSichtbarAbwarten(false).Should().BeFalse();
-        seite.EintraegeAbwarten(new(1, "England"), new(2, "Italien"), new(3, "Spanien"))
-            .Should().Equal(new RanglistenEintrag(1, "England"), new(2, "Italien"), new(3, "Spanien"));
-        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("das Laden ist keine Änderung");
-
-        seite.Editor.Auswaehlen(mannschaften);
-        seite.Art.Should().Be("Mannschaften");
-        seite.SpaltenKopfAbwarten("Mannschaft").Should().Be("Mannschaft");
-        seite.LigapyramideSichtbarAbwarten(true).Should().BeTrue();
-        seite.ReihenfolgeAbwarten(_nationen).Should().Equal(_nationen);
-        seite.SpeichernFreigabeAbwarten(false).Should().BeFalse("das Laden ist keine Änderung");
-
-        seite.Editor.Auswaehlen(laender);
-        seite.Markieren("Italien");
-        seite.Entfernen();
-        seite.ReihenfolgeAbwarten("England", "Spanien").Should().Equal("England", "Spanien");
-        seite.Editor.Abbrechen();
-        seite.ReihenfolgeAbwarten("England", "Italien", "Spanien").Should().Equal("England", "Italien", "Spanien");
     }
 
     [Fact]
