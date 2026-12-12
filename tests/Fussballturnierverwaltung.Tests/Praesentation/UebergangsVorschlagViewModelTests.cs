@@ -62,7 +62,7 @@ public class UebergangsVorschlagViewModelTests
     {
         using var umgebung = new ViewModelUmgebung();
         umgebung.Vorbereiten(ctx => Vorlage(ctx, "UEFA Champions League",
-            (Rundenart.TopfLiga, 36, 24), (Rundenart.KoRunde, 16, 8), platzVon: 9, platzBis: 24));
+            (Rundenart.TopfLiga, 36, 24), (Rundenart.KoRunde, 16, 8), plaetze: (9, 24)));
         var runden = await RundenOeffnenAsync(umgebung);
         RundeAnlegen(runden, "Ligaphase", Rundenart.TopfLiga, 36, 24);
         var playoffs = RundeAnlegen(runden, "Playoffs", Rundenart.KoRunde, 16, 8);

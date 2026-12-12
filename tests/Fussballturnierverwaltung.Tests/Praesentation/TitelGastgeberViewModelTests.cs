@@ -17,7 +17,8 @@ public class TitelGastgeberViewModelTests
         umgebung.Vorbereiten(ctx =>
         {
             var verband = new Verband { Name = "UEFA", Kurzname = "UEFA" };
-            foreach (var name in new[] { "Spanien", "Frankreich" })
+            List<string> namen = ["Spanien", "Frankreich"];
+            foreach (var name in namen)
             {
                 var land = new Land { Name = name, Kurzname = name[..3], FifaCode = name[..3].ToUpperInvariant(), Verband = verband };
                 ctx.Mannschaften.Add(new Mannschaft

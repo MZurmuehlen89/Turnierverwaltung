@@ -15,7 +15,6 @@ public sealed class PunkteuebernahmeFormularTests(TurnierverwaltungApp app) : IC
     private const string VORLAGE = "Belgische Pro League";
     private const string VARIANTE = "16 Teams · Play-offs 2024/25";
     private const string CHAMPIONS = "Champions-Play-offs";
-    private const string EUROPE = "Europe-Play-offs";
 
     private const string HALBIERT = "halbiert, aufgerundet (Belgien)";
     private const string ALLE = "alle Punkte";

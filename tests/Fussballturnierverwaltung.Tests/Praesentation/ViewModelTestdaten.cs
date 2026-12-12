@@ -57,14 +57,14 @@ internal static class ViewModelTestdaten
     /// Übergangsvorschlags, #167).</summary>
     public static void Vorlage(
         TurnierverwaltungDbContext ctx, string name, (Rundenart Art, int Eingang, int Ausgang) erste,
-        (Rundenart Art, int Eingang, int Ausgang) zweite, int platzVon, int platzBis)
+        (Rundenart Art, int Eingang, int Ausgang) zweite, (int Von, int Bis) plaetze)
     {
         var vorlage = new TurnierInstanz { Name = name, SaisonOderJahr = "2027", Status = TurnierStatus.Vorlage };
         var quelle = Runde(vorlage, 1, name: "Erste", erste);
         var ziel = Runde(vorlage, 2, name: "Zweite", zweite);
         ctx.TurnierInstanzen.Add(vorlage);
         ctx.Uebergangsregeln.Add(new Uebergangsregel
-            { QuellRunde = quelle, ZielRunde = ziel, PlatzierungVon = platzVon, PlatzierungBis = platzBis });
+            { QuellRunde = quelle, ZielRunde = ziel, PlatzierungVon = plaetze.Von, PlatzierungBis = plaetze.Bis });
     }
 
     private static TurnierRunde Runde(TurnierInstanz turnier, int reihenfolge, string name, (Rundenart Art, int Eingang, int Ausgang) form)
@@ -92,8 +92,10 @@ internal static class ViewModelTestdaten
     }
 
     /// <summary>Wie „Neue Runde“ und das Ausfüllen des Formulars an der Oberfläche; die neue Runde bleibt gewählt.</summary>
+#pragma warning disable S107 // Testbaustein: die Parameter sind die Felder des Rundenformulars, Aufrufe benennen sie
     public static RundeZeile RundeAnlegen(
         RundenViewModel viewModel, string name, Rundenart art, int eingang, int ausgang, int? gruppen = null)
+#pragma warning restore S107
     {
         viewModel.NeueRundeCommand.Execute(null);
         var formular = viewModel.Formular;
@@ -107,8 +109,10 @@ internal static class ViewModelTestdaten
 
     /// <summary>Eine eingehende Regel mit den Zeilen „je Gruppe (ab 1) die Plätze von–bis“ (<paramref name="gruppen"/> = 0: eine
     /// Zeile ohne Gruppe, wie bei einer Liga als Quelle).</summary>
+#pragma warning disable S107 // Testbaustein: Quelle, Ziel und die Felder der Regelzeile, Aufrufe benennen sie
     public static UebergangsregelBlock RegelAnlegen(
         RundenViewModel viewModel, RundeZeile quelle, RundeZeile ziel, int gruppen, int platzVon, int platzBis)
+#pragma warning restore S107
     {
         var zeilen = gruppen == 0
             ? [new UebergangsregelZeile { PlatzierungVon = platzVon, PlatzierungBis = platzBis }]

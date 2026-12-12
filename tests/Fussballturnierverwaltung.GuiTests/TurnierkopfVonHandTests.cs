@@ -11,7 +11,6 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
 {
     private const string NAME_LEER = "Turniername darf nicht leer sein.";
     private const string SAISON_LEER = "Saison/Jahr darf nicht leer sein.";
-    private const string ANZAHL_KEINE_ZAHL = "Mannschaftsanzahl muss eine Zahl ≥ 2 sein.";
     private const string ENDE_VOR_START = "Endjahr darf nicht vor dem Startjahr liegen.";
 
     /// <summary>Ein neues, leeres Formular meldet seine Pflichtfelder in der Meldungsleiste. Gespeicherte Änderungen —

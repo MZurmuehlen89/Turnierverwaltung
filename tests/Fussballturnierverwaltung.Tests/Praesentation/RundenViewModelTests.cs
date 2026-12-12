@@ -221,7 +221,7 @@ public class RundenViewModelTests
 
         runden.Formular.Rundenart = Rundenart.KoRunde;
         runden.Formular.PunkteuebernahmeMoeglich.Should().BeFalse();
-        runden.AusgewaehlteRunde!.Punktevortrag.Should().Be(Punktevortrag.Keine, "der Modus springt auf „keine“");
+        runden.AusgewaehlteRunde.Punktevortrag.Should().Be(Punktevortrag.Keine, "der Modus springt auf „keine“");
 
         await runden.AbbrechenCommand.ExecuteAsync(null);
 

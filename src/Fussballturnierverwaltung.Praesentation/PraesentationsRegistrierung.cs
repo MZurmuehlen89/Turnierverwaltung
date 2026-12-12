@@ -6,7 +6,9 @@ namespace Fussballturnierverwaltung.Praesentation;
 /// <summary>Registrierung der ViewModels von Praesentation (#782): ein Objektgraph für die App und für die
 /// ViewModel-Tests. Die Host-ViewModels (Datenbankwartung, Verbindungsformular, Sicherung), die Navigation und
 /// die Oberflächendienste bleiben bei <c>DienstRegistrierung</c> in WinUi.</summary>
+#pragma warning disable S1200 // Kompositionswurzel: nennt jedes ViewModel genau einmal
 public static class PraesentationsRegistrierung
+#pragma warning restore S1200
 {
     public static IServiceCollection AddPraesentation(this IServiceCollection services)
     {
