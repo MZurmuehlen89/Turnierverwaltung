@@ -5,7 +5,8 @@ namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Stammdatenpflege Regelwerke (#530): anlegen, bearbeiten, Live-Prüfung des Punktesystems (#602) und
 /// Löschen mit Rückfrage. Jeder Test legt sein Regelwerk unter eindeutigem Namen selbst an; der Seed bleibt
-/// unverändert.</summary>
+/// unverändert. Die Hinweistexte aller Regelsets und das Löschen ohne Bestätigung prüft auch
+/// <c>RegelwerkeViewModelTests</c> (#782).</summary>
 public sealed class RegelwerkePflegeTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private readonly RegelwerkeSeite _seite = app.Hauptfenster.RegelwerkeOeffnen();
@@ -61,19 +62,8 @@ public sealed class RegelwerkePflegeTests(TurnierverwaltungApp app) : IClassFixt
         Feldmarkierung.FehlerAbwarten(_seite.Editor.Feld("PunkteSieg"), "").Should().BeEmpty();
         _seite.Editor.SpeichernFreigabeAbwarten(true).Should().BeTrue();
 
-        _seite.Editor.Abbrechen();
-    }
-
-    /// <summary>Hinweis zum direkten Vergleich (#628, #662 K9): Das Regelset „UEFA Standard“ rechnet für den Rest neu, ein
-    /// Set ohne direkten Vergleich zeigt keinen Hinweis, „FIFA Standard“ lässt die folgenden Kriterien entscheiden.</summary>
-    [Fact]
-    public void Regelset_ZeigtDenHinweisZumDirektenVergleich()
-    {
-        _seite.Editor.Neu();
-        _seite.Editor.WertSetzen("Name", EindeutigerName());
-
+        // Hinweis zum direkten Vergleich (#628): er folgt dem gewählten Regelset
         _seite.RegelsetWaehlen("UEFA Standard", "neu gerechnet").Should().Contain("Mini-Tabelle");
-        _seite.RegelsetWaehlen("FIFA Standard", "folgenden Kriterien").Should().Contain("Mini-Tabelle");
 
         _seite.Editor.Abbrechen();
     }

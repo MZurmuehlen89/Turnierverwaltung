@@ -7,7 +7,8 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// <summary>Stammdatenpflege Länder und Verbände (#530): anlegen, bearbeiten, Prüfung beim Speichern und Löschen mit
 /// Rückfrage, je Reiter. Jeder Test legt seine Daten unter eindeutigen Namen selbst an; der Seed bleibt unverändert.
 /// FIFA-Code und Verbandskürzel sind in der Datenbank eindeutig: Das Kürzel wird zufällig gebildet, der kurze
-/// FIFA-Code kommt aus einer Folge (<see cref="FifaCode"/>).</summary>
+/// FIFA-Code kommt aus einer Folge (<see cref="FifaCode"/>). Welche Eingaben Speichern sperren und wann ohne Rückfrage
+/// abgelehnt wird, prüft auch <c>LaenderUndVerbaendeViewModelTests</c> (#782).</summary>
 public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     private static readonly CodeSequence _fifaCodes = new("9");
@@ -138,6 +139,7 @@ public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassF
         _seite.Land(name).Should().Be(new LandEintrag(name, fifaCode, kuerzel));
     }
 
+    /// <summary>Der geleerte FIFA-Code ist am Feld markiert (#602), mit dem neuen Code wird gespeichert.</summary>
     [Fact]
     public void Land_Bearbeiten_UebernimmtDieAenderungen()
     {
@@ -149,32 +151,12 @@ public sealed class LaenderUndVerbaendeTests(TurnierverwaltungApp app) : IClassF
 
         var laender = _seite.LaenderReiter();
         laender.Auswaehlen(name);
+        laender.WertSetzen("FifaCode", "");
+        Feldmarkierung.FehlerAbwarten(laender.Feld("FifaCode"), "FIFA-Code darf nicht leer sein.").Should().NotBeEmpty();
         laender.WertSetzen("FifaCode", neuerCode);
         laender.Speichern();
 
         _seite.Land(name).FifaCode.Should().Be(neuerCode);
-    }
-
-    /// <summary>Live-Prüfung (#602): der fehlende FIFA-Code ist markiert und sperrt Speichern, bis er eingetragen ist.</summary>
-    [Fact]
-    public void Land_OhneFifaCode_SperrtSpeichernBisErEingetragenIst()
-    {
-        const string MELDUNG = "FIFA-Code darf nicht leer sein.";
-        var laender = _seite.LaenderReiter();
-        laender.Neu();
-        laender.WertSetzen("Name", EindeutigerName());
-        laender.WertSetzen("Kurzname", "GT");
-
-        Feldmarkierung.FehlerAbwarten(laender.Feld("FifaCode"), MELDUNG).Should().Be(MELDUNG);
-        laender.SpeichernFreigabeAbwarten(false).Should().BeFalse("der FIFA-Code fehlt");
-        laender.Meldungen.Anspringen(MELDUNG);
-        Feldmarkierung.FokusAbwarten(laender.Feld("FifaCode")).Should().BeTrue("der Klick springt ins Feld");
-
-        laender.WertSetzen("FifaCode", FifaCode());
-        Feldmarkierung.FehlerAbwarten(laender.Feld("FifaCode"), "").Should().BeEmpty();
-        laender.SpeichernFreigabeAbwarten(true).Should().BeTrue("die Eingabe ist jetzt gültig");
-
-        laender.Abbrechen();
     }
 
     [Fact]
