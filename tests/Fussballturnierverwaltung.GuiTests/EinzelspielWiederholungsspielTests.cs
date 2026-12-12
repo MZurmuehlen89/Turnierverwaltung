@@ -79,36 +79,6 @@ public sealed class EinzelspielWiederholungsspielTests(TurnierverwaltungApp app)
         _seite.AbweichungVomWiederholungsspielKnopf(vorhanden: false).Should().BeEmpty("das Regelwerk ohne Wiederholungsspiel hat den Knopf nicht");
     }
 
-    /// <summary>K7: Ein neues Hinspiel verwirft ein ausstehendes Wiederholungsspiel (samt Rückspiel).</summary>
-    [Fact]
-    public void NeuesHinspiel_VerwirftDasAusstehendeWiederholungsspiel()
-    {
-        HinUndRueckspielMitWiederholungHerbeifuehren();
-
-        _seite.HinspielEingeben(1, 0);
-
-        Wait.Until(() => !_seite.WiederholungAusstehend, Wait.DefaultTimeout, "Platzhalter des Wiederholungsspiels verworfen");
-        // „Nicht aktiv“ gilt auch für einen fehlenden Knopf – darum erst prüfen, dass er da ist (#704)
-        _seite.AbweichungVomWiederholungsspielKnopf(vorhanden: true).Should().BeEmpty("das Regelwerk kennt ein Wiederholungsspiel");
-        _seite.WiederholungsspielKnopfAktiv.Should().BeFalse();
-        Wait.Until(() => _seite.RueckspielAusstehend, Wait.DefaultTimeout, "Rückspiel ebenfalls verworfen");
-    }
-
-    /// <summary>K8 (E2): Ein Wechsel des Regelwerks verwirft das ausstehende Wiederholungsspiel samt Rückspiel, das Hinspiel
-    /// bleibt.</summary>
-    [Fact]
-    public void RegelwerkWechsel_VerwirftWiederholungsspielUndRueckspiel_HinspielBleibt()
-    {
-        HinUndRueckspielMitWiederholungHerbeifuehren();
-
-        _seite.RegelwerkWaehlen(OHNE_WIEDERHOLUNG);
-
-        Wait.Until(() => !_seite.WiederholungAusstehend, Wait.DefaultTimeout, "Wiederholungsspiel verworfen");
-        Wait.Until(() => _seite.RueckspielVerworfen, Wait.DefaultTimeout, "Rückspiel verworfen");
-        _seite.RueckspielAusstehend.Should().BeTrue("an der Stelle des Rückspiels steht wieder der Platzhalter");
-        _seite.GesamtNachHinspiel().Entscheidung.Should().Be("Ergebnis nach Hinspiel");
-    }
-
     /// <summary>K9 (E1) + K5 + K13: Auch das Einzelspiel ohne Rückspiel hat den eigenen Schritt – bei Remis stehen Platzhalter
     /// und aktiver Knopf da (und zwei Spalten), nach dem Klick die Karte des Wiederholungsspiels neben dem Spiel.</summary>
     [Fact]

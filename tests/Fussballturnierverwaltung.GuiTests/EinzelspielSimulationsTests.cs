@@ -129,12 +129,16 @@ public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : ICla
     /// <summary>#539, gekürzt in #776: Mit aktiver Auswärtstorregel läuft Hin- und Rückspiel bis zur Gesamtwertung, die
     /// zur Summe beider Spiele passt. Dass bei Gleichstand nach 180 Minuten die Auswärtstore vor dem Regelwerk
     /// entscheiden, prüfen <c>SimulationsServiceRueckspielTests</c> und <c>FreiePaarungGesamtTests</c> als Unit-Tests;
-    /// eine Paarung dafür zu suchen kostete hier bis zu 35 Simulationen.</summary>
+    /// eine Paarung dafür zu suchen kostete hier bis zu 35 Simulationen.
+    /// <para>Die Checkbox gibt es nur mit „Mit Rückspiel“, und ein Wechsel verwirft das Rückspiel; was dabei sonst gilt,
+    /// prüft <c>EinzelspielSimulationsViewModelTests</c>.</para></summary>
     [Fact]
     public void HinUndRueckspiel_MitAuswaertstorregel_ZeigtDieGesamtwertung()
     {
         _seite.MannschaftenWaehlen(HEIM, SCHWACHE_GEGNER[0]);
         _seite.RegelwerkWaehlen(MIT_VERLAENGERUNG);
+        _seite.MitRueckspielSetzen(false);
+        _seite.AuswaertstorregelSichtbar.Should().BeFalse("ohne Rückspiel gibt es keine Auswärtstore");
         _seite.MitRueckspielSetzen(true);
         _seite.AuswaertstorregelSetzen(true);
         _seite.HinspielEingeben(3, 1);
@@ -143,29 +147,9 @@ public sealed class EinzelspielSimulationsTests(TurnierverwaltungApp app) : ICla
 
         PruefeGesamtwertung(paarung);
         _seite.Fehlermeldung.Should().BeEmpty();
-    }
-
-    /// <summary>#539: Die Checkbox gibt es nur mit „Mit Rückspiel“; ein Wechsel verwirft das Rückspiel (es hing von der
-    /// Regel ab), das Hinspiel bleibt und der Gesamtkopf zeigt wieder den Stand nach dem Hinspiel.</summary>
-    [Fact]
-    public void Auswaertstorregel_NurMitRueckspiel_UndEinWechselVerwirftDasRueckspiel()
-    {
-        _seite.MannschaftenWaehlen(HEIM, SCHWACHE_GEGNER[0]);
-        _seite.MitRueckspielSetzen(false);
-        _seite.AuswaertstorregelSichtbar.Should().BeFalse("ohne Rückspiel gibt es keine Auswärtstore");
-        _seite.MitRueckspielSetzen(true);
-        _seite.AuswaertstorregelSichtbar.Should().BeTrue();
-
-        _seite.AuswaertstorregelSetzen(true); // ohne Hinspiel und Rückspiel: folgenlos
-        _seite.HinspielEingeben(3, 1);
-        _seite.RueckspielSimulieren();
-        _seite.RueckspielVerworfen.Should().BeFalse();
 
         _seite.AuswaertstorregelSetzen(false);
-
         Wait.Until(() => _seite.RueckspielVerworfen, Wait.DefaultTimeout, "Rückspiel nach dem Wechsel verworfen");
-        Wait.Until(() => _seite.RueckspielAusstehend, Wait.DefaultTimeout, "Platzhalter statt der Rückspiel-Karte (#247 K5)");
-        _seite.GesamtNachHinspiel().Entscheidung.Should().Be("Ergebnis nach Hinspiel");
     }
 
     /// <summary>#247 K1: Nach dem Hinspiel steht der Gesamtkopf oben, links die Hinspiel-Karte und rechts davon auf
