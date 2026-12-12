@@ -24,15 +24,6 @@ internal static class QuotenTurnier
         turnier.GewaehltesTurnier.Should().Be(name, "die Turnierdurchführung zeigt das eben bearbeitete Turnier");
         return (turnier, name);
     }
-
-    /// <summary>Die Vereine eines Landes laut Datenbank.</summary>
-    public static async Task<HashSet<string>> VereineAsync(TestDatenbank datenbank, string land) =>
-        [.. await datenbank.SpalteLesenAsync(
-            """
-            SELECT m."Name" FROM "Mannschaften" m JOIN "Laender" l ON l."Id" = m."LandId"
-            WHERE l."Name" = @land AND m."Mannschaftsart" = 0
-            """,
-            ("@land", land))];
 }
 
 /// <summary>„Töpfe automatisch befüllen“ nach Kontingent (#573): Die 2. Bundesliga hat Vereine aus ganz Deutschland
@@ -64,44 +55,6 @@ public sealed class KontingentBefuellenTests(TurnierverwaltungApp app)
         auslosung.ToepfeAutomatischBefuellen();
 
         auslosung.PoolMaengel.Should().BeEmpty("der Pool erfüllt das Kontingent");
-    }
-
-    public void Dispose() => app.BeiFehlschlagBelegeSichern();
-}
-
-/// <summary>Quote anklicken (#573, seit #576 im Teilnehmerpool, seit #593 als Zeile der Quotenliste): Ein Klick auf die Landesquote filtert die
-/// Listen des Pools auf das Land, ein zweiter hebt den Filter wieder auf. Eigene Klasse und damit eigene App-Sitzung, weil das Anlegen mit ungespeicherten Quoten
-/// abbrechen kann (wie <see cref="KontingentOhnePyramideTests"/>).</summary>
-public sealed class QuoteFilterTests(TurnierverwaltungApp app, TestDatenbank datenbank)
-    : IClassFixture<TurnierverwaltungApp>, IDisposable
-{
-    private const string LAND = "Deutschland";
-    private const int GELESEN = 15;
-
-    [Fact]
-    public async Task QuoteAnklicken_FiltertDenPoolAufDasLand_ZweiterKlickHebtAuf()
-    {
-        var (turnier, _) = QuotenTurnier.Anlegen(app, KontingentTurnier.VORLAGE, KontingentTurnier.VARIANTE, quoten =>
-        {
-            quoten.LandHinzufuegen();
-            quoten.LandWaehlen(0, LAND);
-            quoten.AnzahlSetzen(0, 4);
-        });
-        var deutsche = await QuotenTurnier.VereineAsync(datenbank, LAND);
-        var auslosung = turnier.Auslosung();
-        auslosung.Anlegen("Ligaphase");
-        auslosung.TeilnehmerpoolOeffnen();
-
-        auslosung.QuoteAnklicken(LAND);
-        KontingentTurnier.Abwarten(() => auslosung.LandFilter == LAND);
-        auslosung.LandFilter.Should().Be(LAND);
-        var gefiltert = auslosung.WeitereAnfang(GELESEN);
-        gefiltert.Should().NotBeEmpty().And.OnlyContain(v => deutsche.Contains(v), "der Filter lässt nur Vereine aus {0} durch", LAND);
-
-        auslosung.QuoteAnklicken(LAND);
-        KontingentTurnier.Abwarten(() => auslosung.LandFilter == "Alle Länder");
-        auslosung.LandFilter.Should().Be("Alle Länder", "der zweite Klick hebt den Filter auf");
-        auslosung.WeitereAnfang(GELESEN).Should().Contain(v => !deutsche.Contains(v), "ohne Filter stehen Vereine aller Länder da");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

@@ -3,13 +3,13 @@ using Fussballturnierverwaltung.GuiTests.Seiten;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Teilnehmerpool (#576): Conference League mit der Landesquote „Deutschland · 4“ — der Pool ist vorbelegt und
-/// erfüllt die Quote. Ein deutscher Verein per Doppelklick heraus verletzt sie, „Automatisch befüllen“ ist dann gesperrt
-/// und der Reiter Lostöpfe weist darauf hin; ein Reiterwechsel fragt, ob der geänderte Pool verworfen werden soll. Ein
-/// deutscher Verein hinein, und alles ist wieder möglich; „Neu vorbelegen“ stellt nach einem weiteren Herausnehmen den
-/// Vorschlag wieder her (#662). Eigene
-/// Klasse und damit eigene App-Sitzung, weil das Anlegen mit ungespeicherten Quoten abbrechen kann (wie
-/// <see cref="QuoteFilterTests"/>).</summary>
+/// <summary>Teilnehmerpool (#576): Conference League mit der Landesquote „Deutschland · 4“, der Pool ist vorbelegt. Ein
+/// Klick auf die Quote filtert auf das Land (#573). Ein Verein per Doppelklick heraus: Der Reiterwechsel fragt, ob der
+/// geänderte Pool verworfen werden soll, „Automatisch befüllen“ ist gesperrt und der Reiter Lostöpfe weist darauf hin. Ein
+/// Verein per Doppelklick hinein, und die Automatik ist wieder frei; „Neu vorbelegen“ stellt nach einem weiteren
+/// Herausnehmen den Vorschlag wieder her (#662). Stand der Quoten, Mängeltext, zweiter Klick und die Listen des Filters
+/// prüft <c>TeilnehmerpoolViewModelTests</c> (#782). Eigene Klasse und damit eigene App-Sitzung, weil das Anlegen mit
+/// ungespeicherten Quoten abbrechen kann.</summary>
 public sealed class TeilnehmerpoolTests(TurnierverwaltungApp app)
     : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
@@ -31,15 +31,13 @@ public sealed class TeilnehmerpoolTests(TurnierverwaltungApp app)
         auslosung.TeilnehmerpoolOeffnen();
 
         auslosung.Quote(GESAMT).Should().Be(VOLL, "der Pool ist aus den Ranglisten vorbelegt");
-        auslosung.Quote(LAND).Should().Be("4 / 4");
-        auslosung.PoolMaengel.Should().BeEmpty();
 
         auslosung.QuoteAnklicken(LAND);
         KontingentTurnier.Abwarten(() => auslosung.LandFilter == LAND);
+        auslosung.LandFilter.Should().Be(LAND, "der Klick auf die Quote filtert auf das Land");
         string heraus = auslosung.ErstesAusPoolNehmen();
         KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == "35 / 36");
         auslosung.Quote(GESAMT).Should().Be("35 / 36", "'{0}' hat den Pool verlassen", heraus);
-        auslosung.PoolMaengel.Should().NotBeEmpty("dem Pool fehlt eine Mannschaft");
         auslosung.PoolMeldungen.Should().Be(1, "was dem Pool fehlt, steht nur einmal da (#593)");
         auslosung.ReiterwechselAbbrechen("Statistik");
         auslosung.Quote(GESAMT).Should().Be("35 / 36", "nach abgelehnter Rückfrage bleibt der geänderte Pool stehen");
@@ -52,20 +50,14 @@ public sealed class TeilnehmerpoolTests(TurnierverwaltungApp app)
         string hinein = auslosung.ErstesInPoolAufnehmen();
         KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == VOLL);
         auslosung.Quote(GESAMT).Should().Be(VOLL, "'{0}' ist in den Pool gekommen", hinein);
-        auslosung.Quote(LAND).Should().Be("4 / 4");
-        auslosung.PoolMaengel.Should().BeEmpty();
         auslosung.AutomatischBefuellenMoeglich().Should().BeTrue("der Pool erfüllt seine Quoten wieder");
 
         // „Neu vorbelegen“ (#662 K4): eine von Hand geänderte Auswahl wird verworfen, der Vorschlag steht wieder da
         string nochmalHeraus = auslosung.ErstesAusPoolNehmen();
         KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == "35 / 36");
-        auslosung.PoolMaengel.Should().NotBeEmpty("'{0}' fehlt dem Pool", nochmalHeraus);
         auslosung.PoolNeuVorbelegen();
         KontingentTurnier.Abwarten(() => auslosung.Quote(GESAMT) == VOLL);
-        auslosung.Quote(GESAMT).Should().Be(VOLL, "der Vorschlag erfüllt die Quote wieder");
-        auslosung.Quote(LAND).Should().Be("4 / 4");
-        auslosung.PoolMaengel.Should().BeEmpty();
-        auslosung.AutomatischBefuellenMoeglich().Should().BeTrue("mit dem Vorschlag ist die Automatik wieder frei");
+        auslosung.Quote(GESAMT).Should().Be(VOLL, "der Vorschlag ersetzt die Auswahl ohne '{0}'", nochmalHeraus);
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

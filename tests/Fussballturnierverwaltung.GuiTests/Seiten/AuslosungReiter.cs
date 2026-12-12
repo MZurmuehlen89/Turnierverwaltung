@@ -108,11 +108,6 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
     public string LandFilter =>
         fenster.FindById("Teilnehmerpool.LandFilter").AsComboBox().SelectedItem?.DisplayedTexts().FirstOrDefault() ?? string.Empty;
 
-    /// <summary>Die ersten <paramref name="anzahl"/> Teams von „Weitere verfügbar“ — alle zu lesen ist bei mehreren hundert
-    /// Einträgen nicht verlässlich (#569).</summary>
-    public IReadOnlyList<string> WeitereAnfang(int anzahl) =>
-        fenster.FindById("Teilnehmerpool.Weitere").ReadFirstItems(anzahl, e => e.TextOf("Teilnehmerpool.TeilnehmerName"));
-
     /// <summary>Die sichtbaren Teams des Pools. Die Liste ist nach Land gruppiert und virtualisiert — verlässlich nur, wenn
     /// ein Filter sie kurz hält.</summary>
     public IReadOnlyList<string> PoolTeams() =>
