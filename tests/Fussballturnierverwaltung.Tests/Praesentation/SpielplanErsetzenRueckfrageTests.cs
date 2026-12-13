@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -49,9 +48,8 @@ public class SpielplanErsetzenRueckfrageTests
         using var umgebung = new ViewModelUmgebung();
         var rundeId = RundeAnlegen(umgebung, mitErgebnis: 1, ohneErgebnis: 0);
 
-        await SpielplanErsetzenRueckfrage.ErgebnisVerlustBestaetigtAsync(
-            umgebung.Erzeugen<SpielplanService>(), umgebung.Dialog, rundeId,
-            "Paarung abschließen", "Das Abschließen", "abschließen");
+        await umgebung.Erzeugen<SpielplanErsetzenRueckfrage>().ErgebnisVerlustBestaetigtAsync(
+            rundeId, "Paarung abschließen", "Das Abschließen", "abschließen");
 
         umgebung.Dialog.Bestaetigungen.Should().Equal((
             "Paarung abschließen",
@@ -60,9 +58,8 @@ public class SpielplanErsetzenRueckfrageTests
     }
 
     private static Task<bool> AuslosenAsync(ViewModelUmgebung umgebung, int rundeId) =>
-        SpielplanErsetzenRueckfrage.ErgebnisVerlustBestaetigtAsync(
-            umgebung.Erzeugen<SpielplanService>(), umgebung.Dialog, rundeId,
-            "Auslosung durchführen", "Die Auslosung", "auslosen");
+        umgebung.Erzeugen<SpielplanErsetzenRueckfrage>().ErgebnisVerlustBestaetigtAsync(
+            rundeId, "Auslosung durchführen", "Die Auslosung", "auslosen");
 
     private static int RundeAnlegen(ViewModelUmgebung umgebung, int mitErgebnis, int ohneErgebnis)
     {

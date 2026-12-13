@@ -41,7 +41,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     private readonly TurnierInstanzService _instanzService;
     private readonly AuslosungService _auslosungService;
     private readonly MannschaftService _mannschaftService;
-    private readonly SpielplanService _spielplanService;
+    private readonly SpielplanErsetzenRueckfrage _spielplanRueckfrage;
     private readonly TurnierBaumService _baumService;
     private readonly UebergangsregelService _uebergangsregelService;
     private readonly IDialogService _dialogService;
@@ -109,7 +109,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         TurnierInstanzService instanzService,
         AuslosungService auslosungService,
         MannschaftService mannschaftService,
-        SpielplanService spielplanService,
+        SpielplanErsetzenRueckfrage spielplanRueckfrage,
         TurnierBaumService baumService,
         UebergangsregelService uebergangsregelService,
         IDialogService dialogService,
@@ -119,7 +119,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         _instanzService = instanzService;
         _auslosungService = auslosungService;
         _mannschaftService = mannschaftService;
-        _spielplanService = spielplanService;
+        _spielplanRueckfrage = spielplanRueckfrage;
         _baumService = baumService;
         _uebergangsregelService = uebergangsregelService;
         _dialogService = dialogService;
@@ -232,7 +232,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         }
 
         var workspace = new VorbelegungWorkspace(
-            _auslosungService, _spielplanService, _baumService, _dialogService,
+            _auslosungService, _spielplanRueckfrage, _baumService,
             _logger, DbContextSchutz, _teilnehmerpool, _instanz.Id, newValue.Runde);
         workspace.Geaendert += OnWorkspaceGeaendert;
         workspace.PropertyChanged += OnWorkspacePropertyChanged;

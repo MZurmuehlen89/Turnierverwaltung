@@ -2,12 +2,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
-using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -29,9 +27,8 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class VorbelegungWorkspace : ObservableObject
 {
     private readonly AuslosungService _auslosungService;
-    private readonly SpielplanService _spielplanService;
+    private readonly SpielplanErsetzenRueckfrage _spielplanRueckfrage;
     private readonly TurnierBaumService _baumService;
-    private readonly IDialogService _dialogService;
     private readonly ILogger _logger;
     private readonly DbContextReentrancySchutz _dbContextSchutz;
     private readonly VorbelegungsTeilnehmerpool _teilnehmerpool;
@@ -67,9 +64,8 @@ public partial class VorbelegungWorkspace : ObservableObject
     // Parameter-Objekt zu packen, würde nur die Zahl verstecken.
     public VorbelegungWorkspace(
         AuslosungService auslosungService,
-        SpielplanService spielplanService,
+        SpielplanErsetzenRueckfrage spielplanRueckfrage,
         TurnierBaumService baumService,
-        IDialogService dialogService,
         ILogger logger,
         DbContextReentrancySchutz dbContextSchutz,
         VorbelegungsTeilnehmerpool teilnehmerpool,
@@ -79,9 +75,8 @@ public partial class VorbelegungWorkspace : ObservableObject
         _logger = logger;
         _dbContextSchutz = dbContextSchutz;
         _auslosungService = auslosungService;
-        _spielplanService = spielplanService;
+        _spielplanRueckfrage = spielplanRueckfrage;
         _baumService = baumService;
-        _dialogService = dialogService;
         _teilnehmerpool = teilnehmerpool;
         _instanzId = instanzId;
         Runde = runde;
@@ -184,8 +179,8 @@ public partial class VorbelegungWorkspace : ObservableObject
     private bool KannZuruecksetzen() => IstAbgeschlossen;
 
     private Task<bool> ErgebnisVerlustBestaetigtAsync() =>
-        SpielplanErsetzenRueckfrage.ErgebnisVerlustBestaetigtAsync(
-            _spielplanService, _dialogService, Runde.Id, "Paarung abschließen", "Das Abschließen", "abschließen");
+        _spielplanRueckfrage.ErgebnisVerlustBestaetigtAsync(
+            Runde.Id, "Paarung abschließen", "Das Abschließen", "abschließen");
 
     private async Task TurnierBaumAktualisierenAsync()
     {

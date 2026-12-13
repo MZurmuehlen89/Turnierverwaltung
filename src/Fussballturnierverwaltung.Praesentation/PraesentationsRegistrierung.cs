@@ -51,6 +51,7 @@ public static class PraesentationsRegistrierung
         services.AddTransient<SpielplanRundenKontext>();
         services.AddTransient<SpiellistenQuelle>();
         services.AddTransient<NeuGenerierungsRueckfrage>();
+        services.AddTransient<SpielplanErsetzenRueckfrage>();
         services.AddTransient<SpielplanViewModel>();
         services.AddTransient<RundenTabellenViewModel>();
         services.AddTransient<TurnierBaumViewModel>();

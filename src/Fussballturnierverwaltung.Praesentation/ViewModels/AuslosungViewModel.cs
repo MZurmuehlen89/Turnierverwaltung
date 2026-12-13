@@ -39,7 +39,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 {
     private readonly AuslosungService _auslosungService;
     private readonly TurnierInstanzService _instanzService;
-    private readonly SpielplanService _spielplanService;
+    private readonly SpielplanErsetzenRueckfrage _spielplanRueckfrage;
     private readonly SpielplanVerlustVorschau _verlustVorschau;
     private readonly TurnierBaumService _baumService;
     private readonly AuslosungsTeilnehmerpool _teilnehmerpool;
@@ -376,7 +376,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public AuslosungViewModel(
         AuslosungService auslosungService,
         TurnierInstanzService instanzService,
-        SpielplanService spielplanService,
+        SpielplanErsetzenRueckfrage spielplanRueckfrage,
         SpielplanVerlustVorschau verlustVorschau,
         TurnierBaumService baumService,
         RanglisteService ranglisteService,
@@ -389,7 +389,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         _auslosungService = auslosungService;
         _instanzService = instanzService;
-        _spielplanService = spielplanService;
+        _spielplanRueckfrage = spielplanRueckfrage;
         _verlustVorschau = verlustVorschau;
         _baumService = baumService;
         _teilnehmerpool = teilnehmerpool;
@@ -813,8 +813,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     }
 
     private Task<bool> ErgebnisVerlustBestaetigtAsync(int rundeId) =>
-        SpielplanErsetzenRueckfrage.ErgebnisVerlustBestaetigtAsync(
-            _spielplanService, _dialogService, rundeId, "Auslosung durchführen", "Die Auslosung", "auslosen");
+        _spielplanRueckfrage.ErgebnisVerlustBestaetigtAsync(
+            rundeId, "Auslosung durchführen", "Die Auslosung", "auslosen");
 
     /// <summary>Alle Rückfragen, bevor die gezeigte Auslosung verlassen wird (Menüpunkt, Reiter, Turnierwahl, andere
     /// Auslosung, "Neu"): eine laufende Ziehung, dann ein geänderter Teilnehmerpool.</summary>

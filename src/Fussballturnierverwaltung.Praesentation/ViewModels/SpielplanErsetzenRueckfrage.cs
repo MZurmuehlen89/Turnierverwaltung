@@ -8,14 +8,12 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 /// Spielplan dazu. Nachgefragt wird nur, wenn dabei bereits eingetragene Ergebnisse verloren gingen (z.B. ein
 /// automatisch generiertes und schon gespieltes Finale), und dann VOR der Aktion: ein "Nein" danach hinterließe
 /// eine abgeschlossene Auslosung mit einem Spielplan, der nicht zu ihr passt.</summary>
-public static class SpielplanErsetzenRueckfrage
+public sealed class SpielplanErsetzenRueckfrage(SpielplanService spielplanService, IDialogService dialogService)
 {
     /// <param name="titel">Titel des Dialogs, z.B. "Auslosung durchführen".</param>
     /// <param name="vorgang">Satzanfang für das, was den Spielplan ersetzt, z.B. "Die Auslosung".</param>
     /// <param name="verb">Die Aktion in der Schlussfrage, z.B. "auslosen".</param>
-    public static async Task<bool> ErgebnisVerlustBestaetigtAsync(
-        SpielplanService spielplanService, IDialogService dialogService, int rundeId,
-        string titel, string vorgang, string verb)
+    public async Task<bool> ErgebnisVerlustBestaetigtAsync(int rundeId, string titel, string vorgang, string verb)
     {
         var vorhandeneSpiele = await spielplanService.SpielplanAbrufenAsync(rundeId);
         int mitErgebnis = vorhandeneSpiele.Count(s => s.Ergebnis is not null);
