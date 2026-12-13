@@ -1,9 +1,11 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Ranglisten;
+using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
@@ -15,6 +17,39 @@ public class RanglistenViewModelTests
     private const string LAENDER = "Testrangliste Länder";
     private static readonly string[] _nationen = ["Spanien", "Frankreich", "England", "Portugal", "Belgien"];
     private static readonly string[] _laender = ["England", "Italien", "Spanien"];
+
+    [Fact]
+    public async Task Oeffnen_VersorgtListeEintraegeUndLigapyramideAusDenselbenDaten()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung);
+        umgebung.Vorbereiten(ctx => ctx.Mannschaften.Add(new Mannschaft
+            { Name = "Auswahl", Kurzname = "AUS", Mannschaftsart = Mannschaftsart.Nationalmannschaft, Land = ctx.Laender.Single(l => l.Name == "Italien") }));
+        await seite.AktivierenAsync();
+
+        seite.IstLadend.Should().BeFalse();
+        seite.Ranglisten.Select(r => r.Name).Should().BeEquivalentTo(MANNSCHAFTEN, LAENDER);
+        seite.Eintragsliste.VerbandFilterOptionen.Skip(1).Select(o => o.Anzeige).Should().Equal("UEFA");
+        seite.NeuCommand.Execute(null);
+        Vorschlaege(seite.Eintragsliste.Hinzufuegen).Should().BeEquivalentTo(_nationen.Append("Auswahl"));
+        Vorschlaege(seite.Ligapyramide.Pokalsieger).Should().BeEquivalentTo(_nationen, "Pokalsieger ist ein Verein, keine Nationalmannschaft");
+        seite.Art = RanglistenArt.Laender;
+        Vorschlaege(seite.Eintragsliste.Hinzufuegen).Should().BeEquivalentTo(_nationen.Append("Italien"));
+    }
+
+    [Fact]
+    public async Task Oeffnen_ScheitertDieLetzteAbfrage_IstDieSeiteNichtMehrAmLaden()
+    {
+        using var umgebung = new ViewModelUmgebung(dienste =>
+            dienste.AddScoped(_ => AusfallendeAbfrage.Als<ILandRepository>()));
+        var seite = umgebung.Erzeugen<RanglistenViewModel>();
+
+        await seite.Invoking(s => s.AktivierenAsync())
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage(AusfallendeAbfrage.MELDUNG);
+
+        seite.IstLadend.Should().BeFalse();
+        seite.Ranglisten.Should().BeEmpty();
+    }
 
     [Fact]
     public async Task Abschnitte_TeilenDieListe_UndUngueltigeSperrenDasSpeichern()
@@ -218,6 +253,8 @@ public class RanglistenViewModelTests
         var suche = seite.Eintragsliste.Hinzufuegen;
         return suche.WaehlenAsync(suche.Vorschlaege.Single(v => v.Name == name));
     }
+
+    private static IEnumerable<string> Vorschlaege(MannschaftsfilterViewModel suche) => suche.Vorschlaege.Select(v => v.Name);
 
     private static IEnumerable<string> Namen(RanglistenViewModel seite) => seite.Eintragsliste.Eintraege.Select(e => e.Name);
 
