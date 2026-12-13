@@ -89,12 +89,10 @@ internal static class SpielZeilenMapper
     private static SpielZeile Zeile(
         Spiel s, TurnierRunde? runde, Zeilenkontext kontext, Paarungsstelle stelle, SpielErgebnis? hinspielErgebnis = null)
     {
-        var (alleRunden, teamGruppeMap, vorschau, mannschaftsansicht) = kontext;
-        var (paarungsNummer, istPaarungsStart) = stelle;
         (string? Heim, string? Auswaerts) vor = default;
-        vorschau?.TryGetValue(s.Id, out vor);
-        var art = runde is null ? Gruppenbezeichnung.Buchstaben : Gruppenbezeichnungen.Bestimmen(runde, alleRunden);
-        string? Platzhalter(string? name) => runde is null ? name : PlatzhalterAnzeige.Text(name, runde, alleRunden);
+        kontext.Vorschau?.TryGetValue(s.Id, out vor);
+        var art = runde is null ? Gruppenbezeichnung.Buchstaben : Gruppenbezeichnungen.Bestimmen(runde, kontext.AlleRunden);
+        string? Platzhalter(string? name) => runde is null ? name : PlatzhalterAnzeige.Text(name, runde, kontext.AlleRunden);
         string? heimVorschau = s.HeimMannschaftId is null ? vor.Heim : null;
         string? auswaertsVorschau = s.AuswaertsMannschaftId is null ? vor.Auswaerts : null;
 
@@ -103,7 +101,7 @@ internal static class SpielZeilenMapper
             Id = s.Id,
             Spielnummer = s.Spielnummer,
             Spieltag = s.Spieltag,
-            KoLabel = mannschaftsansicht ? HinRueckLabel(s, runde) : KoSpielLabel.Fuer(s, runde, paarungsNummer),
+            KoLabel = kontext.Mannschaftsansicht ? HinRueckLabel(s, runde) : KoSpielLabel.Fuer(s, runde, stelle.Nummer),
             HeimName = s.HeimMannschaft?.Name ?? (heimVorschau is not null ? $"({heimVorschau})" : null)
                        ?? Platzhalter(s.HeimPlatzhalterName) ?? "?",
             AuswaertsName = s.AuswaertsMannschaft?.Name ?? (auswaertsVorschau is not null ? $"({auswaertsVorschau})" : null)
@@ -123,13 +121,13 @@ internal static class SpielZeilenMapper
             IstPlatzhalterSpiel = !s.HeimMannschaftId.HasValue || !s.AuswaertsMannschaftId.HasValue,
             HeimIstVorschau = heimVorschau is not null,
             AuswaertsIstVorschau = auswaertsVorschau is not null,
-            GruppeNummer = GruppenNummer(s, teamGruppeMap),
+            GruppeNummer = GruppenNummer(s, kontext.TeamGruppeMap),
             Gruppenart = art,
-            IstPaarungsStart = istPaarungsStart,
+            IstPaarungsStart = stelle.IstStart,
             RundeId = s.TurnierRundeId,
             HeimMannschaftId = s.HeimMannschaftId,
             AuswaertsMannschaftId = s.AuswaertsMannschaftId,
-            RundeAnzeige = mannschaftsansicht ? RundeAnzeige(runde, s.GruppenNummer, art) : ""
+            RundeAnzeige = kontext.Mannschaftsansicht ? RundeAnzeige(runde, s.GruppenNummer, art) : ""
         };
     }
 
