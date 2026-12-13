@@ -1,9 +1,14 @@
 using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Ranglisten;
+using Fussballturnierverwaltung.Application.Simulation;
+using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
@@ -108,6 +113,75 @@ public class EinzelspielSimulationsViewModelTests
         seite.ZeigeWiederholungAusstehend.Should().BeFalse();
         seite.ProtokollWiederholung.Should().NotBeNull();
         seite.WiederholungsspielSimulierenBefehl.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Oeffnen_SortiertMannschaftenUndVerbaendeNachName_UndKenntLigaUndVerbandImUntertitel()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(StammdatenAnlegen);
+        var seite = umgebung.Erzeugen<EinzelspielSimulationsViewModel>();
+
+        await seite.AktivierenAsync();
+
+        seite.AlleMannschaften.Select(m => m.Name).Should().Equal(["Alpha", "Mitte", "Zebra"], "nach Name, nicht nach Art");
+        seite.HeimMannschaftenGefiltert.Should().Equal(seite.AlleMannschaften);
+        seite.AlleRegelwerke.Select(r => r.Name).Should().Equal("Erste", "Zweite");
+        seite.AlleVerbaende.Select(v => v.Name).Should().Equal("AFC", "UEFA");
+        seite.VerbandFilterOptionen.Skip(1).Select(o => o.Anzeige).Should().Equal("AFC", "UEFA");
+
+        Hinspiel(seite, "Alpha", "Zebra").HeimUntertitel.Should().Be("Oberliga", "die Liga kommt aus der Pyramide des Landes");
+        Hinspiel(seite, "Mitte", "Alpha").HeimUntertitel.Should().Be("AFC", "eine Nationalmannschaft zeigt ihren Verband");
+    }
+
+    [Fact]
+    public async Task Oeffnen_ScheitertDieLetzteAbfrage_BleibtDieAnzeigeLeer()
+    {
+        using var umgebung = new ViewModelUmgebung(dienste =>
+            dienste.AddScoped(_ => AusfallendeAbfrage.Als<IRanglisteRepository>()));
+        umgebung.Vorbereiten(StammdatenAnlegen);
+        var seite = umgebung.Erzeugen<EinzelspielSimulationsViewModel>();
+
+        await seite.Invoking(s => s.AktivierenAsync())
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage(AusfallendeAbfrage.MELDUNG);
+
+        seite.AlleMannschaften.Should().BeEmpty();
+        seite.AlleRegelwerke.Should().BeEmpty();
+        seite.AlleVerbaende.Should().BeEmpty();
+    }
+
+    // Zwei Vereine desselben Landes mit Ligapyramide und eine Nationalmannschaft; alles verkehrt herum angelegt.
+    private static void StammdatenAnlegen(TurnierverwaltungDbContext ctx)
+    {
+        var uefa = new Verband { Name = "UEFA", Kurzname = "UEFA" };
+        var pyramide = ViewModelTestdaten.RanglisteAnlegen(ctx, "Deutschland 2026", RanglistenArt.Mannschaften);
+        pyramide.Abschnitte.Add(new RanglistenAbschnitt { Name = "Oberliga", Spielklasse = 1, BisPlatz = 10 });
+        var deutschland = new Land { Name = "Deutschland", Verband = uefa, Rangliste = pyramide };
+        var japan = new Land { Name = "Japan", Verband = new Verband { Name = "AFC", Kurzname = "AFC" } };
+
+        var zebra = Team("Zebra", deutschland, Mannschaftsart.Verein);
+        var alpha = Team("Alpha", deutschland, Mannschaftsart.Verein);
+        ctx.Mannschaften.AddRange(zebra, Team("Mitte", japan, Mannschaftsart.Nationalmannschaft), alpha);
+        pyramide.Eintraege.Add(new RanglistenEintrag { Rang = 1, Mannschaft = alpha });
+        pyramide.Eintraege.Add(new RanglistenEintrag { Rang = 2, Mannschaft = zebra });
+
+        ctx.Regelwerke.Add(RegelwerkMit("Zweite", VerfahrenArt.Elfmeterschiessen));
+        ctx.Regelwerke.Add(RegelwerkMit("Erste", VerfahrenArt.Elfmeterschiessen));
+    }
+
+    private static Mannschaft Team(string name, Land land, Mannschaftsart art) => new()
+    {
+        Name = name, Kurzname = name, Land = land, Mannschaftsart = art,
+        OffensivRating = 70, MittelfeldRating = 70, DefensivRating = 70
+    };
+
+    private static SpielKopf Hinspiel(EinzelspielSimulationsViewModel seite, string heim, string auswaerts)
+    {
+        seite.EinzelspielMitRueckspiel = true;
+        seite.EinzelspielHeim = seite.AlleMannschaften.Single(m => m.Name == heim);
+        seite.EinzelspielAuswaerts = seite.AlleMannschaften.Single(m => m.Name == auswaerts);
+        seite.HinspielUebernehmenBefehl.Execute(null);
+        return seite.HinspielAnsicht!.Kopf;
     }
 
     private static async Task<EinzelspielSimulationsViewModel> SeiteAsync(ViewModelUmgebung umgebung, bool mitRueckspiel)

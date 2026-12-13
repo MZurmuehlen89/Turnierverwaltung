@@ -21,7 +21,8 @@ internal sealed class ViewModelUmgebung : IDisposable
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
 
-    public ViewModelUmgebung()
+    /// <param name="anpassen">Ersetzt einzelne Registrierungen, z. B. durch eine <see cref="AusfallendeAbfrage"/>.</param>
+    public ViewModelUmgebung(Action<IServiceCollection>? anpassen = null)
     {
         var datenbank = Guid.NewGuid().ToString();
         var dienste = new ServiceCollection();
@@ -34,6 +35,7 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
         dienste.AddSingleton(TestZufall.Folge());
         dienste.AddSingleton<IDialogService>(Dialog);
+        anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();
     }
