@@ -192,36 +192,9 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         try
         {
             if (regelwerk is null)
-            {
-                FormularAktiv = false;
-                IstNeuModus = false;
-                Name = Beschreibung = GueltigVon = GueltigBis = "";
-                PunkteSieg = 3;
-                PunkteUnentschieden = 1;
-                PunkteNiederlage = 0;
-                AusgewaehlteVerfahren = [];
-                AusgewaehltesRankingSet = _keinRankingSet;
-            }
+                FormularLeeren();
             else
-            {
-                FormularAktiv = true;
-                IstNeuModus = false;
-                Name = regelwerk.Name;
-                Beschreibung = regelwerk.Beschreibung;
-                GueltigVon = regelwerk.GueltigVon?.Year.ToString() ?? "";
-                GueltigBis = regelwerk.GueltigBis?.Year.ToString() ?? "";
-                var p = regelwerk.PunkteRegeln.FirstOrDefault();
-                PunkteSieg = p?.PunkteFuerSieg ?? 3;
-                PunkteUnentschieden = p?.PunkteFuerUnentschieden ?? 1;
-                PunkteNiederlage = p?.PunkteFuerNiederlage ?? 0;
-                AusgewaehlteVerfahren = new ObservableCollection<VerfahrenArt>(
-                    regelwerk.Entscheidungsverfahren
-                        .OrderBy(e => e.Reihenfolge)
-                        .Select(e => e.VerfahrenArt));
-                AusgewaehltesRankingSet = RankingSetOptionen
-                    .FirstOrDefault(o => o.Wert?.Id == regelwerk.RankingRegelSetId)
-                    ?? _keinRankingSet;
-            }
+                FormularFuellen(regelwerk);
             IsDirty = false;
             Fehlermeldung = null;
         }
@@ -230,6 +203,39 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
             _populiertGerade--;
         }
         AktualisiereFormularFehler();
+    }
+
+    private void FormularLeeren()
+    {
+        FormularAktiv = false;
+        IstNeuModus = false;
+        Name = Beschreibung = GueltigVon = GueltigBis = "";
+        PunkteSieg = 3;
+        PunkteUnentschieden = 1;
+        PunkteNiederlage = 0;
+        AusgewaehlteVerfahren = [];
+        AusgewaehltesRankingSet = _keinRankingSet;
+    }
+
+    private void FormularFuellen(Regelwerk regelwerk)
+    {
+        FormularAktiv = true;
+        IstNeuModus = false;
+        Name = regelwerk.Name;
+        Beschreibung = regelwerk.Beschreibung;
+        GueltigVon = regelwerk.GueltigVon?.Year.ToString() ?? "";
+        GueltigBis = regelwerk.GueltigBis?.Year.ToString() ?? "";
+        var p = regelwerk.PunkteRegeln.FirstOrDefault();
+        PunkteSieg = p?.PunkteFuerSieg ?? 3;
+        PunkteUnentschieden = p?.PunkteFuerUnentschieden ?? 1;
+        PunkteNiederlage = p?.PunkteFuerNiederlage ?? 0;
+        AusgewaehlteVerfahren = new ObservableCollection<VerfahrenArt>(
+            regelwerk.Entscheidungsverfahren
+                .OrderBy(e => e.Reihenfolge)
+                .Select(e => e.VerfahrenArt));
+        AusgewaehltesRankingSet = RankingSetOptionen
+            .FirstOrDefault(o => o.Wert?.Id == regelwerk.RankingRegelSetId)
+            ?? _keinRankingSet;
     }
 
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
