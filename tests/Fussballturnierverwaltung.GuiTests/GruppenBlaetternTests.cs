@@ -4,7 +4,8 @@ using static Fussballturnierverwaltung.GuiTests.MiniTurnier;
 namespace Fussballturnierverwaltung.GuiTests;
 
 /// <summary>Gruppen tragen überall Buchstaben und lassen sich im gefilterten Spielplan durchblättern (#544): Kopf der
-/// Gruppentabellen und Gruppenleiste zeigen „Gruppe A“, ‹ ist bei der ersten, › bei der letzten Gruppe gesperrt.</summary>
+/// Gruppentabellen und Gruppenleiste zeigen „Gruppe A“, ‹ ist bei der ersten Gruppe gesperrt. Die übrigen Zustände an
+/// den Enden prüft <c>SpielplanViewModelTests</c> (#785).</summary>
 public sealed class GruppenBlaetternTests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
     [Fact]
@@ -19,12 +20,9 @@ public sealed class GruppenBlaetternTests(TurnierverwaltungApp app) : IClassFixt
 
         spielplan.GruppeFiltern("Gruppe A");
         spielplan.VorigeGruppeMoeglich.Should().BeFalse("vor der ersten Gruppe hört das Blättern auf");
-        spielplan.NaechsteGruppeMoeglich.Should().BeTrue();
 
         spielplan.NaechsteGruppe();
         spielplan.GewaehlteGruppe.Should().Be("Gruppe B");
-        spielplan.NaechsteGruppeMoeglich.Should().BeFalse("hinter der letzten Gruppe hört das Blättern auf");
-        spielplan.VorigeGruppeMoeglich.Should().BeTrue();
 
         spielplan.VorigeGruppe();
         spielplan.GewaehlteGruppe.Should().Be("Gruppe A");

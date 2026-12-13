@@ -198,8 +198,6 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
 
     public bool VorigeGruppeMoeglich => fenster.FindById("Spielplan.VorigeGruppe").IsEnabled;
 
-    public bool NaechsteGruppeMoeglich => fenster.FindById("Spielplan.NaechsteGruppe").IsEnabled;
-
     public void NaechsteGruppe() => GruppeBlaettern("Spielplan.NaechsteGruppe");
 
     public void VorigeGruppe() => GruppeBlaettern("Spielplan.VorigeGruppe");
