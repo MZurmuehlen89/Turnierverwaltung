@@ -59,8 +59,8 @@ public partial class VorbelegungWorkspace : ObservableObject
 
     public bool HatUngespeicherteAenderungen => !IstAbgeschlossen && Belegung.TeamsZugewiesen > 0;
 
-    // Neun Abhängigkeiten statt der angestrebten fünf (#445): Abschließen und Zurücksetzen brauchen Auslosung,
-    // Spielplan-Rückfrage (mit Dialog) und Turnierbaum in einem Ablauf unter einem Schutz — sie in ein
+    // Acht Abhängigkeiten statt der angestrebten fünf (#445): Abschließen und Zurücksetzen brauchen Auslosung,
+    // Spielplan-Rückfrage und Turnierbaum in einem Ablauf unter einem Schutz — sie in ein
     // Parameter-Objekt zu packen, würde nur die Zahl verstecken.
     public VorbelegungWorkspace(
         AuslosungService auslosungService,
