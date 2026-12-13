@@ -69,6 +69,27 @@ public class RundenViewModelTests
         gruppenphase.FehlerAnzahl.Should().Be(2, "die Zeile und die ausgehende Summe");
     }
 
+    /// <summary>#513 K3 (#624): ohne wirksames Regelwerk mit Verfahren meldet die K.-o.-Runde es am Feld „Regelwerk“,
+    /// hinter den Meldungen des Turniervalidators.</summary>
+    [Theory]
+    [InlineData(false, "K.-o.-Runde 'Halbfinale' benötigt ein Regelwerk")]
+    [InlineData(true, "Regelwerk 'Leer' hat kein Entscheidungsverfahren")]
+    public async Task KoRundeOhneVerfahren_MeldetDasRegelwerkHinterDenUebrigenFehlern(bool mitLeeremStandard, string erwartet)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx => Turnier(ctx, mitLeeremStandard ? RegelwerkOhneVerfahren(ctx, "Leer") : null));
+        var runden = umgebung.Erzeugen<RundenViewModel>();
+        await runden.InstanzSetzenAsync(umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == TURNIERNAME));
+
+        var halbfinale = RundeAnlegen(runden, "Halbfinale", Rundenart.KoRunde, 5, 2);
+
+        halbfinale.Meldungen.Should().HaveCountGreaterThan(1, "auch der Eingang ist ungerade");
+        var meldung = halbfinale.Meldungen[^1];
+        meldung.Feld.Should().Be(nameof(RundeZeile.Regelwerk));
+        meldung.Text.Should().Contain(erwartet);
+        halbfinale.Meldungen.Count(m => m.Feld == nameof(RundeZeile.Regelwerk)).Should().Be(1);
+    }
+
     // ── Spielbedeutung ────────────────────────────────────────────────────────
 
     [Fact]
