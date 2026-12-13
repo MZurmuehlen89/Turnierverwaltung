@@ -55,6 +55,50 @@ public class SpielplanViewModelTests
         vm.AusgewaehlteGruppe.GruppenNummer.Should().Be(1);
     }
 
+    /// <summary>#513 K5: ein Reiterwechsel setzt dasselbe Turnier erneut.</summary>
+    [Fact]
+    public async Task Neuladen_BehaeltRundeUndSpielauswahl()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var vm = await SpielplanOeffnenAsync(umgebung);
+        vm.AusgewaehlteRunde = vm.Runden.Single(r => r.Name == GRUPPENPHASE);
+        vm.AusgewaehlteSpiel = vm.Spiele[1];
+        var (rundeId, spielId) = (vm.AusgewaehlteRunde.Id, vm.AusgewaehlteSpiel.Id);
+
+        await vm.InstanzSetzenAsync(vm.AusgewaehlteInstanz);
+
+        vm.AusgewaehlteRunde.Id.Should().Be(rundeId);
+        vm.AusgewaehlteSpiel.Id.Should().Be(spielId);
+        vm.Spiele.Should().Contain(vm.AusgewaehlteSpiel);
+    }
+
+    [Fact]
+    public async Task Mannschaftsansicht_BleibtBeimNeuladen_UndEndetBeimTurnierwechsel()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var vm = await SpielplanOeffnenAsync(umgebung);
+        umgebung.Vorbereiten(ctx => Turnier(ctx, name: "Anderes Turnier"));
+        var anderes = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == "Anderes Turnier");
+        vm.AusgewaehlteRunde = vm.Runden.Single(r => r.Name == GRUPPENPHASE);
+        var rundeId = vm.AusgewaehlteRunde.Id;
+        await vm.MannschaftsSpieleZeigenAsync(umgebung.Kontext.Mannschaften.OrderBy(m => m.Id).First().Id);
+        var spiele = vm.Spiele.Select(s => s.Id).ToList();
+
+        await vm.InstanzSetzenAsync(vm.AusgewaehlteInstanz);
+
+        vm.IstMannschaftsansicht.Should().BeTrue("derselbe Stand, nur neu geladen");
+        vm.Spiele.Select(s => s.Id).Should().Equal(spiele);
+        await vm.Mannschaftsfilter.BestaetigenAsync(MannschaftsOption.Alle);
+        vm.AusgewaehlteRunde.Id.Should().Be(rundeId, "„Alle Mannschaften“ führt in die Runde von vorher zurück");
+
+        await vm.MannschaftsSpieleZeigenAsync(umgebung.Kontext.Mannschaften.OrderBy(m => m.Id).First().Id);
+        await vm.InstanzSetzenAsync(anderes);
+
+        vm.IstMannschaftsansicht.Should().BeFalse("ein anderes Turnier beendet den Filter");
+        vm.AusgewaehlteRunde.Should().BeNull();
+        vm.Spiele.Should().BeEmpty();
+    }
+
     private static async Task<SpielplanViewModel> SpielplanOeffnenAsync(ViewModelUmgebung umgebung, bool mitSpieltagEins = false)
     {
         var instanz = await VorbelegbaresTurnierAsync(umgebung);
