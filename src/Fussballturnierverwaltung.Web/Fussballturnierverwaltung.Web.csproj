@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Spike #789 (Wegwerf-Code, nicht auf main): Blazor Web App, interaktives Server-Rendering ohne Prerendering -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <RootNamespace>Fussballturnierverwaltung.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
+    <ProjectReference Include="..\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

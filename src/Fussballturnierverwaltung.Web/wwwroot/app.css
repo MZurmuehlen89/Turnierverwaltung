@@ -1,0 +1,80 @@
+/* Spike #789: eigenes CSS (Variante 3 für E2). Farben nur über Variablen, Hell ist Standard. */
+:root { color-scheme: light; }
+
+.hauptfenster {
+    --grund: #f3f3f3; --flaeche: #ffffff; --text: #1b1b1b; --text2: #5c5c5c; --rand: #d1d1d1;
+    --akzent: #0f6b3a; --akzent-text: #ffffff; --menue: #14532d; --menue-text: #f0f0f0; --gewaehlt: #dbeee2;
+    --fehler: #b3261e; --fehler-grund: #fde7e6;
+    display: grid; grid-template-columns: 220px 1fr; min-height: 100vh;
+    background: var(--grund); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px;
+}
+.hauptfenster.dunkel {
+    color-scheme: dark;
+    --grund: #1f1f1f; --flaeche: #2b2b2b; --text: #f0f0f0; --text2: #b5b5b5; --rand: #4a4a4a;
+    --akzent: #5fb784; --akzent-text: #0b1f12; --menue: #0d3a1f; --gewaehlt: #24452f;
+    --fehler: #ff8a80; --fehler-grund: #4a1f1c;
+}
+body { margin: 0; }
+
+.menue { background: var(--menue); color: var(--menue-text); padding: 8px 0; display: flex; flex-direction: column; }
+.menue-kopf { padding: 8px 16px 16px; font-weight: 600; }
+.menue-kopf small { display: block; font-weight: 400; opacity: .7; }
+.menue-gruppe { padding: 12px 16px 4px; font-size: 12px; text-transform: uppercase; opacity: .7; }
+.menue-eintrag { background: none; border: 0; color: inherit; text-align: left; padding: 8px 16px; font: inherit; cursor: pointer; }
+.menue-eintrag:hover { background: rgba(255,255,255,.08); }
+.menue-eintrag.aktiv { background: rgba(255,255,255,.16); border-left: 3px solid var(--menue-text); }
+.menue-eintrag:focus-visible, .befehl:focus-visible, li[tabindex]:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.menue-diagnose { margin-top: auto; padding: 8px 16px; color: inherit; opacity: .6; }
+
+.inhalt { display: flex; flex-direction: column; min-width: 0; }
+.befehlsleiste { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: var(--flaeche); border-bottom: 1px solid var(--rand); flex-wrap: wrap; }
+.befehlsleiste h1 { font-size: 18px; margin: 0 16px 0 0; font-weight: 600; }
+.befehlsgruppe { display: inline-flex; gap: 4px; padding-left: 8px; border-left: 1px solid var(--rand); }
+.abstand { flex: 1; }
+.befehl { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); border-radius: 4px; padding: 5px 12px; font: inherit; cursor: pointer; }
+.befehl:hover:not(:disabled) { border-color: var(--akzent); }
+.befehl:disabled { opacity: .45; cursor: default; }
+.befehl.primaer { background: var(--akzent); color: var(--akzent-text); border-color: var(--akzent); }
+.ladeanzeige { color: var(--text2); display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.kreisel { width: 12px; height: 12px; border: 2px solid var(--rand); border-top-color: var(--akzent); border-radius: 50%; animation: drehen .8s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+
+.seite { padding: 12px; flex: 1; min-height: 0; }
+.liste-formular { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 12px; align-items: start; }
+.liste, .formular { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 6px; padding: 10px; }
+.liste ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 70vh; overflow: auto; }
+.liste li, .verfahren li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.liste li:hover, .verfahren li:hover { background: var(--grund); }
+li.gewaehlt { background: var(--gewaehlt); }
+.anzahl, .hinweis { color: var(--text2); font-size: 12px; margin-top: 4px; }
+fieldset { border: 1px solid var(--rand); border-radius: 6px; margin: 0 0 10px; padding: 8px 10px; }
+legend { font-weight: 600; padding: 0 4px; }
+.feld { width: 100%; box-sizing: border-box; background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); border-radius: 4px; padding: 5px 8px; font: inherit; }
+textarea.feld { min-height: 60px; }
+.feldzeile { margin-bottom: 8px; }
+.feldzeile label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 2px; }
+.feldzeile.fehlerhaft .feld, .feld[aria-invalid="true"] { border-color: var(--fehler); box-shadow: 0 0 0 1px var(--fehler); }
+.feldfehler { color: var(--fehler); font-size: 12px; margin-top: 2px; }
+.zweispaltig { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dreispaltig { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.zeile { display: flex; gap: 4px; margin: 4px 0; align-items: center; }
+.zeile .feld { width: auto; flex: 1; }
+.verfahren, .kriterien { margin: 0; padding-left: 22px; }
+.meldung.fehler { background: var(--fehler-grund); color: var(--fehler); border-radius: 4px; padding: 8px; }
+
+.dialog-hintergrund { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 10; }
+.dialog { background: var(--flaeche); color: var(--text); border-radius: 8px; padding: 20px; max-width: min(440px, 90vw); box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+.dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.dialog-knoepfe { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* Schmale Fenster (Smartphone): Menü oben, Liste über dem Formular */
+@media (max-width: 720px) {
+    .hauptfenster { grid-template-columns: 1fr; }
+    .menue { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 4px; }
+    .menue-kopf, .menue-gruppe, .menue-diagnose { display: none; }
+    .liste-formular { grid-template-columns: 1fr; }
+    .dreispaltig, .zweispaltig { grid-template-columns: 1fr; }
+}
+
+#blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; padding: 8px 16px; background: #fde7e6; color: #b3261e; z-index: 20; }
+#blazor-error-ui .dismiss { cursor: pointer; float: right; }

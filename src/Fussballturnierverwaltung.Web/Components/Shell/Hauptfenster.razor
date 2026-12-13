@@ -1,0 +1,69 @@
+@inherits VmKomponente<MainViewModel>
+@inject SitzungsKontext Sitzung
+
+<div class="hauptfenster @(ViewModel.IstDunkelModus ? "dunkel" : "hell")" data-testid="Hauptfenster">
+    <nav class="menue" data-testid="Hauptfenster.Menue">
+        <div class="menue-kopf">Turnierverwaltung <small>Sitzung @Sitzung.Id</small></div>
+        @foreach (var gruppe in ViewModel.NavigationsGruppen)
+        {
+            <div class="menue-gruppe">@gruppe.Titel</div>
+            @foreach (var eintrag in gruppe.Eintraege)
+            {
+                <button class="menue-eintrag @(eintrag.IstAktiv ? "aktiv" : "")" data-testid="@eintrag.AutomationId"
+                        aria-current="@(eintrag.IstAktiv ? "page" : null)"
+                        @onclick="() => Ausfuehren(eintrag.Befehl)">@eintrag.Titel</button>
+            }
+        }
+        <a class="menue-diagnose" href="/diagnose" target="_blank">Diagnose</a>
+    </nav>
+
+    <main class="inhalt">
+        <header class="befehlsleiste" data-testid="Hauptfenster.Befehlsleiste" aria-label="@ViewModel.RibbonTabTitel">
+            <h1>@ViewModel.RibbonTabTitel</h1>
+            @if (ViewModel.HatStandardAktionen)
+            {
+                <Befehl Titel="Neu" Kennung="Befehlsleiste.Neu" Kommando="ViewModel.RibbonNeuBefehl" />
+                <Befehl Titel="Speichern" Kennung="Befehlsleiste.Speichern" Kommando="ViewModel.RibbonSpeichernBefehl" />
+                <Befehl Titel="Abbrechen" Kennung="Befehlsleiste.Abbrechen" Kommando="ViewModel.RibbonAbbrechenBefehl" />
+            }
+            @if (ViewModel.HatLoeschenAktion)
+            {
+                <Befehl Titel="Löschen" Kennung="Befehlsleiste.Loeschen" Kommando="ViewModel.RibbonLoeschenBefehl" />
+            }
+            @foreach (var gruppe in ViewModel.RibbonZusatzGruppen)
+            {
+                <span class="befehlsgruppe" title="@gruppe.Header">
+                    @foreach (var aktion in gruppe.Aktionen)
+                    {
+                        <Befehl Titel="@aktion.Header"Kennung="@aktion.AutomationId" Kommando="aktion.Befehl" />
+                    }
+                </span>
+            }
+            <span class="abstand"></span>
+            <Ladeanzeige />
+            <button class="befehl" data-testid="Hauptfenster.Modus" @onclick="() => Ausfuehren(ViewModel.ThemeUmschaltenCommand)">
+                @(ViewModel.IstDunkelModus ? "Hell" : "Dunkel")
+            </button>
+        </header>
+
+        <section class="seite">
+            @if (ViewModel.AktuellesViewModel is { } seite)
+            {
+                @if (SeitenZuordnung.Komponente(seite) is { } typ)
+                {
+                    <DynamicComponent Type="typ" Parameters="@(new Dictionary<string, object> { ["ViewModel"] = seite })" />
+                }
+                else
+                {
+                    <p>Für @seite.GetType().Name gibt es im Spike keine Ansicht.</p>
+                }
+            }
+            else
+            {
+                <p>Bitte links eine Seite wählen.</p>
+            }
+        </section>
+    </main>
+
+    <DialogHost />
+</div>

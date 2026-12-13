@@ -1,0 +1,34 @@
+@using System.Windows.Input
+@implements IDisposable
+
+<button class="befehl" data-testid="@Kennung" disabled="@(!(Kommando?.CanExecute(null) ?? false))" @onclick="AusfuehrenAsync">@Titel</button>
+
+@code {
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+    [Parameter] public string? Kennung { get; set; }
+    [Parameter] public ICommand? Kommando { get; set; }
+
+    private ICommand? _abonniert;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_abonniert, Kommando)) return;
+        if (_abonniert is not null) _abonniert.CanExecuteChanged -= Geaendert;
+        _abonniert = Kommando;
+        if (_abonniert is not null) _abonniert.CanExecuteChanged += Geaendert;
+    }
+
+    private void Geaendert(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private async Task AusfuehrenAsync()
+    {
+        if (Kommando is null || !Kommando.CanExecute(null)) return;
+        if (Kommando is CommunityToolkit.Mvvm.Input.IAsyncRelayCommand a) await a.ExecuteAsync(null);
+        else Kommando.Execute(null);
+    }
+
+    public void Dispose()
+    {
+        if (_abonniert is not null) _abonniert.CanExecuteChanged -= Geaendert;
+    }
+}

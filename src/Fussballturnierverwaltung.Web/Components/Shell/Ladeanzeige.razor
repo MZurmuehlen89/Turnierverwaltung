@@ -1,0 +1,33 @@
+@using Fussballturnierverwaltung.Application.Diagnose
+@implements IDisposable
+@inject SitzungsKontext Sitzung
+
+@* Spike #789: nur die Vorgänge dieser Sitzung (AblaufVorgang.Offene(sitzung)). data-status = Ladezustand für Tests *@
+<span class="ladeanzeige" data-testid="Hauptfenster.Ladezustand" data-status="@(_offene.Count == 0 ? "Bereit" : "Beschaeftigt")">
+    @if (_offene.Count > 0)
+    {
+        <span class="kreisel" aria-hidden="true"></span>
+        @(_offene.LastOrDefault(v => v.Anzeige is not null)?.Anzeige ?? "Lädt …")
+    }
+</span>
+
+@code {
+    private IReadOnlyList<OffenerVorgang> _offene = [];
+
+    protected override void OnInitialized()
+    {
+        AblaufVorgang.Geaendert += Geaendert;
+        _offene = AblaufVorgang.Offene(Sitzung.Id);
+    }
+
+    // Feuert für die Vorgänge aller Sitzungen und auf beliebigem Thread
+    private void Geaendert() => _ = InvokeAsync(() =>
+    {
+        var neu = AblaufVorgang.Offene(Sitzung.Id);
+        if (neu.Count == 0 && _offene.Count == 0) return;
+        _offene = neu;
+        StateHasChanged();
+    });
+
+    public void Dispose() => AblaufVorgang.Geaendert -= Geaendert;
+}

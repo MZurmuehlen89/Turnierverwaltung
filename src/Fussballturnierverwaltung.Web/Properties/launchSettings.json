@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5099",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "TURNIERVERWALTUNG_DATENPFAD": "C:\\Users\\mz.PROBAUS\\AppData\\Local\\Temp\\claude\\s\\728334813023\\scratchpad\\spike-daten"
+      }
+    }
+  }
+}

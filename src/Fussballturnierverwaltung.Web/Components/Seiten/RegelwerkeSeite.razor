@@ -1,0 +1,126 @@
+@inherits VmKomponente<RegelwerkeViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
+@using Fussballturnierverwaltung.Domain.Enums
+
+<div class="liste-formular">
+    <div class="liste">
+        <input class="feld" type="search" placeholder="Suchen …" aria-label="Regelwerke durchsuchen"
+               data-testid="Regelwerke.Suche" @bind="ViewModel.Suchbegriff" @bind:event="oninput" />
+        <div class="anzahl" data-testid="Regelwerke.Anzahl">@ViewModel.AnzahlText</div>
+        <ul role="listbox" aria-label="Regelwerke" data-testid="Regelwerke.Liste">
+            @foreach (var r in ViewModel.RegelwerkeGefiltert)
+            {
+                var gewaehlt = ReferenceEquals(r, ViewModel.Ausgewaehltes);
+                <li role="option" aria-selected="@(gewaehlt ? "true" : "false")" tabindex="0"
+                    class="@(gewaehlt ? "gewaehlt" : "")" data-testid="Regelwerke.Eintrag"
+                    @onclick="() => Waehlen(r)" @onkeydown="e => TasteInListe(e, r)">@r.Name</li>
+            }
+        </ul>
+    </div>
+
+    <div class="formular" data-testid="Regelwerke.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Regelwerk wählen oder „Neu“.</p>
+        }
+        else
+        {
+            <fieldset>
+                <legend>Basisdaten</legend>
+                <Feld Id="Regelwerke.Name" Beschriftung="Name" Schluessel="Name" Fehler="ViewModel.FormularFehler">
+                    <input id="Regelwerke.Name" class="feld" data-testid="Regelwerke.Name"
+                           @bind="ViewModel.Name" @bind:event="oninput" aria-invalid="@Ungueltig("Name")" />
+                </Feld>
+                <Feld Id="Regelwerke.Beschreibung" Beschriftung="Beschreibung">
+                    <textarea id="Regelwerke.Beschreibung" class="feld" @bind="ViewModel.Beschreibung" @bind:event="oninput"></textarea>
+                </Feld>
+                <div class="zweispaltig">
+                    <Feld Id="Regelwerke.GueltigVon" Beschriftung="Gültig von (Jahr)" Schluessel="GueltigVon" Fehler="ViewModel.FormularFehler">
+                        <input id="Regelwerke.GueltigVon" class="feld" inputmode="numeric" @bind="ViewModel.GueltigVon" @bind:event="oninput"
+                               aria-invalid="@Ungueltig("GueltigVon")" />
+                    </Feld>
+                    <Feld Id="Regelwerke.GueltigBis" Beschriftung="Gültig bis (Jahr)" Schluessel="GueltigBis" Fehler="ViewModel.FormularFehler">
+                        <input id="Regelwerke.GueltigBis" class="feld" inputmode="numeric" @bind="ViewModel.GueltigBis" @bind:event="oninput"
+                               aria-invalid="@Ungueltig("GueltigBis")" />
+                    </Feld>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Punktesystem</legend>
+                <div class="dreispaltig">
+                    <Feld Id="Regelwerke.PunkteSieg" Beschriftung="Sieg" Schluessel="PunkteFuerSieg" Fehler="ViewModel.FormularFehler">
+                        <input id="Regelwerke.PunkteSieg" class="feld" type="number" @bind="ViewModel.PunkteSieg" @bind:event="oninput" />
+                    </Feld>
+                    <Feld Id="Regelwerke.PunkteUnentschieden" Beschriftung="Unentschieden" Schluessel="PunkteFuerUnentschieden" Fehler="ViewModel.FormularFehler">
+                        <input id="Regelwerke.PunkteUnentschieden" class="feld" type="number" @bind="ViewModel.PunkteUnentschieden" @bind:event="oninput" />
+                    </Feld>
+                    <Feld Id="Regelwerke.PunkteNiederlage" Beschriftung="Niederlage" Schluessel="PunkteFuerNiederlage" Fehler="ViewModel.FormularFehler">
+                        <input id="Regelwerke.PunkteNiederlage" class="feld" type="number" @bind="ViewModel.PunkteNiederlage" @bind:event="oninput" />
+                    </Feld>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Entscheidungsverfahren</legend>
+                <Feld Id="Regelwerke.Verfahren" Beschriftung="Reihenfolge" Schluessel="EntscheidungsVerfahrenReihenfolge" Fehler="ViewModel.FormularFehler">
+                    <ol class="verfahren" role="listbox" aria-label="Gewählte Verfahren">
+                        @foreach (var v in ViewModel.AusgewaehlteVerfahren)
+                        {
+                            <li role="option" tabindex="0" aria-selected="@(v == ViewModel.MarkiertesVerfahren ? "true" : "false")"
+                                class="@(v == ViewModel.MarkiertesVerfahren ? "gewaehlt" : "")"
+                                @onclick="() => ViewModel.MarkiertesVerfahren = v">@v</li>
+                        }
+                    </ol>
+                </Feld>
+                <div class="zeile">
+                    <Befehl Titel="↑" Kennung="Regelwerke.VerfahrenHoch" Kommando="ViewModel.VerfahrenHochCommand" />
+                    <Befehl Titel="↓" Kennung="Regelwerke.VerfahrenRunter" Kommando="ViewModel.VerfahrenRunterCommand" />
+                    <Befehl Titel="Entfernen" Kennung="Regelwerke.VerfahrenEntfernen" Kommando="ViewModel.VerfahrenEntfernenCommand" />
+                </div>
+                <div class="zeile">
+                    <Auswahl T="VerfahrenArt?" Eintraege="ViewModel.VerfuegbareVerfahren.Cast<VerfahrenArt?>()" MitLeer="true" LeerText="— Verfahren —"
+                             @bind-Wert="ViewModel.NeuesVerfahren" Kennung="Regelwerke.NeuesVerfahren" Beschriftung="Neues Verfahren" />
+                    <Befehl Titel="Hinzufügen" Kennung="Regelwerke.VerfahrenHinzufuegen" Kommando="ViewModel.VerfahrenHinzufuegenCommand" />
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Tabellen-Rangfolge</legend>
+                <Auswahl T="RankingSetOption" Eintraege="ViewModel.RankingSetOptionen" Text="o => o.Anzeige"
+                         @bind-Wert="ViewModel.AusgewaehltesRankingSet" Kennung="Regelwerke.RankingSet" Beschriftung="Ranking-Regelset" />
+                @if (!ViewModel.HatKeinRankingSet)
+                {
+                    <ol class="kriterien">
+                        @foreach (var k in ViewModel.RangfolgeKriterien)
+                        {
+                            <li title="@k.Beschreibung">@k.Name</li>
+                        }
+                    </ol>
+                }
+                @if (ViewModel.HatDirektVergleichHinweis)
+                {
+                    <p class="hinweis">@ViewModel.DirektVergleichHinweis</p>
+                }
+            </fieldset>
+
+            @if (ViewModel.Fehlermeldung is { } fehler)
+            {
+                <div class="meldung fehler" role="alert" data-testid="Regelwerke.Fehlermeldung">@fehler</div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    // Die Seite gilt bei der Auswahl nicht als „geändert“ (RegelwerkeViewModel.Ausgewaehltes füllt das Formular)
+    private void Waehlen(Regelwerk r) => ViewModel.Ausgewaehltes = r;
+
+    private void TasteInListe(KeyboardEventArgs e, Regelwerk r)
+    {
+        if (e.Key is "Enter" or " ") Waehlen(r);
+    }
+
+    private string? Ungueltig(string schluessel) =>
+        ViewModel.FormularFehler.Any(f => f.Feld == schluessel) ? "true" : null;
+}

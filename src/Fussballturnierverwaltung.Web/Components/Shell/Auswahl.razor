@@ -1,0 +1,33 @@
+@typeparam T
+
+@* Gegenstück zur ComboBox: Einträge per Index, damit beliebige Objekte (Optionen-Records) auswählbar sind *@
+<select class="feld" data-testid="@Kennung" @onchange="Gewaehlt" aria-label="@Beschriftung">
+    @if (MitLeer)
+    {
+        <option value="-1" selected="@(Wert is null)">@LeerText</option>
+    }
+    @for (var i = 0; i < _eintraege.Count; i++)
+    {
+        <option value="@i" selected="@(EqualityComparer<T>.Default.Equals(_eintraege[i], Wert))">@Text(_eintraege[i])</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<T> Eintraege { get; set; } = [];
+    [Parameter] public T? Wert { get; set; }
+    [Parameter] public EventCallback<T?> WertChanged { get; set; }
+    [Parameter] public Func<T, string> Text { get; set; } = e => e?.ToString() ?? "";
+    [Parameter] public bool MitLeer { get; set; }
+    [Parameter] public string LeerText { get; set; } = "";
+    [Parameter] public string? Kennung { get; set; }
+    [Parameter] public string? Beschriftung { get; set; }
+
+    private List<T> _eintraege = [];
+
+    protected override void OnParametersSet() => _eintraege = [.. Eintraege];
+
+    private Task Gewaehlt(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var i) && i >= 0 && i < _eintraege.Count
+            ? WertChanged.InvokeAsync(_eintraege[i])
+            : WertChanged.InvokeAsync(default);
+}

@@ -1,0 +1,24 @@
+@* Gegenstück zu Feldmarkierung (#595): Beschriftung, Eingabe, Fehler am Feld (aria-invalid + aria-describedby) *@
+<div class="feldzeile @(_fehler.Count > 0 ? "fehlerhaft" : "")">
+    <label for="@Id">@Beschriftung</label>
+    <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+    @foreach (var f in _fehler)
+    {
+        <div class="feldfehler" id="@($"{Id}-fehler")" data-testid="@($"{Id}.Fehler")">@f.Text</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Beschriftung { get; set; } = "";
+    [Parameter] public string? Schluessel { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private List<Feldfehler> _fehler = [];
+
+    public bool HatFehler => _fehler.Count > 0;
+
+    protected override void OnParametersSet() =>
+        _fehler = Schluessel is null ? [] : [.. Fehler.Where(f => f.Feld == Schluessel)];
+}

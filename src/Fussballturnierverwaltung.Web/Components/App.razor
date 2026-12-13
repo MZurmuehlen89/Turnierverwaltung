@@ -1,0 +1,27 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["Fussballturnierverwaltung.Web.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="_ohnePrerendering" />
+</head>
+
+<body>
+    <Routes @rendermode="_ohnePrerendering" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // Spike #789, Frage a): ohne Prerendering, sonst liefe OnInitialized (und damit das Laden) zweimal –
+    // einmal im Prerender-Scope, einmal im Circuit.
+    private static readonly IComponentRenderMode _ohnePrerendering = new InteractiveServerRenderMode(prerender: false);
+}

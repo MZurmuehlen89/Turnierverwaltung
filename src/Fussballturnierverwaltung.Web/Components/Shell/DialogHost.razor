@@ -1,0 +1,26 @@
+@implements IDisposable
+@inject WebDialogService Dialoge
+
+@if (Dialoge.Offen is { } dialog)
+{
+    <div class="dialog-hintergrund">
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-titel" data-testid="Dialog">
+            <h2 id="dialog-titel">@dialog.Titel</h2>
+            <p>@dialog.Text</p>
+            <div class="dialog-knoepfe">
+                @for (var i = 0; i < dialog.Knoepfe.Count; i++)
+                {
+                    var knopf = i;
+                    <button class="befehl @(knopf == 0 ? "primaer" : "")" data-testid="Dialog.Knopf@(knopf)"
+                            @onclick="() => Dialoge.Antworten(knopf)">@dialog.Knoepfe[knopf]</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Dialoge.Geaendert += Geaendert;
+    private void Geaendert() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Dialoge.Geaendert -= Geaendert;
+}
