@@ -5,8 +5,8 @@ using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
 /// <summary>Vorbelegung ohne Oberfläche (#785): Platzieren, Entfernen und die Verfügbar-Liste, die
-/// <c>VorbelegungVonHandTests</c> bisher mit App und Klicks geprüft hat. Das Szenario behält Platzieren per
-/// Doppelklick, das Abschließen mit Spielplan und das Zurücksetzen.</summary>
+/// <c>VorbelegungVonHandTests</c> bisher mit App und Klicks geprüft hat. Das Szenario bleibt ungekürzt:
+/// Platzieren per Doppelklick und Entfernen per Rechtsklick-Menü hängen nur im Code-Behind.</summary>
 public class VorbelegungViewModelTests
 {
     [Fact]

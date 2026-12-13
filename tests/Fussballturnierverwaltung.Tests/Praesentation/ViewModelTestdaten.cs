@@ -105,33 +105,33 @@ internal static class ViewModelTestdaten
             var halbfinale = Runde(turnier, 2, HALBFINALE, (Rundenart.KoRunde, 4, 2));
             halbfinale.PaarungFestVorgegeben = true;
             halbfinale.EingangUeberUebergangsregeln = true;
-            ctx.Uebergangsregeln.AddRange(new[] { 1, 2 }.Select(g => new Uebergangsregel
+            ctx.Uebergangsregeln.AddRange(Enumerable.Range(1, 2).Select(g => new Uebergangsregel
                 { QuellRunde = gruppen, ZielRunde = halbfinale, GruppeIndex = g, PlatzierungVon = 1, PlatzierungBis = 2 }));
         });
 
         var instanz = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == TURNIERNAME);
-        var runde = umgebung.Kontext.TurnierRunden.Single(r => r.Name == GRUPPENPHASE);
         var teams = umgebung.Kontext.Mannschaften.OrderBy(m => m.Id).ToList();
-        var service = umgebung.Erzeugen<AuslosungService>();
-        var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
-            instanz.Id, runde.Id, runde.Name, Auslosungsart.Manuell, IstAutomatisch: false));
-        await service.ManuelleErgebnisseAbschliessenAsync(auslosung.Id,
+        await ManuellAuslosenAsync(umgebung, instanz, GRUPPENPHASE,
             [.. teams.Select((m, i) => ManuellePaarungEingabe.FuerGruppenplatz(i / 4 + 1, m.Id, m.Name))]);
         return instanz;
     }
 
     /// <summary>Schließt die Vorbelegung des Halbfinales von <see cref="VorbelegbaresTurnierAsync"/> über Kreuz ab.</summary>
-    public static async Task VorbelegungAbschliessenAsync(ViewModelUmgebung umgebung, TurnierInstanz instanz)
-    {
-        var runde = umgebung.Kontext.TurnierRunden.Single(r => r.Name == HALBFINALE);
-        var service = umgebung.Erzeugen<AuslosungService>();
-        var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
-            instanz.Id, runde.Id, runde.Name, Auslosungsart.Manuell, IstAutomatisch: false));
-        await service.ManuelleErgebnisseAbschliessenAsync(auslosung.Id,
+    public static Task VorbelegungAbschliessenAsync(ViewModelUmgebung umgebung, TurnierInstanz instanz) =>
+        ManuellAuslosenAsync(umgebung, instanz, HALBFINALE,
         [
             ManuellePaarungEingabe.FuerPaarung(1, (null, KreuzPaarungen[0]), (null, KreuzPaarungen[1])),
             ManuellePaarungEingabe.FuerPaarung(2, (null, KreuzPaarungen[2]), (null, KreuzPaarungen[3]))
         ]);
+
+    private static async Task ManuellAuslosenAsync(
+        ViewModelUmgebung umgebung, TurnierInstanz instanz, string rundenname, List<ManuellePaarungEingabe> paarungen)
+    {
+        var runde = umgebung.Kontext.TurnierRunden.Single(r => r.Name == rundenname);
+        var service = umgebung.Erzeugen<AuslosungService>();
+        var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
+            instanz.Id, runde.Id, runde.Name, Auslosungsart.Manuell, IstAutomatisch: false));
+        await service.ManuelleErgebnisseAbschliessenAsync(auslosung.Id, paarungen);
     }
 
     // ── Rundenseite ───────────────────────────────────────────────────────────

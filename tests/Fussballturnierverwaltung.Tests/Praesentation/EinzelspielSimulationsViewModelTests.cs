@@ -15,6 +15,7 @@ public class EinzelspielSimulationsViewModelTests
     private const string OHNE_WIEDERHOLUNG = "Elfmeterschießen";
     private const string NACH_HINSPIEL = "Ergebnis nach Hinspiel";
     private const int VERSUCHE = 100;
+    private static readonly string[] _paarung = ["Heim", "Gast"];
 
     [Fact]
     public async Task NeuesHinspiel_VerwirftAusstehendesWiederholungsspielUndRueckspiel()
@@ -114,7 +115,7 @@ public class EinzelspielSimulationsViewModelTests
         umgebung.Vorbereiten(ctx =>
         {
             var land = new Land { Name = "Deutschland", Verband = new Verband { Name = "UEFA", Kurzname = "UEFA" } };
-            ctx.Mannschaften.AddRange(new[] { "Heim", "Gast" }.Select(name => new Mannschaft
+            ctx.Mannschaften.AddRange(_paarung.Select(name => new Mannschaft
             {
                 Name = name, Kurzname = name, Land = land,
                 OffensivRating = 70, MittelfeldRating = 70, DefensivRating = 70

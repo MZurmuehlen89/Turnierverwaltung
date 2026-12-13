@@ -95,7 +95,7 @@ public sealed class EinzelspielWiederholungsspielTests(TurnierverwaltungApp app)
         spiel.Entscheidung.Should().NotContain("Wiederholungsspiel");
         var tore = Spielstand.Tore(spiel.Score);
         tore.Should().NotBeNull();
-        tore!.Value.Item1.Should().Be(tore.Value.Item2, "ein Remis");
+        tore.Value.Item1.Should().Be(tore.Value.Item2, "ein Remis");
 
         var karte = _seite.WiederholungsspielSimulieren();
 

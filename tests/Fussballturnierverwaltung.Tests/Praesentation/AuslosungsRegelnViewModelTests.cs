@@ -34,7 +34,7 @@ public class AuslosungsRegelnViewModelTests
     }
 
     private static void Zeigen(AuslosungsRegelnViewModel regeln, Auslosung auslosung) =>
-        regeln.Zeigen(auslosung, [auslosung.TurnierRunde!]);
+        regeln.Zeigen(auslosung, [auslosung.TurnierRunde]);
 
     private static RibbonToggleAktion Schalter(AuslosungsRegelnViewModel regeln) =>
         regeln.RibbonSchalter().Single(s => s.AutomationId == SCHALTER);

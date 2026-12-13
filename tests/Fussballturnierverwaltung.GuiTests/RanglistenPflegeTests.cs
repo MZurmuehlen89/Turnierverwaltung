@@ -39,8 +39,11 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
 
         seite.Markieren("Spanien");
         seite.Runter();
+        // Ohne Assertion nur abwarten: Der nächste Schritt darf die Liste nicht vor dem Befehl erreichen
+        seite.ReihenfolgeAbwarten("Frankreich", "Spanien", "England", "Portugal", "Belgien");
         seite.Markieren("Portugal");
         seite.Hoch();
+        seite.ReihenfolgeAbwarten("Frankreich", "Spanien", "Portugal", "England", "Belgien");
         seite.Markieren("Belgien");
         seite.AufRangVerschieben(1);
         // Ein Stand für alle drei Schritte: Fehlt einer davon, stimmt die Reihenfolge nicht
@@ -49,6 +52,7 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
 
         seite.Markieren("Spanien", "England");
         seite.Entfernen();
+        seite.ReihenfolgeAbwarten("Belgien", "Frankreich", "Portugal");
 
         seite.Editor.Speichern();
         (await GespeicherteReihenfolgeAsync(name)).Should().Equal("Belgien", "Frankreich", "Portugal");
@@ -161,7 +165,7 @@ public sealed class RanglistenPflegeTests(TurnierverwaltungApp app, TestDatenban
     /// Einträgen gesperrt. Wann die Art wählbar ist und der Wechsel zwischen den Arten: <c>RanglistenViewModelTests</c>.
     /// Ohne Namen wird nicht gespeichert, die Meldung steht auf der Seite.</summary>
     [Fact]
-    public async Task Laender_Anlegen_ArtWaehlbarSolangeLeer_UndFestNachDemSpeichern()
+    public async Task Laender_Anlegen_OhneNameAbgelehnt_ArtFestNachDemSpeichern()
     {
         const string NAME_LEER = "Name darf nicht leer sein";
         var seite = app.Hauptfenster.RanglistenOeffnen();

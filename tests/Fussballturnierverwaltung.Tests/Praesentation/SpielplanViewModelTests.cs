@@ -12,6 +12,8 @@ namespace Fussballturnierverwaltung.Tests.Praesentation;
 /// bleibt im GUI-Test.</summary>
 public class SpielplanViewModelTests
 {
+    private static readonly string[] _vorschau = ["(Team 1)", "(Team 6)", "(Team 5)", "(Team 2)"];
+
     [Fact]
     public async Task PlatzhalterVorschau_ZeigtDieGruppenersteUndZweiteUeberKreuz_AusgeschaltetStehenDiePlatzhalterDa()
     {
@@ -22,10 +24,8 @@ public class SpielplanViewModelTests
 
         Vorschau(vm).Befehl!.Execute(null);
 
-        var erwartet = Paarungen(vm);
-        erwartet.Should().OnlyContain(name => name.StartsWith('(') && name.EndsWith(')'),
-            "die Vorschau zeigt die voraussichtlichen Mannschaften in Klammern");
-        erwartet.Should().OnlyHaveUniqueItems();
+        // Spieltag 1 endet je 2:0 für das Heimteam
+        Paarungen(vm).Should().Equal(_vorschau, "die Vorschau zeigt die Gruppenersten und -zweiten über Kreuz");
 
         Vorschau(vm).Befehl!.Execute(null);
 
