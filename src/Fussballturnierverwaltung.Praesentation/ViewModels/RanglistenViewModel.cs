@@ -262,43 +262,14 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         Fehlermeldung = null;
         try
         {
-            var datum = DateOnly.FromDateTime((Datum ?? DateTimeOffset.Now).Date);
-            var laender = Art == RanglistenArt.Laender;
-            List<RanglistenEintragEingabe> eintraege = laender ? [] : Eintragsliste.Eintraege
-                .Select(z => new RanglistenEintragEingabe(z.Objekt.Id, z.Rang, (int?)RanglistenPunkte.Lesen(z.PunkteText, Art)))
-                .ToList();
-            var landEintraege = laender ? Eintragsliste.Eintraege
-                .Select(z => new LandRanglistenEintragEingabe(z.Objekt.Id, z.Rang, RanglistenPunkte.Lesen(z.PunkteText, Art)))
-                .ToList() : null;
-            // Länder-Ranglisten haben keine Ligapyramide: weder Abschnitte noch Profigrenze noch Pokalsieger.
-            var profigrenze = laender ? null : Ligapyramide.ProfigrenzeOderNull();
-            var abschnitte = laender ? null : Ligapyramide.Eingaben();
-            var pokalsiegerId = laender ? null : Ligapyramide.PokalsiegerId;
-
+            var eingabe = EingabeLesen();
             Rangliste? gespeichert;
             if (IstNeuModus)
-            {
-                var eingabe = new RanglisteErstellenEingabe(Name, datum, Quelle, eintraege,
-                    ProfigrenzeSpielklasse: profigrenze, Abschnitte: abschnitte, PokalsiegerId: pokalsiegerId,
-                    Art: Art, LandEintraege: landEintraege);
-                var neu = await _service.ErstellenAsync(eingabe);
-                await LadenAsync();
-                gespeichert = Ranglisten.FirstOrDefault(r => r.Id == neu.Id);
-            }
+                gespeichert = await AnlegenAsync(eingabe);
             else if (Ausgewaehltes is not null)
-            {
-                var id = Ausgewaehltes.Id;
-                var eingabe = new RanglisteAktualisierenEingabe(
-                    Name, datum, Quelle, eintraege, ProfigrenzeSpielklasse: profigrenze,
-                    Abschnitte: abschnitte, PokalsiegerId: pokalsiegerId, LandEintraege: landEintraege);
-                await _service.AktualisierenAsync(id, eingabe);
-                await LadenAsync();
-                gespeichert = Ranglisten.FirstOrDefault(r => r.Id == id);
-            }
+                gespeichert = await AendernAsync(Ausgewaehltes.Id, eingabe);
             else
-            {
                 return;
-            }
 
             // Explizit statt nur über die Ausgewaehltes-Zuweisung: EF Core gibt beim Neuladen
             // innerhalb desselben DbContext-Scopes für bereits getrackte Entitäten dieselbe
@@ -311,6 +282,44 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         {
             Fehlermeldung = ex.Message;
         }
+    }
+
+    /// <summary>Das Formular als Eingabe. Länder-Ranglisten haben keine Ligapyramide: weder Abschnitte noch
+    /// Profigrenze noch Pokalsieger.</summary>
+    private RanglisteAktualisierenEingabe EingabeLesen()
+    {
+        var datum = DateOnly.FromDateTime((Datum ?? DateTimeOffset.Now).Date);
+        var laender = Art == RanglistenArt.Laender;
+        List<RanglistenEintragEingabe> eintraege = laender ? [] : Eintragsliste.Eintraege
+            .Select(z => new RanglistenEintragEingabe(z.Objekt.Id, z.Rang, (int?)RanglistenPunkte.Lesen(z.PunkteText, Art)))
+            .ToList();
+        var landEintraege = laender ? Eintragsliste.Eintraege
+            .Select(z => new LandRanglistenEintragEingabe(z.Objekt.Id, z.Rang, RanglistenPunkte.Lesen(z.PunkteText, Art)))
+            .ToList() : null;
+
+        return new RanglisteAktualisierenEingabe(
+            Name, datum, Quelle, eintraege,
+            ProfigrenzeSpielklasse: laender ? null : Ligapyramide.ProfigrenzeOderNull(),
+            Abschnitte: laender ? null : Ligapyramide.Eingaben(),
+            PokalsiegerId: laender ? null : Ligapyramide.PokalsiegerId,
+            LandEintraege: landEintraege);
+    }
+
+    private async Task<Rangliste?> AnlegenAsync(RanglisteAktualisierenEingabe eingabe)
+    {
+        var neu = await _service.ErstellenAsync(new RanglisteErstellenEingabe(
+            eingabe.Name, eingabe.Datum, eingabe.Quelle, eingabe.Eintraege,
+            ProfigrenzeSpielklasse: eingabe.ProfigrenzeSpielklasse, Abschnitte: eingabe.Abschnitte,
+            PokalsiegerId: eingabe.PokalsiegerId, Art: Art, LandEintraege: eingabe.LandEintraege));
+        await LadenAsync();
+        return Ranglisten.FirstOrDefault(r => r.Id == neu.Id);
+    }
+
+    private async Task<Rangliste?> AendernAsync(int id, RanglisteAktualisierenEingabe eingabe)
+    {
+        await _service.AktualisierenAsync(id, eingabe);
+        await LadenAsync();
+        return Ranglisten.FirstOrDefault(r => r.Id == id);
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
