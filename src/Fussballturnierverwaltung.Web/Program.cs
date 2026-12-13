@@ -61,6 +61,13 @@ app.MapGet("/diagnose", () => Results.Json(new
     VerwalteterSpeicherMb = GC.GetTotalMemory(forceFullCollection: false) / 1024 / 1024,
     ArbeitssatzMb = Environment.WorkingSet / 1024 / 1024,
 }));
+app.MapPost("/spike/testdaten", async () =>
+{
+    var verzoegert = SpikeVerzoegerung.Aktiv;
+    SpikeVerzoegerung.Aktiv = false;
+    try { return Results.Json(await SpikeTestdaten.AnlegenAsync(app.Services, app.Logger)); }
+    finally { SpikeVerzoegerung.Aktiv = verzoegert; }
+});
 app.MapPost("/diagnose/gc", () =>
 {
     GC.Collect();

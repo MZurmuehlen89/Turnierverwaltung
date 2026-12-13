@@ -1,0 +1,36 @@
+@* Spike #789, Frage c): eine Zeile als eigene Komponente. Ohne sie bekäme jede der 380 Zeilen bei jedem Neuzeichnen
+   neue Ereignis-Delegaten, und Blazor schickte alle Handler neu an den Browser. ShouldRender nur bei echter Änderung. *@
+<tr class="@(Gewaehlt ? "gewaehlt" : "")" tabindex="0" aria-selected="@(Gewaehlt ? "true" : "false")"
+    data-testid="Spielplan.Spiel" @onclick="Waehlen" @onkeydown="Taste">
+    <td>@Zeile.SpieltagAnzeige</td>
+    <td>@Zeile.GruppeAnzeige</td>
+    <td>@Zeile.HeimName</td>
+    <td class="ergebnis">@Zeile.ErgebnisText</td>
+    <td>@Zeile.AuswaertsName</td>
+    <td>@Zeile.StatusAnzeige</td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public SpielZeile Zeile { get; set; } = null!;
+    [Parameter] public bool Gewaehlt { get; set; }
+    [Parameter] public Action<SpielZeile> Gewaehlt_Setzen { get; set; } = _ => { };
+
+    private SpielZeile? _gezeichneteZeile;
+    private bool _gezeichnetGewaehlt;
+
+    protected override bool ShouldRender() => !ReferenceEquals(_gezeichneteZeile, Zeile) || _gezeichnetGewaehlt != Gewaehlt;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _gezeichneteZeile = Zeile;
+        _gezeichnetGewaehlt = Gewaehlt;
+        SpikeZaehler.Gerendert(nameof(SpielZeileAnsicht));
+    }
+
+    private void Waehlen() => Gewaehlt_Setzen(Zeile);
+
+    private void Taste(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") Waehlen();
+    }
+}

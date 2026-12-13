@@ -78,3 +78,19 @@ textarea.feld { min-height: 60px; }
 
 #blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; padding: 8px 16px; background: #fde7e6; color: #b3261e; z-index: 20; }
 #blazor-error-ui .dismiss { cursor: pointer; float: right; }
+
+/* Turnierdurchführung / Spielplan */
+.turnierkopf { margin-bottom: 8px; max-width: 480px; }
+.reiter { display: flex; gap: 2px; border-bottom: 1px solid var(--rand); margin-bottom: 8px; }
+.reiter-knopf { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 14px; color: var(--text2); font: inherit; cursor: pointer; }
+.reiter-knopf.aktiv { color: var(--text); border-bottom-color: var(--akzent); font-weight: 600; }
+.spielplan-teile { display: grid; grid-template-columns: 1fr minmax(260px, 340px); gap: 12px; align-items: start; }
+table.spiele { width: 100%; border-collapse: collapse; background: var(--flaeche); border: 1px solid var(--rand); }
+table.spiele th, table.spiele td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+table.spiele tbody tr { cursor: pointer; }
+table.spiele tbody tr:hover { background: var(--grund); }
+table.spiele tr.gewaehlt { background: var(--gewaehlt); }
+td.ergebnis { font-variant-numeric: tabular-nums; text-align: center; }
+.tore { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.feld.tor { width: 56px; text-align: center; }
+@media (max-width: 720px) { .spielplan-teile { grid-template-columns: 1fr; } table.spiele th:nth-child(2), table.spiele td:nth-child(2) { display: none; } }

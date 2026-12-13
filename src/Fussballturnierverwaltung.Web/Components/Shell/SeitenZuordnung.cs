@@ -9,6 +9,7 @@ public static class SeitenZuordnung
     private static readonly Dictionary<Type, Type> _seiten = new()
     {
         [typeof(RegelwerkeViewModel)] = typeof(RegelwerkeSeite),
+        [typeof(TurnierdurchfuehrungViewModel)] = typeof(TurnierdurchfuehrungSeite),
     };
 
     public static Type? Komponente(ViewModelBase viewModel) => _seiten.GetValueOrDefault(viewModel.GetType());

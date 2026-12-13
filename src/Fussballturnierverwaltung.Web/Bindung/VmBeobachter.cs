@@ -13,14 +13,15 @@ namespace Fussballturnierverwaltung.Web.Bindung;
 /// teuer sein).</para></summary>
 public sealed class VmBeobachter : IDisposable
 {
-    private const int MAX_TIEFE = 3;
+    private readonly int MAX_TIEFE;
     private readonly Action _geaendert;
     private readonly Knoten _wurzel;
 
     public int Abonnements { get; private set; }
 
-    public VmBeobachter(object viewModel, Action geaendert)
+    public VmBeobachter(object viewModel, Action geaendert, int tiefe = 3)
     {
+        MAX_TIEFE = tiefe;
         _geaendert = geaendert;
         _wurzel = new Knoten(this, viewModel, 0);
     }
@@ -61,7 +62,7 @@ public sealed class VmBeobachter : IDisposable
             {
                 inpc.PropertyChanged += EigenschaftGeaendert;
                 _b.Abonnements++;
-                if (_tiefe < MAX_TIEFE)
+                if (_tiefe < _b.MAX_TIEFE)
                     foreach (var p in Eigenschaften(_ziel.GetType()))
                         EigenschaftAnmelden(p);
             }
@@ -85,7 +86,7 @@ public sealed class VmBeobachter : IDisposable
         {
             foreach (var k in _eintraege) k.Abmelden();
             _eintraege.Clear();
-            if (_tiefe >= MAX_TIEFE || _ziel is not IEnumerable liste) return;
+            if (_tiefe >= _b.MAX_TIEFE || _ziel is not IEnumerable liste) return;
             foreach (var eintrag in liste)
                 if (eintrag is INotifyPropertyChanged)
                     _eintraege.Add(new Knoten(_b, eintrag, _tiefe + 1));
@@ -103,7 +104,7 @@ public sealed class VmBeobachter : IDisposable
 
         private void EigenschaftGeaendert(object? sender, PropertyChangedEventArgs e)
         {
-            if (_tiefe < MAX_TIEFE && e.PropertyName is { } name
+            if (_tiefe < _b.MAX_TIEFE && e.PropertyName is { } name
                 && _ziel.GetType().GetProperty(name) is { } p && Beobachtbar(p))
                 EigenschaftAnmelden(p);
             _b._geaendert();

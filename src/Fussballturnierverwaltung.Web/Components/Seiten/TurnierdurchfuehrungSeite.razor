@@ -1,0 +1,41 @@
+@inherits VmKomponente<TurnierdurchfuehrungViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+
+@* Spike #789: nur Turnierwahl, Reiterleiste und der Spielplan-Reiter. Die Turnierwahl ist eine Auswahlliste statt
+   des Dialogs aus WinUI (IDialogService.TurnierAuswahlAnzeigenAsync) – Entscheidung im Grundgerüst. *@
+<div class="turnierkopf">
+    <Auswahl T="TurnierInstanz" Eintraege="ViewModel.TabKoordinator.InstanzenGefiltert" MitLeer="true" LeerText="— Turnier wählen —"
+             Text="@(i => $"{i.Name} {i.Variante}")"
+             Wert="ViewModel.TabKoordinator.AusgewaehlteInstanz"
+             WertChanged="@(i => ViewModel.TabKoordinator.AusgewaehlteInstanz = i)"
+             Kennung="Turnierdurchfuehrung.Turnier" Beschriftung="Turnier" />
+</div>
+
+<div class="reiter" role="tablist" aria-label="Reiter">
+    @for (var i = 0; i < _reiter.Length; i++)
+    {
+        var index = i;
+        var aktiv = ViewModel.TabKoordinator.AktiverTabIndex == index;
+        <button role="tab" aria-selected="@(aktiv ? "true" : "false")" class="reiter-knopf @(aktiv ? "aktiv" : "")"
+                data-testid="@($"Turnierdurchfuehrung.Reiter{index}")"
+                @onclick="() => ViewModel.TabKoordinator.AktiverTabIndex = index">@_reiter[index]</button>
+    }
+</div>
+
+<div role="tabpanel">
+    @switch (ViewModel.TabKoordinator.AktivesTab)
+    {
+        case SpielplanUndBaumViewModel s:
+            <SpielplanSeite ViewModel="s.SpielplanVm" />
+            break;
+        default:
+            <p class="hinweis">Im Spike nur der Spielplan-Reiter.</p>
+            break;
+    }
+</div>
+
+@code {
+    private static readonly string[] _reiter = ["Auslosung", "Spielplan", "Simulation", "Statistik"];
+
+    protected override int Beobachtungstiefe => 2;
+}

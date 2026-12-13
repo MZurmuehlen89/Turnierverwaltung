@@ -15,12 +15,26 @@ public abstract class VmKomponente<TViewModel> : ComponentBase, IDisposable wher
 
     [Parameter, EditorRequired] public TViewModel ViewModel { get; set; } = null!;
 
+    /// <summary>Wie tief Kind-ViewModels, Sammlungen und deren Einträge beobachtet werden.</summary>
+    protected virtual int Beobachtungstiefe => 3;
+
+    /// <summary>Zeichnet die Eltern-Komponente neu und reicht dasselbe ViewModel weiter, zeichnet diese Komponente
+    /// nicht mit: Blazor hielte einen Objekt-Parameter sonst immer für geändert. Neu gezeichnet wird nur über den
+    /// eigenen Beobachter.</summary>
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (_beobachtet is not null && parameters.TryGetValue<TViewModel>(nameof(ViewModel), out var vm)
+            && ReferenceEquals(vm, _beobachtet) && parameters.ToDictionary().Count == 1)
+            return Task.CompletedTask;
+        return base.SetParametersAsync(parameters);
+    }
+
     protected override void OnParametersSet()
     {
         if (ReferenceEquals(_beobachtet, ViewModel)) return;
         _beobachter?.Dispose();
         _beobachtet = ViewModel;
-        _beobachter = new VmBeobachter(ViewModel, NeuZeichnenPlanen);
+        _beobachter = new VmBeobachter(ViewModel, NeuZeichnenPlanen, Beobachtungstiefe);
     }
 
     protected override void OnAfterRender(bool firstRender) => SpikeZaehler.Gerendert(GetType().Name);

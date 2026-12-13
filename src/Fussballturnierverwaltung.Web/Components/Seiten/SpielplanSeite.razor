@@ -1,0 +1,111 @@
+@inherits VmKomponente<SpielplanViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+
+<div class="spielplan" data-testid="Spielplan">
+    <div class="zeile">
+        <Auswahl T="TurnierRunde" Eintraege="ViewModel.Runden" Text="@(r => r.Name)" MitLeer="true" LeerText="— Runde —"
+                 Wert="ViewModel.AusgewaehlteRunde" WertChanged="@(r => ViewModel.AusgewaehlteRunde = r)"
+                 Kennung="Spielplan.Runde" Beschriftung="Runde" />
+        @if (ViewModel.ZeigeFokusListe && ViewModel.Fokus.HatMehrereSpieltage)
+        {
+            <Befehl Titel="‹" Kennung="Spielplan.VorigerSpieltag" Kommando="ViewModel.Fokus.VorigerSpieltagBefehl" />
+            <Auswahl T="SpieltagOption" Eintraege="ViewModel.Fokus.Optionen" Text="@(o => o.Anzeige)"
+                     Wert="ViewModel.Fokus.AusgewaehlteOption" WertChanged="@(o => ViewModel.Fokus.AusgewaehlteOption = o)"
+                     Kennung="Spielplan.Spieltag" Beschriftung="Spieltag" />
+            <Befehl Titel="›" Kennung="Spielplan.NaechsterSpieltag" Kommando="ViewModel.Fokus.NaechsterSpieltagBefehl" />
+        }
+    </div>
+    <div class="hinweis">@ViewModel.KopfzeilenTitel @ViewModel.KopfzeilenHinweis</div>
+
+    <div class="spielplan-teile">
+        <table class="spiele" data-testid="Spielplan.Spiele">
+            <thead><tr><th>ST</th><th>Gr.</th><th>Heim</th><th>Erg.</th><th>Auswärts</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var s in SichtbareSpiele)
+                {
+                    if (_zeilenKomponente)
+                    {
+                        <SpielZeileAnsicht @key="s" Zeile="s" Gewaehlt="ReferenceEquals(s, ViewModel.AusgewaehlteSpiel)" Gewaehlt_Setzen="_waehlen" />
+                    }
+                    else
+                    {
+                        var gewaehlt = ReferenceEquals(s, ViewModel.AusgewaehlteSpiel);
+                        <tr class="@(gewaehlt ? "gewaehlt" : "")" tabindex="0" aria-selected="@(gewaehlt ? "true" : "false")"
+                            data-testid="Spielplan.Spiel" @onclick="() => ViewModel.AusgewaehlteSpiel = s"
+                            @onkeydown="@(e => { if (e.Key is "Enter" or " ") ViewModel.AusgewaehlteSpiel = s; })">
+                            <td>@s.SpieltagAnzeige</td>
+                            <td>@s.GruppeAnzeige</td>
+                            <td>@s.HeimName</td>
+                            <td class="ergebnis">@s.ErgebnisText</td>
+                            <td>@s.AuswaertsName</td>
+                            <td>@s.StatusAnzeige</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <div class="formular" data-testid="Spielplan.Formular">
+            @if (!ViewModel.FormAktiv)
+            {
+                <p class="hinweis">Spiel wählen.</p>
+            }
+            else
+            {
+                var f = ViewModel.Formular;
+                <h2>@f.HeimName – @f.AuswaertsName</h2>
+                <div class="hinweis">@f.SpielInfo</div>
+                @if (f.ZeigtEingabe)
+                {
+                    <div class="tore">
+                        <input class="feld tor" inputmode="numeric" aria-label="Tore Heim" data-testid="Spielplan.ToreHeim"
+                               @bind="f.HeimToreRegulaer" @bind:event="oninput" />
+                        <span>:</span>
+                        <input class="feld tor" inputmode="numeric" aria-label="Tore Auswärts" data-testid="Spielplan.ToreAuswaerts"
+                               @bind="f.AuswaertsToreRegulaer" @bind:event="oninput" />
+                    </div>
+                    @if (f.VerlaengerungAktiv)
+                    {
+                        <div class="tore"><span>n. V.</span>
+                            <input class="feld tor" aria-label="Verlängerung Heim" @bind="f.HeimToreVerlaengerung" @bind:event="oninput" /> :
+                            <input class="feld tor" aria-label="Verlängerung Auswärts" @bind="f.AuswaertsToreVerlaengerung" @bind:event="oninput" />
+                        </div>
+                    }
+                    @if (f.ElfmeterAktiv)
+                    {
+                        <div class="tore"><span>i. E.</span>
+                            <input class="feld tor" aria-label="Elfmeter Heim" @bind="f.HeimElfmetertore" @bind:event="oninput" /> :
+                            <input class="feld tor" aria-label="Elfmeter Auswärts" @bind="f.AuswaertsElfmetertore" @bind:event="oninput" />
+                        </div>
+                    }
+                    @if (f.EingabeFehler is { } fehler)
+                    {
+                        <div class="feldfehler" data-testid="Spielplan.Eingabefehler">@fehler</div>
+                    }
+                }
+            }
+            @if (ViewModel.Fehlermeldung is { } meldung)
+            {
+                <div class="meldung fehler" role="alert">@meldung</div>
+            }
+        </div>
+    </div>
+</div>
+
+@inject IConfiguration Konfiguration
+@code {
+    protected override int Beobachtungstiefe => 2;
+
+    // Spike: Vergleich Zeilen inline (Spike:ZeilenKomponente=false) gegen eigene Zeilenkomponente
+    private bool _zeilenKomponente;
+    private Action<SpielZeile> _waehlen = null!;
+
+    protected override void OnInitialized()
+    {
+        _zeilenKomponente = Konfiguration.GetValue("Spike:ZeilenKomponente", true);
+        _waehlen = s => ViewModel.AusgewaehlteSpiel = s;
+    }
+
+    // Wie WinUI: Spieltag-/Gruppenfokus zeigt die Fokusliste, sonst alle Spiele
+    private IEnumerable<SpielZeile> SichtbareSpiele => ViewModel.ZeigeFokusListe ? ViewModel.Fokus.Spiele : ViewModel.Spiele;
+}
