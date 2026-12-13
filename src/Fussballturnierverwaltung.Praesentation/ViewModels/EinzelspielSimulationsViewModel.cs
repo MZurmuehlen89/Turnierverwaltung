@@ -2,8 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Simulation;
-using Fussballturnierverwaltung.Application.Stammdaten;
-using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -38,11 +36,8 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAware, IHatBereichsbild
 {
     private readonly SimulationsService _simulationsService;
-    private readonly MannschaftService  _mannschaftService;
-    private readonly RegelwerkService   _regelwerkService;
-    private readonly VerbandService     _verbandService;
     private readonly Zufallsquelle      _zufallsquelle;
-    private readonly RanglisteService   _ranglisteService;
+    private readonly EinzelspielStammdaten _stammdaten;
 
     // Verband und Liga für die Untertitel im Spielkopf (#341, #384); die Liga kommt beim Aktivieren dazu.
     private UntertitelQuellen _untertitel;
@@ -296,18 +291,12 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
 
     public EinzelspielSimulationsViewModel(
         SimulationsService simulationsService,
-        MannschaftService  mannschaftService,
-        RegelwerkService   regelwerkService,
-        VerbandService     verbandService,
         Zufallsquelle      zufallsquelle,
-        RanglisteService   ranglisteService)
+        EinzelspielStammdaten stammdaten)
     {
         _simulationsService = simulationsService;
-        _mannschaftService  = mannschaftService;
-        _regelwerkService    = regelwerkService;
-        _verbandService      = verbandService;
         _zufallsquelle       = zufallsquelle;
-        _ranglisteService    = ranglisteService;
+        _stammdaten          = stammdaten;
         _untertitel          = new UntertitelQuellen(VerbandKurzname, Ligazugehoerigkeit.Keine);
 
         EinzelspielFreiBefehl      = new AsyncRelayCommand(EinzelspielFreiSimulierenAsync, () => EinzelspielKannSimuliert && !EinzelspielMitRueckspiel);
@@ -321,21 +310,19 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
 
     public override async Task AktivierenAsync()
     {
-        var mannschaftsListe = await _mannschaftService.AlleAbrufenMitLandAsync();
-        var regelwerkListe   = await _regelwerkService.AlleAbrufenAsync();
-        var verbandListe     = await _verbandService.AlleAbrufenAsync();
-        _untertitel = _untertitel with { Ligazugehoerigkeit = await _ranglisteService.LigazugehoerigkeitAbrufenAsync() };
+        var daten = await _stammdaten.LadenAsync();
+        _untertitel = _untertitel with { Ligazugehoerigkeit = daten.Ligazugehoerigkeit };
 
         AlleMannschaften.Clear();
-        foreach (var m in mannschaftsListe.OrderBy(m => m.Name)) AlleMannschaften.Add(m);
+        foreach (var m in daten.Mannschaften.OrderBy(m => m.Name)) AlleMannschaften.Add(m);
         OnPropertyChanged(nameof(HeimMannschaftenGefiltert));
         OnPropertyChanged(nameof(AuswaertsMannschaftenGefiltert));
 
         AlleRegelwerke.Clear();
-        foreach (var r in regelwerkListe) AlleRegelwerke.Add(r);
+        foreach (var r in daten.Regelwerke) AlleRegelwerke.Add(r);
 
         AlleVerbaende.Clear();
-        foreach (var verband in verbandListe.OrderBy(x => x.Name)) AlleVerbaende.Add(verband);
+        foreach (var verband in daten.Verbaende.OrderBy(x => x.Name)) AlleVerbaende.Add(verband);
         OnPropertyChanged(nameof(VerbandFilterOptionen));
     }
 
