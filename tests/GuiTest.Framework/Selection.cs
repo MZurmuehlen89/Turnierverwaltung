@@ -174,9 +174,20 @@ public static class Selection
     public static string TextOf(this AutomationElement element, string automationId) =>
         element.TryFindById(automationId)?.NameOrEmpty() ?? string.Empty;
 
-    /// <summary>All descendants with <paramref name="automationId"/>, in tree order — e.g. the rows of a table.</summary>
+    /// <summary>All descendants with <paramref name="automationId"/>, in tree order — e.g. the rows of a table. Each
+    /// element appears once: right after a combo box selection, UIA briefly returned the same combo box twice, so a row
+    /// count was one too high (#786).</summary>
     public static IReadOnlyList<AutomationElement> FindAllById(this AutomationElement root, string automationId) =>
-        root.FindAllDescendants(cf => cf.ByAutomationId(automationId));
+        WithoutDuplicates(root.FindAllDescendants(cf => cf.ByAutomationId(automationId)),
+            e => e.Properties.RuntimeId.ValueOrDefault);
+
+    /// <summary>Drops later hits with the same UIA RuntimeId, which identifies an element uniquely. Hits without a
+    /// readable RuntimeId are kept.</summary>
+    internal static IReadOnlyList<T> WithoutDuplicates<T>(IEnumerable<T> elements, Func<T, int[]?> runtimeId)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return [.. elements.Where(e => runtimeId(e) is not { Length: > 0 } id || seen.Add(string.Join(".", id)))];
+    }
 }
 
 /// <summary>Decides whether a list or combo box entry is the wanted one: either its UIA name equals the single
