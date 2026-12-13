@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Ranglisten.Eingaben;
-using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -21,9 +20,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IHatBereichsbild
 {
     private readonly RanglisteService _service;
-    private readonly MannschaftService _mannschaftService;
-    private readonly VerbandService _verbandService;
-    private readonly LandService _landService;
+    private readonly RanglistenStammdaten _stammdaten;
     private readonly IDialogService _dialogService;
     private readonly ILogger<RanglistenViewModel> _logger;
     private int _populiertGerade;
@@ -121,16 +118,12 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
 
     public RanglistenViewModel(
         RanglisteService service,
-        MannschaftService mannschaftService,
-        VerbandService verbandService,
-        LandService landService,
+        RanglistenStammdaten stammdaten,
         IDialogService dialogService,
         ILogger<RanglistenViewModel> logger)
     {
         _service = service;
-        _mannschaftService = mannschaftService;
-        _verbandService = verbandService;
-        _landService = landService;
+        _stammdaten = stammdaten;
         _dialogService = dialogService;
         _logger = logger;
         Eintragsliste.Geaendert += (_, _) => { if (_populiertGerade == 0) IsDirty = true; };
@@ -154,13 +147,11 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         IstLadend = true;
         try
         {
-            var ranglisten   = await _service.AlleAbrufenAsync();
-            var mannschaften = await _mannschaftService.AlleAbrufenMitLandAsync();
-            var verbaende    = await _verbandService.AlleAbrufenAsync();
-            var laender      = await _landService.AlleAbrufenMitVerbandAsync();
+            var ranglisten = await _service.AlleAbrufenAsync();
+            var daten      = await _stammdaten.LadenAsync();
             Ranglisten = new ObservableCollection<Rangliste>(ranglisten);
-            Eintragsliste.StammdatenSetzen(mannschaften, laender, verbaende);
-            Ligapyramide.StammdatenSetzen(mannschaften);
+            Eintragsliste.StammdatenSetzen(daten.Mannschaften, daten.Laender, daten.Verbaende);
+            Ligapyramide.StammdatenSetzen(daten.Mannschaften);
         }
         finally
         {
