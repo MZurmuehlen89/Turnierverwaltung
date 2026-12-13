@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Exceptions;
 
 namespace GuiTest.Framework;
 
@@ -178,8 +180,21 @@ public static class Selection
     /// element appears once: right after a combo box selection, UIA briefly returned the same combo box twice, so a row
     /// count was one too high (#786).</summary>
     public static IReadOnlyList<AutomationElement> FindAllById(this AutomationElement root, string automationId) =>
-        WithoutDuplicates(root.FindAllDescendants(cf => cf.ByAutomationId(automationId)),
-            e => e.Properties.RuntimeId.ValueOrDefault);
+        WithoutDuplicates(root.FindAllDescendants(cf => cf.ByAutomationId(automationId)), RuntimeIdOrNull);
+
+    // An element that disappeared after the search cannot report its RuntimeId; it is kept, as before the
+    // de-duplication, so a search during a rebuild does not throw.
+    private static int[]? RuntimeIdOrNull(AutomationElement element)
+    {
+        try
+        {
+            return element.Properties.RuntimeId.ValueOrDefault;
+        }
+        catch (Exception e) when (e is ElementNotAvailableException or COMException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Drops later hits with the same UIA RuntimeId, which identifies an element uniquely. Hits without a
     /// readable RuntimeId are kept.</summary>
