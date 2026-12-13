@@ -142,18 +142,10 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public bool ZeigtSchweizerRundenSteuerung =>
         !IstMannschaftsansicht && AusgewaehlteRunde?.Rundenart == Rundenart.SchweizerSystem;
 
-    private int SchweizerAktuellerSpieltag =>
-        Spiele.Where(s => s.Spieltag.HasValue).Select(s => s.Spieltag!.Value).DefaultIfEmpty(0).Max();
+    private SchweizerFortschritt Schweizer => SchweizerFortschritt.Aus(Spiele, AusgewaehlteRunde);
 
-    private int SchweizerZielSpieltage => AusgewaehlteRunde is { } r
-        ? RundenKonfiguration.AusJson(r.KonfigurationJson).AnzahlSpieltage ?? RundenKonfiguration.VorschlagAnzahlSpieltage(r.EingangsMannschaftsanzahl)
-        : 0;
-
-    private bool SchweizerAktuellerSpieltagKomplett => SchweizerAktuellerSpieltag > 0 &&
-        Spiele.Where(s => s.Spieltag == SchweizerAktuellerSpieltag).All(s => s.Status == SpielStatus.Abgeschlossen);
-
-    public string SchweizerFortschrittsText => $"Spieltag {SchweizerAktuellerSpieltag} von {SchweizerZielSpieltage}";
-    public string NaechsteSchweizerRundeLabel => $"Spieltag {SchweizerAktuellerSpieltag + 1} generieren";
+    public string SchweizerFortschrittsText => Schweizer.FortschrittsText;
+    public string NaechsteSchweizerRundeLabel => Schweizer.NaechsteRundeLabel;
 
     private void SchweizerAnzeigeAktualisieren()
     {
@@ -614,17 +606,19 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         // #315: Vorschau nur bei offenen Platzhalter-Spielen anbietbar — eine aktive Vorschau bleibt aber
         // abschaltbar, auch wenn die Runde inzwischen keine Platzhalter mehr hat.
-        _vorschauUmschaltenBefehl = new RelayCommand(() =>
-        {
-            VorschauAktiv = !VorschauAktiv;
-            _vorschauUmschaltenBefehl!.NotifyCanExecuteChanged();
-            _ = DbContextSchutz.AusfuehrenAsync(AktualisierePlatzhalterVorschauAsync, ex => Fehlermeldung = ex.Message);
-        }, () => !IstMannschaftsansicht && (HatPlatzhalterSpiele || VorschauAktiv));
+        _vorschauUmschaltenBefehl = new RelayCommand(
+            VorschauUmschalten, () => !IstMannschaftsansicht && (HatPlatzhalterSpiele || VorschauAktiv));
 
         _ausfuehrlichSimulierenBefehl = new RelayCommand(AusfuehrlichSimulieren, CanAusfuehrlichSimulieren);
         _spielverlaufAnsehenBefehl = new RelayCommand(SpielverlaufAnsehen, CanSpielverlaufAnsehen);
 
         _naechsteSchweizerRundeBefehl = new AsyncRelayCommand(NaechsteSchweizerRundeGenerierenAsync, KannNaechsteSchweizerRundeGenerieren);
+        EreignisseAnmelden();
+    }
+
+    /// <summary>Reaktionen auf die Kind-ViewModels und die Spielliste; nur einmal, aus dem Konstruktor.</summary>
+    private void EreignisseAnmelden()
+    {
         Fokus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(SpieltagFokusViewModel.GewaehlterSpieltag)) return;
@@ -648,6 +642,13 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             SchweizerAnzeigeAktualisieren();
             _vorschauUmschaltenBefehl.NotifyCanExecuteChanged();
         };
+    }
+
+    private void VorschauUmschalten()
+    {
+        VorschauAktiv = !VorschauAktiv;
+        _vorschauUmschaltenBefehl.NotifyCanExecuteChanged();
+        _ = DbContextSchutz.AusfuehrenAsync(AktualisierePlatzhalterVorschauAsync, ex => Fehlermeldung = ex.Message);
     }
 
     // ── Initialisierung ───────────────────────────────────────────────────────
@@ -734,8 +735,13 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using var unterdrueckung = _rundeWechsel.Betreten();
 
         await TeilnehmerLadenAsync();
+        MannschaftsansichtBeiTurnierwechselBeenden(instanz);
+        await RundenNeuFuellenAsync(instanz, vorherigeRundeId);
+    }
 
-        // Mannschaftsansicht (#479): bleibt beim reinen Reiterwechsel, endet beim Turnierwechsel.
+    /// <summary>Mannschaftsansicht (#479): bleibt beim reinen Reiterwechsel, endet beim Turnierwechsel.</summary>
+    private void MannschaftsansichtBeiTurnierwechselBeenden(TurnierInstanz? instanz)
+    {
         bool istTurnierwechsel = instanz?.Id != _geladeneInstanzId;
         _geladeneInstanzId = instanz?.Id;
         if (IstMannschaftsansicht && istTurnierwechsel)
@@ -744,7 +750,12 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             _rundeVorMannschaftsansicht = null;
             MannschaftsansichtGeaendert();
         }
+    }
 
+    /// <summary>Füllt die Rundenliste neu und stellt Runde und Spielauswahl wieder her. Läuft unter der
+    /// Unterdrückung des Aufrufers (#317).</summary>
+    private async Task RundenNeuFuellenAsync(TurnierInstanz? instanz, int? vorherigeRundeId)
+    {
         if (instanz is null)
         {
             Runden.Clear();
@@ -1026,8 +1037,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     }
 
     private bool KannNaechsteSchweizerRundeGenerieren() =>
-        ZeigtSchweizerRundenSteuerung && Spiele.Count > 0 &&
-        SchweizerAktuellerSpieltagKomplett && SchweizerAktuellerSpieltag < SchweizerZielSpieltage;
+        ZeigtSchweizerRundenSteuerung && Schweizer.NaechsteRundeMoeglich;
 
     private async Task NaechsteSchweizerRundeGenerierenAsync()
     {
