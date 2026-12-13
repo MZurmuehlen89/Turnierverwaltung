@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -15,7 +16,7 @@ public sealed class PostgresDatenbank : IAsyncLifetime
 
     private readonly string? _vorgabe = Environment.GetEnvironmentVariable(VARIABLE);
 
-    public string Name { get; } = $"turnierverwaltung_unittest_{Guid.NewGuid():N}";
+    public string Name { get; } = Testdatenbanken.NeuerName(Testdatenbanken.UNITTEST, DateTime.UtcNow);
     public bool Verfuegbar { get; private set; }
     public string Grundverbindung => string.IsNullOrWhiteSpace(_vorgabe) ? LOKAL : _vorgabe;
     public string Verbindung => new NpgsqlConnectionStringBuilder(Grundverbindung) { Database = Name }.ConnectionString;
@@ -23,10 +24,15 @@ public sealed class PostgresDatenbank : IAsyncLifetime
     public TurnierverwaltungDbContext NeuerContext() =>
         new(new DbContextOptionsBuilder<TurnierverwaltungDbContext>().UseNpgsql(Verbindung).Options);
 
+    /// <summary>Je Grundverbindung einmal im Prozess: Reste abgebrochener Läufe entfernen (#787).</summary>
+    private static readonly ConcurrentDictionary<string, Lazy<Task>> _aufraeumen = new();
+
     public async ValueTask InitializeAsync()
     {
         try
         {
+            await _aufraeumen.GetOrAdd(Grundverbindung,
+                g => new Lazy<Task>(() => Testdatenbanken.AlteResteLoeschenAsync(g, DateTime.UtcNow))).Value;
             await using var context = NeuerContext();
             await context.Database.MigrateAsync();
             Verfuegbar = true;
@@ -37,15 +43,19 @@ public sealed class PostgresDatenbank : IAsyncLifetime
         }
     }
 
+    /// <summary>Löscht auch nach gescheiterter Initialisierung: <c>MigrateAsync</c> kann die Datenbank schon angelegt
+    /// haben, bevor es scheitert (#787). Ist dann gar kein Server erreichbar, bleibt der Fehler still.</summary>
     public async ValueTask DisposeAsync()
     {
-        if (!Verfuegbar) return;
         NpgsqlConnection.ClearAllPools();
-        await using var verbindung = new NpgsqlConnection(
-            new NpgsqlConnectionStringBuilder(Grundverbindung) { Database = "postgres" }.ConnectionString);
-        await verbindung.OpenAsync();
-        await using var befehl = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{Name}\" WITH (FORCE)", verbindung);
-        await befehl.ExecuteNonQueryAsync();
+        try
+        {
+            await Testdatenbanken.LoeschenAsync(Grundverbindung, Name);
+        }
+        catch (NpgsqlException) when (!Verfuegbar)
+        {
+            // Kein PostgreSQL – es gibt nichts zu löschen.
+        }
     }
 
     public void VerfuegbarOderUeberspringen() =>

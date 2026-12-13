@@ -50,6 +50,38 @@ public sealed class DatenbankSicherungTests(PostgresDatenbank datenbank) : IClas
         (await HilfsdatenbankenAsync()).Should().Be(hilfsdatenbankenVorher, "die Hilfsdatenbank heißt jetzt wie die alte");
     }
 
+    // ── #787: Datenbankbefehle ohne Zeitlimit ──────────
+
+    /// <summary>Ein abgebrochenes <c>DROP DATABASE</c> lässt die Datenbank ungültig liegen (#787). Die Sperre hält das
+    /// Umbenennen länger auf als das Zeitlimit der Verbindung (1 s) – der Dienst muss trotzdem warten.</summary>
+    [Fact]
+    public async Task Wiederherstellen_WartetLaengerAlsDasZeitlimitDerVerbindung()
+    {
+        BereitOderUeberspringen();
+        var a = Kuerzel();
+        await VerbaendeAnlegenAsync(a);
+        var hilfsdatenbankenVorher = await HilfsdatenbankenAsync();
+        var sicherung = await NeuerDienst().SichernAsync(_ordner);
+        var kurz = new NpgsqlConnectionStringBuilder(datenbank.Verbindung) { CommandTimeout = 1 }.ConnectionString;
+        // Der Dienst leert nur den Pool seiner eigenen Verbindung; die Verbindungen der Fixture blockierten das Umbenennen.
+        NpgsqlConnection.ClearPool(new NpgsqlConnection(datenbank.Verbindung));
+
+        await using var context = new TurnierverwaltungDbContext(
+            new DbContextOptionsBuilder<TurnierverwaltungDbContext>().UseNpgsql(kurz).Options);
+        Task wiederherstellen;
+        await using (var sperre = await DatenbankSperre.SetzenAsync(datenbank.Grundverbindung, datenbank.Name))
+        {
+            wiederherstellen = new DatenbankSicherungService(context, PostgresWerkzeuge.Standard(),
+                NullLogger<DatenbankSicherungService>.Instance).WiederherstellenAsync(sicherung.Pfad);
+            await sperre.WartenBisBlockiertAsync("ALTER DATABASE");
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+
+        await wiederherstellen;
+        (await VerbandsnamenAsync(a)).Should().Equal($"Verband {a}");
+        (await HilfsdatenbankenAsync()).Should().Be(hilfsdatenbankenVorher);
+    }
+
     // ── AK5–AK9: abgelehnt, Datenbank unverändert ──────
 
     [Fact]
@@ -68,7 +100,7 @@ public sealed class DatenbankSicherungTests(PostgresDatenbank datenbank) : IClas
     public async Task Wiederherstellen_SicherungEinerFremdenDatenbank_WirdAbgelehnt()
     {
         BereitOderUeberspringen();
-        var fremd = $"tv_fremd_{Guid.NewGuid():N}";
+        var fremd = Testdatenbanken.NeuerName(Testdatenbanken.FREMD, DateTime.UtcNow);
         await VerwaltenAsync($"CREATE DATABASE \"{fremd}\"");
         string datei;
         try
@@ -83,7 +115,7 @@ public sealed class DatenbankSicherungTests(PostgresDatenbank datenbank) : IClas
         }
         finally
         {
-            await VerwaltenAsync($"DROP DATABASE IF EXISTS \"{fremd}\" WITH (FORCE)");
+            await Testdatenbanken.LoeschenAsync(datenbank.Grundverbindung, fremd);
         }
 
         await AbgelehntOhneAenderungAsync(datei, "keine Sicherung der Turnierverwaltung");

@@ -197,14 +197,16 @@ public class DatenbankSicherungService(
     private string Verbindung(string datenbank) =>
         new NpgsqlConnectionStringBuilder(Ziel().ConnectionString) { Database = datenbank, Pooling = false }.ConnectionString;
 
-    /// <summary>Befehle auf Datenbankebene laufen über die Verwaltungsdatenbank „postgres“.</summary>
+    /// <summary>Befehle auf Datenbankebene laufen über die Verwaltungsdatenbank „postgres“. Ohne Zeitlimit:
+    /// <c>DROP DATABASE</c> erklärt die Datenbank zuerst für ungültig und wartet dann auf einen Checkpoint, der unter
+    /// Last über 30 s dauern kann; ein Abbruch dort ließe sie ungültig liegen (#787).</summary>
     private async Task VerwaltenAsync(string sql, CancellationToken ct)
     {
         try
         {
             await using var verbindung = new NpgsqlConnection(Verbindung("postgres"));
             await verbindung.OpenAsync(ct);
-            await using var befehl = new NpgsqlCommand(sql, verbindung);
+            await using var befehl = new NpgsqlCommand(sql, verbindung) { CommandTimeout = 0 };
             await befehl.ExecuteNonQueryAsync(ct);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ObjectInUse)
