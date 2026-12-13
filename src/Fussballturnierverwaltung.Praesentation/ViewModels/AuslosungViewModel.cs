@@ -373,6 +373,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         ],
     };
 
+#pragma warning disable S107 // ein Tab, ein Ablauf: Auslosen, TV-Wiedergabe und Ziehung von Hand teilen Detail, Teilnehmerpool und Schutz; ein Schnitt bräuchte fast alles als Rückkanal (#513)
     public AuslosungViewModel(
         AuslosungService auslosungService,
         TurnierInstanzService instanzService,
@@ -386,6 +387,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         IDialogService dialogService,
         Zufallsquelle zufallsquelle,
         ILogger<AuslosungViewModel> logger)
+#pragma warning restore S107
     {
         _auslosungService = auslosungService;
         _instanzService = instanzService;

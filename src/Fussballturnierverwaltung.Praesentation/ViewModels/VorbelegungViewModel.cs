@@ -105,6 +105,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     /// weitergereicht. Nicht wiedereintrittsfähig — <see cref="InstanzSetzenAsync"/> läuft bereits darunter.</summary>
     public DbContextReentrancySchutz DbContextSchutz { get; set; } = new();
 
+#pragma warning disable S107 // ein Tab: lädt Runden und Auslosungen und versorgt die Arbeitsbereiche, die Abschließen und Zurücksetzen ausführen (#513)
     public VorbelegungViewModel(
         TurnierInstanzService instanzService,
         AuslosungService auslosungService,
@@ -114,6 +115,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         UebergangsregelService uebergangsregelService,
         IDialogService dialogService,
         ILogger<VorbelegungViewModel> logger)
+#pragma warning restore S107
     {
         _logger = logger;
         _instanzService = instanzService;

@@ -566,6 +566,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     // ── Konstruktor ───────────────────────────────────────────────────────────
 
+#pragma warning disable S107 // Ändern, Neuladen (auch nach Fehlern, #460) und Turnierbaum nachziehen sind je ein Ablauf unter einem Schutz; eine Zwischenklasse würde nur Aufrufe weiterreichen (#513)
     public SpielplanViewModel(
         SpielErgebnisService spielService,
         SchweizerRundenfolge schweizerRundenfolge,
@@ -579,6 +580,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         TurnierInstanzService instanzService,
         IDialogService dialogService,
         ILogger<SpielplanViewModel> logger)
+#pragma warning restore S107
     {
         _spielService = spielService;
         _schweizerRundenfolge = schweizerRundenfolge;

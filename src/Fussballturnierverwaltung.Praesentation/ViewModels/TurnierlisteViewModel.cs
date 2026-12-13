@@ -33,6 +33,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// sitzt auf Formular-Ebene in <see cref="RundenViewModel.RundenBearbeitbar"/>.</summary>
     public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null;
 
+#pragma warning disable S107 // setzt die drei Reiter unter einer gemeinsamen Turnierliste zusammen (#513)
     public TurnierlisteViewModel(
         TurnierInstanzService service,
         TurnierkopfViewModel turnierkopfVm,
@@ -40,6 +41,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         VorbelegungViewModel vorbelegungVm,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
         ILogger<TurnierlisteViewModel> logger)
+#pragma warning restore S107
     {
         _logger = logger;
         TurnierkopfVm = turnierkopfVm;

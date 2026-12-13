@@ -36,6 +36,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
     public TurnierTabKoordinator TabKoordinator { get; }
 
+#pragma warning disable S107 // setzt die vier Reiter der Turnierdurchführung unter einer Turnierauswahl zusammen (#513)
     public TurnierdurchfuehrungViewModel(
         TurnierInstanzService service,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
@@ -45,6 +46,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         StatistikViewModel statistikTab,
         IDialogService dialogService,
         ILogger<TurnierdurchfuehrungViewModel> logger)
+#pragma warning restore S107
     {
         _dialogService = dialogService;
         _logger = logger;

@@ -225,11 +225,13 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     public IReadOnlyList<RibbonAktion> NeuUnterpunkte =>
         [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, IconGlyph = "" }];
 
+#pragma warning disable S107 // ein Formular: Laden, Prüfen, Speichern, Klonen und Löschen eines Turniers; drei Parameter sind schon eigene Kind-ViewModels (#513)
     public TurnierkopfViewModel(
         TurnierInstanzService service, TurnierValidator validator, IDialogService dialogService,
         RegelwerkService regelwerkService, TurnierKlonService klonService,
         AuslosungsfilterViewModel filter, TitelGastgeberViewModel titelGastgeber, TurnierQuotenViewModel quoten,
         ILogger<TurnierkopfViewModel> logger)
+#pragma warning restore S107
     {
         _logger = logger;
         _service = service;

@@ -167,6 +167,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
 
     // ── Konstruktor ───────────────────────────────────────────────────────────
 
+#pragma warning disable S107 // ein Ablauf: Spiel wählen, simulieren, Überschreiben klären, speichern und anzeigen; jeder Dienst ist ein Schritt darin (#513)
     public SimulationsViewModel(
         SimulationsService    simulationsService,
         SpielErgebnisService  spielService,
@@ -174,6 +175,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         IDialogService         dialogService,
         RanglisteService       ranglisteService,
         ILogger<SimulationsViewModel> logger)
+#pragma warning restore S107
     {
         _simulationsService = simulationsService;
         _spielService       = spielService;
