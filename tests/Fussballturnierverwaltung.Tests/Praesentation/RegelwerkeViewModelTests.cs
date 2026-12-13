@@ -71,6 +71,72 @@ public class RegelwerkeViewModelTests
         umgebung.Dialog.Bestaetigungen.Should().HaveCount(2);
     }
 
+    [Fact]
+    public async Task Auswahl_FuelltDasFormular_SortiertOhneAenderungUndPrueftNeu()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx =>
+        {
+            var set = Regelset("Set", new RankingRegel { Name = "Tordifferenz", Regelart = RankingRegelArt.Tordifferenz }, wiederholen: false);
+            ctx.RankingRegelSets.Add(set);
+            var voll = new Regelwerk
+            {
+                Name = "A Voll", Beschreibung = "Alles gesetzt", GueltigVon = new DateOnly(1990, 1, 1),
+                GueltigBis = new DateOnly(2000, 12, 31), RankingRegelSet = set
+            };
+            voll.PunkteRegeln.Add(new PunkteRegel { PunkteFuerSieg = 2, PunkteFuerUnentschieden = 2, PunkteFuerNiederlage = 1 });
+            voll.Entscheidungsverfahren.Add(new EntscheidungsVerfahren { Reihenfolge = 2, VerfahrenArt = VerfahrenArt.Elfmeterschiessen });
+            voll.Entscheidungsverfahren.Add(new EntscheidungsVerfahren { Reihenfolge = 1, VerfahrenArt = VerfahrenArt.GoldenGoal });
+            ctx.Regelwerke.Add(voll);
+            ctx.Regelwerke.Add(new Regelwerk { Name = "B Kahl", RankingRegelSetId = 999 });
+        });
+        var seite = umgebung.Erzeugen<RegelwerkeViewModel>();
+        await seite.AktivierenAsync();
+
+        seite.Ausgewaehltes = seite.Regelwerke.Single(r => r.Name == "A Voll");
+
+        Formular(seite).Should().Be((true, "A Voll", "Alles gesetzt", "1990", "2000", 2, 2, 1, "Set"));
+        seite.AusgewaehlteVerfahren.Should().Equal(VerfahrenArt.GoldenGoal, VerfahrenArt.Elfmeterschiessen);
+        seite.FormularFehler.Should().ContainSingle("Sieg und Unentschieden sind gleich viel wert")
+            .Which.Feld.Should().Be("PunkteFuerSieg");
+        UnveraendertPruefen(seite);
+
+        seite.Ausgewaehltes = seite.Regelwerke.Single(r => r.Name == "B Kahl");
+
+        Formular(seite).Should().Be((true, "B Kahl", "", "", "", 3, 1, 0, "— Keines —"));
+        seite.AusgewaehlteVerfahren.Should().BeEmpty();
+        seite.FormularFehler.Should().BeEmpty();
+        UnveraendertPruefen(seite);
+
+        // Aus dem Repository kommen die Verfahren schon sortiert; das Formular sortiert auch selbst.
+        var unsortiert = new Regelwerk { Name = "C Unsortiert" };
+        unsortiert.Entscheidungsverfahren.Add(new EntscheidungsVerfahren { Reihenfolge = 2, VerfahrenArt = VerfahrenArt.Losentscheid });
+        unsortiert.Entscheidungsverfahren.Add(new EntscheidungsVerfahren { Reihenfolge = 1, VerfahrenArt = VerfahrenArt.SilverGoal });
+        seite.Ausgewaehltes = unsortiert;
+
+        seite.AusgewaehlteVerfahren.Should().Equal(VerfahrenArt.SilverGoal, VerfahrenArt.Losentscheid);
+
+        seite.Ausgewaehltes = seite.Regelwerke.Single(r => r.Name == "A Voll");
+        seite.Ausgewaehltes = null;
+
+        Formular(seite).Should().Be((false, "", "", "", "", 3, 1, 0, "— Keines —"));
+        seite.AusgewaehlteVerfahren.Should().BeEmpty();
+        seite.FormularFehler.Should().BeEmpty();
+        UnveraendertPruefen(seite);
+    }
+
+    private static (bool, string, string, string, string, int, int, int, string) Formular(RegelwerkeViewModel s) =>
+        (s.FormularAktiv, s.Name, s.Beschreibung, s.GueltigVon, s.GueltigBis, s.PunkteSieg, s.PunkteUnentschieden,
+            s.PunkteNiederlage, s.AusgewaehltesRankingSet.Anzeige);
+
+    private static void UnveraendertPruefen(RegelwerkeViewModel seite)
+    {
+        seite.IstNeuModus.Should().BeFalse();
+        seite.Fehlermeldung.Should().BeNull();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+        seite.AbbrechenCommand.CanExecute(null).Should().BeFalse();
+    }
+
     private static void Waehlen(RegelwerkeViewModel seite, string regelset) =>
         seite.AusgewaehltesRankingSet = seite.RankingSetOptionen.Single(o => o.Anzeige == regelset);
 

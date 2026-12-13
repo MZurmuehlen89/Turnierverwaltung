@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -128,6 +129,55 @@ public class RanglistenViewModelTests
         seite.Fehlermeldung.Should().Contain("Name darf nicht leer sein");
         seite.SpeichernCommand.CanExecute(null).Should().BeTrue("die Eingabe ist noch nicht gespeichert");
         umgebung.Kontext.Ranglisten.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Speichern_Neu_WaehltDenDatensatzUndFuelltDasFormularNeu()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung);
+        seite.NeuCommand.Execute(null);
+        seite.Name = "  Neue Wertung  ";
+        seite.Quelle = " Quelle ";
+        seite.Datum = new DateTimeOffset(2025, 6, 30, 0, 0, 0, TimeSpan.Zero);
+        await HinzufuegenAsync(seite, "Spanien");
+        seite.Ligapyramide.AbschnittHinzufuegenCommand.Execute(null);
+        seite.Ligapyramide.Abschnitte[0].Name = "Oben";
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Ausgewaehltes!.Name.Should().Be("Neue Wertung");
+        seite.IstNeuModus.Should().BeFalse();
+        (seite.Name, seite.Quelle).Should().Be(("Neue Wertung", "Quelle"));
+        DateOnly.FromDateTime(seite.Datum.GetValueOrDefault().Date).Should().Be(new DateOnly(2025, 6, 30));
+        Namen(seite).Should().Equal("Spanien");
+        Baender(seite).Should().Equal("Oben · Spielklasse 1");
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse("nach dem Speichern ist nichts geändert");
+    }
+
+    [Theory]
+    [InlineData(MANNSCHAFTEN)]
+    [InlineData(LAENDER)]
+    public async Task Speichern_Aendern_BehaeltDieAuswahlUndFuelltDasFormularNeu(string liste)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung);
+        Waehlen(seite, liste);
+        var id = seite.Ausgewaehltes?.Id;
+        var namen = Namen(seite).ToList();
+        seite.Name = liste + "  ";
+        seite.Quelle = " Neu ";
+        seite.Eintragsliste.Eintraege[0].PunkteText = "1500";
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Ausgewaehltes?.Id.Should().Be(id);
+        (seite.Name, seite.Quelle).Should().Be((liste, "Neu"));
+        Namen(seite).Should().Equal(namen);
+        RanglistenPunkte.Lesen(seite.Eintragsliste.Eintraege[0].PunkteText, seite.Art).Should().Be(1500);
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse("nach dem Speichern ist nichts geändert");
     }
 
     /// <summary>Fünf Nationalmannschaften und drei Länder, je eine Rangliste darüber.</summary>
