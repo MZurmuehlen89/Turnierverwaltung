@@ -228,9 +228,11 @@ public static class MannschaftsSeitenBuilder
 
     // ── Bausteine ─────────────────────────────────────────────────────────
 
+#pragma warning disable S107 // kleiner privater Baustein, zwei Parameter optional; die Aufrufe lesen sich als Tabelle (#514)
     private static Kennzahl Wert<T>(
         string bezeichnung, double eigenerWert, IReadOnlyList<T> rangliste, Func<T, double> wert,
         bool hoeherIstBesser, string? erlaeuterung = null, string format = "0")
+#pragma warning restore S107
     {
         int platz = MannschaftsStatistikBerechnung.Platz(eigenerWert, rangliste.Select(wert), hoeherIstBesser);
         return new Kennzahl(bezeichnung, eigenerWert.ToString(format), PlatzText(platz, rangliste.Count), erlaeuterung);
