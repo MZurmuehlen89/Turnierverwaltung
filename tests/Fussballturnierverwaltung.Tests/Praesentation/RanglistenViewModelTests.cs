@@ -83,6 +83,7 @@ public class RanglistenViewModelTests
 
         seite.Fehlermeldung.Should().BeNull();
         seite.Art.Should().Be(RanglistenArt.Laender);
+        Namen(seite).Should().Equal("Italien");
         seite.ArtWaehlbar.Should().BeFalse("nach dem Speichern ist die Art fest");
     }
 
@@ -143,6 +144,9 @@ public class RanglistenViewModelTests
         await HinzufuegenAsync(seite, "Spanien");
         seite.Ligapyramide.AbschnittHinzufuegenCommand.Execute(null);
         seite.Ligapyramide.Abschnitte[0].Name = "Oben";
+        seite.Ligapyramide.Profigrenze = 1;
+        var pokalsiegerId = umgebung.Kontext.Mannschaften.Single(m => m.Name == "Belgien").Id;
+        seite.Ligapyramide.PokalsiegerId = pokalsiegerId;
 
         await seite.SpeichernCommand.ExecuteAsync(null);
 
@@ -153,6 +157,8 @@ public class RanglistenViewModelTests
         DateOnly.FromDateTime(seite.Datum.GetValueOrDefault().Date).Should().Be(new DateOnly(2025, 6, 30));
         Namen(seite).Should().Equal("Spanien");
         Baender(seite).Should().Equal("Oben · Spielklasse 1");
+        seite.Ligapyramide.ProfigrenzeOderNull().Should().Be(1);
+        seite.Ligapyramide.PokalsiegerId.Should().Be(pokalsiegerId);
         seite.SpeichernCommand.CanExecute(null).Should().BeFalse("nach dem Speichern ist nichts geändert");
     }
 

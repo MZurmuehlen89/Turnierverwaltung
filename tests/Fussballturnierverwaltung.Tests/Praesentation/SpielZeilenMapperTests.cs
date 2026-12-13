@@ -50,6 +50,42 @@ public class SpielZeilenMapperTests
     }
 
     [Fact]
+    public void Zeilen_KoRunde_BehaltenDieReihenfolge_MitKuerzelDerPaarung()
+    {
+        var spiele = new[]
+        {
+            Spiel(13, 1, _halbfinale, _anton, _berta, ergebnis: Ergebnis(2, 1)),
+            Spiel(14, 2, _halbfinale, _berta, _anton),
+            Spiel(15, 3, _halbfinale, _berta, _anton, ergebnis: Ergebnis(1, 0), hinspielId: 13)
+        };
+
+        var zeilen = SpielZeilenMapper.Zeilen(spiele, _halbfinale, _runden);
+
+        zeilen.Select(z => (z.Id, z.KoLabel, z.GesamtText, z.IstPaarungsStart)).Should().Equal(
+            (13, "HF 1 H", "", false), (14, "HF 2 H", "", false), (15, "HF 1 R", "", false));
+    }
+
+    /// <summary>Gruppenbezeichnung und Platzhalter hängen an allen Runden des Turniers (#710).</summary>
+    [Fact]
+    public void Zeilen_BeiZweiGruppenphasen_ZeigenNummernUndUebersetzenDiePlatzhalter()
+    {
+        var vorrunde = new TurnierRunde { Id = 4, Name = "Vorrunde", Reihenfolge = 1, Rundenart = Rundenart.Gruppenphase };
+        var zwischenrunde = new TurnierRunde
+            { Id = 5, Name = "Zwischenrunde", Reihenfolge = 2, Rundenart = Rundenart.Gruppenphase };
+        var spiele = new[]
+        {
+            Spiel(51, 1, vorrunde, _anton, _berta),
+            Spiel(52, 2, zwischenrunde, heimPlatzhalter: "1. Gruppe C")
+        };
+        spiele[0].GruppenNummer = 2;
+
+        var zeilen = SpielZeilenMapper.MannschaftsZeilen(spiele, [vorrunde, zwischenrunde]);
+
+        zeilen.Select(z => (z.HeimName, z.GruppeAnzeige, z.RundeAnzeige)).Should().Equal(
+            ("Anton", "Gr.2", "Vorrunde · Gr.2"), ("1. Gruppe 3", "", "Zwischenrunde"));
+    }
+
+    [Fact]
     public void SpielplanZeilen_GruppenphaseZeigtGespeicherteGruppeVorDerZuordnung()
     {
         var spiele = new[]
