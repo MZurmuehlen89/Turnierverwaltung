@@ -12,11 +12,23 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 /// Simulation).</summary>
 internal static class SpielZeilenMapper
 {
+    /// <summary>Was für alle Zeilen eines Aufrufs gleich ist. Die Runde gehört nicht dazu: In der Mannschaftsansicht
+    /// hat jedes Spiel seine eigene.</summary>
+    private sealed record Zeilenkontext(
+        IReadOnlyList<TurnierRunde> AlleRunden,
+        IReadOnlyDictionary<int, int>? TeamGruppeMap = null,
+        IReadOnlyDictionary<int, (string? Heim, string? Auswaerts)>? Vorschau = null,
+        bool Mannschaftsansicht = false);
+
+    /// <summary>Die Stelle eines Spiels in seiner Paarung.</summary>
+    private readonly record struct Paarungsstelle(int Nummer, bool IstStart = false);
+
     /// <summary>Zeilen in der gelieferten Reihenfolge.</summary>
     public static List<SpielZeile> Zeilen(IReadOnlyList<Spiel> spiele, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden)
     {
         var paarungsNummern = KoPaarungen.PaarungsNummern(spiele);
-        return spiele.Select(s => Zeile(s, runde, alleRunden, paarungsNummern[s.Id])).ToList();
+        var kontext = new Zeilenkontext(alleRunden);
+        return spiele.Select(s => Zeile(s, runde, kontext, new Paarungsstelle(paarungsNummern[s.Id]))).ToList();
     }
 
     /// <summary>Zeilen des Spielplans: mit Gruppe und Platzhalter-Vorschau, K.-o.-Runden mit Hin-/Rückspiel
@@ -36,6 +48,7 @@ internal static class SpielZeilenMapper
             .Where(s => !s.IstRueckspiel && s.Ergebnis is not null)
             .ToDictionary(s => s.Id, s => s.Ergebnis!);
 
+        var kontext = new Zeilenkontext(alleRunden, teamGruppeMap, vorschau);
         var zeilen = new List<SpielZeile>(spiele.Count);
         int? letztePaarung = null;
         foreach (var s in reihenfolge)
@@ -47,7 +60,7 @@ internal static class SpielZeilenMapper
             var hinspielErgebnis = nachPaarung && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
-            zeilen.Add(Zeile(s, runde, alleRunden, paarung, teamGruppeMap, vorschau, hinspielErgebnis, paarungsStart));
+            zeilen.Add(Zeile(s, runde, kontext, new Paarungsstelle(paarung, paarungsStart), hinspielErgebnis));
         }
         return zeilen;
     }
@@ -62,23 +75,22 @@ internal static class SpielZeilenMapper
             .Where(s => !s.IstRueckspiel && s.Ergebnis is not null)
             .ToDictionary(s => s.Id, s => s.Ergebnis!);
 
+        var kontext = new Zeilenkontext(alleRunden, Mannschaftsansicht: true);
         return spiele.Select(s =>
         {
             bool istKo = s.TurnierRunde.Rundenart.IstKoRunde();
             var hinspielErgebnis = istKo && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
-            return Zeile(s, s.TurnierRunde, alleRunden, paarungsNummer: 0, hinspielErgebnis: hinspielErgebnis,
-                mannschaftsansicht: true);
+            return Zeile(s, s.TurnierRunde, kontext, new Paarungsstelle(Nummer: 0), hinspielErgebnis);
         }).ToList();
     }
 
     private static SpielZeile Zeile(
-        Spiel s, TurnierRunde? runde, IReadOnlyList<TurnierRunde> alleRunden, int paarungsNummer,
-        IReadOnlyDictionary<int, int>? teamGruppeMap = null,
-        IReadOnlyDictionary<int, (string? Heim, string? Auswaerts)>? vorschau = null,
-        SpielErgebnis? hinspielErgebnis = null, bool istPaarungsStart = false, bool mannschaftsansicht = false)
+        Spiel s, TurnierRunde? runde, Zeilenkontext kontext, Paarungsstelle stelle, SpielErgebnis? hinspielErgebnis = null)
     {
+        var (alleRunden, teamGruppeMap, vorschau, mannschaftsansicht) = kontext;
+        var (paarungsNummer, istPaarungsStart) = stelle;
         (string? Heim, string? Auswaerts) vor = default;
         vorschau?.TryGetValue(s.Id, out vor);
         var art = runde is null ? Gruppenbezeichnung.Buchstaben : Gruppenbezeichnungen.Bestimmen(runde, alleRunden);
