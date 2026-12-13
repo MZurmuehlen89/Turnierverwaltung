@@ -50,6 +50,13 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         // hinweg, da beide ViewModels per Transient-Scope bei jeder Navigation neu erzeugt werden.
         TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm], turnierAuswahlService, vorlagenUmschaltbar: true);
 
+        ReiterVerbinden();
+        NeuLadenNachAenderungenVerbinden();
+    }
+
+    /// <summary>Gemeinsamer Schutz, Auswahl und Rückfragen der drei Reiter; nur einmal, aus dem Konstruktor.</summary>
+    private void ReiterVerbinden()
+    {
         // Aktionen aller Reiter reihen sich hinter einen Turnierwechsel ein und umgekehrt (#416, analog #413/#415).
         TurnierkopfVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
         RundenVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
@@ -82,7 +89,11 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         TabKoordinator.InstanzVerlassenBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
         TurnierkopfVm.VorAenderungBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
         RundenVm.VorAenderungBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
+    }
 
+    /// <summary>Was ein Reiter speichert, laden die anderen neu; nur einmal, aus dem Konstruktor.</summary>
+    private void NeuLadenNachAenderungenVerbinden()
+    {
         // Nach Speichern/Löschen/Statuswechsel im Turnierkopf-Tab die geteilte Instanzliste neu laden und die
         // (ggf. neue) Instanz erneut auswählen — löst über AusgewaehlteInstanzGesetzt automatisch den Reload
         // der übrigen Tabs mit aus. Über denselben TabKoordinator-Lock wie die Weiterreichung selbst (#338)
