@@ -33,8 +33,20 @@ public static partial class Testdatenbanken
             && jetztUtc - angelegt > Restalter;
     }
 
-    public static Task LoeschenAsync(string grundverbindung, string name) =>
-        LoeschbefehlAsync(grundverbindung, $"DROP DATABASE IF EXISTS {Bezeichner(name)} WITH (FORCE)");
+    public static async Task LoeschenAsync(string grundverbindung, string name)
+    {
+        try
+        {
+            await LoeschbefehlAsync(grundverbindung, $"DROP DATABASE IF EXISTS {Bezeichner(name)} WITH (FORCE)");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            // FORCE darf einen Prozess ohne Rolle nicht beenden – einen Autovacuum-Worker in der frischen Datenbank oder
+            // eine Verbindung im Aufbau („keine Berechtigung, um Prozess zu beenden“, #787). Ohne FORCE beendet
+            // PostgreSQL Autovacuum selbst und wartet bis zu 5 s, bis die übrigen Verbindungen weg sind.
+            await LoeschbefehlAsync(grundverbindung, $"DROP DATABASE IF EXISTS {Bezeichner(name)}");
+        }
+    }
 
     /// <summary>Löscht Reste abgebrochener Läufe (<see cref="IstAlterRest"/>). Ohne FORCE: Eine Datenbank, mit der
     /// noch jemand verbunden ist, bleibt stehen.</summary>
