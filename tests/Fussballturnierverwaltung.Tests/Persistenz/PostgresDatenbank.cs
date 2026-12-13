@@ -31,8 +31,6 @@ public sealed class PostgresDatenbank : IAsyncLifetime
     {
         try
         {
-            await _aufraeumen.GetOrAdd(Grundverbindung,
-                g => new Lazy<Task>(() => Testdatenbanken.AlteResteLoeschenAsync(g, DateTime.UtcNow))).Value;
             await using var context = NeuerContext();
             await context.Database.MigrateAsync();
             Verfuegbar = true;
@@ -40,7 +38,13 @@ public sealed class PostgresDatenbank : IAsyncLifetime
         catch (NpgsqlException) when (string.IsNullOrWhiteSpace(_vorgabe))
         {
             // Kein lokales PostgreSQL – die Tests melden sich als übersprungen.
+            return;
         }
+
+        // Erst wenn der Server erreichbar ist und außerhalb des catch: Ein Fehler beim Aufräumen soll rot werden,
+        // nicht alle Tests still überspringen.
+        await _aufraeumen.GetOrAdd(Grundverbindung,
+            g => new Lazy<Task>(() => Testdatenbanken.AlteResteLoeschenAsync(g, DateTime.UtcNow))).Value;
     }
 
     /// <summary>Löscht auch nach gescheiterter Initialisierung: <c>MigrateAsync</c> kann die Datenbank schon angelegt

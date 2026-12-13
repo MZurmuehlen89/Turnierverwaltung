@@ -7,7 +7,7 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
 No mocking framework is used — generators and validators are instantiated directly. Integration tests use the EF Core InMemory provider. What only a real
 PostgreSQL shows (German collation, umlaut search, connection errors) is tested in `Persistenz/` against a database of
 its own per class (`PostgresDatenbank`, #49): in CI a `postgres:17` service container (`TURNIERVERWALTUNG_TEST_POSTGRES`
-set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Einrichten.ps1`; without one they are skipped.
+set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Einrichten.ps1`; without one they are skipped. Own databases: `Testdatenbanken` (#787).
 
 **Runner:** xunit.v3 on the Microsoft Testing Platform (MTP v2), fixed repo-wide in `global.json` (#497). Every test project in this repo must use MTP too — `dotnet test` cannot mix runners. MTP syntax differs from VSTest: the project is passed with `--project`, filters use `--filter-class`/`--filter-method` (xunit options) instead of `--filter`, coverage is `--coverage --coverage-output-format cobertura` (`Microsoft.Testing.Extensions.CodeCoverage`; coverlet does not run under MTP). Results land in `TestResults\` of the current directory (git-ignored).
 

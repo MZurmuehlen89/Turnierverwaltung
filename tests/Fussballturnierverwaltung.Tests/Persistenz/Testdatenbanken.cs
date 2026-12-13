@@ -58,9 +58,10 @@ public static partial class Testdatenbanken
             {
                 await LoeschbefehlAsync(grundverbindung, $"DROP DATABASE IF EXISTS {Bezeichner(name)}");
             }
-            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ObjectInUse)
+            catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.ObjectInUse or PostgresErrorCodes.InsufficientPrivilege)
             {
-                // Noch in Benutzung – ein späterer Lauf versucht es wieder.
+                // Noch in Benutzung – ein späterer Lauf versucht es wieder. Oder die Datenbank gehört einer anderen
+                // Anmeldung: Deren Läufe räumen sie selbst auf.
             }
         }
     }

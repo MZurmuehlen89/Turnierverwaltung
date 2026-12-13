@@ -20,12 +20,20 @@ public sealed class DatenbankSperre : IAsyncDisposable
     {
         var verwaltung = new NpgsqlConnectionStringBuilder(grundverbindung) { Database = "postgres", Pooling = false }.ConnectionString;
         var verbindung = new NpgsqlConnection(verwaltung);
-        await verbindung.OpenAsync();
-        var transaktion = await verbindung.BeginTransactionAsync();
-        await using var befehl = new NpgsqlCommand(
-            $"COMMENT ON DATABASE \"{datenbank}\" IS 'gesperrt (#787)'", verbindung, transaktion);
-        await befehl.ExecuteNonQueryAsync();
-        return new DatenbankSperre(verwaltung, verbindung, transaktion);
+        try
+        {
+            await verbindung.OpenAsync();
+            var transaktion = await verbindung.BeginTransactionAsync();
+            await using var befehl = new NpgsqlCommand(
+                $"COMMENT ON DATABASE \"{datenbank}\" IS 'gesperrt (#787)'", verbindung, transaktion);
+            await befehl.ExecuteNonQueryAsync();
+            return new DatenbankSperre(verwaltung, verbindung, transaktion);
+        }
+        catch
+        {
+            await verbindung.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Wartet, bis eine Sitzung mit einem Befehl, der so beginnt, an einer Sperre hängt. Eigene Verbindung:

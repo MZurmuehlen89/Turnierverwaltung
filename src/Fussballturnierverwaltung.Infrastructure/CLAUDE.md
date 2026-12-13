@@ -17,6 +17,9 @@ PostgreSQL (15+, Npgsql) since #49 – SQL Server is gone, its 55 migrations liv
   sometimes reaches the client as `ConnectionReset` instead of the server's message. `Verbindungspruefung` retries opening
   exactly once for that; never extend this to all connections (`EnableRetryOnFailure` repeats writes, #740).
   Tests: `VerbindungsabbruchTests` with `AnmeldungsTestServer`.
+- **Commands on database level** (`CREATE`/`DROP`/`ALTER DATABASE`, `DatenbankSicherungService.VerwaltenAsync`) run
+  without command timeout (#787): `DROP DATABASE` marks the database invalid, then waits for a checkpoint that can take
+  minutes under load; a cancel there leaves an unusable database with all its files.
 - **Collation:** every text column uses the ICU collation `deutsch` (de-DE, deterministic) defined in the model
   (`TurnierverwaltungDbContext.ConfigureConventions`), so a database created by the app sorts like one from the setup
   script. Deterministic means `==` and unique indexes distinguish upper/lower case – normalise keys on save
