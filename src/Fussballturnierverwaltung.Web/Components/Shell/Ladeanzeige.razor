@@ -1,0 +1,56 @@
+@using Fussballturnierverwaltung.Application.Diagnose
+@using MudBlazor
+@implements IDisposable
+@inject SitzungsAblauf Sitzung
+
+@* Zentrale Ladeanzeige (#323, #794 K8): nur die Vorgänge der eigenen Sitzung. Wie in WinUI erscheint der Balken
+   erst nach 300 ms und der Text nach 2 s (LadeanzeigeStand); data-status meldet den Zustand sofort, für Tests
+   (Bereit/Beschaeftigt wie AutomationProperties.ItemStatus der WinUI-Befehlsleiste). Belegt immer dieselbe Höhe,
+   damit beim Ein- und Ausblenden nichts springt. *@
+<div class="ladeanzeige" data-testid="Hauptfenster.Ladezustand" data-status="@(_offen ? "Beschaeftigt" : "Bereit")">
+    @if (_stand.BalkenSichtbar)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Size="Size.Small" aria-label="Lädt" />
+    }
+    @if (_stand.Text is { } text)
+    {
+        <div class="ladeanzeige-text" role="status">@text</div>
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan _takt = TimeSpan.FromMilliseconds(100);
+
+    private LadeanzeigeStand _stand = LadeanzeigeStand.Keine;
+    private bool _offen;
+    private Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _timer = new Timer(_ => Pruefen());
+        AblaufVorgang.Geaendert += Pruefen;
+        Aktualisieren();
+    }
+
+    // Feuert für die Vorgänge aller Sitzungen und auf beliebigem Thread; der Timer läuft nur, solange einer offen ist
+    private void Pruefen() => _ = InvokeAsync(Aktualisieren);
+
+    private void Aktualisieren()
+    {
+        var offene = AblaufVorgang.Offene(Sitzung.Id);
+        var stand = LadeanzeigeStand.Ermitteln(offene);
+        var offen = offene.Count > 0;
+        _timer?.Change(offen ? _takt : Timeout.InfiniteTimeSpan, offen ? _takt : Timeout.InfiniteTimeSpan);
+        if (stand == _stand && offen == _offen) return;
+        _stand = stand;
+        _offen = offen;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        AblaufVorgang.Geaendert -= Pruefen;
+        _timer?.Dispose();
+        _timer = null;
+    }
+}

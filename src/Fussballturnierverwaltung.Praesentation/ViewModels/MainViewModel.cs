@@ -47,6 +47,12 @@ public partial class MainViewModel : ObservableObject
     public bool HatStandardAktionen => (AktuellesViewModel as IRibbonAware)?.HatStandardAktionen ?? false;
     public bool HatLoeschenAktion   => (AktuellesViewModel as IRibbonAware)?.HatLoeschenAktion ?? false;
 
+    /// <summary>Hat die offene Seite ungespeicherte Änderungen? Das Web warnt damit vor Neuladen und Schließen des Tabs
+    /// (#794 K3). Bei jedem Lesen neu ermittelt, ohne eigene Änderungsmeldung: Die Seiten melden die Eigenschaft nicht,
+    /// nur die Felder dahinter (<c>IsDirty</c>, <c>FormularAktiv</c>).</summary>
+    public bool HatUngespeicherteAenderungen =>
+        AktuellesViewModel is IHatUngespeicherteAenderungen { HatUngespeicherteAenderungen: true };
+
     public ObservableCollection<NavigationsGruppe> NavigationsGruppen { get; } = [];
 
     public MainViewModel(INavigationService navigation, ThemeService themeService, INavigationsMenue menue)

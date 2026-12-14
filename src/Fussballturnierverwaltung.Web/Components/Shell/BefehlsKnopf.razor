@@ -1,0 +1,43 @@
+@using System.Windows.Input
+@using MudBlazor
+@implements IDisposable
+
+@* Ein Knopf der Befehlsleiste (#794). Gesperrt, solange der Befehl nicht ausführbar ist: Er folgt CanExecuteChanged
+   selbst, denn die Aktionen liegen tiefer im MainViewModel, als dessen Beobachter reicht. IstAktiv gesetzt = Umschalter
+   mit sichtbar gedrücktem Zustand (wie AppBarToggleButton in WinUI, #325). *@
+<MudButton Variant="@(Primaer || IstAktiv == true ? Variant.Filled : Variant.Outlined)"
+           Color="@(Primaer ? Color.Primary : Color.Default)"
+           StartIcon="@(Symbol is { } symbol ? SymbolSvg.FuerMud(symbol) : null)"
+           Disabled="@(!(Befehl?.CanExecute(null) ?? false))"
+           OnClick="() => Ausfuehrung.AusfuehrenAsync(Befehl, Titel)"
+           aria-pressed="@(IstAktiv is { } aktiv ? (aktiv ? "true" : "false") : null)"
+           data-testid="@Kennung">@Titel</MudButton>
+
+@code {
+    [CascadingParameter] private Befehlsausfuehrung Ausfuehrung { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+    [Parameter] public string? Kennung { get; set; }
+    [Parameter] public Symbol? Symbol { get; set; }
+    [Parameter] public ICommand? Befehl { get; set; }
+    [Parameter] public bool Primaer { get; set; }
+    [Parameter] public bool? IstAktiv { get; set; }
+
+    private ICommand? _abonniert;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_abonniert, Befehl)) return;
+        if (_abonniert is not null) _abonniert.CanExecuteChanged -= Geaendert;
+        _abonniert = Befehl;
+        if (_abonniert is not null) _abonniert.CanExecuteChanged += Geaendert;
+    }
+
+    // Kann auf jedem Thread feuern
+    private void Geaendert(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_abonniert is not null) _abonniert.CanExecuteChanged -= Geaendert;
+    }
+}

@@ -1,0 +1,122 @@
+@inherits VmKomponente<MainViewModel>
+@using Fussballturnierverwaltung.Web.Oberflaeche
+@using MudBlazor
+@inject SitzungsAblauf Sitzung
+@inject IJSRuntime Js
+@inject ILogger<Rahmen> Logger
+
+@* Das Hauptfenster der Web-Oberfläche (#794) nach dem Mockup: Menü links (schmal: oben), Kopf mit Seitentitel und
+   Befehlsleiste, Ladeanzeige, Fehleranzeige, darunter die Seite. Eigenes Markup statt MudLayout: Das Bibliotheks-CSS
+   liegt in einer eigenen Kaskadenebene und erreicht die Shell nicht (app.css). *@
+<MudThemeProvider Theme="_theme" IsDarkMode="ViewModel.IstDunkelModus" />
+<MudPopoverProvider />
+<MudDialogProvider />
+
+<CascadingValue Value="_ausfuehrung" IsFixed="true">
+    <div class="rahmen" data-testid="Hauptfenster">
+        <nav class="menue" aria-label="Hauptmenü" data-testid="Hauptfenster.Menue">
+            <div class="menue-kopf">
+                <div class="menue-titel">Turnierverwaltung</div>
+                <div class="menue-sitzung">Sitzung @Sitzung.Id</div>
+            </div>
+            @foreach (var gruppe in ViewModel.NavigationsGruppen)
+            {
+                <div class="menue-gruppe" role="group" aria-label="@gruppe.Titel">
+                    <div class="menue-gruppentitel" aria-hidden="true">@gruppe.Titel</div>
+                    @foreach (var eintrag in gruppe.Eintraege)
+                    {
+                        <button type="button" class="menue-eintrag" aria-current="@(eintrag.IstAktiv ? "page" : null)"
+                                data-testid="@eintrag.AutomationId" data-status="@eintrag.Status"
+                                @onclick="() => _ausfuehrung.AusfuehrenAsync(eintrag.Befehl, eintrag.Titel, wiederholbar: true)">@eintrag.Titel</button>
+                    }
+                </div>
+            }
+        </nav>
+
+        <main class="hauptbereich">
+            <header class="kopf" data-testid="Hauptfenster.Befehlsleiste" aria-label="@ViewModel.RibbonTabTitel">
+                @if (ViewModel.HatRibbonBereich)
+                {
+                    <h1 class="seitentitel">@ViewModel.RibbonTabTitel</h1>
+                }
+                <Befehlsleiste ViewModel="ViewModel" />
+                <span class="abstand"></span>
+                @if (ViewModel.HatUngespeicherteAenderungen)
+                {
+                    <span class="ungespeichert" data-testid="Hauptfenster.Ungespeichert">● Ungespeicherte Änderungen</span>
+                }
+                <MudButton Variant="Variant.Outlined" StartIcon="@(ViewModel.IstDunkelModus ? _sonne : _mond)"
+                           OnClick="ThemeUmschaltenAsync"
+                           aria-label="Farbmodus wechseln" data-testid="Hauptfenster.Modus">@(ViewModel.IstDunkelModus ? "Hell" : "Dunkel")</MudButton>
+            </header>
+            <Ladeanzeige />
+
+            <section class="seite">
+                @if (_ausfuehrung.Meldung is { } meldung)
+                {
+                    <Fehleranzeige Text="@meldung.Text" Wiederholen="WiederholenFuer(meldung)"
+                                   Schliessen="_ausfuehrung.MeldungSchliessen" />
+                }
+                @* Je Seite eine eigene Grenze: Ein Fehler der alten Seite bleibt nicht über der neuen stehen *@
+                <ErrorBoundary @ref="_grenze" @key="ViewModel.AktuellesViewModel">
+                    <ChildContent>
+                        @if (ViewModel.AktuellesViewModel is not { } seite)
+                        {
+                            <p class="hinweis">Bitte im Menü eine Seite wählen.</p>
+                        }
+                        else if (SeitenZuordnung.Komponente(seite.GetType()) is { } komponente)
+                        {
+                            <DynamicComponent Type="komponente" Parameters="@(new Dictionary<string, object> { ["ViewModel"] = seite })" />
+                        }
+                        else
+                        {
+                            <p class="hinweis">Diese Seite gibt es im Browser noch nicht.</p>
+                        }
+                    </ChildContent>
+                    <ErrorContent Context="fehler">
+                        <Fehleranzeige Text="@($"Die Seite konnte nicht angezeigt werden: {fehler.Message}")" Wiederholen="() => _grenze?.Recover()" />
+                    </ErrorContent>
+                </ErrorBoundary>
+            </section>
+        </main>
+    </div>
+</CascadingValue>
+
+@code {
+    private static readonly MudTheme _theme = WebTheme.Erstellen();
+    private static readonly string _mond = SymbolSvg.FuerMud(SymbolSvg.MOND);
+    private static readonly string _sonne = SymbolSvg.FuerMud(SymbolSvg.SONNE);
+
+    private Befehlsausfuehrung _ausfuehrung = null!;
+    private ErrorBoundary? _grenze;
+    private bool _verlassenGeschuetzt;
+
+    protected override void OnInitialized()
+    {
+        _ausfuehrung = new Befehlsausfuehrung(Logger);
+        _ausfuehrung.Geaendert += NeuZeichnen;
+    }
+
+    /// <summary>Neuladen und Schließen des Tabs fragen nach, genau solange die Seite ungespeicherte Änderungen hat (K3).
+    /// Der Browser zeigt dabei seinen eigenen Text, ein eigener ist nicht erlaubt.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var schuetzen = ViewModel.HatUngespeicherteAenderungen;
+        if (schuetzen == _verlassenGeschuetzt) return;
+        _verlassenGeschuetzt = schuetzen;
+        await Js.InvokeVoidAsync("turnierverwaltung.verlassenSchuetzen", schuetzen);
+    }
+
+    private Task ThemeUmschaltenAsync() => _ausfuehrung.AusfuehrenAsync(ViewModel.ThemeUmschaltenCommand, "Farbmodus wechseln");
+
+    private EventCallback WiederholenFuer(Fehlermeldung meldung) =>
+        meldung.Wiederholen is { } wiederholen ? EventCallback.Factory.Create(this, wiederholen) : default;
+
+    private void NeuZeichnen() => _ = InvokeAsync(StateHasChanged);
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _ausfuehrung.Geaendert -= NeuZeichnen;
+        base.Dispose(disposing);
+    }
+}

@@ -1,0 +1,18 @@
+@* Eine RibbonAktion als Knopf, als Flyout mit Unteraktionen oder als Flyout mit Umschaltern (#794). *@
+@if (Aktion.ToggleUnterpunkte is { Count: > 0 })
+{
+    <UmschalterMenue Aktion="Aktion" />
+}
+else if (Aktion.Unteraktionen is { Count: > 0 })
+{
+    <AktionsMenue Aktion="Aktion" />
+}
+else
+{
+    <BefehlsKnopf Titel="@Aktion.Header" Kennung="@Aktion.AutomationId" Symbol="Aktion.Symbol" Befehl="Aktion.Befehl"
+                  IstAktiv="Aktion.IstAktiv" />
+}
+
+@code {
+    [Parameter, EditorRequired] public RibbonAktion Aktion { get; set; } = null!;
+}

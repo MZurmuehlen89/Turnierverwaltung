@@ -1,0 +1,53 @@
+@using MudBlazor
+
+@* Knopf mit Flyout aus an- und abschaltbaren Optionen samt Infotext (RibbonAktion.ToggleUnterpunkte, z. B.
+   „Auslosungs-Regeln“). Bleibt beim Umschalten offen. Wie in WinUI: Optionen derselben ExklusivGruppe schließen sich
+   aus, hier nur in der Anzeige; die Nebenwirkung übernimmt Setzen. Ein gesperrter Umschalter nennt den Grund. *@
+<MudMenu Label="@Aktion.Header" Variant="Variant.Outlined" StartIcon="@Symbolbild" EndIcon="@_aufklappen"
+         AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" data-testid="@Aktion.AutomationId">
+    <div class="umschalter-liste">
+        @foreach (var umschalter in Aktion.ToggleUnterpunkte ?? [])
+        {
+            <div class="umschalter">
+                <MudCheckBox T="bool" Value="Stand(umschalter)" ValueChanged="wert => Setzen(umschalter, wert)"
+                             Label="@umschalter.Header" Disabled="@(umschalter.SperrHinweis is not null)" Color="Color.Primary"
+                             data-testid="@umschalter.AutomationId" />
+                @if ((umschalter.SperrHinweis ?? umschalter.Beschreibung) is { Length: > 0 } text)
+                {
+                    <div class="umschalter-text">@text</div>
+                }
+            </div>
+        }
+    </div>
+</MudMenu>
+
+@code {
+    private static readonly string _aufklappen = SymbolSvg.FuerMud(SymbolSvg.AUFKLAPPEN);
+
+    [Parameter, EditorRequired] public RibbonAktion Aktion { get; set; } = null!;
+
+    // Angezeigter Zustand je Umschalter; die Liste kommt bei jeder Änderung neu aus dem ViewModel
+    private readonly Dictionary<RibbonToggleAktion, bool> _stand = [];
+    private IReadOnlyList<RibbonToggleAktion>? _liste;
+
+    private string? Symbolbild => Aktion.Symbol is { } symbol ? SymbolSvg.FuerMud(symbol) : null;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_liste, Aktion.ToggleUnterpunkte)) return;
+        _liste = Aktion.ToggleUnterpunkte;
+        _stand.Clear();
+    }
+
+    private bool Stand(RibbonToggleAktion umschalter) => _stand.GetValueOrDefault(umschalter, umschalter.IstAktiv);
+
+    private void Setzen(RibbonToggleAktion umschalter, bool wert)
+    {
+        Ablaufprotokoll.Bedienung($"{Aktion.Header} → {umschalter.Header}: {(wert ? "an" : "aus")}");
+        _stand[umschalter] = wert;
+        if (wert && umschalter.ExklusivGruppe is { } gruppe)
+            foreach (var anderer in (_liste ?? []).Where(u => u != umschalter && u.ExklusivGruppe == gruppe))
+                _stand[anderer] = false;
+        umschalter.Setzen(wert);
+    }
+}

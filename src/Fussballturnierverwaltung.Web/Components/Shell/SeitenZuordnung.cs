@@ -1,0 +1,11 @@
+namespace Fussballturnierverwaltung.Web.Components.Shell;
+
+/// <summary>Gegenstück zum <c>ViewModelTemplateSelector</c> der WinUI: ViewModel-Typ → Komponente der Seite (#794).
+/// Eine Seite kommt hierher, sobald es ihre Komponente gibt; das Menü (<c>WebNavigationsMenue</c>) bietet nur Seiten
+/// an, die das Web schon hat.</summary>
+public static class SeitenZuordnung
+{
+    private static readonly Dictionary<Type, Type> _seiten = [];
+
+    public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);
+}

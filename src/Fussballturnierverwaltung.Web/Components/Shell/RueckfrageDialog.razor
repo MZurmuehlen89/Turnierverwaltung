@@ -1,0 +1,27 @@
+@using MudBlazor
+
+@* Rückfrage und Bestätigung der Web-Oberfläche (#794), gezeigt vom WebDialogService. Knopfreihenfolge wie im Mockup:
+   Abbrechen links, der Hauptknopf rechts außen. Kennungen nach den Knopfrollen des WinUI-ContentDialog. *@
+<MudDialog data-testid="Dialog" ContentClass="rueckfrage-text">
+    <DialogContent>@Text</DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" data-testid="Dialog.Schliessen"
+                   OnClick="() => Dialog.Close(DialogResult.Ok(DialogKnopfRolle.Schliessen))">Abbrechen</MudButton>
+        @foreach (var knopf in Knoepfe.Reverse())
+        {
+            <MudButton Variant="@(knopf.Rolle == DialogKnopfRolle.Primaer ? Variant.Filled : Variant.Outlined)"
+                       Color="@(knopf.Rolle == DialogKnopfRolle.Primaer ? Color.Primary : Color.Default)"
+                       data-testid="@($"Dialog.{knopf.Rolle}")"
+                       OnClick="() => Dialog.Close(DialogResult.Ok(knopf.Rolle))">@knopf.Text</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    /// <summary>Die Knöpfe außer „Abbrechen“, der wichtigste zuerst.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<DialogKnopf> Knoepfe { get; set; } = [];
+}

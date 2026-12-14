@@ -69,7 +69,7 @@ public class SchichtabhaengigkeitenTests
     public void Web_HaengtNichtVonWinUiOderWindowsAb()
     {
         // Der Web-Server läuft eigenständig (Hosting-Variante 2, #611) und auf Linux-Runnern (#796)
-        Types.InAssembly(WebAssembly)
+        Types.InAssembly(Schichten.WebAssembly) // qualifiziert: bUnit bringt einen Namensraum WebAssembly mit
             .Should().NotHaveDependencyOnAny(WINUI, "Microsoft.UI", "Microsoft.Windows", "Windows", "WinRT")
             .SollteErfuelltSein();
     }

@@ -1,0 +1,26 @@
+@using MudBlazor
+
+@* Knopf mit Flyout aus sofort ausgeführten Unteraktionen (RibbonAktion.Unteraktionen, z. B. „Simulieren“). Ein
+   gesperrter Punkt nennt den Grund in Klammern dahinter (#479), wie in WinUI. *@
+<MudMenu Label="@Aktion.Header" Variant="Variant.Outlined" StartIcon="@Symbolbild" EndIcon="@_aufklappen"
+         AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" data-testid="@Aktion.AutomationId">
+    @foreach (var unteraktion in Aktion.Unteraktionen ?? [])
+    {
+        <MudMenuItem Disabled="@(unteraktion.SperrHinweis is not null || !unteraktion.Befehl.CanExecute(null))"
+                     Icon="@(unteraktion.Symbol is { } symbol ? SymbolSvg.FuerMud(symbol) : null)"
+                     OnClick="() => Ausfuehrung.AusfuehrenAsync(unteraktion.Befehl, unteraktion.Header)"
+                     data-testid="@unteraktion.AutomationId">
+            @(unteraktion.SperrHinweis is { Length: > 0 } hinweis ? $"{unteraktion.Header} ({hinweis})" : unteraktion.Header)
+        </MudMenuItem>
+    }
+</MudMenu>
+
+@code {
+    private static readonly string _aufklappen = SymbolSvg.FuerMud(SymbolSvg.AUFKLAPPEN);
+
+    [CascadingParameter] private Befehlsausfuehrung Ausfuehrung { get; set; } = null!;
+
+    [Parameter, EditorRequired] public RibbonAktion Aktion { get; set; } = null!;
+
+    private string? Symbolbild => Aktion.Symbol is { } symbol ? SymbolSvg.FuerMud(symbol) : null;
+}

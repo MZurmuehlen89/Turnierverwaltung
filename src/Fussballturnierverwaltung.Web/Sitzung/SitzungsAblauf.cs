@@ -10,10 +10,15 @@ namespace Fussballturnierverwaltung.Web.Sitzung;
 /// ExecutionContext in alles, was die Aktivität startet. Liegt im Circuit-Scope.</summary>
 public sealed class SitzungsAblauf : CircuitHandler
 {
+    private readonly TaskCompletionSource _beendet = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private SynchronizationContext? _oberflaeche;
 
     /// <summary>Kennung der Sitzung, nur für Ladeanzeige und Log.</summary>
     public string Id { get; } = Guid.NewGuid().ToString("N")[..8];
+
+    /// <summary>Endet, wenn die Sitzung geschlossen wird (Tab zu, Verbindung endgültig weg), noch vor der Freigabe
+    /// ihrer Dienste.</summary>
+    public Task Beendet => _beendet.Task;
 
     /// <summary>Vom Wurzel-Bauteil beim ersten Rendern aufgerufen: Dort ist der aktuelle Kontext der der Sitzung.
     /// Der Handler selbst läuft außerhalb davon.</summary>
@@ -27,6 +32,12 @@ public sealed class SitzungsAblauf : CircuitHandler
             OberflaechenTakt.SitzungFuerAblaufSetzen(Einreihen);
             return next(kontext);
         };
+
+    public override Task OnCircuitClosedAsync(Circuit circuit, CancellationToken cancellationToken)
+    {
+        _beendet.TrySetResult();
+        return Task.CompletedTask;
+    }
 
     private void Einreihen(Action aktion) => _oberflaeche?.Post(_ => aktion(), null);
 }

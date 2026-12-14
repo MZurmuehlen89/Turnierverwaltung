@@ -12,6 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Komponententests der Web-Oberfläche (#794, MIT); Ende-zu-Ende mit Playwright folgt in #796 -->
+    <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="FluentAssertions" Version="8.11.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
     <!-- Konfiguration im Arbeitsspeicher für die Vorgabe der Datenbankverbindung (#49) -->

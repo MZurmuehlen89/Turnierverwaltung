@@ -1,0 +1,23 @@
+@* Anzeige bei Verbindungsabbruch (#794 K3), statisch gerendert in App: Blazor findet das Element an seiner Kennung
+   components-reconnect-modal, setzt je Zustand eine Klasse daran (show, retrying, failed, rejected, paused,
+   resume-failed) und meldet den Wechsel als Ereignis; turnierverwaltung.js öffnet es modal. Der modale Dialog sperrt
+   die Oberfläche darunter, Eingaben gehen bis zur Wiederverbindung nicht verloren. Ist die Sitzung am Server weg,
+   hilft nur Neuladen. *@
+<dialog id="components-reconnect-modal" class="verbindung" aria-labelledby="verbindung-titel" data-testid="Verbindung" data-nosnippet>
+    <div class="verbindung-meldung" role="alert">
+        <strong id="verbindung-titel">
+            <span class="verbindung-bei-versuch">Verbindung zum Server unterbrochen.</span>
+            <span class="verbindung-bei-fehlschlag">Keine Verbindung zum Server.</span>
+            <span class="verbindung-bei-pause">Die Sitzung ist angehalten.</span>
+        </strong>
+        <span class="verbindung-bei-erstem-versuch">Neue Verbindung wird aufgebaut. Eingaben sind bis dahin gesperrt, nichts geht verloren.</span>
+        <span class="verbindung-bei-wiederholung">
+            Neuer Versuch in <span id="components-seconds-to-next-attempt"></span> s. Eingaben sind bis dahin gesperrt, nichts geht verloren.
+        </span>
+        <span class="verbindung-bei-fehlschlag">Ein neuer Versuch startet, sobald diese Seite wieder sichtbar ist.</span>
+        <button type="button" id="components-reconnect-button" class="verbindung-knopf verbindung-bei-fehlschlag"
+                data-testid="Verbindung.NeuVerbinden">Jetzt neu verbinden</button>
+        <button type="button" id="components-resume-button" class="verbindung-knopf verbindung-bei-pause"
+                data-testid="Verbindung.Fortsetzen">Fortsetzen</button>
+    </div>
+</dialog>

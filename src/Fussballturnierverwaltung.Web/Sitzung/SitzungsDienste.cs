@@ -34,7 +34,7 @@ public static class SitzungsDienste
             sp.GetRequiredService<IDialogService>(), sp.GetRequiredService<ILogger<NavigationService>>()));
         Sitzungsdienst<INavigationService>(services, sp => new SitzungsNavigation(sp.GetRequiredService<NavigationService>()));
 
-        Sitzungsdienst(services, _ => new WebDialogService());
+        Sitzungsdienst(services, sp => new WebDialogService(sp.GetRequiredService<MudBlazor.IDialogService>(), sp.GetRequiredService<SitzungsAblauf>()));
         Sitzungsdienst<IDialogService>(services, sp => sp.GetRequiredService<WebDialogService>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
         Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));

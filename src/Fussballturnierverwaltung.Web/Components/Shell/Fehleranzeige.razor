@@ -1,0 +1,21 @@
+@using MudBlazor
+
+@* Fehler über der Seite (#794): aus einem Befehl der Shell (Befehlsausfuehrung) oder aus der Seite selbst
+   (ErrorBoundary im Rahmen). Die Befehlsleiste bleibt bedienbar. *@
+<div role="alert" class="fehleranzeige" data-testid="Hauptfenster.Fehler">
+    <span class="fehleranzeige-text">@Text</span>
+    @if (Wiederholen.HasDelegate)
+    {
+        <MudButton Variant="Variant.Outlined" OnClick="Wiederholen" data-testid="Hauptfenster.FehlerWiederholen">Erneut laden</MudButton>
+    }
+    @if (Schliessen.HasDelegate)
+    {
+        <MudButton Variant="Variant.Text" OnClick="Schliessen" data-testid="Hauptfenster.FehlerSchliessen">Ausblenden</MudButton>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public EventCallback Wiederholen { get; set; }
+    [Parameter] public EventCallback Schliessen { get; set; }
+}

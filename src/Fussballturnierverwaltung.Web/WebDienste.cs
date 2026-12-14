@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Web.Sitzung;
+using MudBlazor.Services;
 
 namespace Fussballturnierverwaltung.Web;
 
@@ -17,6 +18,8 @@ public static class WebDienste
         services.AddPraesentation();
         services.AddSingleton(zufallsquelle);
         services.AddSingleton<INavigationsMenue, WebNavigationsMenue>();
+        // Je Sitzung: Dialoge, Popover, Schnellmeldungen der Bibliothek
+        services.AddMudServices();
         services.AddSitzungsdienste();
         return services;
     }

@@ -1,7 +1,65 @@
 // Kleine Browser-Helfer der Web-Oberfläche (#794)
-window.turnierverwaltung = {
-    // Ein Jahr gültig, nur für diese Anwendung (Theme je Browser, K9)
-    cookieSetzen: (name, wert) => {
-        document.cookie = `${name}=${encodeURIComponent(wert)}; path=/; max-age=31536000; samesite=lax`;
-    },
-};
+(() => {
+    // Der Browser zeigt beim Verlassen seinen eigenen Text; preventDefault allein reicht nicht in jedem Browser
+    const verlassenWarnen = (ereignis) => {
+        ereignis.preventDefault();
+        ereignis.returnValue = "";
+    };
+
+    window.turnierverwaltung = {
+        // Ein Jahr gültig, nur für diese Anwendung (Theme je Browser, K9)
+        cookieSetzen: (name, wert) => {
+            document.cookie = `${name}=${encodeURIComponent(wert)}; path=/; max-age=31536000; samesite=lax`;
+        },
+
+        // Neuladen, Zurück aus der App heraus und Schließen des Tabs fragen nach, solange ungespeicherte Änderungen
+        // bestehen (K3). Doppeltes Anmelden derselben Funktion ist wirkungslos.
+        verlassenSchuetzen: (aktiv) => {
+            if (aktiv) window.addEventListener("beforeunload", verlassenWarnen);
+            else window.removeEventListener("beforeunload", verlassenWarnen);
+        },
+    };
+
+    // ── Verbindungsabbruch (Verbindungsanzeige.razor, K3) ────────────────────────
+    // Nach der Vorlage von Blazor (ReconnectModal.razor.js, .NET 10)
+    const anzeige = document.getElementById("components-reconnect-modal");
+    if (!anzeige) return;
+
+    const wiederverbinden = async () => {
+        document.removeEventListener("visibilitychange", wiederverbindenWennSichtbar);
+        try {
+            // true: verbunden; false: Server erreicht, Sitzung dort unbekannt; Ausnahme: Server nicht erreichbar
+            if (await Blazor.reconnect()) return;
+            if (await Blazor.resumeCircuit()) anzeige.close();
+            else location.reload();
+        } catch {
+            document.addEventListener("visibilitychange", wiederverbindenWennSichtbar);
+        }
+    };
+
+    const wiederverbindenWennSichtbar = async () => {
+        if (document.visibilityState === "visible") await wiederverbinden();
+    };
+
+    const fortsetzen = async () => {
+        try {
+            if (!(await Blazor.resumeCircuit())) location.reload();
+        } catch {
+            anzeige.classList.replace("components-reconnect-paused", "components-reconnect-resume-failed");
+        }
+    };
+
+    anzeige.addEventListener("components-reconnect-state-changed", (ereignis) => {
+        switch (ereignis.detail.state) {
+            case "show": if (!anzeige.open) anzeige.showModal(); break;
+            case "hide": anzeige.close(); break;
+            case "failed": document.addEventListener("visibilitychange", wiederverbindenWennSichtbar); break;
+            // Die Sitzung ist am Server nicht mehr da: nur eine neue hilft
+            case "rejected": location.reload(); break;
+        }
+    });
+    // Escape schließt einen modalen Dialog; die Sperre soll bleiben, bis die Verbindung steht
+    anzeige.addEventListener("cancel", (ereignis) => ereignis.preventDefault());
+    document.getElementById("components-reconnect-button").addEventListener("click", wiederverbinden);
+    document.getElementById("components-resume-button").addEventListener("click", fortsetzen);
+})();

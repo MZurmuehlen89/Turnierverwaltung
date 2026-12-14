@@ -1,0 +1,40 @@
+@* Befehlsleiste nach dem IRibbonAware-Muster (#794), wie die CommandBar der WinUI: Standardaktionen, die Zusatzpunkte
+   zu „Neu“ als eigene Knöpfe daneben (kein Flyout, Nutzerwunsch aus #297), Löschen abgesetzt, dann die
+   RibbonZusatzGruppen. Kennungen wie in WinUI (Befehlsleiste.*). Bricht in schmalen Fenstern um. *@
+@if (ViewModel.HatRibbonBereich)
+{
+    <div class="befehlsleiste" role="toolbar" aria-label="Befehlsleiste">
+        @if (ViewModel.HatStandardAktionen)
+        {
+            <BefehlsKnopf Titel="Neu" Kennung="Befehlsleiste.Neu" Symbol="Symbol.Neu" Befehl="ViewModel.RibbonNeuBefehl" />
+            @foreach (var unterpunkt in ViewModel.RibbonNeuUnterpunkte)
+            {
+                <BefehlsAktion Aktion="unterpunkt" />
+            }
+            <BefehlsKnopf Titel="Speichern" Kennung="Befehlsleiste.Speichern" Symbol="Symbol.Speichern"
+                          Befehl="ViewModel.RibbonSpeichernBefehl" Primaer="true" />
+            <BefehlsKnopf Titel="Abbrechen" Kennung="Befehlsleiste.Abbrechen" Symbol="Symbol.Rueckgaengig"
+                          Befehl="ViewModel.RibbonAbbrechenBefehl" />
+        }
+        @if (ViewModel.HatLoeschenAktion)
+        {
+            <span class="befehlsgruppe">
+                <BefehlsKnopf Titel="Löschen" Kennung="Befehlsleiste.Loeschen" Symbol="Symbol.Loeschen"
+                              Befehl="ViewModel.RibbonLoeschenBefehl" />
+            </span>
+        }
+        @foreach (var gruppe in ViewModel.RibbonZusatzGruppen)
+        {
+            <span class="befehlsgruppe" role="group" aria-label="@gruppe.Header">
+                @foreach (var aktion in gruppe.Aktionen)
+                {
+                    <BefehlsAktion Aktion="aktion" />
+                }
+            </span>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MainViewModel ViewModel { get; set; } = null!;
+}

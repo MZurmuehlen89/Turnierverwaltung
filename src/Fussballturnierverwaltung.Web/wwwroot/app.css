@@ -1,4 +1,185 @@
+/* Web-Oberfläche (#794). Die Stile von MudBlazor liegen in der Kaskadenebene "bibliothek": Ungeschichtete Regeln
+   (alle hier) gewinnen immer gegen sie. Im Spike (#789) zentrierte das Bibliotheks-CSS sonst die Menütexte der Shell.
+   Die Shell setzt deshalb jede Eigenschaft, die sie braucht, selbst, und ihre Regeln hängen nur an eigenen Klassen –
+   so erreichen sie umgekehrt keine Bibliothekskomponente im Inhaltsbereich.
+   Farben kommen aus dem MudBlazor-Theme (Oberflaeche/WebTheme.cs) über dessen CSS-Variablen. */
+@import url("_content/MudBlazor/MudBlazor.min.css") layer(bibliothek);
+
 body {
-    font-family: Roboto, "Segoe UI", sans-serif;
     margin: 0;
+    font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+}
+
+/* ── Rahmen ──────────────────────────────────────────────────────────────── */
+.rahmen {
+    display: flex;
+    min-height: 100vh;
+    background: var(--mud-palette-background);
+    color: var(--mud-palette-text-primary);
+}
+
+.menue {
+    flex: 0 0 210px;
+    box-sizing: border-box;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--mud-palette-drawer-background);
+    color: var(--mud-palette-drawer-text);
+}
+
+.menue-kopf { padding: 0 8px; }
+.menue-titel { font-weight: 700; font-size: 16px; }
+.menue-sitzung { font-size: 12px; opacity: .8; }
+.menue-gruppe { display: flex; flex-direction: column; gap: 2px; }
+.menue-gruppentitel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; padding: 0 8px 2px; }
+
+.menue-eintrag {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Hover und Aktiv-Markierung wie in WinUI (#269): heller Schleier, aktiv 0,16 in beiden Modi */
+.menue-eintrag:hover { background: rgba(255, 255, 255, .08); }
+.menue-eintrag[aria-current="page"] { background: rgba(255, 255, 255, .16); font-weight: 500; }
+.menue-eintrag:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+.hauptbereich { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+
+.kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: var(--mud-palette-surface);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.seitentitel { margin: 0 12px 0 0; font-size: 20px; font-weight: 500; }
+.abstand { flex: 1 1 0; }
+.ungespeichert { font-size: 12px; color: var(--mud-palette-text-secondary); }
+
+/* ── Befehlsleiste ───────────────────────────────────────────────────────── */
+.befehlsleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.befehlsgruppe { display: inline-flex; flex-wrap: wrap; gap: 6px; padding-left: 8px; border-left: 1px solid var(--mud-palette-lines-default); }
+
+.umschalter-liste { display: flex; flex-direction: column; gap: 10px; padding: 8px 12px; max-width: min(560px, 90vw); }
+.umschalter-text { margin: -6px 0 0 42px; font-size: 12px; color: var(--mud-palette-text-secondary); }
+
+/* ── Ladeanzeige ─────────────────────────────────────────────────────────── */
+.ladeanzeige { position: relative; height: 3px; }
+.ladeanzeige-text {
+    position: absolute;
+    top: 8px;
+    right: 20px;
+    z-index: 5;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+}
+
+/* ── Seite und Fehler ────────────────────────────────────────────────────── */
+.seite { flex: 1 1 auto; padding: 16px 20px; min-width: 0; }
+.hinweis { margin: 16px 4px; color: var(--mud-palette-text-secondary); }
+
+.fehleranzeige {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--mud-palette-error);
+    color: var(--mud-palette-error);
+}
+
+.fehleranzeige-text { flex: 1 1 240px; }
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 2000;
+    padding: 10px 20px;
+    background: #fde7e6;
+    color: #b3261e;
+}
+
+/* ── Verbindungsabbruch ──────────────────────────────────────────────────── */
+/* Blazor setzt die Zustandsklassen am Dialog; je Zustand ist nur der passende Text sichtbar */
+.verbindung {
+    position: fixed;
+    inset: 16px 16px auto;
+    width: auto;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0;
+    border: 2px solid var(--mud-palette-warning);
+    border-radius: 6px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.verbindung::backdrop { background: rgba(0, 0, 0, .35); }
+.verbindung-meldung { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
+
+.verbindung-knopf {
+    min-height: 36px;
+    padding: 7px 14px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.verbindung-bei-versuch, .verbindung-bei-erstem-versuch, .verbindung-bei-wiederholung,
+.verbindung-bei-fehlschlag, .verbindung-bei-pause { display: none; }
+
+.components-reconnect-show .verbindung-bei-versuch,
+.components-reconnect-show .verbindung-bei-erstem-versuch,
+.components-reconnect-retrying .verbindung-bei-versuch,
+.components-reconnect-retrying .verbindung-bei-wiederholung,
+.components-reconnect-failed .verbindung-bei-fehlschlag,
+.components-reconnect-paused .verbindung-bei-pause,
+.components-reconnect-resume-failed .verbindung-bei-pause { display: inline; }
+
+/* Blazor behält "show" in den Folgezuständen: Deren Texte ersetzen die des ersten Versuchs */
+.components-reconnect-retrying .verbindung-bei-erstem-versuch,
+.components-reconnect-failed .verbindung-bei-versuch,
+.components-reconnect-failed .verbindung-bei-erstem-versuch,
+.components-reconnect-failed .verbindung-bei-wiederholung { display: none; }
+
+.components-reconnect-failed button.verbindung-bei-fehlschlag,
+.components-reconnect-paused button.verbindung-bei-pause,
+.components-reconnect-resume-failed button.verbindung-bei-pause { display: inline-block; }
+
+/* ── Schmale Fenster (Smartphone): Menü oben, Einträge nebeneinander ─────── */
+@media (max-width: 760px) {
+    .rahmen { flex-direction: column; }
+    .menue { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; }
+    .menue-kopf, .menue-gruppentitel { display: none; }
+    .menue-gruppe { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+    .menue-eintrag { width: auto; }
+    .kopf, .seite { padding-left: 12px; padding-right: 12px; }
 }

@@ -16,6 +16,13 @@ public static class SymbolSvg
     public const string SONNE = """<path d="M10 2c.28 0 .5.22.5.5v1a.5.5 0 0 1-1 0v-1c0-.28.22-.5.5-.5m0 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0-1a3 3 0 1 1 0-6 3 3 0 0 1 0 6m7.5-2.5a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1zM10 16c.28 0 .5.22.5.5v1a.5.5 0 0 1-1 0v-1c0-.28.22-.5.5-.5m-6.5-5.5a.5.5 0 0 0 0-1H2.46a.5.5 0 0 0 0 1zm.65-6.35c.2-.2.5-.2.7 0l1 1a.5.5 0 1 1-.7.7l-1-1a.5.5 0 0 1 0-.7m.7 11.7a.5.5 0 0 1-.7-.7l1-1a.5.5 0 0 1 .7.7zm11-11.7a.5.5 0 0 0-.7 0l-1 1a.5.5 0 0 0 .7.7l1-1a.5.5 0 0 0 0-.7m-.7 11.7a.5.5 0 0 0 .7-.7l-1-1a.5.5 0 0 0-.7.7z"/>"""; // WeatherSunny
     public const string AUFKLAPPEN = """<path d="M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0"/>"""; // ChevronDown
 
+    /// <summary>Das Symbol als Icon-Text für MudBlazor (<c>StartIcon</c>, <c>Icon</c>): Dessen Zeichenfläche ist
+    /// 24 px groß, die Pfade sind für 20 px gezeichnet.</summary>
+    public static string FuerMud(Symbol symbol) => FuerMud(Inhalt(symbol));
+
+    /// <inheritdoc cref="FuerMud(Symbol)"/>
+    public static string FuerMud(string inhalt) => $"""<g transform="scale(1.2)">{inhalt}</g>""";
+
     /// <summary>Der SVG-Inhalt (ohne äußeres <c>svg</c>) für <see cref="VIEWBOX"/>.</summary>
     public static string Inhalt(Symbol symbol) => symbol switch
     {
