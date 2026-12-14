@@ -4,6 +4,7 @@
     <Project Path="src/Fussballturnierverwaltung.Domain/Fussballturnierverwaltung.Domain.csproj" />
     <Project Path="src/Fussballturnierverwaltung.Infrastructure/Fussballturnierverwaltung.Infrastructure.csproj" />
     <Project Path="src/Fussballturnierverwaltung.Praesentation/Fussballturnierverwaltung.Praesentation.csproj" />
+    <Project Path="src/Fussballturnierverwaltung.Web/Fussballturnierverwaltung.Web.csproj" />
     <Project Path="src/Fussballturnierverwaltung.WinUi/Fussballturnierverwaltung.WinUi.csproj">
       <Platform Project="x64" />
       <Deploy Solution="Debug|*" />

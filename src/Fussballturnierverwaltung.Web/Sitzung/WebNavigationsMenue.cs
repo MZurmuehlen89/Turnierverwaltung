@@ -1,0 +1,18 @@
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
+
+namespace Fussballturnierverwaltung.Web.Sitzung;
+
+/// <summary>Das Menü der Web-Oberfläche: nur Seiten, die es im Web schon gibt (#611). Titel und Kennungen wie in WinUI
+/// (<c>Navigation.Ziel</c>), damit beide Testprojekte dieselben Namen nutzen.</summary>
+public sealed class WebNavigationsMenue : INavigationsMenue
+{
+    public IReadOnlyList<NavigationsGruppe> Erstellen(INavigationService navigation) =>
+    [
+        new()
+        {
+            Titel = "Stammdaten",
+            Eintraege = [NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke")],
+        },
+    ];
+}

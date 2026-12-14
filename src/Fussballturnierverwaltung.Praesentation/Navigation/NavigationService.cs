@@ -8,13 +8,18 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Praesentation.Navigation;
 
-public class NavigationService : INavigationService
+/// <summary>Öffnet Seiten, je in einem eigenen DI-Scope. <see cref="DisposeAsync"/> (#794) gibt den Scope der offenen
+/// Seite frei, aber erst, wenn eine laufende Navigation fertig ist: Im Web endet eine Sitzung, wenn der Browser-Tab
+/// schließt, auch mitten im Laden einer Seite. Ohne Warten brach deren Abfrage mit „Connection is not open“ ab (Spike
+/// #789). In WinUI ist der Dienst ein Singleton und wird nie freigegeben.</summary>
+public class NavigationService : INavigationService, IAsyncDisposable
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDialogService _dialogService;
     private readonly ILogger<NavigationService> _logger;
     private readonly SemaphoreSlim _navigationLock = new(1, 1);
     private IServiceScope? _aktiverScope;
+    private bool _freigegeben;
 
     public ViewModelBase? AktuellesViewModel { get; private set; }
     public event EventHandler? AktuellesViewModelGeaendert;
@@ -29,7 +34,7 @@ public class NavigationService : INavigationService
 
     public async Task NavigiereZuAsync<TViewModel>(Action<TViewModel>? konfigurator = null) where TViewModel : ViewModelBase
     {
-        if (!await DarfWegnavigierenAsync()) return;
+        if (_freigegeben || !await DarfWegnavigierenAsync()) return;
 
         Ablaufprotokoll.Bedienung($"Menü → {typeof(TViewModel).Name}");
 
@@ -41,6 +46,8 @@ public class NavigationService : INavigationService
         await _navigationLock.WaitAsync();
         try
         {
+            // Die Freigabe kam, während diese Navigation auf die Sperre wartete
+            if (_freigegeben) return;
             _aktiverScope?.Dispose();
             _aktiverScope = _scopeFactory.CreateScope();
             var vm = _aktiverScope.ServiceProvider.GetRequiredService<TViewModel>();
@@ -58,6 +65,26 @@ public class NavigationService : INavigationService
         {
             _navigationLock.Release();
         }
+    }
+
+    /// <summary>Gibt den Scope der offenen Seite frei, sobald eine laufende Navigation fertig ist; danach bewirkt
+    /// <see cref="NavigiereZuAsync{TViewModel}"/> nichts mehr.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_freigegeben) return;
+        _freigegeben = true;
+        await _navigationLock.WaitAsync();
+        try
+        {
+            if (_aktiverScope is IAsyncDisposable asynchron) await asynchron.DisposeAsync();
+            else _aktiverScope?.Dispose();
+            _aktiverScope = null;
+        }
+        finally
+        {
+            _navigationLock.Release();
+        }
+        GC.SuppressFinalize(this);
     }
 
     private async Task<bool> DarfWegnavigierenAsync()

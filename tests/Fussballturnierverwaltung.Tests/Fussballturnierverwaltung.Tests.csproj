@@ -51,6 +51,7 @@
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
+    <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Web\Fussballturnierverwaltung.Web.csproj" />
   </ItemGroup>
 
 </Project>

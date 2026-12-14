@@ -1,0 +1,75 @@
+using Fussballturnierverwaltung.Application.Einstellungen;
+using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Tests.Zufall;
+using Fussballturnierverwaltung.Web;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fussballturnierverwaltung.Tests.Web;
+
+/// <summary>Der Objektgraph der Web-Oberfläche (#794) mit denselben Registrierungen wie <c>Program</c>, aber auf EF
+/// InMemory. <see cref="SitzungOeffnen"/> legt einen Scope an wie Blazor Server je Circuit.</summary>
+internal sealed class WebUmgebung : IAsyncDisposable
+{
+    private readonly ServiceProvider _provider;
+
+    /// <param name="anpassen">Ergänzt Testseiten oder ersetzt Registrierungen (z. B. für die Gegenprobe).</param>
+    public WebUmgebung(Action<IServiceCollection>? anpassen = null)
+    {
+        var datenbank = Guid.NewGuid().ToString();
+        var dienste = new ServiceCollection();
+        dienste.AddLogging();
+        dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
+        dienste.AddRepositories();
+        // Aus AddInfrastruktur (ohne Npgsql); die Tests lesen damit nur, schreiben nichts
+        dienste.AddSingleton<EinstellungenService>();
+        dienste.AddWebOberflaeche(TestZufall.Folge());
+        anpassen?.Invoke(dienste);
+        _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    /// <summary>Eine Browser-Sitzung: der Circuit-Scope.</summary>
+    public AsyncServiceScope SitzungOeffnen() => _provider.CreateAsyncScope();
+
+    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+}
+
+/// <summary>Eine Seite, die ihren eigenen Scope offenlegt und mitzählt, wie oft sie geladen wurde.</summary>
+internal sealed class SondenSeite(IServiceProvider seite, Freigabesonde sonde) : Fussballturnierverwaltung.Praesentation.ViewModels.ViewModelBase
+{
+    public IServiceProvider Seite { get; } = seite;
+    public Freigabesonde Sonde { get; } = sonde;
+    public int Aktivierungen { get; private set; }
+
+    /// <summary>Gesetzt: das Laden wartet darauf, wie eine langsame Abfrage.</summary>
+    public TaskCompletionSource? Laden { get; set; }
+
+    public override async Task AktivierenAsync()
+    {
+        Aktivierungen++;
+        if (Laden is { } laden) await laden.Task;
+    }
+}
+
+/// <summary>Ein Dienst im Seiten-Scope, der seine Freigabe meldet.</summary>
+internal sealed class Freigabesonde : IDisposable
+{
+    public bool Freigegeben { get; private set; }
+    public void Dispose() => Freigegeben = true;
+}
+
+internal static class WebUmgebungErweiterungen
+{
+    public static IServiceCollection AddSondenSeite(this IServiceCollection dienste) =>
+        dienste.AddTransient<SondenSeite>().AddScoped<Freigabesonde>();
+
+    /// <summary>Öffnet die <see cref="SondenSeite"/> in der Sitzung und liefert sie.</summary>
+    public static async Task<SondenSeite> SondenSeiteOeffnenAsync(this AsyncServiceScope sitzung)
+    {
+        var navigation = sitzung.ServiceProvider.GetRequiredService<INavigationService>();
+        await navigation.NavigiereZuAsync<SondenSeite>();
+        return (SondenSeite)navigation.AktuellesViewModel!;
+    }
+}

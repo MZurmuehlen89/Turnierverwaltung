@@ -6,7 +6,7 @@ using NetArchTest.Rules;
 
 namespace Fussballturnierverwaltung.Tests.Architektur;
 
-/// <summary>Abhängigkeitsrichtung Domain ← Application ← Praesentation ← WinUi, Infrastructure daneben (Root-CLAUDE.md, #540, #610).</summary>
+/// <summary>Abhängigkeitsrichtung Domain ← Application ← Praesentation ← WinUi/Web, Infrastructure daneben (Root-CLAUDE.md, #540, #610, #794).</summary>
 public class SchichtabhaengigkeitenTests
 {
     private const string EF_CORE = "Microsoft.EntityFrameworkCore";
@@ -15,7 +15,7 @@ public class SchichtabhaengigkeitenTests
     public void Domain_HaengtVonKeinerAnderenSchichtUndKeinemFrameworkAb()
     {
         Types.InAssembly(DomainAssembly)
-            .Should().NotHaveDependencyOnAny(APPLICATION, INFRASTRUCTURE, PRAESENTATION, WINUI, EF_CORE, "Microsoft.Extensions")
+            .Should().NotHaveDependencyOnAny(APPLICATION, INFRASTRUCTURE, PRAESENTATION, WINUI, WEB, EF_CORE, "Microsoft.Extensions")
             .SollteErfuelltSein();
     }
 
@@ -24,7 +24,7 @@ public class SchichtabhaengigkeitenTests
     {
         // EF Core bleibt in Infrastructure: Application kennt nur die Repository-Interfaces (Bestandsaufnahme #540)
         Types.InAssembly(ApplicationAssembly)
-            .Should().NotHaveDependencyOnAny(INFRASTRUCTURE, PRAESENTATION, WINUI, EF_CORE)
+            .Should().NotHaveDependencyOnAny(INFRASTRUCTURE, PRAESENTATION, WINUI, WEB, EF_CORE)
             .SollteErfuelltSein();
     }
 
@@ -32,7 +32,7 @@ public class SchichtabhaengigkeitenTests
     public void Infrastructure_HaengtNichtVonPraesentationUndWinUiAb()
     {
         Types.InAssembly(InfrastructureAssembly)
-            .Should().NotHaveDependencyOnAny(PRAESENTATION, WINUI)
+            .Should().NotHaveDependencyOnAny(PRAESENTATION, WINUI, WEB)
             .SollteErfuelltSein();
     }
 
@@ -43,7 +43,7 @@ public class SchichtabhaengigkeitenTests
     {
         // Ohne diese Grenze liefe die Bibliothek nicht auf den Linux-Runnern und nicht im Web (#611)
         Types.InAssembly(PraesentationAssembly)
-            .Should().NotHaveDependencyOnAny(INFRASTRUCTURE, WINUI, "Microsoft.UI", "Microsoft.Windows", "Windows", "WinRT", EF_CORE)
+            .Should().NotHaveDependencyOnAny(INFRASTRUCTURE, WINUI, WEB, "Microsoft.UI", "Microsoft.Windows", "Windows", "WinRT", EF_CORE)
             .SollteErfuelltSein();
     }
 
@@ -61,6 +61,17 @@ public class SchichtabhaengigkeitenTests
     public void Praesentation_ZieltAufNet10OhneWindowsZusatz()
     {
         Projektdatei().Descendants("TargetFramework").Select(t => t.Value).Should().ContainSingle().Which.Should().Be("net10.0");
+    }
+
+    // ── Web: die zweite Oberfläche neben WinUi (#794) ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Web_HaengtNichtVonWinUiOderWindowsAb()
+    {
+        // Der Web-Server läuft eigenständig (Hosting-Variante 2, #611) und auf Linux-Runnern (#796)
+        Types.InAssembly(WebAssembly)
+            .Should().NotHaveDependencyOnAny(WINUI, "Microsoft.UI", "Microsoft.Windows", "Windows", "WinRT")
+            .SollteErfuelltSein();
     }
 
     // Aus der Projektdatei statt aus den Metadaten der Assembly: ein ungenutzter Verweis steht nicht in der Assembly

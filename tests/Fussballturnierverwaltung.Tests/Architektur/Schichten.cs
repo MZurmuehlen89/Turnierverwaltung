@@ -10,7 +10,7 @@ using NetArchTest.Rules;
 namespace Fussballturnierverwaltung.Tests.Architektur;
 
 /// <summary>
-/// Die vier Schichten, die das Testprojekt erreicht (WinUi referenziert es bewusst nicht), und die gemeinsame Prüfung
+/// Die Schichten, die das Testprojekt erreicht (WinUi referenziert es bewusst nicht; Web seit #794), und die gemeinsame Prüfung
 /// der Architekturregeln (#540).
 /// </summary>
 internal static class Schichten
@@ -20,11 +20,13 @@ internal static class Schichten
     public const string INFRASTRUCTURE = "Fussballturnierverwaltung.Infrastructure";
     public const string PRAESENTATION = "Fussballturnierverwaltung.Praesentation";
     public const string WINUI = "Fussballturnierverwaltung.WinUi";
+    public const string WEB = "Fussballturnierverwaltung.Web";
 
     public static readonly Assembly DomainAssembly = typeof(BasisEntitaet).Assembly;
     public static readonly Assembly ApplicationAssembly = typeof(Zufallsquelle).Assembly;
     public static readonly Assembly InfrastructureAssembly = typeof(TurnierverwaltungDbContext).Assembly;
     public static readonly Assembly PraesentationAssembly = typeof(ViewModelBase).Assembly;
+    public static readonly Assembly WebAssembly = typeof(Fussballturnierverwaltung.Web.WebDienste).Assembly;
 
     /// <summary>Regex für genau diesen Namespace (ResideInNamespace lässt offen, ob es Unter-Namespaces einschließt).</summary>
     public static string Genau(string ns) => $"^{Regex.Escape(ns)}$";

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Web-Oberfläche (#611, #794): Blazor Web App, interaktives Server-Rendering ohne Prerendering, eigenes Startprojekt
+       (Hosting-Variante 2). Nutzt dieselben ViewModels wie WinUi aus Praesentation -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fussballturnierverwaltung.Web</RootNamespace>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
+    <ProjectReference Include="..\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fussballturnierverwaltung.Tests" />
+  </ItemGroup>
+
+</Project>

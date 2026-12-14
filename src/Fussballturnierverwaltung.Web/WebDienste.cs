@@ -1,0 +1,23 @@
+using Fussballturnierverwaltung.Application;
+using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Praesentation;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Web.Sitzung;
+
+namespace Fussballturnierverwaltung.Web;
+
+/// <summary>Registrierung der Fachdienste, ViewModels und Sitzungsdienste der Web-Oberfläche (#794), das Gegenstück zu
+/// <c>DienstRegistrierung</c> in WinUi. Infrastructure registriert der Start (<c>AddInfrastruktur</c>), damit die Tests
+/// denselben Graphen auf EF InMemory aufbauen können.</summary>
+public static class WebDienste
+{
+    public static IServiceCollection AddWebOberflaeche(this IServiceCollection services, Zufallsquelle zufallsquelle)
+    {
+        services.AddFachdienste();
+        services.AddPraesentation();
+        services.AddSingleton(zufallsquelle);
+        services.AddSingleton<INavigationsMenue, WebNavigationsMenue>();
+        services.AddSitzungsdienste();
+        return services;
+    }
+}

@@ -1,0 +1,13 @@
+@page "/"
+@inject MainViewModel Main
+
+@* Platzhalter bis zum Layout (#794 Schritt 3): zeigt nur das Menü der Sitzung *@
+<h1>Turnierverwaltung</h1>
+@foreach (var gruppe in Main.NavigationsGruppen)
+{
+    <h2>@gruppe.Titel</h2>
+    @foreach (var eintrag in gruppe.Eintraege)
+    {
+        <button data-testid="@eintrag.AutomationId" @onclick="() => eintrag.Befehl.Execute(null)">@eintrag.Titel</button>
+    }
+}

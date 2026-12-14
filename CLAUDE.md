@@ -13,9 +13,9 @@ See `src/Fussballturnierverwaltung.Infrastructure/CLAUDE.md` (connection string,
 
 ## Architecture
 
-**Clean Architecture**, **dependency direction:** `Domain ← Application ← Praesentation ← WinUi`, `Infrastructure` beside `Praesentation` (WinUi references both)
+**Clean Architecture**, **dependency direction:** `Domain ← Application ← Praesentation ← WinUi`/`Web`, `Infrastructure` beside `Praesentation` (WinUi and Web reference both)
 
-Domain has no external dependencies. `WinUi` is the sole startup project, referencing `Infrastructure`, `Praesentation` and all Application-layer services. `Praesentation` (#610, net10.0, no Windows/UI/Infrastructure dependency, enforced by `SchichtabhaengigkeitenTests`) holds the ViewModels, `Navigation`, `Ribbon` and `IDialogService`, so ViewModel logic is unit-testable on Linux; four host ViewModels (Datenbankwartung, Sicherung, Verbindungsformular, Ladeanzeige) stay in WinUi.
+Domain has no external dependencies. Two startup projects: `WinUi` (desktop) and `Web` (#611/#794: Blazor Server without prerendering, MudBlazor, runs on its own; one DI scope per browser session, the WinUI singletons become session services — `Web/Sitzung/SitzungsDienste.cs`). Both reference `Infrastructure`, `Praesentation` and all Application-layer services. `Praesentation` (#610, net10.0, no Windows/UI/Infrastructure dependency, enforced by `SchichtabhaengigkeitenTests`) holds the ViewModels, `Navigation`, `Ribbon` and `IDialogService`, so ViewModel logic is unit-testable on Linux; four host ViewModels (Datenbankwartung, Sicherung, Verbindungsformular, Ladeanzeige) stay in WinUi.
 
 Note: Console, WPF, and an Avalonia feasibility spike previously existed alongside WinUi (see Issue #326 for their archived architecture/status before removal). WPF was the original desktop GUI but was retired because native WPF controls (`DataGrid`, `TextBox`, `ComboBox`) bind directly to `SystemColors` keys instead of inheritable styles, making a clean Dark Mode structurally unworkable — this drove the WinUI3 rebuild (#279ff.). Console was the original UI before any graphical one existed. Avalonia was a side-by-side feasibility spike (#278) evaluated against WinUI3 and not pursued further.
 
