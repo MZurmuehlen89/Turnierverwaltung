@@ -25,7 +25,18 @@
 <div role="tabpanel">
     @switch (ViewModel.TabKoordinator.AktivesTab)
     {
+        case AuslosungViewModel a:
+            <AuslosungSeite ViewModel="a" />
+            break;
+        case SpielplanUndBaumViewModel s when s.ZeigtBaumGesamtansicht:
+            <TurnierbaumGesamt ViewModel="s.TurnierBaumVm" />
+            break;
         case SpielplanUndBaumViewModel s:
+            @if (s.ZeigeSplitAnsicht && s.TurnierBaumVm.HatBaum)
+            {
+                <div class="zeile"><button class="befehl" data-testid="TurnierBaum.Gesamtuebersicht"
+                        @onclick="() => s.TurnierBaumVm.GesamtansichtZeigenBefehl.Execute(null)">Gesamtübersicht Turnierbaum</button></div>
+            }
             <SpielplanSeite ViewModel="s.SpielplanVm" />
             break;
         default:

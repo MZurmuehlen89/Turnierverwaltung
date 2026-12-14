@@ -1,0 +1,16 @@
+@inject WappenAblage Ablage
+@if (Ablage.Adresse(Daten) is { } adresse)
+{
+    <img class="wappen" src="@adresse" width="@Groesse" height="@Groesse" alt="" loading="lazy" />
+}
+else if (Platz)
+{
+    <span class="wappen" style="width:@(Groesse)px;height:@(Groesse)px"></span>
+}
+
+@code {
+    [Parameter] public byte[]? Daten { get; set; }
+    [Parameter] public int Groesse { get; set; } = 18;
+    /// <summary>Platz auch ohne Bild halten, damit Namen fluchten (wie in der WinUI-Matrix).</summary>
+    [Parameter] public bool Platz { get; set; }
+}

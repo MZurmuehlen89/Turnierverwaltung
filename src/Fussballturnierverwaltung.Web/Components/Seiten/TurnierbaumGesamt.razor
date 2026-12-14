@@ -1,0 +1,85 @@
+@inherits VmKomponente<TurnierBaumViewModel>
+@using Fussballturnierverwaltung.Application.Turnierbaum
+@using System.Globalization
+
+@* Spike #789, Frage c): Gesamtübersicht des Turnierbaums (WinUI: GesamtCanvas im Code-Behind von TurnierBaumView).
+   Karten absolut positioniert, Linien als ein SVG; Geometrie unverändert aus Application (Verbindungslinien). *@
+<div class="zeile">
+    <button class="befehl" data-testid="TurnierBaum.Rundenweise" @onclick="() => ViewModel.RundenweiseZeigenBefehl.Execute(null)">Rundenweise</button>
+    <label class="hinweis"><input type="range" min="20" max="100" @bind="_zoom" @bind:event="oninput" /> @_zoom %</label>
+</div>
+<div class="baum-rahmen" data-testid="TurnierBaum.Gesamt">
+    <div class="baum" style="width:@Px(ViewModel.GesamtBreite);height:@Px(_hoehe);transform:scale(@((_zoom / 100.0).ToString(CultureInfo.InvariantCulture)))">
+        <svg width="@Px(ViewModel.GesamtBreite)" height="@Px(_hoehe)" class="baum-linien" aria-hidden="true">
+            <path d="@_linien" />
+        </svg>
+        @foreach (var b in ViewModel.GesamtBeschriftungen)
+        {
+            <div class="baum-beschriftung" style="left:@Px(b.X);top:@Px(b.GehoertZuKarte ? _streckung.KartenOben(b.Y + ABSTAND, KARTE_H) - ABSTAND : b.Y);width:@Px(b.Breite)">@b.Name</div>
+        }
+        @foreach (var k in _knoten)
+        {
+            <button class="baum-karte" data-testid="TurnierBaum.Karte" style="left:@Px(k.GesamtX);top:@Px(_streckung.KartenOben(k.GesamtY, KARTE_H))"
+                    @onclick="() => ViewModel.KnotenAngeklicktBefehl.Execute(k)">
+                @if (k.IstFreilos) { <span class="hinweis">–</span> }
+                else
+                {
+                    <span class="baum-team @(k.HeimIstSieger ? "sieger" : "")"><Wappen Daten="k.HeimWappen" Groesse="16" /><span class="name">@k.HeimName</span><b>@k.HeimScore</b></span>
+                    <span class="baum-team @(k.AuswaertsIstSieger ? "sieger" : "")"><Wappen Daten="k.AuswaertsWappen" Groesse="16" /><span class="name">@k.AuswaertsName</span><b>@k.AuswaertsScore</b></span>
+                }
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    private const double KARTE_H = TurnierBaumViewModel.KOMPAKT_H;
+    private const double ABSTAND = TurnierBaumViewModel.GESAMT_BESCHRIFTUNG_ABSTAND;
+    private readonly GesamtbaumStreckung _streckung = new(TurnierBaumViewModel.GESAMT_KOPF_H, 1.0);
+    private IReadOnlyList<BracketKnotenAnzeige> _knoten = [];
+    private string _linien = "";
+    private double _hoehe;
+    private int _zoom = 60;
+    private TurnierBaumViewModel? _abonniert;
+
+    protected override int Beobachtungstiefe => 1;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (ReferenceEquals(_abonniert, ViewModel)) return;
+        if (_abonniert is not null) _abonniert.GesamtbaumNeuBerechnet -= NeuBerechnet;
+        _abonniert = ViewModel;
+        ViewModel.GesamtbaumNeuBerechnet += NeuBerechnet;
+        Berechnen();
+    }
+
+    private void NeuBerechnet(object? sender, EventArgs e) => _ = InvokeAsync(() => { Berechnen(); StateHasChanged(); });
+
+    private void Berechnen()
+    {
+        _knoten = ViewModel.GesamtKnoten;
+        _hoehe = _streckung.FlaechenHoehe(ViewModel.GesamtHoehe, TurnierBaumViewModel.GESAMT_RAND);
+        var proId = _knoten.ToDictionary(k => k.Id);
+        var pfad = new System.Text.StringBuilder();
+        foreach (var eltern in _knoten)
+            foreach (var kindId in new[] { eltern.LinkerKindKnotenId, eltern.RechterKindKnotenId })
+            {
+                if (kindId is not int id || !proId.TryGetValue(id, out var kind)) continue;
+                var punkte = Verbindungslinien.ZwischenKarten(kind.GesamtX, _streckung.Strecken(kind.GesamtY + KARTE_H / 2),
+                    eltern.GesamtX, _streckung.Strecken(eltern.GesamtY + KARTE_H / 2), TurnierBaumViewModel.KOMPAKT_W);
+                for (var i = 0; i < punkte.Count; i++)
+                    pfad.Append(i == 0 ? 'M' : 'L').Append(Zahl(punkte[i].X)).Append(' ').Append(Zahl(punkte[i].Y)).Append(' ');
+            }
+        _linien = pfad.ToString();
+    }
+
+    private static string Zahl(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Px(double d) => Zahl(d) + "px";
+
+    public override void Dispose()
+    {
+        if (_abonniert is not null) _abonniert.GesamtbaumNeuBerechnet -= NeuBerechnet;
+        base.Dispose();
+    }
+}

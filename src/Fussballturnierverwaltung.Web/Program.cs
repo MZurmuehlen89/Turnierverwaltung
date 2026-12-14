@@ -24,6 +24,7 @@ builder.Services.AddInfrastruktur(builder.Configuration);
 builder.Services.AddSingleton(new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed")));
 builder.Services.AddFachdienste();
 builder.Services.AddPraesentation();
+builder.Services.AddSingleton(new WappenAblage { AlsDataUri = builder.Configuration.GetValue("Spike:WappenDataUri", false) });
 builder.Services.AddSitzungsdienste(builder.Configuration.GetValue("Spike:Singletons", false));
 var verzoegerung = builder.Configuration.GetValue("Spike:VerzoegerungMs", 0);
 builder.Services.ConfigureDbContext<Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext>(
@@ -51,6 +52,7 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 // Nachweise zu K2/K3: offene Sitzungen, Seiten-Scopes, Aktivierungen je Sitzung und Seite, Renders, Speicher
+app.MapGet("/wappen/{schluessel}", (string schluessel, HttpContext http, WappenAblage ablage) => ablage.Ausliefern(schluessel, http));
 app.MapGet("/diagnose", () => Results.Json(new
 {
     SpikeZaehler.OffeneSitzungen,

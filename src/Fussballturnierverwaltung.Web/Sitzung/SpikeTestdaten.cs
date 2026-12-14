@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Simulation;
@@ -40,6 +41,10 @@ public static class SpikeTestdaten
         {
             await Schritt("Ligaphase anlegen", sp => TurnierAusVorlageAsync(sp, "UEFA Champions League", "36 Teams · ab 2024/25", LIGAPHASE));
             await Schritt("Ligaphase auslosen", sp => AuslosungDurchfuehrenAsync(sp, LIGAPHASE, "Ligaphase", "UEFA-Klub-Koeffizient (Kassies)"));
+        }
+        else
+        {
+            await Schritt("Ligaphase nachträglich auslosen", sp => OffeneAuslosungAbschliessenAsync(sp, LIGAPHASE, "UEFA-Klub-Koeffizient (Kassies)"));
         }
         if (!await VorhandenAsync(root, POKAL))
         {
@@ -92,6 +97,37 @@ public static class SpikeTestdaten
         var teilnehmer = await sp.GetRequiredService<AuslosungsTeilnehmerpool>().ErmittelnAsync(detail, instanz, [.. instanz.Runden]);
         await service.AusfuehrenAsync(detail.Id, teilnehmer.Qualifikanten);
         await sp.GetRequiredService<TurnierBaumService>().NachSpielplanAenderungAktualisierenAsync(instanz.Id);
+    }
+
+    /// <summary>Sitzung 2: Die Ligaphase war in Sitzung 1 angelegt, aber nicht ausgelost worden (Status Vorbereitung).</summary>
+    private static async Task OffeneAuslosungAbschliessenAsync(IServiceProvider sp, string turnier, string ranglistenName)
+    {
+        var (instanz, _) = await RundeLadenAsync(sp, turnier, "Ligaphase");
+        var service = sp.GetRequiredService<AuslosungService>();
+        foreach (var a in await service.AlleNachInstanzAbrufenAsync(instanz.Id))
+        {
+            if (a.Status == AuslosungsStatus.Abgeschlossen) continue;
+            var detail = await service.FindenNachIdAsync(a.Id) ?? throw new InvalidOperationException("Auslosung fehlt.");
+            // Die automatische Befüllung (Sitzung 1) legte zu viele Vereine eines Landes in die Töpfe: die Länderregeln
+            // der Ligaphase waren nicht erfüllbar. Für die Messung: höchstens 4 je Land, nach Koeffizient auf 4 Töpfe.
+            await service.AlleToepfeZuruecksetzenAsync(a.Id);
+            // wie TestTurniere.QuotenEntfernenAsync der GUI-Tests: die Kontingente der Vorlage passen nicht zur Obergrenze
+            await sp.GetRequiredService<Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext>().Database.ExecuteSqlAsync(
+                $"""DELETE FROM "LandesQuoten" WHERE "TurnierInstanzId" = {instanz.Id}; DELETE FROM "VerbandsQuoten" WHERE "TurnierInstanzId" = {instanz.Id};""");
+            var rangliste = (await sp.GetRequiredService<Fussballturnierverwaltung.Application.Ranglisten.RanglisteService>().AlleAbrufenAsync())
+                .Single(r => r.Name == ranglistenName);
+            var eintraege = (await sp.GetRequiredService<Fussballturnierverwaltung.Application.Ranglisten.RanglisteService>().FindenNachIdAsync(rangliste.Id))!.Eintraege;
+            var db = sp.GetRequiredService<Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext>();
+            var landJeMannschaft = db.Mannschaften.Where(m => eintraege.Select(e => e.MannschaftId).Contains(m.Id)).ToDictionary(m => m.Id, m => m.LandId);
+            var gewaehlt = eintraege.OrderBy(e => e.Rang).GroupBy(e => landJeMannschaft[e.MannschaftId])
+                .SelectMany(g => g.Take(4)).OrderBy(e => e.Rang).Take(36).ToList();
+            var toepfe = detail.Lostoepfe.OrderBy(l => l.Reihenfolge).ToList();
+            for (var i = 0; i < gewaehlt.Count; i++)
+                await service.MannschaftZuLostopfHinzufuegenAsync(a.Id, toepfe[i / 9].Id, gewaehlt[i].MannschaftId);
+            detail = await service.FindenNachIdAsync(a.Id) ?? throw new InvalidOperationException("Auslosung fehlt.");
+            var teilnehmer = await sp.GetRequiredService<AuslosungsTeilnehmerpool>().ErmittelnAsync(detail, instanz, [.. instanz.Runden]);
+            await service.AusfuehrenAsync(detail.Id, teilnehmer.Qualifikanten);
+        }
     }
 
     private static async Task RundeSimulierenAsync(IServiceProvider sp, string turnier, string runde)

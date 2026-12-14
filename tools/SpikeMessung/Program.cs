@@ -1,13 +1,15 @@
 ﻿// Spike #789, Frage c): misst die Web-Oberfläche headless mit dem installierten Edge (kein Browser-Download).
-// Aufruf: dotnet run -- [Durchläufe] [Sitzungen für die Speichermessung]
+// Aufruf: dotnet run -- [Skript: liga|ligaphase|baum] [Durchläufe] [Sitzungen für die Speichermessung] [Bilderordner]
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Playwright;
 
 const string URL = "http://localhost:5099/";
-int durchlaeufe = args.Length > 0 ? int.Parse(args[0]) : 3;
-int sitzungen = args.Length > 1 ? int.Parse(args[1]) : 5;
-string skript = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "messung-liga.js"));
+string name = args.Length > 0 ? args[0] : "liga";
+int durchlaeufe = args.Length > 1 ? int.Parse(args[1]) : 3;
+int sitzungen = args.Length > 2 ? int.Parse(args[2]) : 5;
+string? bilder = args.Length > 3 ? args[3] : null;
+string skript = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"messung-{name}.js"));
 
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
@@ -22,6 +24,7 @@ for (int i = 1; i <= durchlaeufe; i++)
     await seite.GetByTestId("Navigation.Turnierdurchfuehrung").WaitForAsync();
     var ergebnis = await seite.EvaluateAsync<string>("async () => {" + skript + "}");
     Console.WriteLine($"Lauf {i}: {ergebnis}");
+    if (bilder is not null && i == 1) await seite.ScreenshotAsync(new() { Path = Path.Combine(bilder, $"{name}.png"), FullPage = false });
     await kontext.CloseAsync();
 }
 

@@ -8,7 +8,7 @@
       "applicationUrl": "http://localhost:5099",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "TURNIERVERWALTUNG_DATENPFAD": "C:\\Users\\mz.PROBAUS\\AppData\\Local\\Temp\\claude\\s\\728334813023\\scratchpad\\spike-daten"
+        "TURNIERVERWALTUNG_DATENPFAD": "C:\\Users\\mz.PROBAUS\\AppData\\Local\\Temp\\claude\\s\\217703582870\\scratchpad\\spike-daten"
       }
     }
   }

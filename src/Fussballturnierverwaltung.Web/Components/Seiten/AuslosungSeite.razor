@@ -1,0 +1,47 @@
+@inherits VmKomponente<AuslosungViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen
+
+@* Spike #789, Frage c): nur Auslosungsliste und Ergebnis der Ligaphase (Gegnermatrix). Vorbereitung, Lostöpfe und
+   Ziehung kommen in d) bzw. ins Grundgerüst. *@
+<div class="liste-formular auslosung">
+    <div class="liste">
+        <strong>Auslosungen</strong>
+        @if (ViewModel.KeinTurnierGewaehlt)
+        {
+            <div class="hinweis">Kein Turnier gewählt</div>
+        }
+        <ul role="listbox" aria-label="Auslosungen">
+            @foreach (var a in ViewModel.Auslosungen)
+            {
+                var gewaehlt = ReferenceEquals(a, ViewModel.AusgewaehlteAuslosung);
+                <li role="option" tabindex="0" aria-selected="@(gewaehlt ? "true" : "false")" class="@(gewaehlt ? "gewaehlt" : "")"
+                    data-testid="Auslosung.Eintrag" @onclick="() => ViewModel.AusgewaehlteAuslosung = a"
+                    @onkeydown="@(e => { if (e.Key is "Enter" or " ") ViewModel.AusgewaehlteAuslosung = a; })">
+                    @a.Name <span class="hinweis">@a.Status</span>
+                </li>
+            }
+        </ul>
+    </div>
+    <div class="formular" data-testid="Auslosung.Ergebnis">
+        @if (ViewModel.ZeigeErgebnis && ViewModel.Ergebnis.IstGegnerMatrixergebnis)
+        {
+            <GegnerMatrixAnsicht ViewModel="ViewModel.Ergebnis.GegnerMatrix" />
+        }
+        else if (ViewModel.ZeigeErgebnis)
+        {
+            <p class="hinweis">Im Spike nur die Gegnermatrix der Ligaphase.</p>
+        }
+        else
+        {
+            <p class="hinweis">Abgeschlossene Auslosung wählen.</p>
+        }
+        @if (ViewModel.Fehlermeldung is { } meldung)
+        {
+            <div class="meldung fehler" role="alert">@meldung</div>
+        }
+    </div>
+</div>
+
+@code {
+    protected override int Beobachtungstiefe => 1;
+}
