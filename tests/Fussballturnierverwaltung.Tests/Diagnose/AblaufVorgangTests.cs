@@ -75,7 +75,7 @@ public class AblaufVorgangTests
     {
         var logger = new SammelLogger();
 
-        using (logger.Vorgang("Test-Vorgang E1")) { }
+        logger.Vorgang("Test-Vorgang E1").Dispose();
 
         logger.Zeilen[1].Should().MatchRegex(@"^Ende:   Test-Vorgang E1 \(\d+ ms\)$");
     }
@@ -157,7 +157,7 @@ public class AblaufVorgangTests
 
         AblaufVorgang.DbBefehlErfassen(Ms(10));
         AblaufVorgang.DbBelegungErfassen(Ms(10));
-        using (logger.Vorgang("Test-Vorgang I1")) { }
+        logger.Vorgang("Test-Vorgang I1").Dispose();
 
         logger.Zeilen[1].Should().EndWith(" ms)");
     }

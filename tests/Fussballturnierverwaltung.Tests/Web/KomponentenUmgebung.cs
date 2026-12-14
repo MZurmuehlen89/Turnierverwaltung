@@ -24,22 +24,23 @@ internal static class KomponentenUmgebung
     /// <summary>Ein Menü aus <see cref="BearbeitbareSeite"/> („Erste“) und <see cref="LeereSeite"/> („Zweite“).</summary>
     public static IServiceCollection AddTestmenue(this IServiceCollection dienste) =>
         dienste.AddTransient<BearbeitbareSeite>().AddTransient<LeereSeite>().AddSingleton<INavigationsMenue, Testmenue>();
+}
 
-    private sealed class Testmenue : INavigationsMenue
-    {
-        public IReadOnlyList<NavigationsGruppe> Erstellen(INavigationService navigation) =>
-        [
-            new()
-            {
-                Titel = "Test",
-                Eintraege =
-                [
-                    NavigationsEintrag.Erstellen<BearbeitbareSeite>(navigation, "Erste", "Erste"),
-                    NavigationsEintrag.Erstellen<LeereSeite>(navigation, "Zweite", "Zweite"),
-                ],
-            },
-        ];
-    }
+/// <summary>Zwei Seiten für die Tests der Shell: Menü „Test“ mit „Erste“ und „Zweite“.</summary>
+internal sealed class Testmenue : INavigationsMenue
+{
+    public IReadOnlyList<NavigationsGruppe> Erstellen(INavigationService navigation) =>
+    [
+        new()
+        {
+            Titel = "Test",
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<BearbeitbareSeite>(navigation, "Erste", "Erste"),
+                NavigationsEintrag.Erstellen<LeereSeite>(navigation, "Zweite", "Zweite"),
+            ],
+        },
+    ];
 }
 
 /// <summary>Eine Seite mit Befehlsleiste, deren ungespeicherte Änderungen der Test schaltet.</summary>
