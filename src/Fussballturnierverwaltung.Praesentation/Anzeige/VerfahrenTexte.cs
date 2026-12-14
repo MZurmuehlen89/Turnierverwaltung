@@ -6,7 +6,9 @@ namespace Fussballturnierverwaltung.Praesentation.Anzeige;
 /// <c>VerfahrenArtZuTextConverter</c>, Web direkt.</summary>
 public static class VerfahrenTexte
 {
-    public static string VerfahrenAnzeigeName(VerfahrenArt art) => art switch
+    /// <summary>Ein neues Verfahren ohne Text fällt im Test auf (<c>VerfahrenTexteTests</c>), statt still den Enum-Namen
+    /// („Elfmeterschiessen“) zu zeigen.</summary>
+    public static string Name(VerfahrenArt art) => art switch
     {
         VerfahrenArt.VerlaengerungKlassisch => "Verlängerung (klassisch)",
         VerfahrenArt.GoldenGoal             => "Golden Goal",
@@ -15,6 +17,6 @@ public static class VerfahrenTexte
         VerfahrenArt.Wiederholungsspiel     => "Wiederholungsspiel",
         VerfahrenArt.Losentscheid           => "Losentscheid",
         VerfahrenArt.Muenzwurf              => "Münzwurf",
-        _                                   => art.ToString()
+        _ => throw new ArgumentOutOfRangeException(nameof(art), art, "Verfahren ohne Anzeigenamen")
     };
 }

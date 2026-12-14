@@ -7,7 +7,7 @@ namespace Fussballturnierverwaltung.WinUi.Converters;
 public class VerfahrenArtZuTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
-        => value is VerfahrenArt art ? VerfahrenTexte.VerfahrenAnzeigeName(art) : value?.ToString() ?? "";
+        => value is VerfahrenArt art ? VerfahrenTexte.Name(art) : value?.ToString() ?? "";
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
         => throw new NotSupportedException();
