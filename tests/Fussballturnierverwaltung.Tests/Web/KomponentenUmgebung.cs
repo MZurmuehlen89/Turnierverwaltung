@@ -1,0 +1,65 @@
+using Bunit;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows.Input;
+
+namespace Fussballturnierverwaltung.Tests.Web;
+
+/// <summary>bUnit-Umgebung für Komponenten der Web-Oberfläche (#794): derselbe Objektgraph wie
+/// <see cref="WebUmgebung"/>, die Komponenten rendern wie in einer Sitzung. JS-Aufrufe zeichnet bUnit auf; im lockeren
+/// Modus brauchen die der Bibliothek (MudBlazor) keine Einrichtung.</summary>
+internal static class KomponentenUmgebung
+{
+    public static BunitContext Erstellen(Action<IServiceCollection>? anpassen = null)
+    {
+        var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+        WebUmgebung.Registrieren(kontext.Services);
+        anpassen?.Invoke(kontext.Services);
+        return kontext;
+    }
+
+    /// <summary>Ein Menü aus <see cref="BearbeitbareSeite"/> („Erste“) und <see cref="LeereSeite"/> („Zweite“).</summary>
+    public static IServiceCollection AddTestmenue(this IServiceCollection dienste) =>
+        dienste.AddTransient<BearbeitbareSeite>().AddTransient<LeereSeite>().AddSingleton<INavigationsMenue, Testmenue>();
+
+    private sealed class Testmenue : INavigationsMenue
+    {
+        public IReadOnlyList<NavigationsGruppe> Erstellen(INavigationService navigation) =>
+        [
+            new()
+            {
+                Titel = "Test",
+                Eintraege =
+                [
+                    NavigationsEintrag.Erstellen<BearbeitbareSeite>(navigation, "Erste", "Erste"),
+                    NavigationsEintrag.Erstellen<LeereSeite>(navigation, "Zweite", "Zweite"),
+                ],
+            },
+        ];
+    }
+}
+
+/// <summary>Eine Seite mit Befehlsleiste, deren ungespeicherte Änderungen der Test schaltet.</summary>
+internal sealed class BearbeitbareSeite : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen
+{
+    private bool _geaendert;
+
+    /// <summary>Wie ein Formular: Die Seite meldet das Feld, nicht <see cref="HatUngespeicherteAenderungen"/>.</summary>
+    public bool Geaendert
+    {
+        get => _geaendert;
+        set => SetProperty(ref _geaendert, value);
+    }
+
+    public bool HatUngespeicherteAenderungen => Geaendert;
+    public string RibbonTabTitel => "Erste";
+    public ICommand? NeuBefehl => null;
+    public ICommand? SpeichernBefehl => null;
+    public ICommand? AbbrechenBefehl => null;
+    public ICommand? LoeschenBefehl => null;
+}
+
+internal sealed class LeereSeite : ViewModelBase;

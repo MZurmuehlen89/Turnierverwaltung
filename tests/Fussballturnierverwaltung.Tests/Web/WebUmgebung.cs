@@ -19,19 +19,26 @@ internal sealed class WebUmgebung : IAsyncDisposable
     /// <param name="anpassen">Ergänzt Testseiten oder ersetzt Registrierungen (z. B. für die Gegenprobe).</param>
     public WebUmgebung(Action<IServiceCollection>? anpassen = null)
     {
-        var datenbank = Guid.NewGuid().ToString();
         var dienste = new ServiceCollection();
+        Registrieren(dienste);
+        // In Blazor Server je Circuit vorhanden
+        dienste.AddScoped<JsAttrappe>();
+        dienste.AddScoped<IJSRuntime>(sp => sp.GetRequiredService<JsAttrappe>());
+        anpassen?.Invoke(dienste);
+        _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    /// <summary>Die Registrierungen von <c>Program</c> ohne Npgsql und ohne JS; auch für die Komponententests
+    /// (<see cref="KomponentenUmgebung"/>).</summary>
+    public static void Registrieren(IServiceCollection dienste)
+    {
+        var datenbank = Guid.NewGuid().ToString();
         dienste.AddLogging();
         dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
         dienste.AddRepositories();
         // Aus AddInfrastruktur (ohne Npgsql); die Tests lesen damit nur, schreiben nichts
         dienste.AddSingleton<EinstellungenService>();
         dienste.AddWebOberflaeche(TestZufall.Folge());
-        // In Blazor Server je Circuit vorhanden
-        dienste.AddScoped<JsAttrappe>();
-        dienste.AddScoped<IJSRuntime>(sp => sp.GetRequiredService<JsAttrappe>());
-        anpassen?.Invoke(dienste);
-        _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     /// <summary>Eine Browser-Sitzung: der Circuit-Scope.</summary>
