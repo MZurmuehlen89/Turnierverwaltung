@@ -1,12 +1,14 @@
 @using Fussballturnierverwaltung.Application.Abstraktionen
 
-@* Ganzzahl mit Feldfehler (#794). Eine leere oder unvollständige Eingabe ("", "-") ändert das ViewModel nicht;
-   ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
+@* Ganzzahl mit Feldfehler (#794). Das Feld hält den getippten Text selbst: Zeichnete es nach jeder Eingabe den Wert
+   des ViewModels, spränge ein geleertes Feld ("3" löschen, um "2" zu tippen) sofort auf "3" zurück. Nur ganze Zahlen
+   gehen ins ViewModel; bleibt beim Verlassen etwas Unvollständiges stehen ("", "-"), zeigt das Feld wieder dessen
+   Wert. Ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
-    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@Wert"
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@_text"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-           data-testid="@Kennung" @oninput="EingabeAsync" />
+           data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
 </FeldRahmen>
 
 @code {
@@ -19,13 +21,33 @@
 
     private string _id = "";
     private string? _fehlertext;
+    private string _text = "";
+    private int? _angezeigterWert;
 
     protected override void OnParametersSet()
     {
         _id = FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        // Nur ein von außen geänderter Wert (anderes Regelwerk, „Neu“) ersetzt den getippten Text
+        if (_angezeigterWert != Wert) TextAusWert();
     }
 
-    private Task EingabeAsync(ChangeEventArgs e) =>
-        int.TryParse(e.Value as string, out var zahl) ? WertChanged.InvokeAsync(zahl) : Task.CompletedTask;
+    private Task EingabeAsync(ChangeEventArgs e)
+    {
+        _text = e.Value as string ?? "";
+        if (!int.TryParse(_text, out var zahl)) return Task.CompletedTask;
+        _angezeigterWert = zahl;
+        return WertChanged.InvokeAsync(zahl);
+    }
+
+    private void Verlassen(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value as string, out _)) TextAusWert();
+    }
+
+    private void TextAusWert()
+    {
+        _text = Wert.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _angezeigterWert = Wert;
+    }
 }

@@ -18,7 +18,7 @@ description: Abschluss eines Issues: /code-review high, Definition-of-Done-Block
 3. Code-Review (/code-review high) — Funde: …
 4. GUI-Tests — Komplettlauf grün (Wanduhr und „über dem Zeitbudget“ aus der Zusammenfassung des Jobs „Abgleich“ nennen; > 10 Min. oder neuer Test > 30 s ohne Begründung = Hinweis, #732); neues UI-Verhalten mit Szenario oder als Lücke genannt
 5. Manuelle Lücken — benannt und vom Nutzer bestätigt, oder keine
-6. Code-Qualität — Clean-Code-Regeln, keine neuen Analyzer-Warnungen; jede neue RibbonAktion mit verifiziertem IconGlyph
+6. Code-Qualität — Clean-Code-Regeln, keine neuen Analyzer-Warnungen; jede neue RibbonAktion mit `Symbol` (Abbildung in `SymbolGlyphen` und `SymbolSvg`, `SymbolAbbildungTests`)
 7. Dokumentation — am Fundort des Codes nachgezogen; Root nur bei neuer schichtübergreifender Regel
 8. Folge-Issues — als eigene Issues angelegt: …
 9. Schlusskommentar — Hashes, Abweichungen, Begründungen, dieser Block

@@ -57,4 +57,25 @@ public class FormularfeldTests
         gemeldet.Should().Equal(3);
         feld.Find("#" + eingabe.GetAttribute("aria-describedby")).TextContent.Should().Be("Punktwerte dürfen nicht negativ sein.");
     }
+
+    [Fact]
+    public async Task Zahlfeld_GeleertUndNeuGetippt_SpringtNichtZurueck_UnvollstaendigWirdBeimVerlassenZurueckgesetzt()
+    {
+        await using var kontext = new BunitContext();
+        var wert = 3;
+        var feld = kontext.Render<ZahlFeld>(p => p
+            .Add(f => f.Bezeichnung, "Sieg").Add(f => f.Kennung, "Regelwerke.PunkteSieg").Add(f => f.Wert, wert)
+            .Add(f => f.WertChanged, (int neu) => wert = neu));
+
+        feld.Find("input").Input("");
+        feld.Find("input").GetAttribute("value").Should().Be("", "das geleerte Feld bleibt leer, bis getippt wird");
+        feld.Find("input").Input("2");
+        feld.Render(p => p.Add(f => f.Wert, wert));
+        feld.Find("input").GetAttribute("value").Should().Be("2");
+
+        feld.Find("input").Input("");
+        feld.Find("input").Change("");
+        feld.Find("input").GetAttribute("value").Should().Be("2", "beim Verlassen zeigt das Feld wieder den Wert");
+        wert.Should().Be(2);
+    }
 }

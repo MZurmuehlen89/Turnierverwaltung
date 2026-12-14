@@ -36,7 +36,8 @@ public class BefehlsMenueTests
         menue.Find("button").Click();
 
         menue.WaitForElement("[data-testid='Befehlsleiste.Markierte']").TextContent.Should().Contain("Markierte Spiele (keine markiert)");
-        menue.Find("[data-testid='Befehlsleiste.Runde']").Click();
+        // Abwarten: MudMenuItem ruft OnClick asynchron auf, das synchrone Click() kehrt vorher zurück (wackelte unter Last)
+        await menue.Find("[data-testid='Befehlsleiste.Runde']").ClickAsync(new());
         ausgefuehrt.Should().BeTrue();
     }
 
