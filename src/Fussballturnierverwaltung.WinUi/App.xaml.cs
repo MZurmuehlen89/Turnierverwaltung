@@ -107,10 +107,16 @@ public partial class App : global::Microsoft.UI.Xaml.Application
     /// <c>DispatcherQueue</c> des aufrufenden UI-Threads ein, mit der bisherigen Priorität.</summary>
     private static void OberflaechenTaktHinterlegen() =>
         OberflaechenTakt.Hinterlegen((aktion, imLeerlauf) =>
-            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-                imLeerlauf ? Microsoft.UI.Dispatching.DispatcherQueuePriority.Low
-                           : Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal,
-                () => aktion()));
+        {
+            // Spike #789, Frage e): Ohne diesen Rückfall verwarf der Takt jede Aktion aus einer Web-Sitzung im
+            // WinUI-Prozess stillschweigend (deren Thread hat keine DispatcherQueue) – die Gegnermatrix blieb leer.
+            if (Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread() is { } warteschlange)
+                warteschlange.TryEnqueue(
+                    imLeerlauf ? Microsoft.UI.Dispatching.DispatcherQueuePriority.Low
+                               : Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal,
+                    () => aktion());
+            else SynchronizationContext.Current?.Post(_ => aktion(), null);
+        });
 
     private static IHost HostErstellen()
     {
