@@ -69,3 +69,11 @@
     <DialogHost />
 </div>
 <BibliotheksRahmen Dunkel="ViewModel.IstDunkelModus" />
+
+@code {
+    protected override void OnInitialized()
+    {
+        Interlocked.Increment(ref SpikeZaehler.TaktEingereiht);
+        Fussballturnierverwaltung.Praesentation.Helpers.OberflaechenTakt.Einreihen(() => Interlocked.Increment(ref SpikeZaehler.TaktAusgefuehrt));
+    }
+}

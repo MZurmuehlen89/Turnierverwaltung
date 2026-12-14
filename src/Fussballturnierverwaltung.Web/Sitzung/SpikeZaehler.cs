@@ -20,5 +20,9 @@ public static class SpikeZaehler
     public static void SeitenScopeAngelegt() => Interlocked.Increment(ref _seitenScopes);
     public static void SeitenScopeFreigegeben() => Interlocked.Decrement(ref _seitenScopes);
     public static void Aktiviert(string sitzung, string seite) => _aktivierungen.AddOrUpdate($"{sitzung} {seite}", 1, (_, n) => n + 1);
+    // Frage e): reiht jede neue Sitzung eine Aktion über OberflaechenTakt ein – kommt sie an? (im WinUI-Prozess nicht)
+    public static int TaktEingereiht;
+    public static int TaktAusgefuehrt;
+
     public static void Gerendert(string komponente) => _renders.AddOrUpdate(komponente, 1, (_, n) => n + 1);
 }

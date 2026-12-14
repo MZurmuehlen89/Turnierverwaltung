@@ -1,4 +1,4 @@
-using Fussballturnierverwaltung.Domain.Enums;
+﻿using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
@@ -36,12 +36,33 @@ public sealed partial class MainWindow : Window
 
     public LadeanzeigeViewModel Ladeanzeige { get; }
 
+    // ── Spike #789, Frage c) (Wegwerf-Code): Vergleichswert für WinUI ────────────────────────
+    // Vom ersten „Beschäftigt“ bis zum Leerlauf der Oberfläche nach „Bereit“ (niedrige Priorität = nach Layout/Rendern),
+    // das Gegenstück zu „Bereit + zwei Frames“ der Web-Messung. Steht als Warnung im App-Log.
+    private long? _spikeSeit;
+
+    private void SpikeMessstelleEinrichten() =>
+        Ladeanzeige.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LadeanzeigeViewModel.Ladezustand)) return;
+            if (Ladeanzeige.Ladezustand != "Bereit") { _spikeSeit ??= System.Diagnostics.Stopwatch.GetTimestamp(); return; }
+            if (_spikeSeit is not { } seit) return;
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (Ladeanzeige.Ladezustand != "Bereit") return;
+                _spikeSeit = null;
+                Serilog.Log.Warning("Spike-Messung: Laden bis Leerlauf {Ms} ms",
+                    (int)System.Diagnostics.Stopwatch.GetElapsedTime(seit).TotalMilliseconds);
+            });
+        };
+
     public MainWindow(MainViewModel viewModel, ThemeService themeService, DialogService dialogService)
     {
         ViewModel = viewModel;
         _themeService = themeService;
         _dialogService = dialogService;
         Ladeanzeige = new LadeanzeigeViewModel(DispatcherQueue);
+        SpikeMessstelleEinrichten();
 
         InitializeComponent();
 

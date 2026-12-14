@@ -1,4 +1,4 @@
-using Fussballturnierverwaltung.Application.Auslosungen;
+﻿using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Application.ImportExport;
 using Fussballturnierverwaltung.Application.Ranglisten;
@@ -77,6 +77,30 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         if (!await DatenbankVorbereitenAsync()) return;
 
         HauptfensterZeigen();
+        if (Environment.GetEnvironmentVariable("TURNIERVERWALTUNG_WEB") == "1") _ = WebImProzessStartenAsync();
+    }
+
+    /// <summary>Spike #789, Frage e) (Wegwerf-Code): Variante 1 – derselbe Blazor-Server wie im Web-Projekt, aber im
+    /// WinUI-Prozess, mit eigenem DI-Container. Statische Web-Ressourcen aus dem Manifest des Web-Projekts.</summary>
+    private static async Task WebImProzessStartenAsync()
+    {
+        try
+        {
+            var web = await Task.Run(() => Fussballturnierverwaltung.Web.WebServer.ErstellenAsync(
+                new Microsoft.AspNetCore.Builder.WebApplicationOptions
+                {
+                    ApplicationName = "Fussballturnierverwaltung.Web",
+                    EnvironmentName = "Development",
+                    ContentRootPath = AppContext.BaseDirectory,
+                },
+                b => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseUrls(b.WebHost, "http://localhost:5099")));
+            await web.StartAsync();
+            Log.Warning("Spike #789: Web-Server im WinUI-Prozess gestartet: {Adressen}", string.Join(", ", web.Urls));
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Spike #789: Web-Server im WinUI-Prozess nicht gestartet");
+        }
     }
 
     /// <summary>Muss vor dem ersten ViewModel geschehen (#610): <see cref="OberflaechenTakt"/> reiht in die

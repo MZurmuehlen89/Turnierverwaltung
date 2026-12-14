@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -41,6 +41,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Spike #789, Frage e) (Wegwerf-Code): Blazor-Server im WinUI-Prozess (Variante 1) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Fussballturnierverwaltung.Web\Fussballturnierverwaltung.Web.csproj" />
     <ProjectReference Include="..\Fussballturnierverwaltung.Domain\Fussballturnierverwaltung.Domain.csproj" />
     <ProjectReference Include="..\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
     <ProjectReference Include="..\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
@@ -91,4 +94,27 @@
          verwendet, und wäre bei EF Core/CommunityToolkit.Mvvm ohnehin riskant (siehe MVVMTK0045). -->
     <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
+  <!-- Spike #789, Frage e): Die appsettings*.json des Web-Projekts kollidieren mit denen der App (NETSDK1152 beim
+       Veröffentlichen, APPX1101 im MSIX-Paket; beim einfachen Bau landete appsettings.Development.json des Web-Projekts
+       mit dessen Verbindung in der Ausgabe). Sie werden aus den übernommenen Dateien des Web-Projekts entfernt. -->
+  <Target Name="SpikeWebKonfigAusschliessen" AfterTargets="GetCopyToOutputDirectoryItems">
+    <ItemGroup>
+      <_SpikeWeg0 Include="@(_SourceItemsToCopyToOutputDirectory)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <_SourceItemsToCopyToOutputDirectory Remove="@(_SpikeWeg0)" />
+      <_SpikeWeg1 Include="@(_SourceItemsToCopyToOutputDirectoryAlways)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <_SourceItemsToCopyToOutputDirectoryAlways Remove="@(_SpikeWeg1)" />
+      <_SpikeWeg2 Include="@(_SourceItemsToCopyToOutputDirectoryIfDifferent)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <_SourceItemsToCopyToOutputDirectoryIfDifferent Remove="@(_SpikeWeg2)" />
+      <_SpikeWeg3 Include="@(AllItemsFullPathWithTargetPath)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <AllItemsFullPathWithTargetPath Remove="@(_SpikeWeg3)" />
+      <_SpikeWeg4 Include="@(_TransitiveItemsToCopyToOutputDirectory)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <_TransitiveItemsToCopyToOutputDirectory Remove="@(_SpikeWeg4)" />
+    </ItemGroup>
+  </Target>
+  <Target Name="SpikeWebKonfigAusPublish" AfterTargets="ComputeFilesToPublish" BeforeTargets="_HandleFileConflictsForPublish">
+    <ItemGroup>
+      <_SpikeWebKonfigR Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(FullPath)').Contains('Fussballturnierverwaltung.Web\appsettings'))" />
+      <ResolvedFileToPublish Remove="@(_SpikeWebKonfigR)" />
+    </ItemGroup>
+  </Target>
 </Project>
