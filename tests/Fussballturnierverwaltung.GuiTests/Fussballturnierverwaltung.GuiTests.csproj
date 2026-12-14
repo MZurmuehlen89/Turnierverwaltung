@@ -22,9 +22,9 @@
     <!-- Testdatenbank anlegen, lesen und löschen (#49) -->
     <PackageReference Include="Npgsql" Version="10.0.4" />
     <!-- Ausgangszustand der Szenarien über die Fachdienste der App aufbauen (#780) -->
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
