@@ -1,0 +1,185 @@
+@inherits VmKomponente<RegelwerkeViewModel>
+@using Fussballturnierverwaltung.Application.Turniere.Eingaben
+@using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Regelwerke, die Pilotseite der Web-Oberfläche (#794): Liste links, Formular rechts, schmal untereinander. Alle Logik
+   liegt im RegelwerkeViewModel, das auch die WinUI-Seite nutzt; Testkennungen wie deren AutomationIds. *@
+@{
+    // Je Zeichnen einmal gelesen: Die Listen des ViewModels sind berechnet und entstehen bei jedem Zugriff neu
+    Ableiten();
+}
+<div class="zwei-spalten">
+    <section class="karte regelwerke-liste" aria-label="Regelwerke">
+        <TextFeld Bezeichnung="Suchen" Kennung="Regelwerke.Suche" Platzhalter="Name des Regelwerks"
+                  @bind-Wert="ViewModel.Suchbegriff" />
+        <div class="anzahl" data-testid="Regelwerke.Anzahl">@ViewModel.AnzahlText</div>
+
+        @if (ViewModel.IstLadend && ViewModel.Regelwerke.Count == 0)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else if (ViewModel.Regelwerke.Count == 0)
+        {
+            <p class="hinweis">Noch keine Regelwerke. „Neu“ legt das erste an.</p>
+        }
+        else
+        {
+            <AuswahlListe T="Regelwerk" Kennung="Regelwerke.Liste" Bezeichnung="Regelwerke"
+                          Eintraege="_liste" @bind-Ausgewaehlt="ViewModel.Ausgewaehltes"
+                          LeerText="Kein Regelwerk passt zur Suche.">
+                <EintragVorlage Context="regelwerk">
+                    <div data-testid="Regelwerke.ListeName">@regelwerk.Name</div>
+                    @if (regelwerk.PunkteRegeln.FirstOrDefault() is { } punkte)
+                    {
+                        <div class="nebentext">S: @punkte.PunkteFuerSieg · U: @punkte.PunkteFuerUnentschieden · N: @punkte.PunkteFuerNiederlage</div>
+                    }
+                </EintragVorlage>
+            </AuswahlListe>
+        }
+    </section>
+
+    <section class="karte regelwerke-formular" aria-label="Regelwerk bearbeiten" data-testid="Regelwerke.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Regelwerk auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Regelwerke.Fehlermeldung">@fehlermeldung</div>
+            }
+
+            <h2 class="abschnitt">Basisdaten</h2>
+            <TextFeld Bezeichnung="Name" Kennung="Regelwerke.Name" @bind-Wert="ViewModel.Name"
+                      Feld="@nameof(RegelwerkErstellenEingabe.Name)" Fehler="ViewModel.FormularFehler" />
+            <TextFeld Bezeichnung="Beschreibung" Kennung="Regelwerke.Beschreibung" Zeilen="2" @bind-Wert="ViewModel.Beschreibung" />
+            <div class="feldreihe">
+                <TextFeld Bezeichnung="Gültig von (Jahr)" Kennung="Regelwerke.GueltigVon" InputMode="numeric"
+                          @bind-Wert="ViewModel.GueltigVon"
+                          Feld="@nameof(RegelwerkErstellenEingabe.GueltigVon)" Fehler="ViewModel.FormularFehler" />
+                <TextFeld Bezeichnung="Gültig bis (Jahr)" Kennung="Regelwerke.GueltigBis" InputMode="numeric"
+                          @bind-Wert="ViewModel.GueltigBis"
+                          Feld="@nameof(RegelwerkErstellenEingabe.GueltigBis)" Fehler="ViewModel.FormularFehler" />
+            </div>
+
+            <h2 class="abschnitt">Punktesystem</h2>
+            <div class="feldreihe">
+                <ZahlFeld Bezeichnung="Sieg" Kennung="Regelwerke.PunkteSieg" @bind-Wert="ViewModel.PunkteSieg"
+                          Feld="@nameof(RegelwerkErstellenEingabe.PunkteFuerSieg)" Fehler="ViewModel.FormularFehler" />
+                <ZahlFeld Bezeichnung="Unentschieden" Kennung="Regelwerke.PunkteUnentschieden"
+                          @bind-Wert="ViewModel.PunkteUnentschieden"
+                          Feld="@nameof(RegelwerkErstellenEingabe.PunkteFuerUnentschieden)" Fehler="ViewModel.FormularFehler" />
+                <ZahlFeld Bezeichnung="Niederlage" Kennung="Regelwerke.PunkteNiederlage" @bind-Wert="ViewModel.PunkteNiederlage"
+                          Feld="@nameof(RegelwerkErstellenEingabe.PunkteFuerNiederlage)" Fehler="ViewModel.FormularFehler" />
+            </div>
+
+            <h2 class="abschnitt">Entscheidungsverfahren (K.-o.)</h2>
+            <AuswahlListe T="VerfahrenArt?" Kennung="Regelwerke.Verfahren" Bezeichnung="Entscheidungsverfahren in dieser Reihenfolge"
+                          Eintraege="_verfahren" @bind-Ausgewaehlt="ViewModel.MarkiertesVerfahren"
+                          LeerText="Noch kein Verfahren. Ein K.-o.-Spiel ohne Sieger bliebe offen."
+                          FehlerId="@(_verfahrenFehler is null ? null : VERFAHREN_FEHLER_ID)">
+                <EintragVorlage Context="verfahren">@(verfahren is { } art ? VerfahrenTexte.Name(art) : "")</EintragVorlage>
+            </AuswahlListe>
+            @if (_verfahrenFehler is not null)
+            {
+                <span id="@VERFAHREN_FEHLER_ID" class="feld-fehler">@_verfahrenFehler</span>
+            }
+            <div class="knopfreihe">
+                <MudIconButton Icon="@SymbolSvg.FuerMud(SymbolSvg.PFEIL_HOCH)" Variant="Variant.Outlined" Size="Size.Small"
+                               aria-label="Nach oben" data-testid="Regelwerke.VerfahrenHoch"
+                               Disabled="@(!ViewModel.VerfahrenHochCommand.CanExecute(null))"
+                               OnClick="() => AusfuehrenAsync(ViewModel.VerfahrenHochCommand)" />
+                <MudIconButton Icon="@SymbolSvg.FuerMud(SymbolSvg.PFEIL_RUNTER)" Variant="Variant.Outlined" Size="Size.Small"
+                               aria-label="Nach unten" data-testid="Regelwerke.VerfahrenRunter"
+                               Disabled="@(!ViewModel.VerfahrenRunterCommand.CanExecute(null))"
+                               OnClick="() => AusfuehrenAsync(ViewModel.VerfahrenRunterCommand)" />
+                <MudButton Variant="Variant.Outlined" data-testid="Regelwerke.VerfahrenEntfernen"
+                           Disabled="@(!ViewModel.VerfahrenEntfernenCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.VerfahrenEntfernenCommand)">Entfernen</MudButton>
+            </div>
+            <div class="feldreihe feldreihe-unten">
+                <div class="feld">
+                    <label class="feld-bezeichnung" for="Regelwerke-VerfahrenNeu">Verfahren hinzufügen</label>
+                    <select id="Regelwerke-VerfahrenNeu" class="feld-eingabe" data-testid="Regelwerke.VerfahrenNeu"
+                            value="@(ViewModel.NeuesVerfahren?.ToString() ?? "")" @onchange="NeuesVerfahrenSetzen">
+                        <option value="">— wählen —</option>
+                        @foreach (var art in ViewModel.VerfuegbareVerfahren)
+                        {
+                            <option value="@art">@VerfahrenTexte.Name(art)</option>
+                        }
+                    </select>
+                </div>
+                <MudButton Variant="Variant.Outlined" data-testid="Regelwerke.VerfahrenHinzufuegen"
+                           Disabled="@(!ViewModel.VerfahrenHinzufuegenCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.VerfahrenHinzufuegenCommand)">Hinzufügen</MudButton>
+            </div>
+
+            <h2 class="abschnitt">Rangfolge in Liga und Gruppe</h2>
+            <div class="feld">
+                <label class="feld-bezeichnung" for="Regelwerke-Regelset">Ranking-Regelset</label>
+                <select id="Regelwerke-Regelset" class="feld-eingabe" data-testid="Regelwerke.Regelset"
+                        value="@_regelsetIndex" @onchange="RegelsetSetzen">
+                    @for (var i = 0; i < _regelsets.Count; i++)
+                    {
+                        <option value="@i">@_regelsets[i].Anzeige</option>
+                    }
+                </select>
+            </div>
+            @if (ViewModel.RangfolgeKriterien.Count > 0)
+            {
+                <ol class="kriterien">
+                    @foreach (var kriterium in ViewModel.RangfolgeKriterien)
+                    {
+                        <li>@kriterium.Name<div class="nebentext">@kriterium.Beschreibung</div></li>
+                    }
+                </ol>
+            }
+            @if (ViewModel.DirektVergleichHinweis is { } direktVergleich)
+            {
+                <p class="nebentext" data-testid="Regelwerke.DirektVergleichHinweis">@direktVergleich</p>
+            }
+            @if (ViewModel.HatKeinRankingSet)
+            {
+                <p class="nebentext">Ohne Regelset entscheiden Punkte, Tordifferenz und erzielte Tore.</p>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private const string VERFAHREN_FEHLER_ID = "Regelwerke-Verfahren-fehler";
+    private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
+
+    private IReadOnlyList<Regelwerk> _liste = [];
+    private IReadOnlyList<VerfahrenArt?> _verfahren = [];
+    private IReadOnlyList<RankingSetOption> _regelsets = [];
+    private int _regelsetIndex;
+    private string? _verfahrenFehler;
+
+    private void Ableiten()
+    {
+        _liste = [.. ViewModel.RegelwerkeGefiltert];
+        _verfahren = [.. ViewModel.AusgewaehlteVerfahren.Select(v => (VerfahrenArt?)v)];
+        _regelsets = ViewModel.RankingSetOptionen;
+        _regelsetIndex = Math.Max(0, _regelsets.ToList().IndexOf(ViewModel.AusgewaehltesRankingSet));
+        _verfahrenFehler = FeldRahmen.FehlertextAus(ViewModel.FormularFehler,
+            nameof(RegelwerkErstellenEingabe.EntscheidungsVerfahrenReihenfolge));
+    }
+
+    private void NeuesVerfahrenSetzen(ChangeEventArgs e) =>
+        ViewModel.NeuesVerfahren = Enum.TryParse<VerfahrenArt>(e.Value as string, out var art) ? art : null;
+
+    private void RegelsetSetzen(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value as string, out var index) && index >= 0 && index < _regelsets.Count)
+            ViewModel.AusgewaehltesRankingSet = _regelsets[index];
+    }
+}

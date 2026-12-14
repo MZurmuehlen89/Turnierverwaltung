@@ -1,0 +1,31 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Ganzzahl mit Feldfehler (#794). Eine leere oder unvollständige Eingabe ("", "-") ändert das ViewModel nicht;
+   ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@Wert"
+           aria-invalid="@(_fehlertext is null ? null : "true")"
+           aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+           data-testid="@Kennung" @oninput="EingabeAsync" />
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public int Wert { get; set; }
+    [Parameter] public EventCallback<int> WertChanged { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+    }
+
+    private Task EingabeAsync(ChangeEventArgs e) =>
+        int.TryParse(e.Value as string, out var zahl) ? WertChanged.InvokeAsync(zahl) : Task.CompletedTask;
+}

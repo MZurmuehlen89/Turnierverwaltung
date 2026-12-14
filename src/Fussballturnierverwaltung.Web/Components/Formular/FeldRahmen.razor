@@ -1,0 +1,31 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Beschriftung über dem Feld, Fehlertext darunter (#794, K10). Das Feld selbst setzt aria-invalid und verweist mit
+   aria-describedby auf den Fehlertext: MudBlazors Eingabefelder setzen nur aria-invalid, der Screenreader läse den
+   Grund nicht vor. *@
+<div class="feld">
+    <label class="feld-bezeichnung" for="@Id">@Bezeichnung</label>
+    @ChildContent
+    @if (Fehlertext is not null)
+    {
+        <span id="@FehlerId(Id)" class="feld-fehler">@Fehlertext</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter] public string? Fehlertext { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    public static string FehlerId(string id) => id + "-fehler";
+
+    /// <summary>Element-Id aus der Testkennung: <c>Regelwerke.Name</c> → <c>Regelwerke-Name</c>.</summary>
+    public static string IdAus(string kennung) => kennung.Replace('.', '-');
+
+    /// <summary>Die Meldungen des Validators zu einem Feld (Feldbezug wie in WinUI, #595), mehrere hintereinander.</summary>
+    public static string? FehlertextAus(IReadOnlyList<Feldfehler> fehler, string? feld) =>
+        feld is null ? null : fehler.Where(f => f.Feld == feld).Select(f => f.Text).ToList() is { Count: > 0 } texte
+            ? string.Join(" ", texte)
+            : null;
+}

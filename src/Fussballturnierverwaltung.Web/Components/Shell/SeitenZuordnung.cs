@@ -1,3 +1,6 @@
+using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Web.Components.Seiten;
+
 namespace Fussballturnierverwaltung.Web.Components.Shell;
 
 /// <summary>Gegenstück zum <c>ViewModelTemplateSelector</c> der WinUI: ViewModel-Typ → Komponente der Seite (#794).
@@ -5,7 +8,10 @@ namespace Fussballturnierverwaltung.Web.Components.Shell;
 /// an, die das Web schon hat.</summary>
 public static class SeitenZuordnung
 {
-    private static readonly Dictionary<Type, Type> _seiten = [];
+    private static readonly Dictionary<Type, Type> _seiten = new()
+    {
+        [typeof(RegelwerkeViewModel)] = typeof(RegelwerkeSeite),
+    };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);
 }

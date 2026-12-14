@@ -13,7 +13,7 @@
 <MudDialogProvider />
 
 <CascadingValue Value="_ausfuehrung" IsFixed="true">
-    <div class="rahmen" data-testid="Hauptfenster">
+    <div class="@(ViewModel.IstDunkelModus ? "rahmen dunkel" : "rahmen")" data-testid="Hauptfenster">
         <nav class="menue" aria-label="Hauptmenü" data-testid="Hauptfenster.Menue">
             <div class="menue-kopf">
                 <div class="menue-titel">Turnierverwaltung</div>

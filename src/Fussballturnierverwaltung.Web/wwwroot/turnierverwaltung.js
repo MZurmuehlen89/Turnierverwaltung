@@ -18,7 +18,17 @@
             if (aktiv) window.addEventListener("beforeunload", verlassenWarnen);
             else window.removeEventListener("beforeunload", verlassenWarnen);
         },
+
+        // Der per Pfeiltaste gewählte Listeneintrag (AuswahlListe.razor) rollt in den sichtbaren Bereich
+        sichtbarMachen: (id) => document.getElementById(id)?.scrollIntoView({ block: "nearest" }),
     };
+
+    // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das
+    // Ereignis trotzdem; welche Taste es auswertet, entscheidet die Komponente.
+    document.addEventListener("keydown", (ereignis) => {
+        if (ereignis.target instanceof Element && ereignis.target.matches('[role="listbox"]')
+            && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key)) ereignis.preventDefault();
+    });
 
     // ── Verbindungsabbruch (Verbindungsanzeige.razor, K3) ────────────────────────
     // Nach der Vorlage von Blazor (ReconnectModal.razor.js, .NET 10)

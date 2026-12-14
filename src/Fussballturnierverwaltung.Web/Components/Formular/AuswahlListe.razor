@@ -1,0 +1,79 @@
+@typeparam T
+@inject IJSRuntime Js
+
+@* Liste mit Einfachauswahl nach dem ARIA-Muster "listbox" (#794, K10): ein Tabstopp für die ganze Liste, Pfeil
+   hoch/runter, Pos1 und Ende wählen um; die Auswahl folgt dem Fokus wie in der WinUI-ListView. Der aktive Eintrag
+   steht in aria-activedescendant. Dass die Pfeiltasten nicht zugleich die Seite rollen und der neue Eintrag sichtbar
+   wird, erledigt turnierverwaltung.js. *@
+<div role="listbox" tabindex="0" class="auswahlliste" id="@_id" aria-label="@Bezeichnung"
+     aria-activedescendant="@(_index >= 0 ? EintragId(_index) : null)"
+     aria-invalid="@(FehlerId is null ? null : "true")" aria-describedby="@FehlerId"
+     data-testid="@Kennung" @onkeydown="TasteAsync">
+    @for (var i = 0; i < Eintraege.Count; i++)
+    {
+        var eintrag = Eintraege[i];
+        <div role="option" id="@EintragId(i)" class="auswahlliste-eintrag" aria-selected="@(i == _index ? "true" : "false")"
+             @onclick="() => WaehlenAsync(eintrag)">@EintragVorlage(eintrag)</div>
+    }
+    @if (Eintraege.Count == 0 && LeerText is not null)
+    {
+        <div class="auswahlliste-leer">@LeerText</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<T> Eintraege { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment<T> EintragVorlage { get; set; } = null!;
+    [Parameter] public T? Ausgewaehlt { get; set; }
+    [Parameter] public EventCallback<T> AusgewaehltChanged { get; set; }
+    [Parameter] public string? LeerText { get; set; }
+
+    /// <summary>Id des Fehlertexts zur Liste; gesetzt heißt: die Liste ist ungültig.</summary>
+    [Parameter] public string? FehlerId { get; set; }
+
+    private string _id = "";
+    private int _index = -1;
+    private bool _perTaste;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _index = Ausgewaehlt is null ? -1 : IndexVon(Ausgewaehlt);
+    }
+
+    private int IndexVon(T gesucht)
+    {
+        for (var i = 0; i < Eintraege.Count; i++)
+            if (EqualityComparer<T>.Default.Equals(Eintraege[i], gesucht)) return i;
+        return -1;
+    }
+
+    private string EintragId(int index) => $"{_id}-{index}";
+
+    private async Task TasteAsync(KeyboardEventArgs e)
+    {
+        if (Eintraege.Count == 0 || Zielindex(e.Key) is not { } ziel || ziel == _index) return;
+        _perTaste = true;
+        await WaehlenAsync(Eintraege[ziel]);
+    }
+
+    private int? Zielindex(string taste) => taste switch
+    {
+        "ArrowDown" => Math.Min(_index + 1, Eintraege.Count - 1),
+        "ArrowUp" => Math.Max(_index - 1, 0),
+        "Home" => 0,
+        "End" => Eintraege.Count - 1,
+        _ => null,
+    };
+
+    private Task WaehlenAsync(T eintrag) => AusgewaehltChanged.InvokeAsync(eintrag);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_perTaste || _index < 0) return;
+        _perTaste = false;
+        await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", EintragId(_index));
+    }
+}

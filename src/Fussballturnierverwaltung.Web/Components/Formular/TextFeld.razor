@@ -1,0 +1,45 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Textfeld mit Feldfehler (#794). Jede Eingabe geht sofort ins ViewModel: dessen Live-Prüfung (#602) und der
+   Ungespeichert-Zustand folgen dem Tippen wie in WinUI (UpdateSourceTrigger=PropertyChanged). *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    @if (Zeilen > 1)
+    {
+        <textarea id="@_id" class="feld-eingabe" rows="@Zeilen" value="@Wert" placeholder="@Platzhalter"
+                  aria-invalid="@(_fehlertext is null ? null : "true")"
+                  aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+                  data-testid="@Kennung" @oninput="EingabeAsync"></textarea>
+    }
+    else
+    {
+        <input id="@_id" class="feld-eingabe" type="text" value="@Wert" placeholder="@Platzhalter" inputmode="@InputMode"
+               aria-invalid="@(_fehlertext is null ? null : "true")"
+               aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+               data-testid="@Kennung" @oninput="EingabeAsync" />
+    }
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public string Wert { get; set; } = "";
+    [Parameter] public EventCallback<string> WertChanged { get; set; }
+    [Parameter] public string? Platzhalter { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public int Zeilen { get; set; } = 1;
+
+    /// <summary>Feldbezug der Validierung (Name der Eingabe-Eigenschaft); ohne ihn zeigt das Feld keine Fehler.</summary>
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+    }
+
+    private Task EingabeAsync(ChangeEventArgs e) => WertChanged.InvokeAsync(e.Value as string ?? "");
+}
