@@ -15,8 +15,6 @@ set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Ei
 
 **ViewModel environment (#782):** `Praesentation/ViewModelUmgebung` builds the app's object graph (`AddRepositories`, `AddFachdienste`, `AddPraesentation`, same registrations as the app) on EF InMemory with `DialogAttrappe` (fixed answers, records questions) and `TestZufall.Folge()`; `Erzeugen<T>()` returns a ViewModel from one scope per environment, `Vorbereiten(ctx => …)` seeds data in its own scope so the ViewModel has to load it. Each test builds its small data itself, no seed. `ViewModelUmgebungTests` resolves every ViewModel registered in `AddPraesentation` (DI smoke test). **A GUI test is cut or dropped only if** its ViewModel part is a ViewModel test here **and** the same binding/dialog/jump is covered by a remaining scenario (check: `grep` the page-object method in the other scenarios); otherwise it is shortened and the reason goes into the closing comment. What only PostgreSQL shows (save + reload, cascades, sorting) stays in the GUI round trip.
 
-**Web tests (#794):** `Web/WebUmgebung` builds the web object graph (`AddWebOberflaeche`) on EF InMemory; `SitzungOeffnen()` creates a scope like Blazor Server per circuit, `SondenSeite` exposes its page scope and counts loads.
-
 Die Tests der Spielplan-Dienste bauen ihre Dienste über `Spielplan/SpielplanDienste` (ein Objektgraph wie in der App) und ihre Turniere über `Spielplan/SpielplanTestdaten` auf.
 
 **Zufall (#755):** Tests ziehen über `TestZufall.Folge()` (feste Seed-Folge: jeder Vorgang anders, jeder Lauf gleich),
