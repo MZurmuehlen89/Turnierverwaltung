@@ -193,6 +193,45 @@ public class AblaufVorgangTests
     // Beginnen Vorgänge auf mehreren Threads gleichzeitig, darf das Beschreiben der offenen Vorgänge nicht scheitern:
     // OrderBy kopierte das Dictionary früher über ICollection.CopyTo (erst Anzahl lesen, dann kopieren) und brach
     // bei gleichzeitigem Einfügen mit ArgumentException ab — sporadisch in parallelen Testläufen, möglich auch in der App.
+    // ── Sitzung (#794 K8) ───────────────────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Offene_MitSitzung_ZeigtNurDieVorgaengeDieserSitzung()
+    {
+        var sitzungA = Guid.NewGuid().ToString();
+        var sitzungB = Guid.NewGuid().ToString();
+        // Je ein Ablauf wie eine eingehende Aktivität einer Browser-Sitzung; die Sitzung fließt nicht zurück
+        var a = await Task.Run(() => { AblaufVorgang.SitzungFuerAblaufSetzen(sitzungA); return NullLogger.Instance.Vorgang("S1", "lädt A"); });
+        var b = await Task.Run(() => { AblaufVorgang.SitzungFuerAblaufSetzen(sitzungB); return NullLogger.Instance.Vorgang("S2", "lädt B"); });
+        try
+        {
+            AblaufVorgang.Offene(sitzungA).Select(v => v.Anzeige).Should().Equal("lädt A");
+            AblaufVorgang.Offene(sitzungB).Select(v => v.Anzeige).Should().Equal("lädt B");
+            AblaufVorgang.Offene().Select(v => v.Anzeige).Should().Contain(["lädt A", "lädt B"], "WinUI fragt ohne Sitzung");
+        }
+        finally
+        {
+            a.Dispose();
+            b.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Vorgang_MitSitzung_ProtokolliertWieOhne()
+    {
+        var logger = new SammelLogger();
+
+        await Task.Run(() =>
+        {
+            AblaufVorgang.SitzungFuerAblaufSetzen(Guid.NewGuid().ToString());
+            using (logger.Vorgang("Test-Vorgang S3")) { /* nur Beginn und Ende */ }
+        });
+
+        logger.Zeilen.Should().HaveCount(2);
+        logger.Zeilen[0].Should().StartWith("Beginn: Test-Vorgang S3");
+        logger.Zeilen[1].Should().StartWith("Ende:   Test-Vorgang S3 (");
+    }
+
     [Fact]
     public void Vorgang_GleichzeitigAufVielenThreads_WirftNicht()
     {

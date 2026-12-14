@@ -13,10 +13,11 @@ namespace Fussballturnierverwaltung.Application.Diagnose;
 /// Vorgangs (<see cref="DbBefehlErfassen"/>, befüllt von der Infrastructure).</summary>
 public static class AblaufVorgang
 {
-    private sealed class Eintrag(string beschreibung, string? anzeige)
+    private sealed class Eintrag(string beschreibung, string? anzeige, string? sitzung)
     {
         public string Beschreibung { get; } = beschreibung;
         public string? Anzeige { get; } = anzeige;
+        public string? Sitzung { get; } = sitzung;
         public Stopwatch Dauer { get; } = Stopwatch.StartNew();
         public DbAnteil Db { get; } = new();
     }
@@ -55,6 +56,14 @@ public static class AblaufVorgang
     // würde er beim Verlassen zurückgesetzt).
     private static readonly AsyncLocal<Kette?> _kette = new();
 
+    // Sitzung des aktuellen Ablaufs (#794): Die Web-Oberfläche setzt sie je Browser-Sitzung für jede eingehende
+    // Aktivität, damit deren Ladeanzeige nur die eigenen Vorgänge zeigt. WinUI setzt nichts.
+    private static readonly AsyncLocal<string?> _sitzung = new();
+
+    /// <summary>Ordnet die ab hier im aktuellen Ablauf begonnenen Vorgänge einer Sitzung zu (#794). Das Log bleibt
+    /// davon unberührt.</summary>
+    public static void SitzungFuerAblaufSetzen(string? sitzung) => _sitzung.Value = sitzung;
+
     /// <summary>Ein Vorgang hat begonnen oder geendet. Kann auf jedem Thread feuern.</summary>
     public static event Action? Geaendert;
 
@@ -66,7 +75,7 @@ public static class AblaufVorgang
     {
         // Was beim Beginn schon läuft, steht direkt in der Zeile — eine Überlappung ist so ohne Suchen sichtbar.
         string laeuftBereits = OffeneBeschreiben();
-        var eintrag = new Eintrag(beschreibung, anzeige);
+        var eintrag = new Eintrag(beschreibung, anzeige, _sitzung.Value);
         long id = Interlocked.Increment(ref _naechsteId);
         _offen[id] = eintrag;
         var kette = new Kette(eintrag, _kette.Value);
@@ -114,9 +123,11 @@ public static class AblaufVorgang
             .Select(kv => $"{kv.Value.Beschreibung} (seit {kv.Value.Dauer.ElapsedMilliseconds} ms)"));
 
     /// <summary>Die gerade offenen Vorgänge in Startreihenfolge, für die Ladeanzeige.</summary>
-    public static IReadOnlyList<OffenerVorgang> Offene() =>
+    /// <param name="sitzung">Nur die Vorgänge dieser Sitzung (Web, #794); <c>null</c> = alle (WinUI).</param>
+    public static IReadOnlyList<OffenerVorgang> Offene(string? sitzung = null) =>
         [.. _offen
             .ToArray()
+            .Where(kv => sitzung is null || kv.Value.Sitzung == sitzung)
             .OrderBy(kv => kv.Key)
             .Select(kv => new OffenerVorgang(kv.Value.Dauer.Elapsed, kv.Value.Anzeige))];
 }

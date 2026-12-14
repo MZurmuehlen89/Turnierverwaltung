@@ -1,3 +1,5 @@
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Web.Sitzung
 <!DOCTYPE html>
 <html lang="de">
 
@@ -12,7 +14,8 @@
 </head>
 
 <body>
-    <Routes @rendermode="_ohnePrerendering" />
+    <Routes @rendermode="_ohnePrerendering" Theme="_theme" />
+    <script src="@Assets["turnierverwaltung.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
@@ -21,4 +24,12 @@
 @code {
     // Ohne Prerendering (#794): sonst liefe das Laden einer Seite zweimal, einmal im Prerender-Scope, einmal im Circuit.
     private static readonly IComponentRenderMode _ohnePrerendering = new InteractiveServerRenderMode(prerender: false);
+
+    // Nur beim ersten Abruf (statisch gerendert) gibt es die HTTP-Anfrage und damit das Cookie (K9)
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private ThemeModus _theme;
+
+    protected override void OnInitialized() =>
+        _theme = BrowserThemeSpeicher.AusCookie(HttpContext?.Request.Cookies[BrowserThemeSpeicher.COOKIE]);
 }

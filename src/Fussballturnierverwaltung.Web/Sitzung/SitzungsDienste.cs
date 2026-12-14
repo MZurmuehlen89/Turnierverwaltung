@@ -3,6 +3,8 @@ using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.JSInterop;
 
 namespace Fussballturnierverwaltung.Web.Sitzung;
 
@@ -17,13 +19,15 @@ public static class SitzungsDienste
     internal static readonly Type[] TYPEN =
     [
         typeof(INavigationService), typeof(IDialogService), typeof(WebDialogService),
-        typeof(AusgewaehlteTurnierInstanzService), typeof(ThemeService), typeof(MainViewModel),
+        typeof(AusgewaehlteTurnierInstanzService), typeof(ThemeService), typeof(IThemeSpeicher), typeof(MainViewModel),
     ];
 
     public static IServiceCollection AddSitzungsdienste(this IServiceCollection services)
     {
         services.AddScoped<SitzungsKontext>();
         services.AddScoped<SitzungsScopeFabrik>();
+        services.AddScoped<SitzungsAblauf>();
+        services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<SitzungsAblauf>());
 
         // Nur im Circuit-Scope aufgelöst (über SitzungsNavigation), deshalb dort auch freigegeben (#794 K2)
         services.AddScoped(sp => new NavigationService(sp.GetRequiredService<SitzungsScopeFabrik>(),
@@ -33,6 +37,8 @@ public static class SitzungsDienste
         Sitzungsdienst(services, _ => new WebDialogService());
         Sitzungsdienst<IDialogService>(services, sp => sp.GetRequiredService<WebDialogService>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
+        Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));
+        Sitzungsdienst<IThemeSpeicher>(services, sp => sp.GetRequiredService<BrowserThemeSpeicher>());
         Sitzungsdienst(services, sp => ActivatorUtilities.CreateInstance<ThemeService>(sp));
         Sitzungsdienst(services, sp => ActivatorUtilities.CreateInstance<MainViewModel>(sp));
         return services;

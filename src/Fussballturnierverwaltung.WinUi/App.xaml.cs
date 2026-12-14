@@ -83,10 +83,16 @@ public partial class App : global::Microsoft.UI.Xaml.Application
     /// <c>DispatcherQueue</c> des aufrufenden UI-Threads ein, mit der bisherigen Priorität.</summary>
     private static void OberflaechenTaktHinterlegen() =>
         OberflaechenTakt.Hinterlegen((aktion, imLeerlauf) =>
-            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(
-                imLeerlauf ? Microsoft.UI.Dispatching.DispatcherQueuePriority.Low
-                           : Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal,
-                () => aktion()));
+        {
+            // Ohne DispatcherQueue (fremder Thread) auf den Synchronisationskontext zurückfallen, statt die Aktion
+            // stillschweigend zu verwerfen (Spike #789, c35b0f54; #794)
+            if (Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread() is { } warteschlange)
+                warteschlange.TryEnqueue(
+                    imLeerlauf ? Microsoft.UI.Dispatching.DispatcherQueuePriority.Low
+                               : Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal,
+                    () => aktion());
+            else SynchronizationContext.Current?.Post(_ => aktion(), null);
+        });
 
     private static IHost HostErstellen()
     {

@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -26,6 +27,9 @@ internal sealed class WebUmgebung : IAsyncDisposable
         // Aus AddInfrastruktur (ohne Npgsql); die Tests lesen damit nur, schreiben nichts
         dienste.AddSingleton<EinstellungenService>();
         dienste.AddWebOberflaeche(TestZufall.Folge());
+        // In Blazor Server je Circuit vorhanden
+        dienste.AddScoped<JsAttrappe>();
+        dienste.AddScoped<IJSRuntime>(sp => sp.GetRequiredService<JsAttrappe>());
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
@@ -72,4 +76,19 @@ internal static class WebUmgebungErweiterungen
         await navigation.NavigiereZuAsync<SondenSeite>();
         return (SondenSeite)navigation.AktuellesViewModel!;
     }
+}
+
+/// <summary>Zeichnet JS-Aufrufe auf, statt sie auszuführen.</summary>
+internal sealed class JsAttrappe : IJSRuntime
+{
+    public List<(string Funktion, object?[]? Argumente)> Aufrufe { get; } = [];
+
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+    {
+        Aufrufe.Add((identifier, args));
+        return ValueTask.FromResult(default(TValue)!);
+    }
+
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        => InvokeAsync<TValue>(identifier, args);
 }

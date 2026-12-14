@@ -1,5 +1,23 @@
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Web.Sitzung
+@inject SitzungsAblauf Ablauf
+@inject BrowserThemeSpeicher ThemeSpeicher
+
 <Router AppAssembly="typeof(Program).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="routeData" />
     </Found>
 </Router>
+
+@code {
+    /// <summary>Modus aus dem Cookie, gelesen von <c>App</c> (#794 K9).</summary>
+    [Parameter] public ThemeModus Theme { get; set; }
+
+    // Das Wurzel-Bauteil der Sitzung, vor allen Seiten: Hier ist der Kontext der Sitzung aktuell (OberflaechenTakt, K4),
+    // und noch hat niemand den ThemeService angelegt (K9)
+    protected override void OnInitialized()
+    {
+        Ablauf.OberflaecheGestartet();
+        ThemeSpeicher.StartwertSetzen(Theme);
+    }
+}
