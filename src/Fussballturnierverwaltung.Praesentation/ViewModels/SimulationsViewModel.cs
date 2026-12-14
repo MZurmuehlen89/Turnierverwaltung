@@ -159,7 +159,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
                     Header = "Turnierspiel simulieren",
                     AutomationId = "Befehlsleiste.TurnierspielSimulieren",
                     Befehl = TurnierSpielSimulierenBefehl,
-                    IconGlyph = "",
+                    Symbol = Symbol.Starten,
                 },
             ],
         },

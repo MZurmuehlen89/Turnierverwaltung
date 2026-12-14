@@ -35,6 +35,7 @@
   <ItemGroup>
     <!-- Reine Funktion ohne Oberfläche aus WinUi, hier verknüpft, weil das Testprojekt WinUi nicht referenziert (#247) -->
     <Compile Include="..\..\src\Fussballturnierverwaltung.WinUi\Views\SpaltenUmbruch.cs" Link="Verknuepft\SpaltenUmbruch.cs" />
+    <Compile Include="..\..\src\Fussballturnierverwaltung.WinUi\Ribbon\SymbolGlyphen.cs" Link="Verknuepft\SymbolGlyphen.cs" />
   </ItemGroup>
 
   <!-- Repo-Wurzel beim Bauen festhalten (#728): Tests, die Quelldateien des nicht referenzierten WinUi lesen, finden

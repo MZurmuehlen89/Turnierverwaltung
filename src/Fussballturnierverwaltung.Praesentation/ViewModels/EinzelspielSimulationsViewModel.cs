@@ -255,14 +255,14 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                     Header = "Hinspiel simulieren",
                     Befehl = HinspielSimulierenBefehl,
                     AutomationId = "Befehlsleiste.HinspielSimulieren",
-                    IconGlyph = "",
+                    Symbol = Symbol.Starten,
                 },
                 new RibbonAktion
                 {
                     Header = "Rückspiel simulieren",
                     Befehl = RueckspielSimulierenBefehl,
                     AutomationId = "Befehlsleiste.RueckspielSimulieren",
-                    IconGlyph = "",
+                    Symbol = Symbol.Starten,
                 },
             ]
             :
@@ -272,7 +272,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                     Header = "Einzelspiel simulieren",
                     Befehl = EinzelspielFreiBefehl,
                     AutomationId = "Befehlsleiste.EinzelspielSimulieren",
-                    IconGlyph = "",
+                    Symbol = Symbol.Starten,
                 },
             ];
 
@@ -282,7 +282,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                 Header = "Wiederholungsspiel simulieren",
                 Befehl = WiederholungsspielSimulierenBefehl,
                 AutomationId = "Befehlsleiste.WiederholungsspielSimulieren",
-                IconGlyph = "",
+                Symbol = Symbol.Erneuern,
             });
         return aktionen;
     }

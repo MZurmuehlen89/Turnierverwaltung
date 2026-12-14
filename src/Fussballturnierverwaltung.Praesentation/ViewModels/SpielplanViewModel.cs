@@ -494,7 +494,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                 {
                     Header = "Simulieren",
                     AutomationId = "Befehlsleiste.Simulieren",
-                    IconGlyph = "",
+                    Symbol = Symbol.Starten,
                     Unteraktionen =
                     [
                         Ebene("Runde", Mengen.RundeSimulierenBefehl, "Befehlsleiste.SimulierenRunde"),
@@ -510,7 +510,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                 {
                     Header = "Zurücksetzen",
                     AutomationId = "Befehlsleiste.Zuruecksetzen",
-                    IconGlyph = "",
+                    Symbol = Symbol.Erneuern,
                     Unteraktionen =
                     [
                         Ebene("Runde", Mengen.RundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenRunde"),
@@ -525,14 +525,14 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                     Header = "Ausführlich simulieren",
                     AutomationId = "Befehlsleiste.AusfuehrlichSimulieren",
                     Befehl = _ausfuehrlichSimulierenBefehl,
-                    IconGlyph = "",
+                    Symbol = Symbol.Ausfuehrlich,
                 },
                 new RibbonAktion
                 {
                     Header = "Spielverlauf ansehen",
                     AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
                     Befehl = _spielverlaufAnsehenBefehl,
-                    IconGlyph = "",
+                    Symbol = Symbol.Verlauf,
                 },
                 new RibbonAktion
                 {
@@ -540,7 +540,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                     AutomationId = "Befehlsleiste.PlatzhalterVorschau",
                     Befehl = _vorschauUmschaltenBefehl,
                     IstAktiv = VorschauAktiv,
-                    IconGlyph = "",
+                    Symbol = Symbol.Vorschau,
                 },
             ],
         },

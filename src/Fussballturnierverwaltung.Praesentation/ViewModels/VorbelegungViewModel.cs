@@ -288,8 +288,8 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
                 Header = "Paarung",
                 Aktionen =
                 [
-                    new RibbonAktion { Header = "Paarung abschließen", AutomationId = "Befehlsleiste.PaarungAbschliessen", Befehl = Workspace.AbschliessenCommand, IconGlyph = "" },
-                    new RibbonAktion { Header = "Zurücksetzen", AutomationId = "Befehlsleiste.VorbelegungZuruecksetzen", Befehl = Workspace.ZuruecksetzenCommand, IconGlyph = "" },
+                    new RibbonAktion { Header = "Paarung abschließen", AutomationId = "Befehlsleiste.PaarungAbschliessen", Befehl = Workspace.AbschliessenCommand, Symbol = Symbol.Bestaetigen },
+                    new RibbonAktion { Header = "Zurücksetzen", AutomationId = "Befehlsleiste.VorbelegungZuruecksetzen", Befehl = Workspace.ZuruecksetzenCommand, Symbol = Symbol.Erneuern },
                 ],
             },
         ];

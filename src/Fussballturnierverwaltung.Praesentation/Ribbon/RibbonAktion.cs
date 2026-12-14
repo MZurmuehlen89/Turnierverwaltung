@@ -11,8 +11,8 @@ public sealed class RibbonAktion
     /// den Knopf braucht.</summary>
     public string? AutomationId { get; init; }
 
-    /// <summary>Segoe Fluent Icons Glyph (z.B. "" für Add) für den AppBarButton.</summary>
-    public string? IconGlyph { get; init; }
+    /// <summary>Symbol des Knopfs; jede Oberfläche bildet es selbst ab (#794).</summary>
+    public Symbol? Symbol { get; init; }
 
     /// <summary>Aktiv-/An-Zustand des Buttons selbst (nicht zu verwechseln mit <see
     /// cref="RibbonToggleAktion.IstAktiv"/>, das Flyout-Unterpunkte betrifft). Null (Standard) rendert einen
@@ -42,7 +42,7 @@ public sealed class RibbonAktion
 /// <paramref name="SperrHinweis"/>: gesetzt = Menüpunkt ausgegraut, der Hinweis steht in Klammern dahinter (#479) —
 /// ein Tooltip erschiene an einem gesperrten Menüpunkt nicht.</summary>
 public sealed record RibbonUnteraktion(
-    string Header, ICommand Befehl, string? IconGlyph = null, string? SperrHinweis = null, string? AutomationId = null);
+    string Header, ICommand Befehl, Symbol? Symbol = null, string? SperrHinweis = null, string? AutomationId = null);
 
 /// <summary>Ein an-/abschaltbarer Menüpunkt in einem <see cref="RibbonAktion.ToggleUnterpunkte"/>-Flyout.
 /// Bewusst ohne Binding-Mechanismus (kein <c>Microsoft.UI.Xaml.Data.Binding</c>-Objekt wie im

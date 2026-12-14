@@ -223,7 +223,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     /// (echtes Turnier oder weitere Vorlage), löst nebenbei #46. Als Unterpunkt im "Neu"-Flyout statt
     /// eigener Ribbon-Gruppe (Nutzerwunsch aus #297-Test).</summary>
     public IReadOnlyList<RibbonAktion> NeuUnterpunkte =>
-        [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, IconGlyph = "" }];
+        [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, Symbol = Symbol.Kopieren }];
 
 #pragma warning disable S107 // ein Formular: Laden, Prüfen, Speichern, Klonen und Löschen eines Turniers; drei Parameter sind schon eigene Kind-ViewModels (#513)
     public TurnierkopfViewModel(

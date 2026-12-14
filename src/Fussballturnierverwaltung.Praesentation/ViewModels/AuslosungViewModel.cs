@@ -286,11 +286,11 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             Header = "Ziehung",
             Aktionen =
             [
-                new RibbonAktion { Header = "Auslosung durchführen", AutomationId = "Befehlsleiste.AuslosungDurchfuehren", Befehl = AuslosungAusfuehrenCommand, IconGlyph = "" },
+                new RibbonAktion { Header = "Auslosung durchführen", AutomationId = "Befehlsleiste.AuslosungDurchfuehren", Befehl = AuslosungAusfuehrenCommand, Symbol = Symbol.Starten },
                 .. (IstHandZiehungsart ? Array.Empty<RibbonAktion>() : [TvModusAktion()]),
                 // Bewusst am Gruppenende statt direkt neben "Auslosung durchführen" — beide sind zwar nie zugleich
                 // aktiv (bearbeitbar vs. abgeschlossen), sollen aber auch optisch nicht nebeneinander liegen.
-                new RibbonAktion { Header = "Zurücksetzen", AutomationId = "Befehlsleiste.AuslosungZuruecksetzen", Befehl = AuslosungZuruecksetzenCommand, IconGlyph = "" },
+                new RibbonAktion { Header = "Zurücksetzen", AutomationId = "Befehlsleiste.AuslosungZuruecksetzen", Befehl = AuslosungZuruecksetzenCommand, Symbol = Symbol.Erneuern },
             ],
         },
     ];
@@ -312,7 +312,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
                         AutomationId: "Befehlsleiste.ToepfeAutomatischBefuellen"),
                     new RibbonUnteraktion("Alle leeren", Arbeitsbereich.AlleToepfeZuruecksetzenCommand),
                 ],
-                IconGlyph = "",
+                Symbol = Symbol.Mischen,
             },
             .. (Teilnehmerpool.Aktiv ? [PoolNeuVorbelegenAktion()] : Array.Empty<RibbonAktion>()),
             new RibbonAktion
@@ -320,7 +320,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
                 Header = "Auslosungs-Regeln",
                 AutomationId = "Befehlsleiste.AuslosungsRegeln",
                 ToggleUnterpunkte = _regeln.RibbonSchalter(),
-                IconGlyph = "",
+                Symbol = Symbol.Filtern,
             },
         ],
     };
@@ -330,7 +330,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         Header = "Pool neu vorbelegen",
         AutomationId = "Befehlsleiste.PoolNeuVorbelegen",
         Befehl = Teilnehmerpool.NeuVorbelegenCommand,
-        IconGlyph = "",
+        Symbol = Symbol.Erneuern,
     };
 
     private RibbonAktion TvModusAktion() => new()
@@ -343,7 +343,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             new RibbonUnteraktion("Mit TV-Modus manuell", AuslosungMitTvModusManuellAusfuehrenCommand,
                 AutomationId: "Befehlsleiste.TvModusManuell"),
         ],
-        IconGlyph = "",
+        Symbol = Symbol.TvModus,
     };
 
     /// <summary>Steuerung der Ziehung von Hand (#482) — tritt wie die Live-Steuerung an die Stelle der Vorbereitung.</summary>
@@ -352,9 +352,9 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         Header = "Ziehung von Hand",
         Aktionen =
         [
-            new RibbonAktion { Header = "Letzten Zug zurücknehmen", AutomationId = "Befehlsleiste.HandZiehungZuruecknehmen", Befehl = HandZiehung.ZuruecknehmenCommand, IconGlyph = "" },
-            new RibbonAktion { Header = "Ziehung abbrechen", AutomationId = "Befehlsleiste.HandZiehungAbbrechen", Befehl = HandZiehungAbbrechenCommand, IconGlyph = "" },
-            new RibbonAktion { Header = "Auslosung abschließen", AutomationId = "Befehlsleiste.AuslosungAbschliessen", Befehl = HandZiehungAbschliessenCommand, IconGlyph = "" },
+            new RibbonAktion { Header = "Letzten Zug zurücknehmen", AutomationId = "Befehlsleiste.HandZiehungZuruecknehmen", Befehl = HandZiehung.ZuruecknehmenCommand, Symbol = Symbol.Rueckgaengig },
+            new RibbonAktion { Header = "Ziehung abbrechen", AutomationId = "Befehlsleiste.HandZiehungAbbrechen", Befehl = HandZiehungAbbrechenCommand, Symbol = Symbol.Abbrechen },
+            new RibbonAktion { Header = "Auslosung abschließen", AutomationId = "Befehlsleiste.AuslosungAbschliessen", Befehl = HandZiehungAbschliessenCommand, Symbol = Symbol.Bestaetigen },
         ],
     };
 
@@ -368,8 +368,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         Header = "Live-Steuerung",
         Aktionen =
         [
-            new RibbonAktion { Header = "Weiter", AutomationId = "Befehlsleiste.ZiehungWeiter", Befehl = Ziehung.AnimationWeiterCommand, IconGlyph = "" },
-            new RibbonAktion { Header = "Rest sofort anzeigen", AutomationId = "Befehlsleiste.ZiehungRestAnzeigen", Befehl = Ziehung.AnimationUeberspringenCommand, IconGlyph = "" },
+            new RibbonAktion { Header = "Weiter", AutomationId = "Befehlsleiste.ZiehungWeiter", Befehl = Ziehung.AnimationWeiterCommand, Symbol = Symbol.Weiter },
+            new RibbonAktion { Header = "Rest sofort anzeigen", AutomationId = "Befehlsleiste.ZiehungRestAnzeigen", Befehl = Ziehung.AnimationUeberspringenCommand, Symbol = Symbol.Ueberspringen },
         ],
     };
 

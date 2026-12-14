@@ -84,11 +84,11 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
             [
                 new RibbonAktion
                 {
-                    Header = "Speichern", AutomationId = "Befehlsleiste.VerbindungSpeichern", Befehl = VerbindungSpeichernBefehl, IconGlyph = ""
+                    Header = "Speichern", AutomationId = "Befehlsleiste.VerbindungSpeichern", Befehl = VerbindungSpeichernBefehl, Symbol = Symbol.Speichern
                 },
                 new RibbonAktion
                 {
-                    Header = "Abbrechen", AutomationId = "Befehlsleiste.VerbindungAbbrechen", Befehl = VerbindungAbbrechenBefehl, IconGlyph = ""
+                    Header = "Abbrechen", AutomationId = "Befehlsleiste.VerbindungAbbrechen", Befehl = VerbindungAbbrechenBefehl, Symbol = Symbol.Rueckgaengig
                 },
             ]
         },
@@ -99,7 +99,7 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
             [
                 new RibbonAktion
                 {
-                    Header = "Prüfen / ergänzen", AutomationId = "Befehlsleiste.PruefenErgaenzen", Befehl = PruefenBefehl, IconGlyph = ""
+                    Header = "Prüfen / ergänzen", AutomationId = "Befehlsleiste.PruefenErgaenzen", Befehl = PruefenBefehl, Symbol = Symbol.Pruefen
                 },
             ]
         },
@@ -110,15 +110,15 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
             [
                 new RibbonAktion
                 {
-                    Header = "Sichern", AutomationId = "Befehlsleiste.Sichern", Befehl = Sicherung.SichernBefehl, IconGlyph = ""
+                    Header = "Sichern", AutomationId = "Befehlsleiste.Sichern", Befehl = Sicherung.SichernBefehl, Symbol = Symbol.Sichern
                 },
                 new RibbonAktion
                 {
-                    Header = "Wiederherstellen", AutomationId = "Befehlsleiste.Wiederherstellen", Befehl = Sicherung.WiederherstellenBefehl, IconGlyph = ""
+                    Header = "Wiederherstellen", AutomationId = "Befehlsleiste.Wiederherstellen", Befehl = Sicherung.WiederherstellenBefehl, Symbol = Symbol.Wiederherstellen
                 },
                 new RibbonAktion
                 {
-                    Header = "Ordner öffnen", AutomationId = "Befehlsleiste.SicherungsordnerOeffnen", Befehl = Sicherung.OrdnerOeffnenBefehl, IconGlyph = ""
+                    Header = "Ordner öffnen", AutomationId = "Befehlsleiste.SicherungsordnerOeffnen", Befehl = Sicherung.OrdnerOeffnenBefehl, Symbol = Symbol.OrdnerOeffnen
                 },
             ]
         },

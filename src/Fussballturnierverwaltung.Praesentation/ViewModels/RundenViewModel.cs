@@ -219,7 +219,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
                         Header = "Vorschläge übernehmen",
                         AutomationId = "Befehlsleiste.VorschlaegeUebernehmen",
                         Befehl = Vorschlag.UebernehmenAllerCommand,
-                        IconGlyph = "" // CheckMark (Segoe Fluent Icons)
+                        Symbol = Symbol.Bestaetigen
                     }
                 ]
             }
