@@ -1,0 +1,30 @@
+@using Microsoft.FluentUI.AspNetCore.Components
+@inject OberflaechenVariante Variante
+@inject IThemeService FluentThema
+
+@* Spike #789, Frage d): Provider, Stylesheet und Hell/Dunkel je Bibliothek. Das Stylesheet kommt nur in die Sitzung,
+   die die Bibliothek zeigt – beide setzen globale Stile (Mud: body/Typografie, Fluent: reboot.css). *@
+@switch (Variante.Name)
+{
+    case OberflaechenVariante.MUD:
+        <HeadContent><link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" /></HeadContent>
+        <MudBlazor.MudThemeProvider IsDarkMode="Dunkel" />
+        <MudBlazor.MudPopoverProvider />
+        break;
+    case OberflaechenVariante.FLUENT:
+        <HeadContent><link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" /></HeadContent>
+        <FluentProviders />
+        break;
+}
+
+@code {
+    [Parameter] public bool Dunkel { get; set; }
+    private bool? _fluentDunkel;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Variante.Name != OberflaechenVariante.FLUENT || _fluentDunkel == Dunkel) return;
+        _fluentDunkel = Dunkel;
+        await FluentThema.SetThemeAsync(Dunkel ? ThemeMode.Dark : ThemeMode.Light);
+    }
+}

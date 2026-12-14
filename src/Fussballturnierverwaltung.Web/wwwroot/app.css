@@ -128,3 +128,13 @@ table.fokus-gegner td, table.fokus-gegner th { padding: 2px 8px; text-align: lef
 .baum-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .baum-team .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .baum-team.sieger .name { font-weight: 700; }
+
+/* TV-Ziehung */
+.tv-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 6px;
+    background: var(--menue); color: var(--menue-text); }
+.tv-banner strong { font-size: 22px; }
+.tv-banner .hinweis { color: inherit; opacity: .8; }
+.tv-gegner { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+.tv-gegner span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.1); }
+.tv-gegner span.alt { opacity: .5; }
+.tv-gegner small { opacity: .7; margin-right: 4px; }

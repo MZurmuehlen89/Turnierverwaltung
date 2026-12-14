@@ -1,0 +1,82 @@
+@inherits VmKomponente<RegelwerkeViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
+@using Fussballturnierverwaltung.Domain.Enums
+@using Microsoft.FluentUI.AspNetCore.Components
+
+@* Spike #789, Frage d): dieselbe Regelwerke-Seite mit Fluent UI Blazor 5 (Variante 2 für E2). *@
+<div class="liste-formular">
+    <FluentCard>
+        <FluentTextInput @bind-Value="ViewModel.Suchbegriff" Immediate="true" Placeholder="Suchen …" AriaLabel="Regelwerke durchsuchen"
+                         Width="100%" data-testid="Regelwerke.Suche" />
+        <FluentText Size="TextSize.Size200" data-testid="Regelwerke.Anzahl">@ViewModel.AnzahlText</FluentText>
+        <FluentListbox TOption="Regelwerk" TValue="Regelwerk" Items="ViewModel.RegelwerkeGefiltert" OptionText="r => r.Name"
+                       Value="ViewModel.Ausgewaehltes" ValueChanged="r => ViewModel.Ausgewaehltes = r" Width="100%" Height="70vh"
+                       data-testid="Regelwerke.Liste" />
+    </FluentCard>
+
+    <FluentCard data-testid="Regelwerke.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <FluentText>Regelwerk wählen oder „Neu“.</FluentText>
+        }
+        else
+        {
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
+                <FluentText Weight="TextWeight.Semibold">Basisdaten</FluentText>
+                <FluentTextInput Label="Name" @bind-Value="ViewModel.Name" Immediate="true" Width="100%" data-testid="Regelwerke.Name"
+                                 Message="@FehlerText("Name")" MessageState="@Zustand("Name")" />
+                <FluentTextArea Label="Beschreibung" @bind-Value="ViewModel.Beschreibung" Immediate="true" Width="100%" />
+                <FluentStack HorizontalGap="8">
+                    <FluentTextInput Label="Gültig von (Jahr)" @bind-Value="ViewModel.GueltigVon" Immediate="true"
+                                     Message="@FehlerText("GueltigVon")" MessageState="@Zustand("GueltigVon")" />
+                    <FluentTextInput Label="Gültig bis (Jahr)" @bind-Value="ViewModel.GueltigBis" Immediate="true"
+                                     Message="@FehlerText("GueltigBis")" MessageState="@Zustand("GueltigBis")" />
+                </FluentStack>
+
+                <FluentText Weight="TextWeight.Semibold">Punktesystem</FluentText>
+                <FluentStack HorizontalGap="8">
+                    <FluentNumberInput TValue="int" Label="Sieg" @bind-Value="ViewModel.PunkteSieg" Immediate="true"
+                                       Message="@FehlerText("PunkteFuerSieg")" MessageState="@Zustand("PunkteFuerSieg")" />
+                    <FluentNumberInput TValue="int" Label="Unentschieden" @bind-Value="ViewModel.PunkteUnentschieden" Immediate="true"
+                                       Message="@FehlerText("PunkteFuerUnentschieden")" MessageState="@Zustand("PunkteFuerUnentschieden")" />
+                    <FluentNumberInput TValue="int" Label="Niederlage" @bind-Value="ViewModel.PunkteNiederlage" Immediate="true"
+                                       Message="@FehlerText("PunkteFuerNiederlage")" MessageState="@Zustand("PunkteFuerNiederlage")" />
+                </FluentStack>
+
+                <FluentText Weight="TextWeight.Semibold">Entscheidungsverfahren</FluentText>
+                <FluentListbox TOption="VerfahrenArt" TValue="VerfahrenArt?" Items="ViewModel.AusgewaehlteVerfahren" OptionValue="v => v"
+                               Value="ViewModel.MarkiertesVerfahren" ValueChanged="v => ViewModel.MarkiertesVerfahren = v" Width="100%"
+                               Message="@FehlerText("EntscheidungsVerfahrenReihenfolge")" MessageState="@Zustand("EntscheidungsVerfahrenReihenfolge")" />
+                <FluentStack HorizontalGap="4">
+                    <FluentButton Disabled="!ViewModel.VerfahrenHochCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenHochCommand.Execute(null)" Title="Nach oben">↑</FluentButton>
+                    <FluentButton Disabled="!ViewModel.VerfahrenRunterCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenRunterCommand.Execute(null)" Title="Nach unten">↓</FluentButton>
+                    <FluentButton Disabled="!ViewModel.VerfahrenEntfernenCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenEntfernenCommand.Execute(null)">Entfernen</FluentButton>
+                </FluentStack>
+                <FluentStack HorizontalGap="4" VerticalAlignment="VerticalAlignment.Bottom">
+                    <FluentSelect TOption="VerfahrenArt" TValue="VerfahrenArt?" Label="Neues Verfahren" Items="ViewModel.VerfuegbareVerfahren" OptionValue="v => v"
+                                  Placeholder="— Verfahren —" @bind-Value="ViewModel.NeuesVerfahren" />
+                    <FluentButton Appearance="ButtonAppearance.Primary" Disabled="!ViewModel.VerfahrenHinzufuegenCommand.CanExecute(null)"
+                                  OnClick="() => ViewModel.VerfahrenHinzufuegenCommand.Execute(null)">Hinzufügen</FluentButton>
+                </FluentStack>
+
+                <FluentText Weight="TextWeight.Semibold">Tabellen-Rangfolge</FluentText>
+                <FluentSelect TOption="RankingSetOption" TValue="RankingSetOption" Label="Ranking-Regelset" Items="ViewModel.RankingSetOptionen"
+                              OptionText="o => o.Anzeige" OptionValue="o => o" @bind-Value="ViewModel.AusgewaehltesRankingSet" />
+                @if (!ViewModel.HatKeinRankingSet)
+                {
+                    <ol class="kriterien">@foreach (var k in ViewModel.RangfolgeKriterien) { <li title="@k.Beschreibung">@k.Name</li> }</ol>
+                }
+
+                @if (ViewModel.Fehlermeldung is { } fehler)
+                {
+                    <FluentMessageBar Intent="MessageBarIntent.Error" data-testid="Regelwerke.Fehlermeldung">@fehler</FluentMessageBar>
+                }
+            </FluentStack>
+        }
+    </FluentCard>
+</div>
+
+@code {
+    private string? FehlerText(string feld) => ViewModel.FormularFehler.FirstOrDefault(f => f.Feld == feld)?.Text;
+    private MessageState? Zustand(string feld) => FehlerText(feld) is null ? null : MessageState.Error;
+}

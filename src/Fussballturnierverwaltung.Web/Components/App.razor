@@ -16,6 +16,8 @@
     <Routes @rendermode="_ohnePrerendering" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* Spike #789 d): MudBlazor braucht sein Skript immer; Fluent UI lädt seines selbst (JS-Initialisierer) *@
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
 </body>
 
 </html>

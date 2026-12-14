@@ -1,0 +1,39 @@
+@inherits VmKomponente<ZiehungViewModel>
+@* Spike #789, Frage d): TV-Ziehung der Ligaphase. Die Animation läuft unverändert im ViewModel (Task.Delay auf dem
+   Sitzungskontext); die Komponente zeichnet bei jeder Banner-/Schrittänderung neu. *@
+<div class="tv" data-testid="Ziehung.Tv">
+    <div class="tv-banner" aria-live="polite">
+        <small>@ViewModel.AnimationBannerKopf</small>
+        <strong data-testid="Ziehung.Mannschaft">@ViewModel.AnimationBannerMannschaft</strong>
+        <span>@ViewModel.AnimationBannerTopf @ViewModel.AnimationBannerZiel</span>
+        @if (ViewModel.AnimationZeigeBannerGegner)
+        {
+            <div class="tv-gegner">
+                @foreach (var g in ViewModel.AnimationBannerGegner)
+                {
+                    <span class="@(g.IstNeu ? "neu" : "alt")"><small>@g.Kopf</small><Wappen Daten="g.Zelle.Wappen" Groesse="24" />@g.Zelle.Kurzname</span>
+                }
+            </div>
+        }
+        <span class="hinweis" data-testid="Ziehung.Fortschritt">@ViewModel.AnimationFortschrittText</span>
+        <button class="befehl" data-testid="Ziehung.Ueberspringen" disabled="@(!ViewModel.AnimationUeberspringenCommand.CanExecute(null))"
+                @onclick="() => ViewModel.AnimationUeberspringenCommand.Execute(null)">Überspringen</button>
+        @if (ViewModel.AnimationWartetAufWeiter)
+        {
+            <button class="befehl primaer" @onclick="() => ViewModel.AnimationWeiterCommand.Execute(null)">Weiter</button>
+        }
+    </div>
+    @if (ViewModel.AnimationZeigeFokusMatrix && ViewModel.AnimationFokusMatrix is { } fokus)
+    {
+        <div class="hinweis">@ViewModel.AnimationFokusKopf</div>
+        <GegnerMatrixTopfAnsicht Topf="fokus" />
+    }
+    else
+    {
+        @foreach (var m in ViewModel.AnimationMatrizen) { <GegnerMatrixTopfAnsicht Topf="m" /> }
+    }
+</div>
+
+@code {
+    protected override int Beobachtungstiefe => 1;
+}

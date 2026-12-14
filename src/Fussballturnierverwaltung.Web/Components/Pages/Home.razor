@@ -1,6 +1,14 @@
-﻿@page "/"
+@page "/"
 @inject MainViewModel Haupt
+@inject OberflaechenVariante Variante
 
 <PageTitle>Turnierverwaltung</PageTitle>
 
 <Hauptfenster ViewModel="Haupt" />
+
+@code {
+    // Spike #789, Frage d): ?ui=mud|fluent|eigen wählt die Komponentenbibliothek dieser Sitzung
+    [SupplyParameterFromQuery(Name = "ui")] public string? Ui { get; set; }
+
+    protected override void OnInitialized() => Variante.Name = Ui?.ToLowerInvariant() ?? OberflaechenVariante.EIGEN;
+}

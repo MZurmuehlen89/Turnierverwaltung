@@ -1,0 +1,39 @@
+@using System.Globalization
+@* Spike #789: eine Matrix (Ergebnis und TV-Ziehung gemeinsam, wie GegnerMatrixTemplate in WinUI). Zellen-Zustand
+   (Hervorhebung, aufgedeckt, gezogen) wird beim Neuzeichnen gelesen; neu gezeichnet wird über die Eltern-Komponente. *@
+<div class="matrix" data-testid="Matrix.Topf">
+    <strong>@Topf.Name</strong>
+    <div class="matrix-zeile kopf">
+        <span class="matrix-team"></span>
+        @foreach (var s in Topf.Spalten)
+        {
+            <span class="matrix-zelle @(s.LueckeNachTopfPaar ? "luecke" : "")"><b>@s.TopfName</b>&nbsp;@s.Seite</span>
+        }
+    </div>
+    @foreach (var z in Topf.Zeilen)
+    {
+        <div class="matrix-zeile @(z.IstHervorgehoben ? "hervor" : "")">
+            <button class="matrix-team" title="@z.Team.Land" data-testid="Matrix.Team" style="opacity:@Zahl(z.TeamOpacity)"
+                    @onclick="() => Fokussieren?.Invoke(z.Team)">
+                @if (z.ZeigeGezogenHaken) { <span class="haken">✓</span> }
+                <Wappen Daten="z.Team.Wappen" Groesse="20" /> <span class="name">@z.Team.Name</span>
+            </button>
+            @foreach (var g in z.Gegner)
+            {
+                <button class="matrix-zelle @(g.IstHervorgehoben ? "hervor" : "") @(g.LueckeNachTopfPaar ? "luecke" : "")" title="@g.Name"
+                        data-testid="Matrix.Zelle" @onclick="() => Fokussieren?.Invoke(g)">
+                    @if (g.SeiteKurz is { } seite) { <span class="seite">@seite</span> }
+                    @if (g.IstAufgedeckt) { <Wappen Daten="g.Wappen" Groesse="18" Platz="true" /> }
+                    <span class="name" style="opacity:@Zahl(g.AnzeigeOpacity)">@g.Anzeige</span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GegnerMatrixTopf Topf { get; set; } = null!;
+    [Parameter] public Action<GegnerMatrixZelle?>? Fokussieren { get; set; }
+
+    private static string Zahl(double d) => d.ToString(CultureInfo.InvariantCulture);
+}

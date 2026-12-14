@@ -1,0 +1,110 @@
+@inherits VmKomponente<RegelwerkeViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
+@using Fussballturnierverwaltung.Domain.Enums
+@using MudBlazor
+
+@* Spike #789, Frage d): dieselbe Regelwerke-Seite mit MudBlazor 9 (Variante 1 für E2). *@
+<MudGrid Spacing="2">
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-3" Outlined="true">
+            <MudTextField T="string" @bind-Value="ViewModel.Suchbegriff" Immediate="true" Placeholder="Suchen …" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          aria-label="Regelwerke durchsuchen" data-testid="Regelwerke.Suche" />
+            <MudText Typo="Typo.caption" data-testid="Regelwerke.Anzahl">@ViewModel.AnzahlText</MudText>
+            <MudList T="Regelwerk" SelectedValue="ViewModel.Ausgewaehltes" SelectedValueChanged="r => ViewModel.Ausgewaehltes = r" Dense="true"
+                     Style="max-height:70vh;overflow:auto" data-testid="Regelwerke.Liste">
+                @foreach (var r in ViewModel.RegelwerkeGefiltert)
+                {
+                    <MudListItem T="Regelwerk" Value="r" Text="@r.Name" data-testid="Regelwerke.Eintrag" />
+                }
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="8">
+        <MudPaper Class="pa-3" Outlined="true" data-testid="Regelwerke.Formular">
+            @if (!ViewModel.FormularAktiv)
+            {
+                <MudText Typo="Typo.body2">Regelwerk wählen oder „Neu“.</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.subtitle1">Basisdaten</MudText>
+                <MudTextField T="string" Label="Name" @bind-Value="ViewModel.Name" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Error="@HatFehler("Name")" ErrorText="@FehlerText("Name")" data-testid="Regelwerke.Name" />
+                <MudTextField T="string" Label="Beschreibung" @bind-Value="ViewModel.Beschreibung" Immediate="true" Lines="3"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Label="Gültig von (Jahr)" @bind-Value="ViewModel.GueltigVon" Immediate="true" InputMode="InputMode.numeric"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Error="@HatFehler("GueltigVon")" ErrorText="@FehlerText("GueltigVon")" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Label="Gültig bis (Jahr)" @bind-Value="ViewModel.GueltigBis" Immediate="true" InputMode="InputMode.numeric"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Error="@HatFehler("GueltigBis")" ErrorText="@FehlerText("GueltigBis")" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudText Typo="Typo.subtitle1" Class="mt-4">Punktesystem</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="4"><MudNumericField T="int" Label="Sieg" @bind-Value="ViewModel.PunkteSieg" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                          Error="@HatFehler("PunkteFuerSieg")" ErrorText="@FehlerText("PunkteFuerSieg")" /></MudItem>
+                    <MudItem xs="12" sm="4"><MudNumericField T="int" Label="Unentschieden" @bind-Value="ViewModel.PunkteUnentschieden" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                          Error="@HatFehler("PunkteFuerUnentschieden")" ErrorText="@FehlerText("PunkteFuerUnentschieden")" /></MudItem>
+                    <MudItem xs="12" sm="4"><MudNumericField T="int" Label="Niederlage" @bind-Value="ViewModel.PunkteNiederlage" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                          Error="@HatFehler("PunkteFuerNiederlage")" ErrorText="@FehlerText("PunkteFuerNiederlage")" /></MudItem>
+                </MudGrid>
+
+                <MudText Typo="Typo.subtitle1" Class="mt-4">Entscheidungsverfahren</MudText>
+                <MudList T="VerfahrenArt?" SelectedValue="ViewModel.MarkiertesVerfahren" SelectedValueChanged="v => ViewModel.MarkiertesVerfahren = v" Dense="true">
+                    @foreach (var v in ViewModel.AusgewaehlteVerfahren)
+                    {
+                        <MudListItem T="VerfahrenArt?" Value="v" Text="@v.ToString()" />
+                    }
+                </MudList>
+                @if (FehlerText("EntscheidungsVerfahrenReihenfolge") is { } verfahrenFehler)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error">@verfahrenFehler</MudText>
+                }
+                <MudStack Row="true" Spacing="1">
+                    <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" aria-label="Nach oben" Disabled="!ViewModel.VerfahrenHochCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenHochCommand.Execute(null)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" aria-label="Nach unten" Disabled="!ViewModel.VerfahrenRunterCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenRunterCommand.Execute(null)" />
+                    <MudButton Variant="Variant.Outlined" Disabled="!ViewModel.VerfahrenEntfernenCommand.CanExecute(null)" OnClick="() => ViewModel.VerfahrenEntfernenCommand.Execute(null)">Entfernen</MudButton>
+                </MudStack>
+                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                    <MudSelect T="VerfahrenArt?" Label="Neues Verfahren" @bind-Value="ViewModel.NeuesVerfahren" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                        @foreach (var v in ViewModel.VerfuegbareVerfahren)
+                        {
+                            <MudSelectItem T="VerfahrenArt?" Value="v">@v</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="!ViewModel.VerfahrenHinzufuegenCommand.CanExecute(null)"
+                               OnClick="() => ViewModel.VerfahrenHinzufuegenCommand.Execute(null)">Hinzufügen</MudButton>
+                </MudStack>
+
+                <MudText Typo="Typo.subtitle1" Class="mt-4">Tabellen-Rangfolge</MudText>
+                <MudSelect T="RankingSetOption" Label="Ranking-Regelset" @bind-Value="ViewModel.AusgewaehltesRankingSet" ToStringFunc="o => o?.Anzeige"
+                           Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var o in ViewModel.RankingSetOptionen)
+                    {
+                        <MudSelectItem T="RankingSetOption" Value="o">@o.Anzeige</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (!ViewModel.HatKeinRankingSet)
+                {
+                    <ol class="kriterien">@foreach (var k in ViewModel.RangfolgeKriterien) { <li title="@k.Beschreibung">@k.Name</li> }</ol>
+                }
+
+                @if (ViewModel.Fehlermeldung is { } fehler)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-3" data-testid="Regelwerke.Fehlermeldung">@fehler</MudAlert>
+                }
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private bool HatFehler(string feld) => ViewModel.FormularFehler.Any(f => f.Feld == feld);
+    private string? FehlerText(string feld) => ViewModel.FormularFehler.FirstOrDefault(f => f.Feld == feld)?.Text;
+}

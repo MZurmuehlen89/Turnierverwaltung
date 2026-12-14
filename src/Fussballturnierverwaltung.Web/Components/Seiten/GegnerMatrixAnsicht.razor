@@ -33,35 +33,7 @@
 
 @foreach (var topf in ViewModel.Matrizen)
 {
-    <div class="matrix" data-testid="Matrix.Topf">
-        <strong>@topf.Name</strong>
-        <div class="matrix-zeile kopf">
-            <span class="matrix-team"></span>
-            @foreach (var s in topf.Spalten)
-            {
-                <span class="matrix-zelle @(s.LueckeNachTopfPaar ? "luecke" : "")"><b>@s.TopfName</b><br />@s.Seite</span>
-            }
-        </div>
-        @foreach (var z in topf.Zeilen)
-        {
-            <div class="matrix-zeile @(z.IstHervorgehoben ? "hervor" : "")">
-                <button class="matrix-team" title="@z.Team.Land" data-testid="Matrix.Team" style="opacity:@(z.TeamOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture))"
-                        @onclick="() => Fokussieren(z.Team)">
-                    @if (z.ZeigeGezogenHaken) { <span class="haken">✓</span> }
-                    <Wappen Daten="z.Team.Wappen" Groesse="20" /> <span class="name">@z.Team.Name</span>
-                </button>
-                @foreach (var g in z.Gegner)
-                {
-                    <button class="matrix-zelle @(g.IstHervorgehoben ? "hervor" : "") @(g.LueckeNachTopfPaar ? "luecke" : "")" title="@g.Name"
-                            data-testid="Matrix.Zelle" @onclick="() => Fokussieren(g)">
-                        @if (g.SeiteKurz is { } seite) { <span class="seite">@seite</span> }
-                        @if (g.IstAufgedeckt) { <Wappen Daten="g.Wappen" Groesse="18" Platz="true" /> }
-                        <span class="name" style="opacity:@(g.AnzeigeOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture))">@g.Anzeige</span>
-                    </button>
-                }
-            </div>
-        }
-    </div>
+    <GegnerMatrixTopfAnsicht Topf="topf" Fokussieren="Fokussieren" />
 }
 
 @code {

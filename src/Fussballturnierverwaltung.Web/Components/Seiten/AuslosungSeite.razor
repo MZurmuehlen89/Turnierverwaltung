@@ -23,7 +23,11 @@
         </ul>
     </div>
     <div class="formular" data-testid="Auslosung.Ergebnis">
-        @if (ViewModel.ZeigeErgebnis && ViewModel.Ergebnis.IstGegnerMatrixergebnis)
+        @if (ViewModel.Ziehung.AnimationLaeuft)
+        {
+            <TvZiehungAnsicht ViewModel="ViewModel.Ziehung" />
+        }
+        else if (ViewModel.ZeigeErgebnis && ViewModel.Ergebnis.IstGegnerMatrixergebnis)
         {
             <GegnerMatrixAnsicht ViewModel="ViewModel.Ergebnis.GegnerMatrix" />
         }
@@ -31,9 +35,15 @@
         {
             <p class="hinweis">Im Spike nur die Gegnermatrix der Ligaphase.</p>
         }
+        else if (ViewModel.DetailAktiv)
+        {
+            @* Im Spike statt des Flyouts „TV-Modus“ der Befehlsleiste *@
+            <button class="befehl primaer" data-testid="Ziehung.TvStarten" disabled="@(!ViewModel.AuslosungMitTvModusAusfuehrenCommand.CanExecute(null))"
+                    @onclick="() => Ausfuehren(ViewModel.AuslosungMitTvModusAusfuehrenCommand)">Auslosung mit TV-Modus</button>
+        }
         else
         {
-            <p class="hinweis">Abgeschlossene Auslosung wählen.</p>
+            <p class="hinweis">Auslosung wählen.</p>
         }
         @if (ViewModel.Fehlermeldung is { } meldung)
         {

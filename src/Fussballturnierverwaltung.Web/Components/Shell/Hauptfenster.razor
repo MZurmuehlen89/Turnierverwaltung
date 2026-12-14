@@ -1,9 +1,10 @@
 @inherits VmKomponente<MainViewModel>
 @inject SitzungsKontext Sitzung
+@inject OberflaechenVariante Variante
 
 <div class="hauptfenster @(ViewModel.IstDunkelModus ? "dunkel" : "hell")" data-testid="Hauptfenster">
     <nav class="menue" data-testid="Hauptfenster.Menue">
-        <div class="menue-kopf">Turnierverwaltung <small>Sitzung @Sitzung.Id</small></div>
+        <div class="menue-kopf">Turnierverwaltung <small>Sitzung @Sitzung.Id · @Variante.Name</small></div>
         @foreach (var gruppe in ViewModel.NavigationsGruppen)
         {
             <div class="menue-gruppe">@gruppe.Titel</div>
@@ -49,7 +50,7 @@
         <section class="seite">
             @if (ViewModel.AktuellesViewModel is { } seite)
             {
-                @if (SeitenZuordnung.Komponente(seite) is { } typ)
+                @if (SeitenZuordnung.Komponente(seite, Variante.Name) is { } typ)
                 {
                     <DynamicComponent Type="typ" Parameters="@(new Dictionary<string, object> { ["ViewModel"] = seite })" />
                 }
@@ -67,3 +68,4 @@
 
     <DialogHost />
 </div>
+<BibliotheksRahmen Dunkel="ViewModel.IstDunkelModus" />

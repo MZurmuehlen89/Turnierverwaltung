@@ -1,3 +1,5 @@
+using MudBlazor.Services;
+using Microsoft.FluentUI.AspNetCore.Components;
 using Fussballturnierverwaltung.Application;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Zufall;
@@ -25,6 +27,9 @@ builder.Services.AddSingleton(new Zufallsquelle(builder.Configuration.GetValue<i
 builder.Services.AddFachdienste();
 builder.Services.AddPraesentation();
 builder.Services.AddSingleton(new WappenAblage { AlsDataUri = builder.Configuration.GetValue("Spike:WappenDataUri", false) });
+builder.Services.AddScoped<OberflaechenVariante>();
+builder.Services.AddMudServices();
+builder.Services.AddFluentUIComponents();
 builder.Services.AddSitzungsdienste(builder.Configuration.GetValue("Spike:Singletons", false));
 var verzoegerung = builder.Configuration.GetValue("Spike:VerzoegerungMs", 0);
 builder.Services.ConfigureDbContext<Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext>(

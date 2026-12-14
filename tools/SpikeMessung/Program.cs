@@ -6,6 +6,9 @@ using Microsoft.Playwright;
 
 const string URL = "http://localhost:5099/";
 string name = args.Length > 0 ? args[0] : "liga";
+if (name == "bilder") { await Bilder.AufnehmenAsync(args[1]); return; }
+if (name == "pruefung") { await Pruefung.AusfuehrenAsync(); return; }
+if (name == "tv") { await TvLauf.AusfuehrenAsync(args[1]); return; }
 int durchlaeufe = args.Length > 1 ? int.Parse(args[1]) : 3;
 int sitzungen = args.Length > 2 ? int.Parse(args[2]) : 5;
 string? bilder = args.Length > 3 ? args[3] : null;
