@@ -101,7 +101,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddSingleton(ablaufprotokoll);
-        SerilogEinrichten(builder, ablaufprotokoll);
+        ProtokollEinrichtung.Einrichten(builder.Services, builder.Configuration, ablaufprotokoll, "turnierverwaltung");
         builder.Services.AddInfrastruktur(builder.Configuration);
 
         // Fester Seed nur für GUI-Tests (#519, #494), sonst bleibt Zufall wie bisher
@@ -109,19 +109,6 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         builder.Services.AddAnwendung(zufallsquelle);
 
         return builder.Build();
-    }
-
-    private static void SerilogEinrichten(HostApplicationBuilder builder, Ablaufprotokoll ablaufprotokoll)
-    {
-        var logPfad = Path.Combine(Datenpfade.Logs, "turnierverwaltung-.log");
-        builder.Services.AddSerilog((_, lc) => lc
-            .ReadFrom.Configuration(builder.Configuration)
-            .MinimumLevel.Override(Ablaufprotokoll.KATEGORIE, ablaufprotokoll.Schwelle)
-            .WriteTo.File(
-                path: logPfad,
-                rollingInterval: RollingInterval.Day,
-                retainedFileCountLimit: 7,
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {Message:lj}{NewLine}{Exception}"));
     }
 
     private void FestenSeedWarnen()
