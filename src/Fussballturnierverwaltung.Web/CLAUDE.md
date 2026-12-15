@@ -12,6 +12,27 @@ aufgerufen (wirkte auf alle Sitzungen): `SitzungsAblauf` ordnet jede eingehende 
 fremden Threads, Ladeanzeige nur mit eigenen Vorgängen). Der Hell-/Dunkel-Modus liegt im Cookie, nicht in
 `einstellungen.json`.
 
+## Betrieb (#795)
+
+Eigenständiger Server (Hosting-Variante 2), kein Windows-Dienst: Start per Konsole (`dotnet run` oder die exe), unabhängig
+vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der Integrator, der Startpfad liegt in `Betrieb/`.
+
+- **Verbindung** nur aus `ConnectionStrings:Standard` (`appsettings.json` neben der exe oder Umgebungsvariable
+  `ConnectionStrings__Standard`); `appsettings.Development.json` trägt die lokale Entwicklungsverbindung **ohne Kennwort**.
+  Das Kennwort kommt aus `pgpass.conf` (`build/PostgreSQL-Einrichten.ps1`) oder `PGPASSFILE`, nie ins Repo. **Kein Rückfall**
+  auf `einstellungen.json`: Ein Verbindungsformular gibt es im Web nicht.
+- **Start scheitert sichtbar** (`WebStart`): Fehlt die Verbindung, ist sie falsch oder die Adresse nicht erlaubt, steht die
+  Ursache im Log **und** auf der Konsole, Exit-Code 1. Die Meldung enthält nie das Kennwort.
+- **Log und Datenordner:** `Datenpfade` wie in WinUI (`TURNIERVERWALTUNG_DATENPFAD` wirkt), Log `logs/turnierverwaltung-web-<Datum>.log`
+  (eigene Datei, App und Server laufen nebeneinander); Einrichtung gemeinsam in `Praesentation/Helpers/ProtokollEinrichtung`.
+- **Migration und Seed** laufen unter `WartungsSperre` (Infrastructure-`CLAUDE.md`): WinUI und Web dürfen gleichzeitig starten.
+- **Nur localhost** (`Betrieb/LokalerZugriff`, bis die Anmeldung in Phase 10 da ist, #657): drei Prüfungen, jede für sich nötig –
+  Adresse (Start verhindert bei `0.0.0.0`, `*`, fremdem Namen, `HTTP_PORTS`/`HTTPS_PORTS`), Host-Kopf (`AllowedHosts` fest im
+  Code, 400) und `Origin` an `/_blazor` (nur der Server selbst, sonst 403). Der Netzzugang stellt nur `ErlaubteHosts` und die
+  Adressregel um. Setup-Assistent, Installer und Start aus WinUI: #52.
+- **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
+  einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen. Eine Prüfung entfernt macht die Tests rot (belegt).
+
 ## Neue Seite
 
 Razor-Komponente unter `Components/Seiten/` mit `@inherits VmKomponente<TViewModel>` (plant je ViewModel-Änderung genau
