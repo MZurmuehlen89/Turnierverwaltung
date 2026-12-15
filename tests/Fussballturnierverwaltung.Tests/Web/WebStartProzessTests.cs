@@ -42,6 +42,16 @@ public sealed class WebStartProzessTests : IDisposable
         (ergebnis.Konsole + LogInhalt()).Should().NotContain("geheim-4711");
     }
 
+    [Fact]
+    public async Task MitUngueltigerZeichenfolge_BeendetSichMitMeldungStattMitAbsturz()
+    {
+        var ergebnis = await StartenAsync("kaputt;Kennwort=geheim-4711");
+
+        ergebnis.ExitCode.Should().Be(WebStart.FEHLER);
+        ergebnis.Konsole.Should().Contain("ungültig").And.NotContain("Unhandled exception");
+        (ergebnis.Konsole + LogInhalt()).Should().NotContain("geheim-4711");
+    }
+
     [Theory]
     [InlineData("http://0.0.0.0:5099")]
     [InlineData("http://*:5099")]
