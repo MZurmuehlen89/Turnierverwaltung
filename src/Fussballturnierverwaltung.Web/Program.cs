@@ -3,30 +3,35 @@ using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
-using Fussballturnierverwaltung.Infrastructure.Wartung;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Web;
+using Fussballturnierverwaltung.Web.Betrieb;
 using Fussballturnierverwaltung.Web.Components;
 
-var builder = WebApplication.CreateBuilder(args);
+// Inhaltsordner = Programmordner: appsettings.json und wwwroot werden auch gefunden, wenn der Server aus einem anderen
+// Ordner gestartet wird, später aus der WinUI-App heraus (#795, #52).
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
 // Log wie in WinUI, aber in eigener Datei (turnierverwaltung-web-<Datum>.log) unter dem Datenordner (#795).
 var ablaufprotokoll = new Ablaufprotokoll(new EinstellungenService());
 builder.Services.AddSingleton(ablaufprotokoll);
 ProtokollEinrichtung.Einrichten(builder.Services, builder.Configuration, ablaufprotokoll, "turnierverwaltung-web");
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-// Verbindung wie in WinUI: ConnectionStrings:Standard aus Konfiguration oder Umgebung, sonst die gespeicherte aus den
-// Einstellungen. Betrieb ohne Einstellungen (Dienst, pgpass) regelt #795.
+// Die Verbindung steht in ConnectionStrings:Standard (appsettings oder Umgebung); WebStart prüft sie vor dem Start.
 builder.Services.AddInfrastruktur(builder.Configuration);
 builder.Services.AddWebOberflaeche(new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed")));
 
 var app = builder.Build();
 app.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
-// Prüft und ergänzt die Datenbank wie der WinUI-Start, unter der gemeinsamen Sperre (WartungsSperre, #795).
-using (var scope = app.Services.CreateScope())
+// Migration und Seed unter der gemeinsamen Sperre (WartungsSperre, #795); ohne Datenbank startet der Server nicht.
+if (await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
 {
-    using var vorgang = app.Logger.Vorgang("Datenbank prüfen und ergänzen");
-    await scope.ServiceProvider.GetRequiredService<DatenbankWartungService>().PruefenUndErgaenzenAsync();
+    await app.DisposeAsync();
+    return WebStart.FEHLER;
 }
 
 if (!app.Environment.IsDevelopment())
@@ -36,3 +41,4 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 await app.RunAsync();
+return WebStart.ERFOLG;

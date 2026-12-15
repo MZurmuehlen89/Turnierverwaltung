@@ -29,7 +29,7 @@ public sealed class WartungsSperre : IAsyncDisposable
 
     /// <summary>Wartet, bis die Sperre für die Datenbank der <paramref name="zeichenfolge"/> frei ist, und hält sie bis
     /// zum <see cref="DisposeAsync"/>.</summary>
-    /// <exception cref="TimeoutException">Die Sperre blieb länger als <paramref name="hoechstensWarten"/> belegt.</exception>
+    /// <exception cref="WartungsSperreBelegtException">Die Sperre blieb länger als <paramref name="hoechstensWarten"/> belegt.</exception>
     public static async Task<WartungsSperre> HaltenAsync(
         string zeichenfolge, ILogger logger, CancellationToken ct = default, TimeSpan? hoechstensWarten = null)
     {
@@ -67,7 +67,7 @@ public sealed class WartungsSperre : IAsyncDisposable
         {
             var gewartet = DateTime.UtcNow - start;
             if (gewartet > hoechstens)
-                throw new TimeoutException(
+                throw new WartungsSperreBelegtException(
                     $"Die Datenbank „{datenbank}“ wird seit {gewartet.TotalMinutes:0} Minuten von einem anderen Programm " +
                     "vorbereitet (Migration/Seed). Bitte dieses beenden oder warten und neu starten.");
             if (!gemeldet && gewartet > _meldeNachWarten)
