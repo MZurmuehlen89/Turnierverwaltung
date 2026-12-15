@@ -19,6 +19,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 var ablaufprotokoll = new Ablaufprotokoll(new EinstellungenService());
 builder.Services.AddSingleton(ablaufprotokoll);
 ProtokollEinrichtung.Einrichten(builder.Services, builder.Configuration, ablaufprotokoll, "turnierverwaltung-web");
+// Nur localhost (#795): Host-Filter fest im Code; Adresse und Herkunft prüft WebStart bzw. die Middleware unten.
+LokalerZugriff.Konfigurieren(builder.Configuration);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 // Die Verbindung steht in ConnectionStrings:Standard (appsettings oder Umgebung); WebStart prüft sie vor dem Start.
 builder.Services.AddInfrastruktur(builder.Configuration);
@@ -28,7 +30,7 @@ var app = builder.Build();
 app.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
 // Migration und Seed unter der gemeinsamen Sperre (WartungsSperre, #795); ohne Datenbank startet der Server nicht.
-if (await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
+if (WebStart.AdressenPruefen(app) != WebStart.ERFOLG || await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
 {
     await app.DisposeAsync();
     return WebStart.FEHLER;
@@ -36,6 +38,7 @@ if (await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
 
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
+app.HerkunftPruefen();
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

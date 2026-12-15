@@ -42,6 +42,20 @@ public sealed class WebStartProzessTests : IDisposable
         (ergebnis.Konsole + LogInhalt()).Should().NotContain("geheim-4711");
     }
 
+    [Theory]
+    [InlineData("http://0.0.0.0:5099")]
+    [InlineData("http://*:5099")]
+    public async Task MitAdresseFuerAlleSchnittstellen_StartetNichtUndSagtWarum(string urls)
+    {
+        // Eine gültige Verbindung zeigt: Es liegt allein an der Adresse, nicht an der Datenbank.
+        var ergebnis = await StartenAsync(
+            "Host=localhost;Port=1;Database=turnierverwaltung;Username=turnierverwaltung", urls);
+
+        ergebnis.ExitCode.Should().Be(WebStart.FEHLER);
+        ergebnis.Konsole.Should().Contain("nicht erlaubt").And.Contain(urls);
+        LogInhalt().Should().NotContain("Keine Verbindung", "die Adresse wird vor der Datenbank geprüft");
+    }
+
     // ── K4: Datenordner ────────────────────────────────────
 
     [Fact]
@@ -84,7 +98,7 @@ public sealed class WebStartProzessTests : IDisposable
         return string.Join("\n", dateien.Select(f => File.ReadAllText(f)));
     }
 
-    private async Task<(int ExitCode, string Konsole)> StartenAsync(string? verbindung)
+    private async Task<(int ExitCode, string Konsole)> StartenAsync(string? verbindung, string urls = "http://localhost:0")
     {
         var start = new ProcessStartInfo("dotnet", $"\"{WebDll()}\"")
         {
@@ -94,7 +108,7 @@ public sealed class WebStartProzessTests : IDisposable
             WorkingDirectory = Path.GetTempPath()
         };
         start.Environment["TURNIERVERWALTUNG_DATENPFAD"] = _datenordner;
-        start.Environment["ASPNETCORE_URLS"] = "http://localhost:0";
+        start.Environment["ASPNETCORE_URLS"] = urls;
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
         start.Environment.Remove("ConnectionStrings__Standard");
         if (verbindung is not null) start.Environment["ConnectionStrings__Standard"] = verbindung;
