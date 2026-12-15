@@ -113,7 +113,9 @@ public sealed class WartungsSperrePostgresTests(PostgresDatenbank postgres) : IC
         var warten = () => WartungsSperre.HaltenAsync(
             verbindung, NullLogger.Instance, hoechstensWarten: TimeSpan.FromMilliseconds(500));
 
-        await warten.Should().ThrowAsync<TimeoutException>().WithMessage("*tv_sperre_zeitlimit*");
+        await warten.Should().ThrowAsync<WartungsSperreBelegtException>().WithMessage("*tv_sperre_zeitlimit*");
+        Verbindungspruefung.VerbindungsfehlerFinden(new WartungsSperreBelegtException("x")).Should().BeNull(
+            "das ist kein Verbindungsfehler, das Verbindungsformular hülfe nicht");
     }
 
     [Fact]

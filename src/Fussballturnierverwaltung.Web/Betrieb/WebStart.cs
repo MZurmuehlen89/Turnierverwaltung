@@ -1,0 +1,61 @@
+using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Npgsql;
+
+namespace Fussballturnierverwaltung.Web.Betrieb;
+
+/// <summary>Startpfad des Web-Servers (#795): Verbindung nur aus der Konfiguration, Datenbank vorbereiten, bei einem
+/// Fehler eine verständliche Meldung im Log und auf der Konsole und ein Exit-Code ungleich 0. Ein Verbindungsformular
+/// wie in WinUI (#49) gibt es nicht, und ein Rückfall auf <c>einstellungen.json</c> bliebe für den Betrieb unsichtbar.</summary>
+public static class WebStart
+{
+    public const int ERFOLG = 0;
+    public const int FEHLER = 1;
+
+    /// <returns>Die Meldung, wenn keine Verbindung konfiguriert ist, sonst <c>null</c>.</returns>
+    public static string? VerbindungFehlt(IConfiguration konfiguration) =>
+        string.IsNullOrWhiteSpace(konfiguration.GetConnectionString("Standard"))
+            ? "Es ist keine Datenbankverbindung eingetragen. Bitte „ConnectionStrings:Standard“ in der appsettings.json "
+              + "neben dem Programm oder in der Umgebungsvariable ConnectionStrings__Standard setzen, zum Beispiel "
+              + "„Host=localhost;Database=turnierverwaltung;Username=turnierverwaltung“. Das Kennwort gehört nicht dorthin, "
+              + "sondern in die Kennwortdatei von PostgreSQL (pgpass.conf unter %APPDATA%\\postgresql, oder über PGPASSFILE)."
+            : null;
+
+    /// <summary>Die Ursache zu einer Ausnahme beim Vorbereiten der Datenbank – ohne Kennwort.</summary>
+    public static string Ursache(Exception fehler, string zeichenfolge)
+    {
+        var ziel = new NpgsqlConnectionStringBuilder(zeichenfolge);
+        var meldung = Verbindungspruefung.VerbindungsfehlerFinden(fehler) is { } verbindungsfehler
+            ? Verbindungspruefung.Ursache(verbindungsfehler, ziel)
+            : fehler.GetBaseException().Message;
+        return $"Die Datenbank „{ziel.Database}“ auf {ziel.Host}:{ziel.Port} konnte nicht vorbereitet werden: {meldung}";
+    }
+
+    /// <summary>Prüft die Konfiguration und bereitet die Datenbank vor (Migration und Seed unter der Sperre).</summary>
+    /// <returns><see cref="ERFOLG"/> oder <see cref="FEHLER"/>.</returns>
+    public static async Task<int> DatenbankVorbereitenAsync(WebApplication app)
+    {
+        if (VerbindungFehlt(app.Configuration) is { } fehlt) return Melden(app, fehlt, null);
+
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            using var vorgang = app.Logger.Vorgang("Datenbank prüfen und ergänzen");
+            await scope.ServiceProvider.GetRequiredService<DatenbankWartungService>().PruefenUndErgaenzenAsync();
+            return ERFOLG;
+        }
+        catch (Exception ex)
+        {
+            return Melden(app, Ursache(ex, app.Configuration.GetConnectionString("Standard")!), ex);
+        }
+    }
+
+    // Auf die Konsole zusätzlich: Das Log liegt in einer Datei, wer die exe per Doppelklick startet, sieht sonst nichts.
+    private static int Melden(WebApplication app, string meldung, Exception? ausnahme)
+    {
+        app.Logger.LogCritical(ausnahme, "Der Web-Server startet nicht. {Meldung}", meldung);
+        Console.Error.WriteLine(meldung);
+        return FEHLER;
+    }
+}
