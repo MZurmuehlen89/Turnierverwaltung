@@ -25,7 +25,17 @@ public static class WebStart
     /// <summary>Die Ursache zu einer Ausnahme beim Vorbereiten der Datenbank – ohne Kennwort.</summary>
     public static string Ursache(Exception fehler, string zeichenfolge)
     {
-        var ziel = new NpgsqlConnectionStringBuilder(zeichenfolge);
+        NpgsqlConnectionStringBuilder ziel;
+        try
+        {
+            ziel = new NpgsqlConnectionStringBuilder(zeichenfolge);
+        }
+        catch (ArgumentException)
+        {
+            // Nicht die Zeichenfolge nennen: Sie kann ein Kennwort enthalten.
+            return "Die Verbindungszeichenfolge in ConnectionStrings:Standard ist ungültig. Erwartet wird zum Beispiel "
+                + "„Host=localhost;Database=turnierverwaltung;Username=turnierverwaltung“.";
+        }
         var meldung = Verbindungspruefung.VerbindungsfehlerFinden(fehler) is { } verbindungsfehler
             ? Verbindungspruefung.Ursache(verbindungsfehler, ziel)
             : fehler.GetBaseException().Message;

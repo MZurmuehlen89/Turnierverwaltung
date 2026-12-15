@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -39,12 +40,46 @@ public sealed class WartungsSperre : IAsyncDisposable
             Database = VERWALTUNGSDATENBANK,
             Pooling = false
         };
+        var verbindung = await OeffnenAsync(verwaltung, ziel, ct);
+        try
+        {
+            await Abwarten(verbindung, ziel.Database ?? "", logger, hoechstensWarten ?? HoechstensWarten, ct);
+            return new WartungsSperre(verbindung);
+        }
+        catch
+        {
+            await verbindung.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>Öffnet die Verbindung zur Verwaltungsdatenbank. Darf der Benutzer dort nicht anmelden (CONNECT entzogen,
+    /// pg_hba), dient die Zieldatenbank: Gibt es sie, genügt sie für die Sperre; sonst gilt der ursprüngliche Fehler.</summary>
+    private static async Task<NpgsqlConnection> OeffnenAsync(
+        NpgsqlConnectionStringBuilder verwaltung, NpgsqlConnectionStringBuilder ziel, CancellationToken ct)
+    {
         var verbindung = new NpgsqlConnection(verwaltung.ConnectionString);
         try
         {
             await verbindung.OpenAsync(ct);
-            await Abwarten(verbindung, ziel.Database ?? "", logger, hoechstensWarten ?? HoechstensWarten, ct);
-            return new WartungsSperre(verbindung);
+            return verbindung;
+        }
+        catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.InsufficientPrivilege
+            or PostgresErrorCodes.InvalidAuthorizationSpecification && !string.IsNullOrEmpty(ziel.Database))
+        {
+            await verbindung.DisposeAsync();
+            var ersatz = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(ziel.ConnectionString) { Pooling = false }.ConnectionString);
+            try
+            {
+                await ersatz.OpenAsync(ct);
+                return ersatz;
+            }
+            catch (NpgsqlException)
+            {
+                await ersatz.DisposeAsync();
+                ExceptionDispatchInfo.Capture(ex).Throw();
+                throw; // nicht erreichbar: Throw() kehrt nie zurück
+            }
         }
         catch
         {

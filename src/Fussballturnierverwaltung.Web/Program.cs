@@ -43,5 +43,8 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
+// Serilog schreibt nur in die Datei: Die Adresse zusätzlich auf die Konsole, sonst bleibt das Fenster leer.
+app.Lifetime.ApplicationStarted.Register(() =>
+    Console.WriteLine($"Turnierverwaltung (Web) läuft unter {string.Join(", ", app.Urls)} – Log: {Datenpfade.Logs}"));
 await app.RunAsync();
 return WebStart.ERFOLG;
