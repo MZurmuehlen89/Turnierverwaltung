@@ -16,9 +16,7 @@ builder.Services.AddWebOberflaeche(new Zufallsquelle(builder.Configuration.GetVa
 var app = builder.Build();
 app.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
-// Prüft und ergänzt die Datenbank wie der WinUI-Start. Die gemeinsame Sperre für zwei gleichzeitig startende Prozesse
-// fehlt noch (#795, K7 aus #611): Bis dahin die Web-Oberfläche nicht zeitgleich mit der App gegen eine leere
-// Datenbank starten.
+// Prüft und ergänzt die Datenbank wie der WinUI-Start, unter der gemeinsamen Sperre (WartungsSperre, #795).
 using (var scope = app.Services.CreateScope())
 {
     using var vorgang = app.Logger.Vorgang("Datenbank prüfen und ergänzen");
