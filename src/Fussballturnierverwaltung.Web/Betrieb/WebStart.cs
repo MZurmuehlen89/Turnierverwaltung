@@ -32,6 +32,10 @@ public static class WebStart
         return $"Die Datenbank „{ziel.Database}“ auf {ziel.Host}:{ziel.Port} konnte nicht vorbereitet werden: {meldung}";
     }
 
+    /// <summary>Verhindert den Start mit einer Adresse, die mehr als localhost erreicht (<see cref="LokalerZugriff"/>).</summary>
+    public static int AdressenPruefen(WebApplication app) =>
+        LokalerZugriff.AdressFehler(app.Configuration) is { } fehler ? Melden(app, fehler, null) : ERFOLG;
+
     /// <summary>Prüft die Konfiguration und bereitet die Datenbank vor (Migration und Seed unter der Sperre).</summary>
     /// <returns><see cref="ERFOLG"/> oder <see cref="FEHLER"/>.</returns>
     public static async Task<int> DatenbankVorbereitenAsync(WebApplication app)
