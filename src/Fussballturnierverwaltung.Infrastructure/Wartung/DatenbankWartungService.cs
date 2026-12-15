@@ -66,6 +66,8 @@ public class DatenbankWartungService
     /// Stammdaten (Erst-Seed bei leerer Datenbank).</summary>
     public async Task<DatenbankPruefErgebnis> PruefenUndErgaenzenAsync(CancellationToken ct = default)
     {
+        // Migration und Seed zusammen unter der Sperre, damit zwei Prozesse (WinUI, Web-Server) sich nicht überholen (#795).
+        await using var sperre = await WartungsSperre.HaltenAsync(_context.Database.GetConnectionString()!, _logger, ct);
         List<string> ausstehend = [.. await _context.Database.GetPendingMigrationsAsync(ct)];
         if (ausstehend.Count > 0)
         {
