@@ -95,7 +95,7 @@ public sealed class WartungsSperrePostgresTests(PostgresDatenbank postgres) : IC
             await using var beenden = new NpgsqlCommand(
                 "SELECT pg_terminate_backend(pid) FROM pg_locks WHERE locktype = 'advisory' AND classid = @bereich AND granted",
                 verwaltung);
-            beenden.Parameters.AddWithValue("bereich", unchecked((int)0x54564D57));
+            beenden.Parameters.AddWithValue("bereich", 0x54564D57);
             await beenden.ExecuteScalarAsync();
         }
 
