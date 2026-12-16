@@ -37,7 +37,9 @@
             return;
         }
 
+#pragma warning disable S5693 // Die Grenze ist TRANSPORTGRENZE: OpenReadStream bricht darüber mit einer Ausnahme ab, Size wurde oben geprüft
         using var strom = datei.OpenReadStream(TRANSPORTGRENZE);
+#pragma warning restore S5693
         using var puffer = new MemoryStream();
         await strom.CopyToAsync(puffer);
         Dialog.Close(DialogResult.Ok(puffer.ToArray()));
