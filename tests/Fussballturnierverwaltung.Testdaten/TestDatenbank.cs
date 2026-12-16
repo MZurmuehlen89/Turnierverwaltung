@@ -63,7 +63,9 @@ public class TestDatenbank : IAsyncDisposable
         await verbindung.OpenAsync();
         await using var befehl = verbindung.CreateCommand();
         // Name wird oben selbst erzeugt (nur Kleinbuchstaben, Ziffern, Unterstriche) – keine Fremdeingabe im SQL
+#pragma warning disable S2077 // Ein Bezeichner lässt sich nicht als Parameter übergeben; Name stammt aus dem Konstruktor
         befehl.CommandText = $"DROP DATABASE IF EXISTS \"{Name}\" WITH (FORCE)";
+#pragma warning restore S2077
         await befehl.ExecuteNonQueryAsync();
     }
 
