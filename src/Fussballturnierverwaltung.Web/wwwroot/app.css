@@ -293,8 +293,10 @@ textarea.feld-eingabe { resize: vertical; }
 /* Knopfgruppe (#797): gewählt = Akzentfläche, Hover als eigene Ebene (#270) */
 .knopfgruppe { display: flex; flex-wrap: wrap; gap: 6px; }
 .knopfgruppe-knopf {
+    flex: 1 1 0;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     min-height: 38px;
     padding: 6px 12px;
@@ -339,3 +341,28 @@ textarea.feld-eingabe { resize: vertical; }
 .filterleiste { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .filterleiste > .feld { flex: 1 1 140px; }
 .reiterinhalt { display: flex; flex-direction: column; gap: 12px; }
+.knopfgruppe.senkrecht { flex-direction: column; flex-wrap: nowrap; }
+.knopfgruppe.senkrecht .knopfgruppe-knopf { flex: none; justify-content: flex-start; }
+.knopfgruppe.gestapelt .knopfgruppe-knopf { flex-direction: column; gap: 4px; }
+
+/* Mannschaftsliste (#797): Spalten Bild, Name, Kurz, Land, Art, OFF, MIF, DEF, Gesamt; Kopf und Zeilen teilen sich den Raster */
+.liste-breit { flex: 3 1 560px; }
+.auswahlliste-kopf, .mannschaft-zeile {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 56px minmax(0, 130px) 96px 36px 36px 36px 52px;
+    align-items: center;
+    gap: 8px;
+}
+.auswahlliste-kopf { padding: 0 10px 0 14px; font-size: 12px; font-weight: 600; color: var(--mud-palette-text-secondary); }
+.mannschaft-zeile > span, .auswahlliste-kopf > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.wert-off { color: var(--mud-palette-success); }
+.wert-mif { color: var(--mud-palette-warning); }
+.wert-def { color: var(--mud-palette-error); }
+.rating-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.rating-gesamt { font-size: 18px; font-weight: 700; }
+@media (max-width: 760px) {
+    .auswahlliste-kopf, .mannschaft-zeile { grid-template-columns: 32px minmax(0, 1fr) 36px 36px 36px 52px; }
+    .sp-kurz, .sp-land, .sp-art { display: none; }
+}
+.vorschlag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

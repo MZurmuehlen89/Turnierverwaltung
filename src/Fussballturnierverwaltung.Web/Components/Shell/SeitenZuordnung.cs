@@ -11,6 +11,7 @@ public static class SeitenZuordnung
     private static readonly Dictionary<Type, Type> _seiten = new()
     {
         [typeof(RegelwerkeViewModel)] = typeof(RegelwerkeSeite),
+        [typeof(MannschaftenViewModel)] = typeof(MannschaftenSeite),
         [typeof(LaenderUndVerbaendeViewModel)] = typeof(LaenderUndVerbaendeSeite),
     };
 

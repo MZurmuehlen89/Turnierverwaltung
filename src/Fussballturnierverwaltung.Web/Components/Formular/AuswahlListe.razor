@@ -5,6 +5,11 @@
    hoch/runter, Pos1 und Ende wählen um; die Auswahl folgt dem Fokus wie in der WinUI-ListView. Der aktive Eintrag
    steht in aria-activedescendant. Dass die Pfeiltasten nicht zugleich die Seite rollen und der neue Eintrag sichtbar
    wird, erledigt turnierverwaltung.js. *@
+@if (Kopf is not null)
+{
+    @* Spaltenköpfe über der Liste (#797): rein optisch, die Liste selbst bleibt eine Listbox aus Optionen *@
+    <div class="auswahlliste-kopf" aria-hidden="true">@Kopf</div>
+}
 <div role="listbox" tabindex="0" class="auswahlliste" id="@_id" aria-label="@Bezeichnung"
      aria-activedescendant="@(_index >= 0 ? EintragId(_index) : null)"
      aria-invalid="@(FehlerId is null ? null : "true")" aria-describedby="@FehlerId"
@@ -29,6 +34,8 @@
     [Parameter] public T? Ausgewaehlt { get; set; }
     [Parameter] public EventCallback<T> AusgewaehltChanged { get; set; }
     [Parameter] public string? LeerText { get; set; }
+    /// <summary>Spaltenköpfe über der Liste; die Einträge richten ihre Spalten selbst danach aus (gleiche CSS-Spalten).</summary>
+    [Parameter] public RenderFragment? Kopf { get; set; }
 
     /// <summary>Id des Fehlertexts zur Liste; gesetzt heißt: die Liste ist ungültig.</summary>
     [Parameter] public string? FehlerId { get; set; }

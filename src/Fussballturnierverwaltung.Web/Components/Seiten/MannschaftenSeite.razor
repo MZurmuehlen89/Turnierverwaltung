@@ -1,0 +1,210 @@
+@inherits VmKomponente<MannschaftenViewModel>
+@using System.Globalization
+@using Fussballturnierverwaltung.Application.Stammdaten.Eingaben
+@using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Mannschaften (#797, K2): Liste mit Filtern und Spalten links, Formular rechts, schmal untereinander. Die Logik liegt im
+   MannschaftenViewModel, das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. Die größte Stammdatenliste
+   (rund 1000 Einträge): Die gefilterte Liste wird je Zeichnen einmal berechnet (Ableiten), nie je Zeile. *@
+@{
+    Ableiten();
+}
+<div class="zwei-spalten">
+    <section class="karte regelwerke-liste liste-breit" aria-label="Mannschaften">
+        <div class="filterleiste">
+            <TextFeld Bezeichnung="Suchen" Kennung="Mannschaften.Suche" Platzhalter="Name, Kurzname oder Land"
+                      @bind-Wert="ViewModel.Suchbegriff" />
+            <AuswahlFeld T="LandFilterOption" Bezeichnung="Land" Kennung="Mannschaften.FilterLand" Optionen="_landFilter"
+                         Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.FilterLandOption" />
+            <AuswahlFeld T="VerbandFilterOption" Bezeichnung="Verband" Kennung="Mannschaften.FilterVerband"
+                         Optionen="_verbandFilter" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.FilterVerbandOption" />
+            <AuswahlFeld T="ArtFilterOption" Bezeichnung="Art" Kennung="Mannschaften.FilterArt" Optionen="_artFilter"
+                         Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.FilterArtOption" />
+            <Regler Bezeichnung="Rating ≥" Kennung="Mannschaften.FilterRating" Min="0" Max="99"
+                    @bind-Wert="ViewModel.FilterMinRating" />
+            <MudButton Variant="Variant.Outlined" data-testid="Mannschaften.FilterZuruecksetzen"
+                       OnClick="() => AusfuehrenAsync(ViewModel.FilterZuruecksetzenCommand)">Zurücksetzen</MudButton>
+        </div>
+
+        @if (ViewModel.IstLadend && ViewModel.Mannschaften.Count == 0)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else if (ViewModel.Mannschaften.Count == 0)
+        {
+            <p class="hinweis">Noch keine Mannschaften. „Neu“ legt die erste an.</p>
+        }
+        else
+        {
+            <AuswahlListe T="Mannschaft" Kennung="Mannschaften.Liste" Bezeichnung="Mannschaften" Eintraege="_liste"
+                          @bind-Ausgewaehlt="ViewModel.Ausgewaehlte" LeerText="Keine Mannschaft passt zu Suche und Filtern.">
+                <Kopf>
+                    <span class="sp-wappen"></span>
+                    <span>Name</span>
+                    <span class="sp-kurz">Kurz</span>
+                    <span class="sp-land">Land</span>
+                    <span class="sp-art">Art</span>
+                    <span class="zahl">OFF</span>
+                    <span class="zahl">MIF</span>
+                    <span class="zahl">DEF</span>
+                    <span class="zahl">Gesamt</span>
+                </Kopf>
+                <EintragVorlage Context="mannschaft">
+                    <div class="mannschaft-zeile">
+                        <Bild Daten="mannschaft.Wappen" Ersatz="⚽" Groesse="28" />
+                        <span data-testid="Mannschaften.ListeName">@mannschaft.Name</span>
+                        <span class="sp-kurz" data-testid="Mannschaften.ListeKurzname">@mannschaft.Kurzname</span>
+                        <span class="sp-land">@mannschaft.Land?.Name</span>
+                        <span class="sp-art">@mannschaft.Mannschaftsart</span>
+                        <span class="zahl wert-off" data-testid="Mannschaften.ListeOffensiv">@mannschaft.OffensivRating</span>
+                        <span class="zahl wert-mif">@mannschaft.MittelfeldRating</span>
+                        <span class="zahl wert-def">@mannschaft.DefensivRating</span>
+                        <span class="zahl" data-testid="Mannschaften.ListeGesamt"><b>@Runden(mannschaft.GesamtRating)</b></span>
+                    </div>
+                </EintragVorlage>
+            </AuswahlListe>
+        }
+        <div class="anzahl" data-testid="Mannschaften.Anzahl">@ViewModel.AnzahlText</div>
+    </section>
+
+    <section class="karte regelwerke-formular" aria-label="Mannschaft bearbeiten" data-testid="Mannschaften.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Mannschaft auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Mannschaften.Fehlermeldung">@fehlermeldung</div>
+            }
+
+            <h2 class="abschnitt">Basisdaten</h2>
+            <div class="bildfeld">
+                <div class="bildfeld-rahmen"><Bild Daten="ViewModel.WappenDaten" Ersatz="⚽" Groesse="56" Alt="Wappen" /></div>
+                <div class="bildfeld-knoepfe">
+                    <MudButton Variant="Variant.Outlined" data-testid="Mannschaften.WappenWaehlen"
+                               OnClick="() => AusfuehrenAsync(ViewModel.WappenWaehlenCommand)">Bild wählen…</MudButton>
+                    <MudButton Variant="Variant.Outlined" data-testid="Mannschaften.WappenEntfernen"
+                               Disabled="@(ViewModel.WappenDaten is null)"
+                               OnClick="() => AusfuehrenAsync(ViewModel.WappenEntfernenCommand)">Entfernen</MudButton>
+                </div>
+            </div>
+            @if (FeldRahmen.FehlertextAus(ViewModel.FormularFehler, nameof(MannschaftErstellenEingabe.Wappen)) is { } wappenFehler)
+            {
+                <span class="feld-fehler" data-testid="Mannschaften.WappenFehler">@wappenFehler</span>
+            }
+
+            <TextFeld Bezeichnung="Name" Kennung="Mannschaften.Name" @bind-Wert="ViewModel.Name"
+                      Feld="@nameof(MannschaftErstellenEingabe.Name)" Fehler="ViewModel.FormularFehler" />
+            <div class="feldreihe">
+                <TextFeld Bezeichnung="Kurzname" Kennung="Mannschaften.Kurzname" @bind-Wert="ViewModel.Kurzname"
+                          Feld="@nameof(MannschaftErstellenEingabe.Kurzname)" Fehler="ViewModel.FormularFehler" />
+                <AuswahlFeld T="Mannschaftsart" Bezeichnung="Art" Kennung="Mannschaften.Art" Optionen="_arten"
+                             Text="a => a.ToString()" Gesperrt="@(!ViewModel.IstNeuModus)" @bind-Gewaehlt="ViewModel.AusgewaehlteArt" />
+            </div>
+            <AuswahlFeld T="Land" Bezeichnung="Land" Kennung="Mannschaften.Land" Optionen="_laender" Text="l => l.Name"
+                         @bind-Gewaehlt="ViewModel.AusgewaehltesLand"
+                         Feld="@nameof(MannschaftErstellenEingabe.LandId)" Fehler="ViewModel.FormularFehler" />
+
+            <div class="rating-kopf">
+                <h2 class="abschnitt">Ratings</h2>
+                <span>Gesamt <span class="rating-gesamt" data-testid="Mannschaften.Gesamt">@ViewModel.GesamtRating.ToString("0.#", _de)</span></span>
+            </div>
+            <Regler Bezeichnung="Offensiv" Kennung="Mannschaften.Offensiv" Min="1" Max="99" @bind-Wert="ViewModel.OffensivRating"
+                    Feld="@nameof(MannschaftErstellenEingabe.OffensivRating)" Fehler="ViewModel.FormularFehler" />
+            <Regler Bezeichnung="Mittelfeld" Kennung="Mannschaften.Mittelfeld" Min="1" Max="99" @bind-Wert="ViewModel.MittelfeldRating"
+                    Feld="@nameof(MannschaftErstellenEingabe.MittelfeldRating)" Fehler="ViewModel.FormularFehler" />
+            <Regler Bezeichnung="Defensiv" Kennung="Mannschaften.Defensiv" Min="1" Max="99" @bind-Wert="ViewModel.DefensivRating"
+                    Feld="@nameof(MannschaftErstellenEingabe.DefensivRating)" Fehler="ViewModel.FormularFehler" />
+
+            <h2 class="abschnitt">Stärken</h2>
+            <Regler Bezeichnung="Heimstärke" Kennung="Mannschaften.Heimstaerke" Min="1" Max="99" @bind-Wert="ViewModel.Heimstaerke"
+                    Feld="@nameof(MannschaftErstellenEingabe.Heimstaerke)" Fehler="ViewModel.FormularFehler" />
+            <Regler Bezeichnung="Auswärtsstärke" Kennung="Mannschaften.Auswaertsstaerke" Min="1" Max="99"
+                    @bind-Wert="ViewModel.Auswaertsstaerke"
+                    Feld="@nameof(MannschaftErstellenEingabe.Auswaertsstaerke)" Fehler="ViewModel.FormularFehler" />
+
+            <h2 class="abschnitt">Spielweise</h2>
+            <div class="feld">
+                <span class="feld-bezeichnung" id="Mannschaften-Grundausrichtung-bez">Grundausrichtung</span>
+                <KnopfGruppe T="SpielweiseOption" Kennung="Mannschaften.Grundausrichtung" Bezeichnung="Grundausrichtung"
+                             Variante="senkrecht" Eintraege="ViewModel.Spielweise.Grundausrichtungen"
+                             IstGewaehlt="o => o.IstGewaehlt" Text="o => o.Anzeige" EintragKennung="o => o.AutomationId"
+                             Gewaehlt="Waehlen">
+                    <Symbol Context="o"><SpielfeldSymbol Darstellung="SpielfeldDarstellung.Grundausrichtung" Stufe="o.Wert" /></Symbol>
+                </KnopfGruppe>
+                <div class="vorschlag">
+                    <span class="nebentext" data-testid="Mannschaften.SpielweiseVorschlag">@ViewModel.Spielweise.VorschlagText</span>
+                    @if (ViewModel.Spielweise.WeichtVomVorschlagAb)
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" data-testid="Mannschaften.VorschlagUebernehmen"
+                                   OnClick="() => AusfuehrenAsync(ViewModel.Spielweise.VorschlagUebernehmenCommand)">Übernehmen</MudButton>
+                    }
+                </div>
+            </div>
+            <div class="feld">
+                <span class="feld-bezeichnung">Flexibilität</span>
+                <KnopfGruppe T="SpielweiseOption" Kennung="Mannschaften.Flexibilitaet" Bezeichnung="Flexibilität"
+                             Variante="gestapelt" Eintraege="ViewModel.Spielweise.Flexibilitaeten"
+                             IstGewaehlt="o => o.IstGewaehlt" Text="o => o.Anzeige" EintragKennung="o => o.AutomationId"
+                             Gewaehlt="Waehlen">
+                    <Symbol Context="o"><SpielfeldSymbol Darstellung="SpielfeldDarstellung.Flexibilitaet" Stufe="o.Wert" /></Symbol>
+                </KnopfGruppe>
+                <span class="nebentext" data-testid="Mannschaften.FlexibilitaetErklaerung">@ViewModel.Spielweise.FlexibilitaetErklaerung</span>
+            </div>
+            <div class="feld">
+                <span class="feld-bezeichnung">Kondition</span>
+                <KnopfGruppe T="SpielweiseOption" Kennung="Mannschaften.Kondition" Bezeichnung="Kondition"
+                             Eintraege="ViewModel.Spielweise.Konditionen"
+                             IstGewaehlt="o => o.IstGewaehlt" Text="o => o.Anzeige" EintragKennung="o => o.AutomationId"
+                             Gewaehlt="Waehlen" />
+                <span class="nebentext" data-testid="Mannschaften.KonditionErklaerung">@ViewModel.Spielweise.KonditionErklaerung</span>
+            </div>
+            <div class="feld">
+                <span class="feld-bezeichnung">Nervenstärke</span>
+                <KnopfGruppe T="SpielweiseOption" Kennung="Mannschaften.Nervenstaerke" Bezeichnung="Nervenstärke"
+                             Eintraege="ViewModel.Spielweise.Nervenstaerken"
+                             IstGewaehlt="o => o.IstGewaehlt" Text="o => o.Anzeige" EintragKennung="o => o.AutomationId"
+                             Gewaehlt="Waehlen" />
+                <span class="nebentext" data-testid="Mannschaften.NervenstaerkeErklaerung">@ViewModel.Spielweise.NervenstaerkeErklaerung</span>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%", "85%", "60%"];
+    private static readonly CultureInfo _de = CultureInfo.GetCultureInfo("de-DE");
+
+    private IReadOnlyList<Mannschaft> _liste = [];
+    private IReadOnlyList<LandFilterOption> _landFilter = [];
+    private IReadOnlyList<VerbandFilterOption> _verbandFilter = [];
+    private IReadOnlyList<ArtFilterOption> _artFilter = [];
+    private IReadOnlyList<Land> _laender = [];
+    private IReadOnlyList<Mannschaftsart> _arten = [];
+
+    // Je Zeichnen einmal gelesen: Die gefilterte Liste (rund 1000 Einträge) und die Optionen entstehen bei jedem Zugriff neu
+    private void Ableiten()
+    {
+        _liste = [.. ViewModel.MannschaftenGefiltert];
+        _landFilter = ViewModel.LandFilterOptionen;
+        _verbandFilter = ViewModel.VerbandFilterOptionen;
+        _artFilter = ViewModel.ArtFilterOptionen;
+        _laender = [.. ViewModel.Laender];
+        _arten = [.. ViewModel.ArtOptionen];
+    }
+
+    private static string Runden(decimal rating) => rating.ToString("F1", _de);
+
+    /// <summary>Klick oder Pfeiltaste wählt den Knopf; die Auswahl meldet er seiner <c>SpielweiseAuswahl</c> selbst.</summary>
+    private static void Waehlen(SpielweiseOption option) => option.IstGewaehlt = true;
+}

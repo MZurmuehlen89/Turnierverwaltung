@@ -5,7 +5,7 @@
    Knopf), Pfeiltasten wählen um und setzen den Fokus mit, wie beim WinUI-RadioButton. Der gewählte Knopf trägt die
    Akzentfläche, der Hover ist eine eigene Ebene (#270). Das Symbol kommt als Vorlage, er selbst gibt die Farbe per
    currentColor weiter. *@
-<div role="radiogroup" class="knopfgruppe" aria-label="@Bezeichnung" data-testid="@Kennung">
+<div role="radiogroup" class="knopfgruppe @Variante" aria-label="@Bezeichnung" data-testid="@Kennung">
     @for (var i = 0; i < Eintraege.Count; i++)
     {
         var eintrag = Eintraege[i];
@@ -32,6 +32,9 @@
     [Parameter, EditorRequired] public Func<T, string> EintragKennung { get; set; } = null!;
     [Parameter] public EventCallback<T> Gewaehlt { get; set; }
     [Parameter] public RenderFragment<T>? Symbol { get; set; }
+    /// <summary>Anordnung: leer = nebeneinander gleich breit, <c>senkrecht</c> = untereinander (Symbol links),
+    /// <c>gestapelt</c> = nebeneinander mit dem Symbol über dem Text.</summary>
+    [Parameter] public string? Variante { get; set; }
 
     private string _id = "";
     private int _tabstopp;
