@@ -130,5 +130,5 @@ public sealed class UngespeichertTests(WebServer server, ChromiumBrowser browser
     /// Neuladen an, bevor der Schutz steht.</summary>
     private Task SchutzAktivAsync(bool aktiv) => Seite.WaitForFunctionAsync(
         "aktiv => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented === aktiv; }",
-        aktiv);
+        aktiv, new PageWaitForFunctionOptions { Timeout = 5000 });
 }

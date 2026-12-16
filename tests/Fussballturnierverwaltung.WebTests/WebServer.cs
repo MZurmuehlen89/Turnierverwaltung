@@ -33,8 +33,12 @@ public sealed class WebServer : IAsyncLifetime
 
         var port = FreienPortFinden();
         Adresse = new Uri($"http://127.0.0.1:{port}/");
+        var uhr = Stopwatch.StartNew();
         _prozess = ProzessStarten(Adresse, Path.Combine(serverOrdner, "daten"));
         await BereitAbwartenAsync();
+        // Für die Laufzeitmessung (#796 K4): Der Workflow schreibt die Zeit in die Zusammenfassung
+        await File.WriteAllTextAsync(Path.Combine(WebTestUmgebung.ArtefaktOrdner, "serverstart.txt"),
+            $"Serverstart bis zur ersten Antwort (Migration und Seed): {uhr.Elapsed.TotalSeconds:0.0} s{Environment.NewLine}");
     }
 
     public async ValueTask DisposeAsync()

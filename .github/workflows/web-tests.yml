@@ -1,0 +1,84 @@
+# Web-Tests (Playwright) bei jedem Push und Pull Request (#796, #611 K5). Starten den echten Web-Server als Prozess
+# gegen ein PostgreSQL 17 (Dienst-Container, wie unit-tests.yml) und steuern headless Chromium. Läuft auf Linux:
+# schneller als Windows, und die Web-Oberfläche braucht kein Windows. Bei einem roten Test liegen Trace, Screenshot und
+# Server-Log als Artefakt vor; ein grüner Lauf lädt nichts hoch (außer der TRX-Datei).
+name: Web-Tests
+
+on:
+  push:
+    branches: [main, 'ci/**']
+    paths-ignore: ['**/*.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: web-tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Wie auf dem Entwicklungsrechner: deutsche Kultur und Zeitzone, damit Formatierungen gleich ausfallen
+      LANG: de_DE.UTF-8
+      TZ: Europe/Berlin
+      # Anmeldung am Wegwerf-Container (nur dieser Job erreicht ihn), keine echten Zugangsdaten
+      TURNIERVERWALTUNG_WEBTEST_VERBINDUNG: Host=localhost;Port=5432;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Baut auch die Web-Anwendung (Projektverweis ohne Assembly), die der Test als Prozess startet
+      - name: Bauen
+        run: dotnet build tests/Fussballturnierverwaltung.WebTests -c Release
+
+      - name: Browser installieren (Chromium)
+        run: pwsh tests/Fussballturnierverwaltung.WebTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Web-Tests
+        run: >
+          dotnet test --project tests/Fussballturnierverwaltung.WebTests -c Release --no-build
+          --results-directory TestResults
+          --report-xunit-trx --report-xunit-trx-filename web-tests.trx
+          --report-xunit-markdown --report-xunit-markdown-filename web-tests.md
+
+      - name: Zusammenfassung
+        if: always()
+        run: |
+          if [ -f TestResults/web-tests.md ]; then cat TestResults/web-tests.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f TestResults/webtest/serverstart.txt ]; then cat TestResults/webtest/serverstart.txt >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # Nur bei einem Fehler: Trace (npx playwright show-trace / playwright.ps1 show-trace), Screenshot, Server-Log
+      - name: Belege hochladen
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-tests-belege
+          path: TestResults/webtest/
+          if-no-files-found: ignore
+
+      - name: Ergebnisse hochladen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-tests
+          path: TestResults/web-tests.trx
+          if-no-files-found: ignore
