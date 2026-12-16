@@ -8,8 +8,8 @@ using IMudDialogService = MudBlazor.IDialogService;
 namespace Fussballturnierverwaltung.Web.Sitzung;
 
 /// <summary>Dialoge der Web-Oberfläche, einer je Sitzung (#794): Rückfrage und Bestätigung als MudDialog
-/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. Dateiauswahl, „Aus
-/// Vorlage“ und Turnierauswahl folgen mit ihren Bereichen (#797, #799, #807) – bis dahin bietet das Menü die Seiten,
+/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien, „Aus
+/// Vorlage“ und Turnierauswahl folgen mit ihren Bereichen (#799, #807) – bis dahin bietet das Menü die Seiten,
 /// die sie brauchen, nicht an.
 /// <para>Endet die Sitzung mit offenem Dialog (<see cref="SitzungsAblauf.Beendet"/>), gilt er als abgebrochen: Er
 /// verschwindet mit dem Browser-Tab, sein Ergebnis käme nie, und der wartende Befehl bliebe für immer offen.</para>
@@ -33,22 +33,35 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
     /// Sitzung liefern <see cref="DialogKnopfRolle.Schliessen"/>.</summary>
     private async Task<DialogKnopfRolle> FragenAsync(string titel, string text, params DialogKnopf[] knoepfe)
     {
-        if (sitzung.Beendet.IsCompleted) return DialogKnopfRolle.Schliessen;
-
         var parameter = new DialogParameters<RueckfrageDialog>
         {
             { d => d.Text, text },
             { d => d.Knoepfe, knoepfe },
         };
         var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
-        var dialog = await mudDialoge.ShowAsync<RueckfrageDialog>(titel, parameter, optionen);
-
-        var beendet = await Task.WhenAny(dialog.Result, sitzung.Beendet);
-        if (beendet != dialog.Result) return DialogKnopfRolle.Schliessen;
-        return await dialog.Result is { Canceled: false, Data: DialogKnopfRolle rolle } ? rolle : DialogKnopfRolle.Schliessen;
+        return await ZeigenAsync<RueckfrageDialog>(titel, parameter, optionen) is { Canceled: false, Data: DialogKnopfRolle rolle }
+            ? rolle : DialogKnopfRolle.Schliessen;
     }
 
-    public Task<byte[]?> BilddateiWaehlenAsync() => throw new NotSupportedException("#797");
+    /// <summary>Die Bytes der gewählten Datei; „Abbrechen“, Escape und das Ende der Sitzung liefern <c>null</c>. Die
+    /// Größe prüft der Validator des Formulars wie in WinUI (#797).</summary>
+    public async Task<byte[]?> BilddateiWaehlenAsync()
+    {
+        var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        return await ZeigenAsync<BildAuswahlDialog>("Bild wählen", new DialogParameters<BildAuswahlDialog>(), optionen)
+            is { Canceled: false, Data: byte[] daten } ? daten : null;
+    }
+
+    /// <summary>Zeigt den Dialog und wartet auf sein Ergebnis; endet die Sitzung vorher, gilt er als abgebrochen.</summary>
+    private async Task<DialogResult> ZeigenAsync<TDialog>(string titel, DialogParameters<TDialog> parameter, DialogOptions optionen)
+        where TDialog : Microsoft.AspNetCore.Components.IComponent
+    {
+        if (sitzung.Beendet.IsCompleted) return DialogResult.Cancel();
+
+        var dialog = await mudDialoge.ShowAsync<TDialog>(titel, parameter, optionen);
+        var beendet = await Task.WhenAny(dialog.Result, sitzung.Beendet);
+        return beendet == dialog.Result ? await dialog.Result ?? DialogResult.Cancel() : DialogResult.Cancel();
+    }
 
     public Task<string?> CsvDateiOeffnenAsync() => throw new NotSupportedException("#807");
 

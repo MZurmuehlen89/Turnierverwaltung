@@ -1,0 +1,45 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using MudBlazor
+
+@* Bilddatei wählen (#797, K3), gezeigt vom WebDialogService: Der Browser öffnet nach „Bild wählen…“ seinen Dateidialog, die
+   Bytes gehen als Ergebnis zurück. Die Größenprüfung (2 MB) gehört allein dem Validator des Formulars; hier gilt nur die
+   Transportgrenze des Circuits, darüber lehnt der Dialog selbst ab. *@
+<MudDialog data-testid="BildAuswahl">
+    <DialogContent>
+        @* Das Eingabefeld selbst ist der Knopf: so bleibt es mit der Tastatur erreichbar und der Browser benennt es. *@
+        <InputFile id="BildAuswahl-Datei" data-testid="BildAuswahl.Datei" class="bild-wahl" accept=".png,.jpg,.jpeg"
+                   aria-label="Bild wählen (PNG oder JPG)" OnChange="DateiGewaehlt" />
+        @if (_meldung is not null)
+        {
+            <p role="alert" class="feld-fehler" data-testid="BildAuswahl.Fehler">@_meldung</p>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" data-testid="BildAuswahl.Abbrechen" OnClick="() => Dialog.Cancel()">Abbrechen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Was der SignalR-Puffer des Circuits an einer Nachricht verträgt (Standard 32 KB, hier angehoben).</summary>
+    public const long TRANSPORTGRENZE = 10 * 1024 * 1024;
+
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    private string? _meldung;
+
+    private async Task DateiGewaehlt(InputFileChangeEventArgs e)
+    {
+        _meldung = null;
+        var datei = e.File;
+        if (datei.Size > TRANSPORTGRENZE)
+        {
+            _meldung = $"Die Datei „{datei.Name}“ ist größer als {TRANSPORTGRENZE / (1024 * 1024)} MB und kann nicht übertragen werden.";
+            return;
+        }
+
+        using var strom = datei.OpenReadStream(TRANSPORTGRENZE);
+        using var puffer = new MemoryStream();
+        await strom.CopyToAsync(puffer);
+        Dialog.Close(DialogResult.Ok(puffer.ToArray()));
+    }
+}

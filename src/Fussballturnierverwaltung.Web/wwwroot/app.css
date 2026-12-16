@@ -279,3 +279,6 @@ textarea.feld-eingabe { resize: vertical; }
 /* Bild (#797): Wappen, Flagge, Logo; ohne Bild das Ersatzsymbol */
 .bild { object-fit: contain; flex: none; }
 .bild-ersatz { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* Bildauswahl (#797): die Dateieingabe selbst, nur ihr Knopf in der Schrift der Seite */
+.bild-wahl { font: inherit; color: inherit; max-width: 100%; }
