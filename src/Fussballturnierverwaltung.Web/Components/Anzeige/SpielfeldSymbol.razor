@@ -1,0 +1,41 @@
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using System.Globalization
+
+@* Spielfeld-Symbol der Spielweise (#667, #797): dieselbe Geometrie wie in WinUI, als SVG. Die Farbe erbt es per
+   currentColor vom Knopf (gewählt = Akzentfläche mit heller Schrift), anders als in WinUI braucht es keine zwei Farben. *@
+<svg class="spielfeld-symbol" viewBox="0 0 @Zahl(SpielfeldSymbolGeometrie.BREITE) @Zahl(SpielfeldSymbolGeometrie.HOEHE)"
+     width="@Zahl(SpielfeldSymbolGeometrie.BREITE)" height="@Zahl(SpielfeldSymbolGeometrie.HOEHE)"
+     aria-hidden="true" focusable="false">
+    @foreach (var form in _formen)
+    {
+        switch (form)
+        {
+            case SpielfeldRechteck r when r.Gefuellt:
+                <rect x="@Zahl(r.X)" y="@Zahl(r.Y)" width="@Zahl(r.Breite)" height="@Zahl(r.Hoehe)"
+                      rx="@Zahl(r.Radius)" fill="currentColor" opacity="@Zahl(r.Deckkraft)" />
+                break;
+            case SpielfeldRechteck r:
+                <rect x="@Zahl(r.X + 0.5)" y="@Zahl(r.Y + 0.5)" width="@Zahl(r.Breite - 1)" height="@Zahl(r.Hoehe - 1)"
+                      rx="@Zahl(r.Radius)" fill="none" stroke="currentColor" stroke-width="1" opacity="@Zahl(r.Deckkraft)" />
+                break;
+            case SpielfeldLinienzug l:
+                <polyline points="@Punkte(l)" fill="none" stroke="currentColor" stroke-width="@Zahl(l.Strichstaerke)"
+                          opacity="@Zahl(l.Deckkraft)" />
+                break;
+        }
+    }
+</svg>
+
+@code {
+    private IReadOnlyList<SpielfeldForm> _formen = [];
+
+    [Parameter, EditorRequired] public SpielfeldDarstellung Darstellung { get; set; }
+    [Parameter] public int Stufe { get; set; }
+
+    protected override void OnParametersSet() => _formen = SpielfeldSymbolGeometrie.Formen(Darstellung, Stufe);
+
+    private static string Zahl(double wert) => wert.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Punkte(SpielfeldLinienzug l) =>
+        string.Join(' ', l.Punkte.Select(p => $"{Zahl(p.X)},{Zahl(p.Y)}"));
+}
