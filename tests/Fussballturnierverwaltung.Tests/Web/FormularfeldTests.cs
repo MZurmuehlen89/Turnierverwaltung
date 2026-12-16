@@ -239,4 +239,17 @@ public class AuswahlListeVirtualisierungTests
 
         liste.FindAll("[role='option']").Should().HaveCount(20).And.OnlyContain(z => z.GetAttribute("aria-setsize") == null);
     }
+
+    [Fact]
+    public async Task LangeListe_ZeilenhoeheIstEinParameter_ZweizeiligeEintraegeWerdenNichtAbgeschnitten()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var eintraege = Enumerable.Range(1, 500).Select(i => $"E{i}").ToList();
+
+        var liste = kontext.Render<Fussballturnierverwaltung.Web.Components.Formular.AuswahlListe<string>>(p => p
+            .Add(l => l.Kennung, "Test.Liste").Add(l => l.Bezeichnung, "Test").Add(l => l.Eintraege, eintraege)
+            .Add(l => l.Zeilenhoehe, 54).Add(l => l.EintragVorlage, e => b => b.AddContent(0, e)));
+
+        liste.FindAll("[role='option']").Should().OnlyContain(z => z.GetAttribute("style") == "height:54px");
+    }
 }

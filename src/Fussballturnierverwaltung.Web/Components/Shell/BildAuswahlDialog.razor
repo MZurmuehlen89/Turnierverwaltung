@@ -3,7 +3,7 @@
 
 @* Bilddatei wählen (#797, K3), gezeigt vom WebDialogService: Der Browser öffnet nach „Bild wählen…“ seinen Dateidialog, die
    Bytes gehen als Ergebnis zurück. Die Größenprüfung (2 MB) gehört allein dem Validator des Formulars; hier gilt nur die
-   Transportgrenze des Circuits, darüber lehnt der Dialog selbst ab. *@
+   Grenze für `OpenReadStream` (die Datei kommt in Blöcken über den Circuit), darüber lehnt der Dialog selbst ab. *@
 <MudDialog data-testid="BildAuswahl">
     <DialogContent>
         @* Das Eingabefeld selbst ist der Knopf: so bleibt es mit der Tastatur erreichbar und der Browser benennt es. *@
@@ -20,7 +20,7 @@
 </MudDialog>
 
 @code {
-    /// <summary>Was der SignalR-Puffer des Circuits an einer Nachricht verträgt (Standard 32 KB, hier angehoben).</summary>
+    /// <summary>Größte Datei, die der Dialog überträgt (Grenze von <c>OpenReadStream</c>, nicht der SignalR-Nachrichtengröße).</summary>
     public const long TRANSPORTGRENZE = 10 * 1024 * 1024;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;

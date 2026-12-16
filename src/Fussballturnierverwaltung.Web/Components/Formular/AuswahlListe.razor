@@ -18,7 +18,7 @@
     @if (_virtuell is not null)
     {
         @* Lange Listen (#797 K5): nur die sichtbaren Zeilen bauen, sonst zeichnet jede Auswahl 1000 Zeilen neu *@
-        <Virtualize TItem="T" Items="_virtuell" ItemSize="ZEILENHOEHE" OverscanCount="10">
+        <Virtualize TItem="T" Items="_virtuell" ItemSize="Zeilenhoehe" OverscanCount="10">
             <ItemContent Context="element">
                 @VirtuelleZeile(element)
             </ItemContent>
@@ -48,10 +48,13 @@
     /// <summary>Spaltenköpfe über der Liste; die Einträge richten ihre Spalten selbst danach aus (gleiche CSS-Spalten).</summary>
     [Parameter] public RenderFragment? Kopf { get; set; }
 
+    /// <summary>Feste Höhe einer Zeile in Pixeln; gilt nur für lange (virtualisierte) Listen, deren Zeilen gleich hoch sein
+    /// müssen. Zweizeilige Einträge brauchen einen größeren Wert, sonst werden sie abgeschnitten.</summary>
+    [Parameter] public int Zeilenhoehe { get; set; } = 38;
+
     /// <summary>Id des Fehlertexts zur Liste; gesetzt heißt: die Liste ist ungültig.</summary>
     [Parameter] public string? FehlerId { get; set; }
 
-    private const int ZEILENHOEHE = 38;
     private const int VIRTUELL_AB = 100;
 
     private ICollection<T>? _virtuell;
@@ -91,6 +94,7 @@
         builder.AddAttribute(1, "role", "option");
         builder.AddAttribute(2, "id", EintragId(i));
         builder.AddAttribute(3, "class", klasse);
+        if (_virtuell is not null) builder.AddAttribute(9, "style", $"height:{Zeilenhoehe}px");
         builder.AddAttribute(4, "aria-selected", i == _index ? "true" : "false");
         if (_virtuell is not null)
         {
@@ -145,8 +149,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_perTaste || _index < 0) return;
+        if (!_perTaste) return;
         _perTaste = false;
-        await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", EintragId(_index), _id, _index, ZEILENHOEHE);
+        if (_index < 0) return;
+        await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", EintragId(_index), _id, _index, Zeilenhoehe);
     }
 }

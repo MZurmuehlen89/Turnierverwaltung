@@ -10,7 +10,7 @@
         var aktiv = i == AktiverIndex;
         <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
                 aria-selected="@(aktiv ? "true" : "false")" aria-controls="@(FeldRahmen.IdAus(Kennung))-panel" tabindex="@(aktiv ? 0 : -1)"
-                data-testid="@($"{Kennung}.{(Kennungen is null ? Titel[i] : Kennungen[i])}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
+                data-testid="@($"{Kennung}.{(Kennungen is { } k && i < k.Count ? k[i] : Titel[i])}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
     }
 </div>
 
