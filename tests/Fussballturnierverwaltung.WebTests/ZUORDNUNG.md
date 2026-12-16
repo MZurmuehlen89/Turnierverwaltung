@@ -38,7 +38,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `KlubWmTests` | — | Bereich #801 | Teilnehmerpool aus den Vereinsranglisten der Verbände |
 | `KoRegelwerkAuswahlTests` | — | Bereich #799 | Rundenformular bei K.-o.; die Logik prüft `RundenViewModelTests` als ViewModel-Test |
 | `KontingenteTests` | — | Bereich #799 | Landes-Quoten im Turnierkopf |
-| `LaenderUndVerbaendeTests` | — | Bereich #797 | Stammdatenpflege Länder und Verbände |
+| `LaenderUndVerbaendeTests` | `LaenderUndVerbaendeTests` | Playwright | alle neun Abläufe (Verband anlegen, bearbeiten, Vereinsrangliste, ohne Namen, löschen, mit Land; Land anlegen, bearbeiten, löschen) mit Datenbankprüfung; Zustände und Reiter prüft `LaenderUndVerbaendeSeiteTests` als bUnit-Test |
 | `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
 | `MannschaftsPflegeTests` | — | Bereich #797 | Stammdatenpflege Mannschaften |
 | `MenueAuswahlTests` | `StartUndMenueTests` | Playwright | `JederMenueEintrag_ZeigtSeiteOderHinweis_NieDieFehleranzeige` prüft, dass der geklickte Eintrag aktiv wird; weitere Einträge kommen mit den Bereichs-Issues ins Menü und damit in diesen Test |
