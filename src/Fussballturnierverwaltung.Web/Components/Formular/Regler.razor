@@ -1,0 +1,37 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Schieberegler mit angezeigtem Wert (#797): Der Wert geht beim Ziehen sofort ans ViewModel, wie beim WinUI-Slider
+   (@oninput), nicht erst beim Loslassen. aria-valuetext trägt den Wert als Text, das Feld meldet seinen Fehler wie die
+   anderen Formularfelder. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    <div class="regler">
+        <input id="@_id" class="regler-eingabe" type="range" min="@Min" max="@Max" step="1" value="@Wert"
+               aria-valuetext="@Wert" aria-invalid="@(_fehlertext is null ? null : "true")"
+               aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+               data-testid="@Kennung" @oninput="EingabeAsync" />
+        <output class="regler-wert" for="@_id" data-testid="@(Kennung + ".Wert")">@Wert</output>
+    </div>
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public int Wert { get; set; }
+    [Parameter] public EventCallback<int> WertChanged { get; set; }
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 99;
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+    }
+
+    private Task EingabeAsync(ChangeEventArgs e) =>
+        int.TryParse(e.Value as string, out var zahl) ? WertChanged.InvokeAsync(Math.Clamp(zahl, Min, Max)) : Task.CompletedTask;
+}

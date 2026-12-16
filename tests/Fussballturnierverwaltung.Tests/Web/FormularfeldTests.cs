@@ -2,6 +2,7 @@ using Bunit;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Web.Components.Formular;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -77,5 +78,132 @@ public class FormularfeldTests
         feld.Find("input").Change("");
         feld.Find("input").GetAttribute("value").Should().Be("2", "beim Verlassen zeigt das Feld wieder den Wert");
         wert.Should().Be(2);
+    }
+
+    // ── Regler, Knopfgruppe, Reiter (#797) ─────────────────
+
+    [Fact]
+    public async Task Regler_MeldetDenWertBeimZiehen_ZeigtWertUndWertetext()
+    {
+        await using var kontext = new BunitContext();
+        var gemeldet = new List<int>();
+        var regler = kontext.Render<Regler>(p => p
+            .Add(r => r.Bezeichnung, "Offensive").Add(r => r.Kennung, "Mannschaften.Offensiv").Add(r => r.Wert, 55)
+            .Add(r => r.WertChanged, gemeldet.Add));
+
+        regler.Find("input").Input("60");
+        regler.Find("input").Input("500");
+
+        gemeldet.Should().Equal(60, 99);
+        var eingabe = regler.Find("input");
+        eingabe.GetAttribute("type").Should().Be("range");
+        eingabe.GetAttribute("aria-valuetext").Should().Be("55");
+        regler.Find("[data-testid='Mannschaften.Offensiv.Wert']").TextContent.Should().Be("55");
+        regler.Find("label").GetAttribute("for").Should().Be(eingabe.Id);
+    }
+
+    [Fact]
+    public async Task Regler_MitFehler_IstUngueltigUndVerweistAufDenText()
+    {
+        await using var kontext = new BunitContext();
+        IReadOnlyList<Feldfehler> fehler = [new("Rating muss zwischen 1 und 99 liegen.", "OffensivRating")];
+
+        var regler = kontext.Render<Regler>(p => p
+            .Add(r => r.Bezeichnung, "Offensive").Add(r => r.Kennung, "Mannschaften.Offensiv").Add(r => r.Wert, 0)
+            .Add(r => r.Feld, "OffensivRating").Add(r => r.Fehler, fehler));
+
+        var eingabe = regler.Find("input");
+        eingabe.GetAttribute("aria-invalid").Should().Be("true");
+        regler.Find("#" + eingabe.GetAttribute("aria-describedby")).TextContent.Should().Contain("1 und 99");
+    }
+
+    private static IRenderedComponent<KnopfGruppe<string>> KnopfGruppeZeigen(BunitContext kontext, string gewaehlt, List<string> gemeldet) =>
+        kontext.Render<KnopfGruppe<string>>(p => p
+            .Add(g => g.Kennung, "Mannschaften.Kondition").Add(g => g.Bezeichnung, "Kondition")
+            .Add(g => g.Eintraege, ["Schwach", "Normal", "Stark"])
+            .Add(g => g.IstGewaehlt, e => e == gewaehlt).Add(g => g.Text, e => e)
+            .Add(g => g.EintragKennung, e => "Mannschaften.Kondition." + e).Add(g => g.Gewaehlt, gemeldet.Add));
+
+    [Fact]
+    public async Task Knopfgruppe_IstRadiogroup_NurDerGewaehlteIstTabstopp()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var gruppe = KnopfGruppeZeigen(kontext, "Normal", []);
+
+        gruppe.Find("[role='radiogroup']").GetAttribute("aria-label").Should().Be("Kondition");
+        var knoepfe = gruppe.FindAll("[role='radio']");
+        knoepfe.Select(k => k.GetAttribute("aria-checked")).Should().Equal("false", "true", "false");
+        knoepfe.Select(k => k.GetAttribute("tabindex")).Should().Equal("-1", "0", "-1");
+        knoepfe[1].ClassList.Should().Contain("gewaehlt");
+    }
+
+    [Fact]
+    public async Task Knopfgruppe_OhneAuswahl_HatTrotzdemEinenTabstopp()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var gruppe = KnopfGruppeZeigen(kontext, "", []);
+
+        gruppe.FindAll("[role='radio']").Select(k => k.GetAttribute("tabindex")).Should().Equal("0", "-1", "-1");
+    }
+
+    [Fact]
+    public async Task Knopfgruppe_KlickUndPfeiltasten_WaehlenUm_UndSetzenDenFokus()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+        var gemeldet = new List<string>();
+        var gruppe = KnopfGruppeZeigen(kontext, "Normal", gemeldet);
+
+        gruppe.Find("[data-testid='Mannschaften.Kondition.Stark']").Click();
+        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+        gruppe.Find("[data-testid='Mannschaften.Kondition.Schwach']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "x" });
+
+        gemeldet.Should().Equal("Stark", "Stark", "Schwach", "Stark");
+        kontext.JSInterop.Invocations.Where(i => i.Identifier == "turnierverwaltung.fokussieren")
+            .Select(i => i.Arguments[0]).Should().Equal("Mannschaften-Kondition-2", "Mannschaften-Kondition-0", "Mannschaften-Kondition-2");
+    }
+
+    private static IRenderedComponent<Reiter> ReiterZeigen(BunitContext kontext, int aktiv, List<int> gemeldet) =>
+        kontext.Render<Reiter>(p => p
+            .Add(r => r.Kennung, "Laender.Reiter").Add(r => r.Bezeichnung, "Bereiche").Add(r => r.Titel, ["Länder", "Verbände"])
+            .Add(r => r.AktiverIndex, aktiv).Add(r => r.AktiverIndexChanged, gemeldet.Add));
+
+    [Fact]
+    public async Task Reiter_IstTablist_NurDerAktiveIstTabstopp()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var reiter = ReiterZeigen(kontext, 1, []);
+
+        reiter.Find("[role='tablist']").GetAttribute("aria-label").Should().Be("Bereiche");
+        var tabs = reiter.FindAll("[role='tab']");
+        tabs.Select(t => t.GetAttribute("aria-selected")).Should().Equal("false", "true");
+        tabs.Select(t => t.GetAttribute("tabindex")).Should().Equal("-1", "0");
+        tabs.Select(t => t.GetAttribute("data-testid")).Should().Equal("Laender.Reiter.Länder", "Laender.Reiter.Verbände");
+    }
+
+    [Fact]
+    public async Task Reiter_KlickUndPfeiltasten_WechselnDenReiter_DerAktiveWirdNichtNeuGemeldet()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+        var gemeldet = new List<int>();
+        var reiter = ReiterZeigen(kontext, 0, gemeldet);
+
+        reiter.Find("[data-testid='Laender.Reiter.Länder']").Click();
+        reiter.Find("[data-testid='Laender.Reiter.Verbände']").Click();
+        reiter.Find("[data-testid='Laender.Reiter.Länder']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        reiter.Find("[data-testid='Laender.Reiter.Länder']").KeyDown(new KeyboardEventArgs { Key = "End" });
+
+        gemeldet.Should().Equal(1, 1, 1);
+        kontext.JSInterop.Invocations.Where(i => i.Identifier == "turnierverwaltung.fokussieren")
+            .Select(i => i.Arguments[0]).Should().Equal("Laender-Reiter-tab-1", "Laender-Reiter-tab-1");
     }
 }

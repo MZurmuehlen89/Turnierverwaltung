@@ -1,0 +1,72 @@
+@typeparam T
+@inject IJSRuntime Js
+
+@* Knopfgruppe mit genau einer Auswahl nach dem ARIA-Muster "radiogroup" (#797): ein Tabstopp für die Gruppe (der gewählte
+   Knopf), Pfeiltasten wählen um und setzen den Fokus mit, wie beim WinUI-RadioButton. Der gewählte Knopf trägt die
+   Akzentfläche, der Hover ist eine eigene Ebene (#270). Das Symbol kommt als Vorlage, er selbst gibt die Farbe per
+   currentColor weiter. *@
+<div role="radiogroup" class="knopfgruppe" aria-label="@Bezeichnung" data-testid="@Kennung">
+    @for (var i = 0; i < Eintraege.Count; i++)
+    {
+        var eintrag = Eintraege[i];
+        var gewaehlt = IstGewaehlt(eintrag);
+        var index = i;
+        <button type="button" role="radio" id="@KnopfId(i)" class="knopfgruppe-knopf @(gewaehlt ? "gewaehlt" : null)"
+                aria-checked="@(gewaehlt ? "true" : "false")" tabindex="@(index == _tabstopp ? 0 : -1)"
+                data-testid="@EintragKennung(eintrag)" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">
+            @if (Symbol is not null)
+            {
+                @Symbol(eintrag)
+            }
+            <span>@Text(eintrag)</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<T> Eintraege { get; set; } = [];
+    [Parameter, EditorRequired] public Func<T, bool> IstGewaehlt { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<T, string> Text { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<T, string> EintragKennung { get; set; } = null!;
+    [Parameter] public EventCallback<T> Gewaehlt { get; set; }
+    [Parameter] public RenderFragment<T>? Symbol { get; set; }
+
+    private string _id = "";
+    private int _tabstopp;
+    private int? _fokus;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        var gewaehlt = Eintraege.ToList().FindIndex(e => IstGewaehlt(e));
+        _tabstopp = gewaehlt >= 0 ? gewaehlt : 0;
+    }
+
+    private string KnopfId(int index) => $"{_id}-{index}";
+
+    private Task WaehlenAsync(int index) => Gewaehlt.InvokeAsync(Eintraege[index]);
+
+    private async Task TasteAsync(KeyboardEventArgs e, int index)
+    {
+        var ziel = e.Key switch
+        {
+            "ArrowRight" or "ArrowDown" => (index + 1) % Eintraege.Count,
+            "ArrowLeft" or "ArrowUp" => (index + Eintraege.Count - 1) % Eintraege.Count,
+            "Home" => 0,
+            "End" => Eintraege.Count - 1,
+            _ => -1,
+        };
+        if (ziel < 0 || ziel == index) return;
+        _fokus = ziel;
+        await WaehlenAsync(ziel);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_fokus is not { } ziel) return;
+        _fokus = null;
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", KnopfId(ziel));
+    }
+}

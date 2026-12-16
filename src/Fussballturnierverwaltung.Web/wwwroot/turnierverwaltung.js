@@ -21,13 +21,20 @@
 
         // Der per Pfeiltaste gewählte Listeneintrag (AuswahlListe.razor) rollt in den sichtbaren Bereich
         sichtbarMachen: (id) => document.getElementById(id)?.scrollIntoView({ block: "nearest" }),
+
+        // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
+        fokussieren: (id) => document.getElementById(id)?.focus(),
     };
 
     // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das
     // Ereignis trotzdem; welche Taste es auswertet, entscheidet die Komponente.
+    // Gleiches für Knopfgruppen (radiogroup) und Reiterleisten (tablist): Die Taste gehört dem Element in der Gruppe.
     document.addEventListener("keydown", (ereignis) => {
-        if (ereignis.target instanceof Element && ereignis.target.matches('[role="listbox"]')
-            && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key)) ereignis.preventDefault();
+        if (!(ereignis.target instanceof Element)) return;
+        const pfeile = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+        const inGruppe = ereignis.target.closest('[role="radiogroup"], [role="tablist"]') !== null;
+        if ((ereignis.target.matches('[role="listbox"]') && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key))
+            || (inGruppe && pfeile.includes(ereignis.key))) ereignis.preventDefault();
     });
 
     // ── Verbindungsabbruch (Verbindungsanzeige.razor, K3) ────────────────────────

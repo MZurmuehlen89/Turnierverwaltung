@@ -282,3 +282,45 @@ textarea.feld-eingabe { resize: vertical; }
 
 /* Bildauswahl (#797): die Dateieingabe selbst, nur ihr Knopf in der Schrift der Seite */
 .bild-wahl { font: inherit; color: inherit; max-width: 100%; }
+
+/* Regler (#797) */
+.regler { display: flex; align-items: center; gap: 10px; }
+.regler-eingabe { flex: 1 1 auto; min-width: 0; accent-color: var(--mud-palette-primary); }
+.regler-eingabe:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.regler-wert { flex: none; min-width: 2.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.feld-eingabe[type="range"][aria-invalid="true"] { outline: 2px solid var(--mud-palette-error); }
+
+/* Knopfgruppe (#797): gewählt = Akzentfläche, Hover als eigene Ebene (#270) */
+.knopfgruppe { display: flex; flex-wrap: wrap; gap: 6px; }
+.knopfgruppe-knopf {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 6px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+.knopfgruppe-knopf:hover { background: var(--mud-palette-action-default-hover); }
+.knopfgruppe-knopf:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.knopfgruppe-knopf.gewaehlt,
+.knopfgruppe-knopf.gewaehlt:hover { background: var(--mud-palette-primary); border-color: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+
+/* Reiter (#797) */
+.reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.reiter-tab {
+    padding: 8px 16px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+.reiter-tab:hover { background: var(--mud-palette-action-default-hover); }
+.reiter-tab:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+.reiter-tab.aktiv { border-bottom-color: var(--mud-palette-primary); color: var(--mud-palette-primary); font-weight: 500; }

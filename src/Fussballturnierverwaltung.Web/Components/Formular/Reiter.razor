@@ -1,0 +1,54 @@
+@inject IJSRuntime Js
+
+@* Reiterleiste nach dem ARIA-Muster "tablist" (#797): ein Tabstopp (der aktive Reiter), Pfeiltasten links/rechts, Pos1 und
+   Ende wählen um und setzen den Fokus mit; die Auswahl folgt dem Fokus wie im WinUI-TabView. Den Inhalt zeichnet die Seite
+   als role="tabpanel" mit aria-labelledby auf <see cref="TabId"/>. *@
+<div role="tablist" class="reiter" aria-label="@Bezeichnung" data-testid="@Kennung">
+    @for (var i = 0; i < Titel.Count; i++)
+    {
+        var index = i;
+        var aktiv = i == AktiverIndex;
+        <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
+                aria-selected="@(aktiv ? "true" : "false")" aria-controls="@(FeldRahmen.IdAus(Kennung))-panel" tabindex="@(aktiv ? 0 : -1)"
+                data-testid="@($"{Kennung}.{Titel[i]}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<string> Titel { get; set; } = [];
+    [Parameter] public int AktiverIndex { get; set; }
+    [Parameter] public EventCallback<int> AktiverIndexChanged { get; set; }
+
+    private int? _fokus;
+
+    public static string TabId(string kennung, int index) => $"{FeldRahmen.IdAus(kennung)}-tab-{index}";
+
+    /// <summary>Id des Inhaltsbereichs, auf die <c>aria-controls</c> der Reiter zeigt.</summary>
+    public static string PanelId(string kennung) => $"{FeldRahmen.IdAus(kennung)}-panel";
+
+    private Task WaehlenAsync(int index) => index == AktiverIndex ? Task.CompletedTask : AktiverIndexChanged.InvokeAsync(index);
+
+    private async Task TasteAsync(KeyboardEventArgs e, int index)
+    {
+        var ziel = e.Key switch
+        {
+            "ArrowRight" => (index + 1) % Titel.Count,
+            "ArrowLeft" => (index + Titel.Count - 1) % Titel.Count,
+            "Home" => 0,
+            "End" => Titel.Count - 1,
+            _ => -1,
+        };
+        if (ziel < 0 || ziel == index) return;
+        _fokus = ziel;
+        await WaehlenAsync(ziel);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_fokus is not { } ziel) return;
+        _fokus = null;
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", TabId(Kennung, ziel));
+    }
+}
