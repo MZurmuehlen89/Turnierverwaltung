@@ -1,8 +1,9 @@
 # Zuordnung FlaUI-Szenarien → Web (E3, #796, #611)
 
 **Entscheidung E3 (14.12.2026):** Nicht jedes FlaUI-Szenario wird im Browser wiederholt. Fachlogik prüfen Unit- und
-ViewModel-Tests, Playwright prüft die Verdrahtung und wichtige Abläufe. Diese Tabelle führt jede FlaUI-Testklasse
-(`tests/Fussballturnierverwaltung.GuiTests/**/*Tests.cs`) mit ihrem Web-Gegenstück oder einer Begründung.
+ViewModel-Tests, Playwright prüft die Verdrahtung und wichtige Abläufe. Diese Tabelle führt jede FlaUI-Testdatei
+(`tests/Fussballturnierverwaltung.GuiTests/**/*Tests.cs`) mit ihrem Web-Gegenstück oder einer Begründung. Der Schlüssel ist der
+**Dateiname**; weicht die Klasse darin ab, steht ihr Name in der Begründung.
 Jeder Bereich (#797–#808) füllt **seine** Zeilen: Die Spalte *Art* wechselt von `Bereich #nnn` auf `Playwright` oder
 `Unit`, bei einer bewussten Lücke auf `Lücke` mit Begründung.
 
@@ -59,7 +60,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `SpielstandTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
 | `StartfensterTests` | `WebStartProzessTests` | Unit | Das Startfenster mit Verbindungsformular gibt es im Web nicht (#795): Bei fehlender oder falscher Verbindung beendet sich der Server mit Meldung und Exit-Code 1, das prüft der Prozess-Test |
 | `StatistikAuswertungenTests` | — | Bereich #806 | Auswertungen der Statistik |
-| `TeilnehmerauswahlTests` | — | Bereich #801 | Teilnehmerauswahl mit Landesquote; die Quote im Turnierkopf legt #799 an |
+| `TeilnehmerauswahlTests` | — | Bereich #801 | Datei der Klasse `KontingentBefuellenTests`: Teilnehmerauswahl mit Landesquote; die Quote im Turnierkopf legt #799 an |
 | `TeilnehmerpoolTests` | — | Bereich #801 | Teilnehmerpool |
 | `TopfLigaTests` | — | Bereich #801 | Auslosung der Topf-Liga |
 | `TopfregelTests` | — | Bereich #799 | Topfregel im Rundenformular |

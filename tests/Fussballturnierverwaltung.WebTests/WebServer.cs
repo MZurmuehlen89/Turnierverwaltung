@@ -33,12 +33,21 @@ public sealed class WebServer : IAsyncLifetime
 
         var port = FreienPortFinden();
         Adresse = new Uri($"http://127.0.0.1:{port}/");
-        var uhr = Stopwatch.StartNew();
-        _prozess = ProzessStarten(Adresse, Path.Combine(serverOrdner, "daten"));
-        await BereitAbwartenAsync();
-        // Für die Laufzeitmessung (#796 K4): Der Workflow schreibt die Zeit in die Zusammenfassung
-        await File.WriteAllTextAsync(Path.Combine(WebTestUmgebung.ArtefaktOrdner, "serverstart.txt"),
-            $"Serverstart bis zur ersten Antwort (Migration und Seed): {uhr.Elapsed.TotalSeconds:0.0} s{Environment.NewLine}");
+        try
+        {
+            var uhr = Stopwatch.StartNew();
+            _prozess = ProzessStarten(Adresse, Path.Combine(serverOrdner, "daten"));
+            await BereitAbwartenAsync();
+            // Für die Laufzeitmessung (#796 K4): Der Workflow schreibt die Zeit in die Zusammenfassung
+            await File.WriteAllTextAsync(Path.Combine(WebTestUmgebung.ArtefaktOrdner, "serverstart.txt"),
+                $"Serverstart bis zur ersten Antwort (Migration und Seed): {uhr.Elapsed.TotalSeconds:0.0} s{Environment.NewLine}");
+        }
+        catch
+        {
+            // Scheitert der Start, ist ungewiss, ob xunit die Fixture noch freigibt: Prozess und Datenbank hier wegräumen
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -66,6 +75,9 @@ public sealed class WebServer : IAsyncLifetime
         start.Environment["ConnectionStrings__Standard"] = Datenbank.Verbindung;
         start.Environment["TURNIERVERWALTUNG_DATENPFAD"] = datenordner;
         start.Environment["Zufall__Seed"] = WebTestUmgebung.ZUFALLS_SEED;
+        // Geerbte Portvorgaben würden die Adresse überstimmen oder vom Server als „nicht erlaubt“ abgelehnt
+        foreach (var variable in new[] { "HTTP_PORTS", "HTTPS_PORTS", "ASPNETCORE_HTTP_PORTS", "ASPNETCORE_HTTPS_PORTS", "DOTNET_URLS" })
+            start.Environment.Remove(variable);
 
         var prozess = new Process { StartInfo = start };
         prozess.OutputDataReceived += (_, e) => KonsoleSchreiben(e.Data);

@@ -16,9 +16,9 @@ on:
     # werden, gelaufen wird gezielt per workflow_dispatch mit Filter (#732)
     branches: [main, 'ci/**', '!ci/*-gegenprobe']
     # Ohne Wirkung auf die App oder die GUI-Tests: Doku, Hilfswerkzeuge, Claude-Konfiguration, Unit-Tests
-    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**']
+    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**', 'tests/Fussballturnierverwaltung.WebTests/**']
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**']
+    paths-ignore: ['**/*.md', 'docs/**', 'tools/**', '.claude/**', 'tests/Fussballturnierverwaltung.Tests/**', 'tests/Fussballturnierverwaltung.WebTests/**']
   workflow_dispatch:
     inputs:
       xunit_argumente:

@@ -49,7 +49,8 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
         catch
         {
             // Scheitert schon der Start, kennt xunit den Fehler noch nicht: Belege ausdrücklich sichern
-            await sitzung.AbschliessenAsync(fehlgeschlagen: true);
+            try { await sitzung.AbschliessenAsync(fehlgeschlagen: true); }
+            catch (PlaywrightException) { /* Das Sichern darf die eigentliche Ursache nicht verdecken. */ }
             throw;
         }
         return sitzung;
