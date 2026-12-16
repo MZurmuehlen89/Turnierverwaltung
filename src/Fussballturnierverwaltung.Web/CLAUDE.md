@@ -48,6 +48,8 @@ Feldfehler kommen wie in WinUI über den Feld-Schlüssel des Validators (`Feld="
 den getippten Text selbst; zeichnete es den Wert des ViewModels, spränge ein geleertes Feld zurück. Listen mit Auswahl
 nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, Pos1/Ende).
 
+**Bilder (#797):** nie als data-URI im Markup, sondern `<Bild>` → `/bild/{sha256-base64url}` (`Bilder/BildAblage` Singleton ohne Verdrängung, `BildEndpunkt`, unbegrenzt cachebar). Auswahl per `IDialogService.BilddateiWaehlenAsync` (`BildAuswahlDialog`, `InputFile`, Grenze 10 MB). Weitere Bausteine: `Regler`, `KnopfGruppe<T>` (radiogroup, Pfeiltasten), `Reiter`, `AuswahlFeld<T>`; das Spielfeld-Symbol zeichnet die Geometrie aus `Praesentation/Anzeige` (WinUI Canvas, Web SVG). **Lange Listen:** `AuswahlListe` virtualisiert ab 100 Einträgen (`Virtualize`, feste Zeilenhöhe 38 px); Tests müssen die Zeile erst per Suche eingrenzen, nicht per Locator hoffen (Messung: `WEBTESTS_MESSUNG=1`, `MannschaftenMessungTests`).
+
 ## CSS
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist
