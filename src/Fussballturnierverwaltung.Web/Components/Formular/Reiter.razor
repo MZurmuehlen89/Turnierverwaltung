@@ -10,7 +10,7 @@
         var aktiv = i == AktiverIndex;
         <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
                 aria-selected="@(aktiv ? "true" : "false")" aria-controls="@(FeldRahmen.IdAus(Kennung))-panel" tabindex="@(aktiv ? 0 : -1)"
-                data-testid="@($"{Kennung}.{Titel[i]}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
+                data-testid="@($"{Kennung}.{(Kennungen is null ? Titel[i] : Kennungen[i])}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
     }
 </div>
 
@@ -18,6 +18,8 @@
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<string> Titel { get; set; } = [];
+    /// <summary>Teile der Testkennungen je Reiter; ohne Angabe der Titel.</summary>
+    [Parameter] public IReadOnlyList<string>? Kennungen { get; set; }
     [Parameter] public int AktiverIndex { get; set; }
     [Parameter] public EventCallback<int> AktiverIndexChanged { get; set; }
 

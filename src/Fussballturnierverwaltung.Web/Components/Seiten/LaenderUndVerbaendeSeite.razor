@@ -1,0 +1,25 @@
+@inherits VmKomponente<LaenderUndVerbaendeViewModel>
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Länder & Verbände (#797, K1): zwei Reiter, je ein Editor. Der Reiter wirkt auf die Befehlsleiste (Neu, Speichern,
+   Abbrechen, Löschen) über das ViewModel; ein Reiterwechsel verwirft die Meldung des anderen (#559, im ViewModel). *@
+<div class="reiterinhalt">
+    <Reiter Kennung="LaenderUndVerbaende.Reiter" Bezeichnung="Bereiche" Titel="_titel" Kennungen="_kennungen"
+            @bind-AktiverIndex="ViewModel.AktiverTabIndex" />
+    <div role="tabpanel" id="@Reiter.PanelId("LaenderUndVerbaende.Reiter")"
+         aria-labelledby="@Reiter.TabId("LaenderUndVerbaende.Reiter", ViewModel.AktiverTabIndex)">
+        @if (ViewModel.AktiverTabIndex == 0)
+        {
+            <LandEditor ViewModel="ViewModel.LandEditor" IstLadend="ViewModel.IstLadend" />
+        }
+        else
+        {
+            <VerbandEditor ViewModel="ViewModel.VerbandEditor" IstLadend="ViewModel.IstLadend" />
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly string[] _titel = ["Länder", "Verbände"];
+    private static readonly string[] _kennungen = ["Laender", "Verbaende"];
+}

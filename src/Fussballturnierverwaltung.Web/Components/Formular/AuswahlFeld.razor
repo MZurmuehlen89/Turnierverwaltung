@@ -1,0 +1,61 @@
+@typeparam T
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Auswahlfeld als <select> mit Feldfehler (#797): Das Muster der Regelwerke-Seite (Index-Abbildung statt Objekt im Attribut),
+   gebraucht für Kontinent, Verband, Rangliste, Land, Art und die Filter. Mit <see cref="LeerText"/> gibt es einen Eintrag
+   für „nichts gewählt“ (liefert <c>default</c>). *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    <select id="@_id" class="feld-eingabe" data-testid="@Kennung" value="@_index" @onchange="GewaehltAsync"
+            disabled="@Gesperrt" aria-invalid="@(_fehlertext is null ? null : "true")"
+            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))">
+        @if (LeerText is not null)
+        {
+            <option value="-1">@LeerText</option>
+        }
+        else if (_index < 0)
+        {
+            <option value="-1"></option>
+        }
+        @for (var i = 0; i < Optionen.Count; i++)
+        {
+            <option value="@i">@Text(Optionen[i])</option>
+        }
+    </select>
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<T> Optionen { get; set; } = [];
+    [Parameter, EditorRequired] public Func<T, string> Text { get; set; } = null!;
+    [Parameter] public T? Gewaehlt { get; set; }
+    [Parameter] public EventCallback<T?> GewaehltChanged { get; set; }
+    /// <summary>Text des Eintrags „nichts gewählt“; ohne ihn gibt es ihn nicht.</summary>
+    [Parameter] public string? LeerText { get; set; }
+    [Parameter] public bool Gesperrt { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+    private int _index = -1;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        _index = Gewaehlt is null ? -1 : IndexVon(Gewaehlt);
+    }
+
+    private int IndexVon(T gesucht)
+    {
+        for (var i = 0; i < Optionen.Count; i++)
+            if (EqualityComparer<T>.Default.Equals(Optionen[i], gesucht)) return i;
+        return -1;
+    }
+
+    private Task GewaehltAsync(ChangeEventArgs e) =>
+        int.TryParse(e.Value as string, out var index) && index >= 0 && index < Optionen.Count
+            ? GewaehltChanged.InvokeAsync(Optionen[index])
+            : LeerText is not null ? GewaehltChanged.InvokeAsync(default) : Task.CompletedTask;
+}

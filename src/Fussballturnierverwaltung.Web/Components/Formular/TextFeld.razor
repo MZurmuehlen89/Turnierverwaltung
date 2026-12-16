@@ -12,7 +12,8 @@
     }
     else
     {
-        <input id="@_id" class="feld-eingabe" type="text" value="@Wert" placeholder="@Platzhalter" inputmode="@InputMode"
+        <input id="@_id" class="@(Grossbuchstaben ? "feld-eingabe grossbuchstaben" : "feld-eingabe")" type="text" value="@Wert"
+               placeholder="@Platzhalter" inputmode="@InputMode" maxlength="@MaxLaenge"
                aria-invalid="@(_fehlertext is null ? null : "true")"
                aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
                data-testid="@Kennung" @oninput="EingabeAsync" />
@@ -27,6 +28,10 @@
     [Parameter] public string? Platzhalter { get; set; }
     [Parameter] public string? InputMode { get; set; }
     [Parameter] public int Zeilen { get; set; } = 1;
+    /// <summary>Höchstzahl der Zeichen (der Browser lässt mehr nicht zu); ohne Angabe unbegrenzt.</summary>
+    [Parameter] public int? MaxLaenge { get; set; }
+    /// <summary>Wie <c>CharacterCasing="Upper"</c> in WinUI: Das ViewModel bekommt die Großbuchstaben, das Feld zeigt sie auch.</summary>
+    [Parameter] public bool Grossbuchstaben { get; set; }
 
     /// <summary>Feldbezug der Validierung (Name der Eingabe-Eigenschaft); ohne ihn zeigt das Feld keine Fehler.</summary>
     [Parameter] public string? Feld { get; set; }
@@ -41,5 +46,9 @@
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
     }
 
-    private Task EingabeAsync(ChangeEventArgs e) => WertChanged.InvokeAsync(e.Value as string ?? "");
+    private Task EingabeAsync(ChangeEventArgs e)
+    {
+        var text = e.Value as string ?? "";
+        return WertChanged.InvokeAsync(Grossbuchstaben ? text.ToUpperInvariant() : text);
+    }
 }

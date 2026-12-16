@@ -11,6 +11,7 @@ public static class SeitenZuordnung
     private static readonly Dictionary<Type, Type> _seiten = new()
     {
         [typeof(RegelwerkeViewModel)] = typeof(RegelwerkeSeite),
+        [typeof(LaenderUndVerbaendeViewModel)] = typeof(LaenderUndVerbaendeSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

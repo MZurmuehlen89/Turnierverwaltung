@@ -1,0 +1,98 @@
+@inherits VmKomponente<VerbandEditorViewModel>
+@using Fussballturnierverwaltung.Application.Stammdaten.Eingaben
+@using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Reiter „Verbände“ (#797, K1), Gegenstück zu LandEditor: Liste mit Suche links, Formular rechts. *@
+@{
+    Ableiten();
+}
+<div class="zwei-spalten">
+    <section class="karte regelwerke-liste" aria-label="Verbände">
+        <div class="filterleiste">
+            <TextFeld Bezeichnung="Suchen" Kennung="Verbaende.Suche" Platzhalter="Name oder Kurzname"
+                      @bind-Wert="ViewModel.Suchbegriff" />
+            <MudButton Variant="Variant.Outlined" data-testid="Verbaende.FilterZuruecksetzen"
+                       OnClick="() => AusfuehrenAsync(ViewModel.FilterZuruecksetzenCommand)">Zurücksetzen</MudButton>
+        </div>
+
+        @if (IstLadend && ViewModel.Verbaende.Count == 0)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else if (ViewModel.Verbaende.Count == 0)
+        {
+            <p class="hinweis">Noch keine Verbände. „Neu“ legt den ersten an.</p>
+        }
+        else
+        {
+            <AuswahlListe T="Verband" Kennung="Verbaende.Liste" Bezeichnung="Verbände" Eintraege="_liste"
+                          @bind-Ausgewaehlt="ViewModel.AusgewaehlterVerband" LeerText="Kein Verband passt zur Suche.">
+                <EintragVorlage Context="verband">
+                    <div class="listenzeile">
+                        <Bild Daten="verband.Logo" Ersatz="🏛" Groesse="28" />
+                        <div class="listenzeile-text listenzeile-name" data-testid="Verbaende.ListeName">@verband.Name</div>
+                        <div class="listenzeile-rechts nebentext" data-testid="Verbaende.ListeKurzname">@verband.Kurzname</div>
+                    </div>
+                </EintragVorlage>
+            </AuswahlListe>
+        }
+        <div class="anzahl" data-testid="Verbaende.Anzahl">@ViewModel.AnzahlText</div>
+    </section>
+
+    <section class="karte regelwerke-formular" aria-label="Verband bearbeiten" data-testid="Verbaende.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Verband auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Verbaende.Fehlermeldung">@fehlermeldung</div>
+            }
+
+            <h2 class="abschnitt">Basisdaten</h2>
+            <div class="bildfeld">
+                <div class="bildfeld-rahmen"><Bild Daten="ViewModel.LogoDaten" Ersatz="🏛" Groesse="56" Alt="Logo" /></div>
+                <div class="bildfeld-knoepfe">
+                    <MudButton Variant="Variant.Outlined" data-testid="Verbaende.LogoWaehlen"
+                               OnClick="() => AusfuehrenAsync(ViewModel.LogoWaehlenCommand)">Bild wählen…</MudButton>
+                    <MudButton Variant="Variant.Outlined" data-testid="Verbaende.LogoEntfernen"
+                               Disabled="@(ViewModel.LogoDaten is null)"
+                               OnClick="() => AusfuehrenAsync(ViewModel.LogoEntfernenCommand)">Entfernen</MudButton>
+                </div>
+            </div>
+            @if (FeldRahmen.FehlertextAus(ViewModel.Fehler, nameof(VerbandErstellenEingabe.Logo)) is { } logoFehler)
+            {
+                <span class="feld-fehler" data-testid="Verbaende.LogoFehler">@logoFehler</span>
+            }
+
+            <TextFeld Bezeichnung="Name" Kennung="Verbaende.Name" @bind-Wert="ViewModel.Name"
+                      Feld="@nameof(VerbandErstellenEingabe.Name)" Fehler="ViewModel.Fehler" />
+            <TextFeld Bezeichnung="Kurzname" Kennung="Verbaende.Kurzname" Grossbuchstaben="true" @bind-Wert="ViewModel.Kurzname"
+                      Feld="@nameof(VerbandErstellenEingabe.Kurzname)" Fehler="ViewModel.Fehler" />
+            <AuswahlFeld T="RanglistenOption" Bezeichnung="Rangliste" Kennung="Verbaende.Rangliste"
+                         Optionen="ViewModel.RanglistenOptionen" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.Rangliste" />
+            <AuswahlFeld T="RanglistenOption" Bezeichnung="Vereinsrangliste" Kennung="Verbaende.VereinsRangliste"
+                         Optionen="ViewModel.RanglistenOptionen" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.VereinsRangliste" />
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
+
+    private IReadOnlyList<Verband> _liste = [];
+
+    /// <summary>Lädt die Seite gerade (Platzhalterzeilen statt Liste).</summary>
+    [Parameter] public bool IstLadend { get; set; }
+
+    // Je Zeichnen einmal gelesen: Die gefilterte Liste entsteht bei jedem Zugriff neu
+    private void Ableiten() => _liste = [.. ViewModel.VerbaendeGefiltert];
+}

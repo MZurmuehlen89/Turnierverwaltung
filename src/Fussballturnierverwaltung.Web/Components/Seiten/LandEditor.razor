@@ -1,0 +1,129 @@
+@inherits VmKomponente<LandEditorViewModel>
+@using Fussballturnierverwaltung.Application.Stammdaten.Eingaben
+@using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Reiter „Länder“ (#797, K1): Liste mit Filtern links, Formular rechts, schmal untereinander. Die Logik liegt im
+   LandEditorViewModel, das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
+@{
+    Ableiten();
+}
+<div class="zwei-spalten">
+    <section class="karte regelwerke-liste" aria-label="Länder">
+        <div class="filterleiste">
+            <TextFeld Bezeichnung="Suchen" Kennung="Laender.Suche" Platzhalter="Name, Kurzname oder FIFA-Code"
+                      @bind-Wert="ViewModel.Suchbegriff" />
+            <AuswahlFeld T="VerbandFilterOption" Bezeichnung="Verband" Kennung="Laender.FilterVerband"
+                         Optionen="_verbandFilter" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.FilterVerbandOption" />
+            <AuswahlFeld T="KontinentOption" Bezeichnung="Kontinent" Kennung="Laender.FilterKontinent"
+                         Optionen="_kontinentFilter" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.FilterKontinentOption" />
+            <MudButton Variant="Variant.Outlined" data-testid="Laender.FilterZuruecksetzen"
+                       OnClick="() => AusfuehrenAsync(ViewModel.FilterZuruecksetzenCommand)">Zurücksetzen</MudButton>
+        </div>
+
+        @if (IstLadend && ViewModel.Laender.Count == 0)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else if (ViewModel.Laender.Count == 0)
+        {
+            <p class="hinweis">Noch keine Länder. „Neu“ legt das erste an.</p>
+        }
+        else
+        {
+            <AuswahlListe T="Land" Kennung="Laender.Liste" Bezeichnung="Länder" Eintraege="_liste"
+                          @bind-Ausgewaehlt="ViewModel.AusgewaehltesLand" LeerText="Kein Land passt zu Suche und Filtern.">
+                <EintragVorlage Context="land">
+                    <div class="listenzeile">
+                        <Bild Daten="land.Flagge" Ersatz="🌍" Groesse="28" />
+                        <div class="listenzeile-text">
+                            <div class="listenzeile-name" data-testid="Laender.ListeName">@land.Name</div>
+                            <div class="nebentext">@land.Kurzname</div>
+                        </div>
+                        <div class="listenzeile-rechts">
+                            <div class="nebentext nebentext-mono" data-testid="Laender.ListeFifaCode">@land.FifaCode</div>
+                            <div class="nebentext" data-testid="Laender.ListeVerband">@land.Verband?.Kurzname</div>
+                        </div>
+                    </div>
+                </EintragVorlage>
+            </AuswahlListe>
+        }
+        <div class="anzahl" data-testid="Laender.Anzahl">@ViewModel.AnzahlText</div>
+    </section>
+
+    <section class="karte regelwerke-formular" aria-label="Land bearbeiten" data-testid="Laender.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Land auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Laender.Fehlermeldung">@fehlermeldung</div>
+            }
+
+            <h2 class="abschnitt">Basisdaten</h2>
+            <div class="bildfeld">
+                <div class="bildfeld-rahmen"><Bild Daten="ViewModel.FlaggeDaten" Ersatz="🌍" Groesse="56" Alt="Flagge" /></div>
+                <div class="bildfeld-knoepfe">
+                    <MudButton Variant="Variant.Outlined" data-testid="Laender.FlaggeWaehlen"
+                               OnClick="() => AusfuehrenAsync(ViewModel.FlaggeWaehlenCommand)">Bild wählen…</MudButton>
+                    <MudButton Variant="Variant.Outlined" data-testid="Laender.FlaggeEntfernen"
+                               Disabled="@(ViewModel.FlaggeDaten is null)"
+                               OnClick="() => AusfuehrenAsync(ViewModel.FlaggeEntfernenCommand)">Entfernen</MudButton>
+                </div>
+            </div>
+            @if (FeldRahmen.FehlertextAus(ViewModel.Fehler, nameof(LandErstellenEingabe.Flagge)) is { } flaggenFehler)
+            {
+                <span class="feld-fehler" data-testid="Laender.FlaggeFehler">@flaggenFehler</span>
+            }
+
+            <TextFeld Bezeichnung="Name" Kennung="Laender.Name" @bind-Wert="ViewModel.Name"
+                      Feld="@nameof(LandErstellenEingabe.Name)" Fehler="ViewModel.Fehler" />
+            <div class="feldreihe">
+                <TextFeld Bezeichnung="Kurzname" Kennung="Laender.Kurzname" @bind-Wert="ViewModel.Kurzname"
+                          Feld="@nameof(LandErstellenEingabe.Kurzname)" Fehler="ViewModel.Fehler" />
+                <TextFeld Bezeichnung="FIFA-Code" Kennung="Laender.FifaCode" MaxLaenge="3" Grossbuchstaben="true"
+                          @bind-Wert="ViewModel.FifaCode"
+                          Feld="@nameof(LandErstellenEingabe.FifaCode)" Fehler="ViewModel.Fehler" />
+            </div>
+            <div class="feldreihe">
+                <AuswahlFeld T="KontinentOption" Bezeichnung="Kontinent" Kennung="Laender.Kontinent"
+                             Optionen="ViewModel.KontinentFormularOptionen" Text="o => o.Anzeige"
+                             @bind-Gewaehlt="ViewModel.KontinentAuswahl" />
+                <AuswahlFeld T="Verband" Bezeichnung="Verband" Kennung="Laender.Verband" Optionen="_verbaende"
+                             Text="v => v.Name" @bind-Gewaehlt="ViewModel.Verband"
+                             Feld="@nameof(LandErstellenEingabe.VerbandId)" Fehler="ViewModel.Fehler" />
+            </div>
+            <AuswahlFeld T="RanglistenOption" Bezeichnung="Rangliste" Kennung="Laender.Rangliste"
+                         Optionen="ViewModel.RanglistenOptionen" Text="o => o.Anzeige" @bind-Gewaehlt="ViewModel.Rangliste" />
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
+
+    private IReadOnlyList<Land> _liste = [];
+    private IReadOnlyList<VerbandFilterOption> _verbandFilter = [];
+    private IReadOnlyList<KontinentOption> _kontinentFilter = [];
+    private IReadOnlyList<Verband> _verbaende = [];
+
+    /// <summary>Lädt die Seite gerade (Platzhalterzeilen statt Liste).</summary>
+    [Parameter] public bool IstLadend { get; set; }
+
+    // Je Zeichnen einmal gelesen: Die gefilterte Liste und die Filteroptionen entstehen bei jedem Zugriff neu
+    private void Ableiten()
+    {
+        _liste = [.. ViewModel.LaenderGefiltert];
+        _verbandFilter = ViewModel.VerbandFilterOptionen;
+        _kontinentFilter = ViewModel.KontinentFilterOptionen;
+        _verbaende = [.. ViewModel.Verbaende];
+    }
+}

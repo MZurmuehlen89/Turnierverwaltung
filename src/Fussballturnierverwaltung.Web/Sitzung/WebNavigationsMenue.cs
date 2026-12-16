@@ -12,7 +12,11 @@ public sealed class WebNavigationsMenue : INavigationsMenue
         new()
         {
             Titel = "Stammdaten",
-            Eintraege = [NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke")],
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<LaenderUndVerbaendeViewModel>(navigation, "Länder & Verbände", "LaenderUndVerbaende"),
+                NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke"),
+            ],
         },
     ];
 }
