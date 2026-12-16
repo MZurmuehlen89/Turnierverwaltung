@@ -23,6 +23,16 @@ public sealed class WebServer : IAsyncLifetime
 
     public Uri Adresse { get; private set; } = null!;
 
+    /// <summary>Arbeitsspeicher des Serverprozesses (Working Set) – nur für die Messung (#797 K5), nie für eine Prüfung.</summary>
+    public long ArbeitsspeicherBytes
+    {
+        get
+        {
+            _prozess!.Refresh();
+            return _prozess.WorkingSet64;
+        }
+    }
+
     public async ValueTask InitializeAsync()
     {
         // Belege eines früheren Laufs sollen nicht neben den neuen liegen
