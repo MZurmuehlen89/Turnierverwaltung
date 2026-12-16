@@ -110,7 +110,7 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
                 await zurueck;
             }
 
-            Bericht(gesamt, treffer, oeffnen, auswahl, suche, speicherVorher, speicherNachher);
+            Bericht(gesamt, treffer, (oeffnen, auswahl, suche), (speicherVorher, speicherNachher));
         }
         finally
         {
@@ -140,9 +140,11 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
             $"{name}: Median {Median(werte):0} ms (Ziel ≤ {ziel:0} ms, {(Median(werte) <= ziel ? "erreicht" : "VERFEHLT")}); " +
             $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
 
-    private static void Bericht(long gesamt, long treffer, List<double> oeffnen, List<double> auswahl, List<double> suche,
-        long speicherVorher, long speicherNachher)
+    private static void Bericht(long gesamt, long treffer, (List<double> Oeffnen, List<double> Auswahl, List<double> Suche) zeiten,
+        (long Vorher, long Nachher) speicher)
     {
+        var (oeffnen, auswahl, suche) = zeiten;
+        var (speicherVorher, speicherNachher) = speicher;
         var text = new StringBuilder();
         text.AppendLine(CultureInfo.InvariantCulture,
             $"Mannschaften: {gesamt} in der Liste, Suche „{SUCHBEGRIFF}“ trifft {treffer}. Läufe je Messung: {LAEUFE}.");

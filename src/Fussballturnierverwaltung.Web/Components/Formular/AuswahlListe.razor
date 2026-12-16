@@ -55,7 +55,7 @@
     private const int VIRTUELL_AB = 100;
 
     private ICollection<T>? _virtuell;
-    private Dictionary<T, int>? _positionen;
+    private Dictionary<object, int>? _positionen; // object: T darf nullable sein, Schlüssel nie null
 
     private string _id = "";
     private int _index = -1;
@@ -76,14 +76,14 @@
     {
         (_virtuell, _positionen) = (null, null);
         if (Eintraege.Count < VIRTUELL_AB) return;
-        var positionen = new Dictionary<T, int>(Eintraege.Count);
+        var positionen = new Dictionary<object, int>(Eintraege.Count);
         for (var i = 0; i < Eintraege.Count; i++)
-            if (Eintraege[i] is null || !positionen.TryAdd(Eintraege[i], i)) return;
+            if (Eintraege[i] is null || !positionen.TryAdd(Eintraege[i]!, i)) return;
         _virtuell = Eintraege as ICollection<T> ?? [.. Eintraege];
         _positionen = positionen;
     }
 
-    private RenderFragment VirtuelleZeile(T eintrag) => Zeile(_positionen![eintrag], eintrag, "auswahlliste-eintrag fest");
+    private RenderFragment VirtuelleZeile(T eintrag) => Zeile(_positionen![eintrag!], eintrag, "auswahlliste-eintrag fest");
 
     private RenderFragment Zeile(int i, T eintrag, string klasse) => builder =>
     {
