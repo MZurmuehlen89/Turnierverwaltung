@@ -18,7 +18,7 @@
     {
         var eintrag = Eintraege[i];
         <div role="option" id="@EintragId(i)" class="auswahlliste-eintrag" aria-selected="@(i == _index ? "true" : "false")"
-             @onclick="() => WaehlenAsync(eintrag)">@EintragVorlage(eintrag)</div>
+             @onclick="KlickFuer(i)">@EintragVorlage(eintrag)</div>
     }
     @if (Eintraege.Count == 0 && LeerText is not null)
     {
@@ -55,6 +55,20 @@
         for (var i = 0; i < Eintraege.Count; i++)
             if (EqualityComparer<T>.Default.Equals(Eintraege[i], gesucht)) return i;
         return -1;
+    }
+
+    // Je Zeile derselbe Delegate über alle Zeichnungen: Ein neues Lambda je Zeile und Zeichnen gälte als geänderter Handler,
+    // und Blazor schickte bei 1000 Zeilen mit jeder Auswahl rund 60 KB Handler-Updates (#797 K5).
+    private readonly List<Func<Task>> _klicks = [];
+
+    private Func<Task> KlickFuer(int index)
+    {
+        while (_klicks.Count <= index)
+        {
+            var zeile = _klicks.Count;
+            _klicks.Add(() => WaehlenAsync(Eintraege[zeile]));
+        }
+        return _klicks[index];
     }
 
     private string EintragId(int index) => $"{_id}-{index}";
