@@ -25,7 +25,9 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
     /// <summary>Öffnet einen neuen Kontext und die Startseite und wartet, bis die Oberfläche steht. Ohne Vorabzeichnen
     /// des Servers erscheint das Hauptfenster erst, wenn der Circuit verbunden ist, sie ist dann bedienbar.</summary>
     /// <param name="kennung">Unterscheidet mehrere Sitzungen eines Tests im Namen der Belege („a“, „b“).</param>
-    public static async Task<BrowserSitzung> OeffnenAsync(WebServer server, ChromiumBrowser browser, string kennung = "")
+    /// <param name="vorbereitung">Läuft vor dem ersten Seitenaufruf, etwa um den WebSocket der Seite abzufangen.</param>
+    public static async Task<BrowserSitzung> OeffnenAsync(WebServer server, ChromiumBrowser browser, string kennung = "",
+        Func<IPage, Task>? vorbereitung = null)
     {
         var kontext = await browser.Browser.NewContextAsync(new BrowserNewContextOptions
         {
@@ -40,6 +42,7 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
         var sitzung = new BrowserSitzung(kontext, seite, BelegName(kennung));
         try
         {
+            if (vorbereitung is not null) await vorbereitung(seite);
             await seite.GotoAsync("/");
             await Assertions.Expect(seite.GetByTestId("Hauptfenster")).ToBeVisibleAsync();
         }

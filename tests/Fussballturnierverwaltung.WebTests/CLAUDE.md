@@ -48,5 +48,5 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
 - Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`.
 - `beforeunload` zeigt Chromium nur nach einer Nutzeraktion auf der Seite; den Dialog über `page.Dialog` mit
   `DialogType.BeforeUnload` abfangen und ausdrücklich `DismissAsync`/`AcceptAsync` aufrufen.
-- Die Sitzungsnummer steht in `.menue-sitzung` („Sitzung N“): der direkteste Nachweis getrennter Sitzungen.
+- Die Sitzungsnummer steht in `.menue-sitzung` („Sitzung <Kennung>“, kurze Hex-Zeichenfolge): der direkteste Nachweis getrennter Sitzungen.
 - Zeitbudget je Szenario 30 s (wie bei den GUI-Tests).
