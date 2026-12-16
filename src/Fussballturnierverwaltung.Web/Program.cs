@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Web;
 using Fussballturnierverwaltung.Web.Betrieb;
+using Fussballturnierverwaltung.Web.Bilder;
 using Fussballturnierverwaltung.Web.Components;
 
 // Inhaltsordner = Programmordner: appsettings.json und wwwroot werden auch gefunden, wenn der Server aus einem anderen
@@ -41,6 +42,7 @@ if (!app.Environment.IsDevelopment())
 app.HerkunftPruefen();
 app.UseAntiforgery();
 app.MapStaticAssets();
+app.MapBilder();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 // Serilog schreibt nur in die Datei: Die Adresse zusätzlich auf die Konsole, sonst bleibt das Fenster leer.

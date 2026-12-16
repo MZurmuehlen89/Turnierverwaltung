@@ -1,0 +1,22 @@
+@using Fussballturnierverwaltung.Web.Bilder
+@inject BildAblage Ablage
+
+@* Wappen, Flagge oder Logo (#797, K4): <img> auf /bild/{schlüssel} statt data-URI; ohne Bild das Ersatzsymbol wie in WinUI. *@
+@if (Daten is { Length: > 0 })
+{
+    <img class="bild" src="@BildEndpunkt.Adresse(Ablage.Schluessel(Daten))" alt="@Alt" loading="lazy"
+         width="@Groesse" height="@Groesse" />
+}
+else
+{
+    <span class="bild bild-ersatz" aria-hidden="true" style="width:@(Groesse)px;height:@(Groesse)px">@Ersatz</span>
+}
+
+@code {
+    [Parameter] public byte[]? Daten { get; set; }
+    /// <summary>Symbol, wenn es kein Bild gibt (🌍 Land, 🏛 Verband, ⚽ Mannschaft).</summary>
+    [Parameter] public string Ersatz { get; set; } = "";
+    [Parameter] public int Groesse { get; set; } = 24;
+    /// <summary>Leer = schmückendes Bild; der Name steht daneben.</summary>
+    [Parameter] public string Alt { get; set; } = "";
+}
