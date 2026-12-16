@@ -1,0 +1,83 @@
+# Zuordnung FlaUI-Szenarien → Web (E3, #796, #611)
+
+**Entscheidung E3 (14.12.2026):** Nicht jedes FlaUI-Szenario wird im Browser wiederholt. Fachlogik prüfen Unit- und
+ViewModel-Tests, Playwright prüft die Verdrahtung und wichtige Abläufe. Diese Tabelle führt jede FlaUI-Testklasse
+(`tests/Fussballturnierverwaltung.GuiTests/**/*Tests.cs`) mit ihrem Web-Gegenstück oder einer Begründung.
+Jeder Bereich (#797–#808) füllt **seine** Zeilen: Die Spalte *Art* wechselt von `Bereich #nnn` auf `Playwright` oder
+`Unit`, bei einer bewussten Lücke auf `Lücke` mit Begründung.
+
+`ZuordnungstabelleTests` (Unit-Test) liest diese Tabelle und wird rot, wenn eine FlaUI-Klasse fehlt, eine Zeile auf eine
+nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse ist oder eine Begründung fehlt.
+
+| Art | Bedeutung |
+|---|---|
+| `Playwright` | ein Szenario in `tests/Fussballturnierverwaltung.WebTests` (Spalte *Web-Gegenstück*) |
+| `Unit` | ein Unit- oder ViewModel-Test in `tests/Fussballturnierverwaltung.Tests` deckt es ab |
+| `Bereich #nnn` | der Web-Bereich ist noch nicht gebaut; das Issue entscheidet dort über Playwright, Unit oder Lücke |
+| `WinUI-only` | gibt es im Web nicht (z. B. Datenbankwartung, #611 E1) |
+| `Lücke` | bewusst nicht wiederholt, mit Begründung |
+
+## FlaUI-Klassen
+
+| FlaUI-Klasse | Web-Gegenstück | Art | Begründung |
+|---|---|---|---|
+| `AuslosungsAnzeigeTests` | — | Bereich #802 | TV-Ziehung und Ziehung von Hand |
+| `AuslosungsNebenwegeTests` | — | Bereich #801 | Zurücksetzen, neu losen, Auslosungs-Regel; der Zug zurück und der Abbruch der Handziehung gehören zu #802 |
+| `AuswaertstorUndElfmeterTests` | — | Bereich #803 | Ergebnisse von Hand eintragen; die Regel selbst prüft `HinRueckspielAblaufTests` als Unit-Test |
+| `DatenbankSicherungTests` | — | WinUI-only | Datenbankwartung gibt es nur in WinUI (#611 E1): Der Web-Server liest seine Verbindung aus der Konfiguration, eine Sicherung ist Sache des Betriebs |
+| `DatenbankwartungTests` | — | WinUI-only | wie `DatenbankSicherungTests`: Datenbankwartung nur in WinUI (#611 E1) |
+| `DfbPokalTests` | — | Bereich #801 | Auslosung mit Profi- und Amateurtopf; die Vorlage selbst legt #799 an |
+| `EinzelspielSimulationsTests` | — | Bereich #805 | freie Einzelspiel-Simulation |
+| `EinzelspielWiederholungsspielTests` | — | Bereich #805 | Wiederholungsspiel der Einzelspiel-Simulation |
+| `ErgebnisleisteTests` | — | Bereich #803 | Ergebnis-Leiste unter der Spielliste |
+| `GruppenBlaetternTests` | — | Bereich #803 | Gruppen im Spielplan durchblättern |
+| `GruppenbezeichnungTests` | — | Bereich #803 | Gruppenbezeichnungen in Tabellen und Spielplan |
+| `GruppensiegerGegenZweiteTests` | — | Bereich #801 | Auslosungsart „Gruppensieger vs. Zweite“ |
+| `ImportExportTests` | — | Bereich #807 | Hoch- und Herunterladen statt Windows-Dateidialoge |
+| `KlubWmTests` | — | Bereich #801 | Teilnehmerpool aus den Vereinsranglisten der Verbände |
+| `KoRegelwerkAuswahlTests` | — | Bereich #799 | Rundenformular bei K.-o.; die Logik prüft `RundenViewModelTests` als ViewModel-Test |
+| `KontingenteTests` | — | Bereich #799 | Landes-Quoten im Turnierkopf |
+| `LaenderUndVerbaendeTests` | — | Bereich #797 | Stammdatenpflege Länder und Verbände |
+| `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
+| `MannschaftsPflegeTests` | — | Bereich #797 | Stammdatenpflege Mannschaften |
+| `MenueAuswahlTests` | `StartUndMenueTests` | Playwright | `JederMenueEintrag_ZeigtSeiteOderHinweis_NieDieFehleranzeige` prüft, dass der geklickte Eintrag aktiv wird; weitere Einträge kommen mit den Bereichs-Issues ins Menü und damit in diesen Test |
+| `NachSetzlisteTests` | — | Bereich #801 | Auslosungsart „Nach Setzliste“ |
+| `NavigationSmokeTests` | `StartUndMenueTests` | Playwright | jeder Menüeintrag öffnet seine Seite oder zeigt den Hinweis, nie die Fehleranzeige |
+| `PaarungenBlaetternTests` | — | Bereich #801 | Paarungen im Auslosungsergebnis blättern |
+| `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |
+| `PunkteuebernahmeFormularTests` | — | Bereich #799 | Auswahl „Punkteübernahme“ im Rundenformular |
+| `PunktevortragTabelleTests` | — | Bereich #803 | Spalte „Vortrag“ der Tabelle |
+| `RanglistenPflegeTests` | — | Bereich #798 | Ranglisten-Editor |
+| `RegelwerkePflegeTests` | `RegelwerkeTests` | Playwright | Anlegen, Speichern, Neuladen, Löschen mit Datenbankprüfung; Hinweistexte und Live-Prüfung des Punktesystems prüft `RegelwerkeViewModelTests` als ViewModel-Test |
+| `RundenVonHandTests` | — | Bereich #799 | Runden eines Turniers ohne Vorlage pflegen |
+| `SchweizerSystemTests` | — | Bereich #803 | Schweizer System im Spielplan |
+| `SimulierenVariantenTests` | — | Bereich #805 | Menüs „Simulieren“ und „Zurücksetzen“ im Spielplan; die Mengen prüft `LigaSaisonTests` |
+| `SpielKontextmenueLoeschenTests` | — | Bereich #803 | „Ergebnis löschen“ im Spielmenü |
+| `SpielKontextmenueTests` | — | Bereich #803 | Rechtsklick auf ein Spiel der Spielliste |
+| `SpielKopfAnzeigeTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
+| `SpielberichtTests` | — | Bereich #805 | Spielbericht und Spielverlauf |
+| `SpielstandTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
+| `StartfensterTests` | `WebStartProzessTests` | Unit | Das Startfenster mit Verbindungsformular gibt es im Web nicht (#795): Bei fehlender oder falscher Verbindung beendet sich der Server mit Meldung und Exit-Code 1, das prüft der Prozess-Test |
+| `StatistikAuswertungenTests` | — | Bereich #806 | Auswertungen der Statistik |
+| `TeilnehmerauswahlTests` | — | Bereich #801 | Teilnehmerauswahl mit Landesquote; die Quote im Turnierkopf legt #799 an |
+| `TeilnehmerpoolTests` | — | Bereich #801 | Teilnehmerpool |
+| `TopfLigaTests` | — | Bereich #801 | Auslosung der Topf-Liga |
+| `TopfregelTests` | — | Bereich #799 | Topfregel im Rundenformular |
+| `TurnierAblaufTests` | — | Bereich #808 | Kernablauf am Stück: anlegen, auslosen, simulieren, Spielplan und Turnierbaum |
+| `TurnierVonHandAblaufTests` | — | Bereich #808 | Turnier von Hand aufbauen, auslosen und spielen, am Stück |
+| `TurnierbaumPlatzDreiTests` | — | Bereich #804 | Spiel um Platz 3 in der rundenweisen Ansicht |
+| `TurnierkopfVonHandTests` | — | Bereich #799 | Turnierkopf ohne Vorlage |
+| `UebergangsVorschlagTests` | — | Bereich #799 | Vorschläge für Übergangsregeln im Runden-Reiter |
+| `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
+| `VorbelegungVonHandTests` | — | Bereich #800 | Vorbelegung einer Runde mit fester Paarung |
+| `WiederholungsspielTests` | — | Bereich #803 | Wiederholungsspiel von Hand eingeben |
+
+## Nur im Web (ohne FlaUI-Gegenstück)
+
+Diese Szenarien gibt es nur im Browser; die Tabelle oben wertet sie nicht aus.
+
+| Web-Test | Prüft |
+|---|---|
+| `ZweiSitzungenTests` | zwei Browser-Kontexte sind getrennte Sitzungen (#611 K2) |
+| `UngespeichertTests` | Rückfrage beim Menüwechsel, `beforeunload` bei Neuladen und Zurück (#611 K3) |
+| `VerbindungsabbruchTests` | Anzeige „Verbindung“ bei Abbruch des WebSockets, Eingabe bleibt erhalten (#611 K3) |
