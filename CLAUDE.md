@@ -145,3 +145,5 @@ Minor/patch groups: Claude merges when unit and GUI tests are green; **major upd
 ## Testing
 
 See `tests/Fussballturnierverwaltung.Tests/CLAUDE.md` — loaded automatically once a file in that project is touched.
+
+Web UI end-to-end (Playwright, own server process, headless Chromium): `tests/Fussballturnierverwaltung.WebTests/CLAUDE.md` (#796).

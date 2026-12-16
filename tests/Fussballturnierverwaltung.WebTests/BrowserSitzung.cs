@@ -1,0 +1,87 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+
+namespace Fussballturnierverwaltung.WebTests;
+
+/// <summary>Ein Browser-Kontext mit einer Seite am Test-Server (#796): eigene Cookies und eigene Blazor-Sitzung. Die
+/// Testklasse legt sie je Test an (Komposition, keine Basisklasse) und schließt sie am Ende. Tracing läuft immer; nur
+/// wenn der Test fehlschlug, werden Trace und Screenshot unter <c>TestResults/webtest/&lt;Test&gt;/</c> gespeichert,
+/// sonst bleibt nichts liegen (der Workflow lädt den Ordner nur bei einem Fehler hoch).</summary>
+public sealed partial class BrowserSitzung : IAsyncDisposable
+{
+    private readonly string _belegName;
+
+    private BrowserSitzung(IBrowserContext kontext, IPage seite, string belegName)
+    {
+        Kontext = kontext;
+        Seite = seite;
+        _belegName = belegName;
+    }
+
+    public IBrowserContext Kontext { get; }
+
+    public IPage Seite { get; }
+
+    /// <summary>Öffnet einen neuen Kontext und die Startseite und wartet, bis die Oberfläche steht. Ohne Vorabzeichnen
+    /// des Servers erscheint das Hauptfenster erst, wenn der Circuit verbunden ist, sie ist dann bedienbar.</summary>
+    /// <param name="kennung">Unterscheidet mehrere Sitzungen eines Tests im Namen der Belege („a“, „b“).</param>
+    public static async Task<BrowserSitzung> OeffnenAsync(WebServer server, ChromiumBrowser browser, string kennung = "")
+    {
+        var kontext = await browser.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            // Wie auf dem Entwicklungsrechner: deutsche Kultur und Zeitzone, fester Ausschnitt
+            Locale = "de-DE",
+            TimezoneId = "Europe/Berlin",
+            ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
+            BaseURL = server.Adresse.ToString(),
+        });
+        await kontext.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = false });
+        var seite = await kontext.NewPageAsync();
+        var sitzung = new BrowserSitzung(kontext, seite, BelegName(kennung));
+        try
+        {
+            await seite.GotoAsync("/");
+            await Assertions.Expect(seite.GetByTestId("Hauptfenster")).ToBeVisibleAsync();
+        }
+        catch
+        {
+            // Scheitert schon der Start, kennt xunit den Fehler noch nicht: Belege ausdrücklich sichern
+            await sitzung.AbschliessenAsync(fehlgeschlagen: true);
+            throw;
+        }
+        return sitzung;
+    }
+
+    public ValueTask DisposeAsync() => new(AbschliessenAsync(Fehlgeschlagen()));
+
+    private async Task AbschliessenAsync(bool fehlgeschlagen)
+    {
+        if (fehlgeschlagen)
+        {
+            var ordner = Path.Combine(WebTestUmgebung.ArtefaktOrdner, _belegName);
+            Directory.CreateDirectory(ordner);
+            // Der Screenshot zuerst: Nach einem geschlossenen Kontext gibt es keine Seite mehr
+            if (!Seite.IsClosed)
+                await Seite.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(ordner, "seite.png") });
+            await Kontext.Tracing.StopAsync(new TracingStopOptions { Path = Path.Combine(ordner, "trace.zip") });
+        }
+        else
+        {
+            await Kontext.Tracing.StopAsync();
+        }
+        await Kontext.CloseAsync();
+    }
+
+    /// <summary>Der laufende Test ist bis hierher fehlgeschlagen (xunit v3 liefert den Stand schon im Aufräumen).</summary>
+    private static bool Fehlgeschlagen() => TestContext.Current.TestState?.Result == TestResult.Failed;
+
+    private static string BelegName(string kennung)
+    {
+        var name = TestContext.Current.Test?.TestDisplayName ?? "unbekannt";
+        if (kennung.Length > 0) name += "." + kennung;
+        return Ungueltig().Replace(name, "_");
+    }
+
+    [GeneratedRegex(@"[^\w.\-]+")]
+    private static partial Regex Ungueltig();
+}

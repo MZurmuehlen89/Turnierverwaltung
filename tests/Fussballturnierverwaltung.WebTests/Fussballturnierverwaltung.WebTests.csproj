@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Ende-zu-Ende-Tests der Web-Oberfläche mit Playwright (#796, #611). Sie starten den echten Web-Server als Prozess
+       (wie WebStartProzessTests) und steuern headless Chromium. Normales Testprojekt: Der Commit-Hook ruft nur
+       tests/Fussballturnierverwaltung.Tests auf, bleibt also schnell; dieses Projekt läuft mit
+       "dotnet test" mit dem Parameter "project" und diesem Ordner und im Workflow web-tests.yml. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" Version="8.11.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.66.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fussballturnierverwaltung.Testdaten\Fussballturnierverwaltung.Testdaten.csproj" />
+    <!-- Nur gebaut, nicht geladen: Der Server läuft als eigener Prozess, und die Testassembly soll keine
+         ASP.NET-Abhängigkeiten in den Testprozess ziehen. -->
+    <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Web\Fussballturnierverwaltung.Web.csproj"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Repo-Wurzel beim Bauen festhalten: Belege und der Quellbaum werden von hier aus gefunden -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepoWurzel</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,52 @@
+# CLAUDE.md — Web-Tests
+
+Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt (Playwright für .NET, #796, #611). Was die Web-Oberfläche
+selbst betrifft: `src/Fussballturnierverwaltung.Web/CLAUDE.md`. Arbeitsteilung (E3): Logik prüfen Unit- und ViewModel-Tests,
+Playwright prüft Verdrahtung und wichtige Abläufe; welches FlaUI-Szenario wo wiederkehrt, steht in `ZUORDNUNG.md`.
+
+## Aufbau
+
+- **`WebServer`** (Assembly-Fixture): startet die gebaute `Web.dll` als **echten Prozess** (`dotnet <dll>`, Arbeitsordner
+  Temp), also mit den Startprüfungen, Migration und Seed (~9 s) aus #795. Freier Port auf `127.0.0.1` (der Server erlaubt nur
+  localhost), eigene Datenbank `turnierverwaltung_webtest_<Zeit>_<Kürzel>` je Lauf (`TestDatenbank` aus
+  `Fussballturnierverwaltung.Testdaten`, wird am Ende gelöscht), `ASPNETCORE_ENVIRONMENT=Development` (nur dann liest der
+  Server im Build-Ausgabeordner das Static-Web-Assets-Manifest, sonst fehlen `blazor.web.js` und MudBlazor), `Zufall__Seed=4711`.
+- **`ChromiumBrowser`** (Assembly-Fixture): ein headless Chromium je Lauf. Immer headless: in verdeckten Fenstern drosselt der
+  Browser Timer (Messfallstrick aus #789).
+- **`BrowserSitzung`** (Komposition, keine Basisklasse): je Test ein eigener Kontext (`de-DE`, `Europe/Berlin`, 1280×800),
+  öffnet die Startseite und wartet auf `Hauptfenster`. Die Testklasse implementiert `IAsyncLifetime` und gibt die Sitzung frei.
+  Zwei Sitzungen in einem Test: `OeffnenAsync(…, kennung: "b")`.
+- Tests laufen nacheinander (`parallelizeTestCollections: false`): alle teilen Server und Datenbank. Daten je Test mit
+  eindeutigem Namen anlegen (`Guid`-Kürzel); der Seed bleibt, Anzahlen relativ zum Wert davor prüfen.
+
+## Lokal ausführen
+
+```powershell
+dotnet build tests/Fussballturnierverwaltung.WebTests
+pwsh tests/Fussballturnierverwaltung.WebTests/bin/Debug/net10.0/playwright.ps1 install chromium   # einmalig
+dotnet test --project tests/Fussballturnierverwaltung.WebTests
+```
+
+Gebaut wird die Web-Anwendung über den Projektverweis mit (`ReferenceOutputAssembly=false`: die Testassembly lädt die
+ASP.NET-Abhängigkeiten nicht). **Der Vorschau-Server (`.claude/launch.json`, Port 5099) sperrt `src/…Web/bin`: vor dem Bauen
+stoppen.** PostgreSQL wie bei den GUI-Tests (`build/PostgreSQL-Einrichten.ps1`, Kennwort aus `pgpass.conf`).
+
+Umgebungsvariablen: `TURNIERVERWALTUNG_WEBTEST_VERBINDUNG` (Standard `Host=localhost;Port=5432;Username=turnierverwaltung`; in
+CI mit Kennwort des Wegwerf-Containers), `TURNIERVERWALTUNG_WEBTEST_APP` (Pfad zu einer anderen `Web.dll`, z. B. veröffentlicht).
+
+## Belege
+
+Bei einem **fehlgeschlagenen** Test liegen unter `TestResults/webtest/<Test>/` `trace.zip` (lesen mit
+`pwsh bin/Debug/net10.0/playwright.ps1 show-trace trace.zip`) und `seite.png`; `TestResults/webtest/server/` hat die
+Konsolenausgabe (`konsole.log`) und den Datenordner des Servers mit Log. Ein grüner Test hinterlässt nichts außer `server/`.
+Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Artefakt `web-tests-belege`).
+
+## Regeln für Tests
+
+- Bedienelemente zuerst über Rolle und sichtbare Beschriftung suchen (`GetByRole`, `GetByLabel`); `GetByTestId`
+  (`data-testid` = AutomationId-Name, `View.Element`) nur für Elemente ohne eindeutige Rolle.
+- Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`.
+- `beforeunload` zeigt Chromium nur nach einer Nutzeraktion auf der Seite; den Dialog über `page.Dialog` mit
+  `DialogType.BeforeUnload` abfangen und ausdrücklich `DismissAsync`/`AcceptAsync` aufrufen.
+- Die Sitzungsnummer steht in `.menue-sitzung` („Sitzung N“): der direkteste Nachweis getrennter Sitzungen.
+- Zeitbudget je Szenario 30 s (wie bei den GUI-Tests).
