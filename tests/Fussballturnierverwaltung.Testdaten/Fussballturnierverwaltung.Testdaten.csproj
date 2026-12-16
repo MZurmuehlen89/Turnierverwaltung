@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Neutrale Testhelfer, die GUI-Tests (FlaUI) und Web-Tests (Playwright) gemeinsam brauchen (#796). Hier hinein
+       kommt nichts, was FlaUI, Playwright oder die App selbst kennt. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Testdatenbank anlegen, lesen und löschen (#49) -->
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
+</Project>

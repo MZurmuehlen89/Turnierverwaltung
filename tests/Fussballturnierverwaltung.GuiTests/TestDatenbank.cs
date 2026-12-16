@@ -1,80 +1,19 @@
-using Npgsql;
-
 namespace Fussballturnierverwaltung.GuiTests;
 
-/// <summary>Eine eigene Datenbank je Testlauf (Assembly-Fixture). Angelegt wird sie von der App selbst beim ersten
-/// Start, samt Migrationen und Seed (#370, rund 9 s); hier werden nur Name und Lauf-Ordner vergeben und am Ende
-/// wird die Datenbank wieder gelöscht. Die echte Datenbank des Nutzers wird nie berührt.</summary>
-public sealed class TestDatenbank : IAsyncDisposable
+/// <summary>Die Testdatenbank der GUI-Tests (Assembly-Fixture, #521): gibt der gemeinsamen Klasse aus
+/// <c>Fussballturnierverwaltung.Testdaten</c> (#796) Präfix und Grundverbindung vor und legt den Lauf-Ordner an.
+/// <b>Bewusste Ausnahme von „Composition over Inheritance“:</b> Eine xunit-Assembly-Fixture braucht einen
+/// parameterlosen Konstruktor, und rund 50 Testklassen bekommen diese Klasse injiziert. Eine Hülle, die alle Methoden
+/// weiterleitet, wäre Masse ohne Nutzen, und eine Umbenennung in allen Dateien gehört nicht zu #796.</summary>
+public sealed class TestDatenbank : Testdaten.TestDatenbank
 {
     public TestDatenbank()
+        : base("turnierverwaltung_guitest_", GuiTestUmgebung.Grundverbindung)
     {
-        Name = $"turnierverwaltung_guitest_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid().ToString("N")[..6]}";
         LaufOrdner = Path.Combine(GuiTestUmgebung.ArtefaktOrdner, "laeufe", Name);
         Directory.CreateDirectory(LaufOrdner);
     }
 
-    public string Name { get; }
-
     /// <summary>Ablage dieses Laufs: Datenpfad der App (Einstellungen, Logs) und Belege fehlgeschlagener Tests.</summary>
     public string LaufOrdner { get; }
-
-    public string Verbindung => Verbindungstext(Name);
-
-    /// <summary>Liest einen Einzelwert direkt aus der Test-Datenbank – für Zustände, die die Oberfläche nicht zeigt
-    /// (#538). Werte nur über Parameter, nie in den SQL-Text.</summary>
-    public async Task<T> WertLesenAsync<T>(string sql, params (string Name, object Wert)[] parameter)
-    {
-        await using var verbindung = new NpgsqlConnection(Verbindung);
-        await verbindung.OpenAsync();
-        await using var befehl = Befehl(verbindung, sql, parameter);
-        return (T)Convert.ChangeType((await befehl.ExecuteScalarAsync())!, typeof(T));
-    }
-
-    /// <summary>Liest die erste Spalte aller Zeilen als Text (#560).</summary>
-    public async Task<IReadOnlyList<string>> SpalteLesenAsync(string sql, params (string Name, object Wert)[] parameter)
-    {
-        await using var verbindung = new NpgsqlConnection(Verbindung);
-        await verbindung.OpenAsync();
-        await using var befehl = Befehl(verbindung, sql, parameter);
-        await using var leser = await befehl.ExecuteReaderAsync();
-        var werte = new List<string>();
-        while (await leser.ReadAsync())
-            werte.Add(leser.GetString(0));
-        return werte;
-    }
-
-    /// <summary>Ändert die Test-Datenbank an der Oberfläche vorbei, etwa um einen fehlenden Seed-Eintrag
-    /// herzustellen (#538).</summary>
-    public async Task<int> AusfuehrenAsync(string sql, params (string Name, object Wert)[] parameter)
-    {
-        await using var verbindung = new NpgsqlConnection(Verbindung);
-        await verbindung.OpenAsync();
-        await using var befehl = Befehl(verbindung, sql, parameter);
-        return await befehl.ExecuteNonQueryAsync();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        // Die eigenen Pool-Verbindungen dieses Testprozesses freigeben; noch offene Verbindungen der App trennt FORCE.
-        NpgsqlConnection.ClearAllPools();
-        await using var verbindung = new NpgsqlConnection(Verbindungstext("postgres"));
-        await verbindung.OpenAsync();
-        await using var befehl = verbindung.CreateCommand();
-        // Name wird oben selbst erzeugt (nur Kleinbuchstaben, Ziffern, Unterstriche) – keine Fremdeingabe im SQL
-        befehl.CommandText = $"DROP DATABASE IF EXISTS \"{Name}\" WITH (FORCE)";
-        await befehl.ExecuteNonQueryAsync();
-    }
-
-    private static NpgsqlCommand Befehl(NpgsqlConnection verbindung, string sql, (string Name, object Wert)[] parameter)
-    {
-        var befehl = verbindung.CreateCommand();
-        befehl.CommandText = sql;
-        foreach (var (name, wert) in parameter)
-            befehl.Parameters.AddWithValue(name, wert);
-        return befehl;
-    }
-
-    private static string Verbindungstext(string datenbank) =>
-        new NpgsqlConnectionStringBuilder(GuiTestUmgebung.Grundverbindung) { Database = datenbank }.ConnectionString;
 }

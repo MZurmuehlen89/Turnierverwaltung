@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GuiTest.Framework\GuiTest.Framework.csproj" />
+    <ProjectReference Include="..\Fussballturnierverwaltung.Testdaten\Fussballturnierverwaltung.Testdaten.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
