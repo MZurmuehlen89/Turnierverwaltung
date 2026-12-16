@@ -31,9 +31,12 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
 
     private const string LISTE_BEDIENBAR = """
         erwartet => new Promise(fertig => {
+            // Lange Listen sind virtualisiert: die Gesamtzahl steht in aria-setsize der gebauten Zeilen
+            const zeilen = liste => { const o = liste.querySelectorAll('[role="option"]');
+                return o.length === 0 ? 0 : Number(o[0].getAttribute('aria-setsize') ?? o.length); };
             const pruefen = () => {
                 const liste = document.querySelector('[data-testid="Mannschaften.Liste"]');
-                if (window.__t0 && liste && liste.querySelectorAll('[role="option"]').length === erwartet)
+                if (window.__t0 && liste && zeilen(liste) === erwartet)
                     requestAnimationFrame(() => requestAnimationFrame(() => fertig(performance.now() - window.__t0)));
                 else requestAnimationFrame(pruefen);
             };
@@ -60,11 +63,6 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
         var treffer = await server.Datenbank.WertLesenAsync<long>(
             "SELECT COUNT(*) FROM \"Mannschaften\" m JOIN \"Laender\" l ON l.\"Id\" = m.\"LandId\" " +
             "WHERE m.\"Name\" ILIKE @t OR m.\"Kurzname\" ILIKE @t OR l.\"Name\" ILIKE @t", ("t", $"%{SUCHBEGRIFF}%"));
-        var namen = new List<string>();
-        for (var i = 1; i <= LAEUFE; i++)
-            namen.Add(await server.Datenbank.WertLesenAsync<string>(
-                "SELECT \"Name\" FROM \"Mannschaften\" ORDER BY \"Name\" OFFSET @o LIMIT 1", ("o", i * gesamt / (LAEUFE + 1))));
-
         var speicherVorher = server.ArbeitsspeicherBytes;
         var offen = new List<BrowserSitzung>();
         var oeffnen = new List<double>();
@@ -88,8 +86,9 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
 
             // Klick auf einen Eintrag bis Formular gefüllt
             var auswahl = new List<double>();
-            foreach (var name in namen)
+            for (var lauf = 1; lauf <= LAEUFE; lauf++)
             {
+                var name = await EintragMitteAnzeigenAsync(seite0, lauf * gesamt / (LAEUFE + 1));
                 await seite0.EvaluateAsync(ZEIT_NEHMEN, "click");
                 var messung = seite0.EvaluateAsync<double>(FORMULAR_GEFUELLT, name);
                 await mannschaften.Zeile(name).First.ClickAsync();
@@ -117,6 +116,19 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
         {
             foreach (var sitzung in offen) await sitzung.DisposeAsync();
         }
+    }
+
+    /// <summary>Rollt die (virtualisierte) Liste an die Stelle und liefert den Namen einer dort gebauten Zeile.</summary>
+    private static async Task<string> EintragMitteAnzeigenAsync(IPage seite, long position)
+    {
+        await seite.EvaluateAsync("p => { document.querySelector('[data-testid=\"Mannschaften.Liste\"]').scrollTop = p * 38; }", position);
+        return await seite.EvaluateAsync<string>("""
+            p => new Promise(f => { const t = () => {
+              const o = [...document.querySelectorAll('[data-testid="Mannschaften.Liste"] [role="option"]')]
+                .filter(z => Math.abs(Number(z.getAttribute('aria-posinset')) - p) < 5);
+              const n = o[0]?.querySelector('[data-testid="Mannschaften.ListeName"]')?.textContent;
+              n ? f(n) : setTimeout(t, 50); }; t(); })
+            """, position);
     }
 
     public static bool NichtAktiv => !MessungAktiv.Aktiv;

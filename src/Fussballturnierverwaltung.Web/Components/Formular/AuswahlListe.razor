@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @typeparam T
 @inject IJSRuntime Js
 
@@ -14,11 +15,21 @@
      aria-activedescendant="@(_index >= 0 ? EintragId(_index) : null)"
      aria-invalid="@(FehlerId is null ? null : "true")" aria-describedby="@FehlerId"
      data-testid="@Kennung" @onkeydown="TasteAsync">
-    @for (var i = 0; i < Eintraege.Count; i++)
+    @if (_virtuell is not null)
     {
-        var eintrag = Eintraege[i];
-        <div role="option" id="@EintragId(i)" class="auswahlliste-eintrag" aria-selected="@(i == _index ? "true" : "false")"
-             @onclick="KlickFuer(i)">@EintragVorlage(eintrag)</div>
+        @* Lange Listen (#797 K5): nur die sichtbaren Zeilen bauen, sonst zeichnet jede Auswahl 1000 Zeilen neu *@
+        <Virtualize TItem="T" Items="_virtuell" ItemSize="ZEILENHOEHE" OverscanCount="10">
+            <ItemContent Context="element">
+                @VirtuelleZeile(element)
+            </ItemContent>
+        </Virtualize>
+    }
+    else
+    {
+        @for (var i = 0; i < Eintraege.Count; i++)
+        {
+            @Zeile(i, Eintraege[i], "auswahlliste-eintrag")
+        }
     }
     @if (Eintraege.Count == 0 && LeerText is not null)
     {
@@ -40,6 +51,12 @@
     /// <summary>Id des Fehlertexts zur Liste; gesetzt heißt: die Liste ist ungültig.</summary>
     [Parameter] public string? FehlerId { get; set; }
 
+    private const int ZEILENHOEHE = 38;
+    private const int VIRTUELL_AB = 100;
+
+    private ICollection<T>? _virtuell;
+    private Dictionary<T, int>? _positionen;
+
     private string _id = "";
     private int _index = -1;
     private bool _perTaste;
@@ -47,8 +64,43 @@
     protected override void OnParametersSet()
     {
         _id = FeldRahmen.IdAus(Kennung);
+        var vorher = _index;
         _index = Ausgewaehlt is null ? -1 : IndexVon(Ausgewaehlt);
+        VirtualisierungVorbereiten();
+        // Wechselt die Auswahl von außen (neu angelegter Eintrag), kann die Zeile in einer langen Liste ungebaut sein
+        if (_virtuell is not null && _index != vorher) _perTaste = true;
     }
+
+    // Nur für lange Listen mit eindeutigen Einträgen (Position über den Eintrag); kurze Listen bleiben unverändert.
+    private void VirtualisierungVorbereiten()
+    {
+        (_virtuell, _positionen) = (null, null);
+        if (Eintraege.Count < VIRTUELL_AB) return;
+        var positionen = new Dictionary<T, int>(Eintraege.Count);
+        for (var i = 0; i < Eintraege.Count; i++)
+            if (Eintraege[i] is null || !positionen.TryAdd(Eintraege[i], i)) return;
+        _virtuell = Eintraege as ICollection<T> ?? [.. Eintraege];
+        _positionen = positionen;
+    }
+
+    private RenderFragment VirtuelleZeile(T eintrag) => Zeile(_positionen![eintrag], eintrag, "auswahlliste-eintrag fest");
+
+    private RenderFragment Zeile(int i, T eintrag, string klasse) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "role", "option");
+        builder.AddAttribute(2, "id", EintragId(i));
+        builder.AddAttribute(3, "class", klasse);
+        builder.AddAttribute(4, "aria-selected", i == _index ? "true" : "false");
+        if (_virtuell is not null)
+        {
+            builder.AddAttribute(5, "aria-setsize", Eintraege.Count);
+            builder.AddAttribute(6, "aria-posinset", i + 1);
+        }
+        builder.AddAttribute(7, "onclick", KlickFuer(i));
+        builder.AddContent(8, EintragVorlage(eintrag));
+        builder.CloseElement();
+    };
 
     private int IndexVon(T gesucht)
     {
@@ -95,6 +147,6 @@
     {
         if (!_perTaste || _index < 0) return;
         _perTaste = false;
-        await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", EintragId(_index));
+        await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", EintragId(_index), _id, _index, ZEILENHOEHE);
     }
 }

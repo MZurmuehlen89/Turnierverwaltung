@@ -20,7 +20,16 @@
         },
 
         // Der per Pfeiltaste gewählte Listeneintrag (AuswahlListe.razor) rollt in den sichtbaren Bereich
-        sichtbarMachen: (id) => document.getElementById(id)?.scrollIntoView({ block: "nearest" }),
+        // Virtualisierte Liste (AuswahlListe): Ist die Zeile noch nicht gebaut, rollt die Liste zur berechneten Position.
+        sichtbarMachen: (id, listeId, index, hoehe) => {
+            const zeile = document.getElementById(id);
+            if (zeile) { zeile.scrollIntoView({ block: "nearest" }); return; }
+            const liste = document.getElementById(listeId);
+            if (!liste || index == null) return;
+            const oben = index * hoehe;
+            if (oben < liste.scrollTop) liste.scrollTop = oben;
+            else if (oben + hoehe > liste.scrollTop + liste.clientHeight) liste.scrollTop = oben + hoehe - liste.clientHeight;
+        },
 
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),

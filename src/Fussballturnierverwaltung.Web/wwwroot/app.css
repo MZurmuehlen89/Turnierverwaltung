@@ -251,6 +251,9 @@ textarea.feld-eingabe { resize: vertical; }
     cursor: pointer;
 }
 
+/* Virtualisierte Zeilen haben die feste Höhe, mit der Virtualize rechnet (ZEILENHOEHE in AuswahlListe.razor) */
+.auswahlliste-eintrag.fest { height: 38px; overflow: hidden; }
+
 .auswahlliste-eintrag:hover { background: var(--mud-palette-action-default-hover); }
 .auswahlliste-eintrag[aria-selected="true"] {
     background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface));

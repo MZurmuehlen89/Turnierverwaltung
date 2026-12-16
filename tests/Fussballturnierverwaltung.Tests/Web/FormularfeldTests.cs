@@ -207,3 +207,36 @@ public class FormularfeldTests
             .Select(i => i.Arguments[0]).Should().Equal("Laender-Reiter-tab-1", "Laender-Reiter-tab-1");
     }
 }
+
+/// <summary>Lange Listen (#797 K5): Die Auswahlliste baut nur sichtbare Zeilen und meldet die Gesamtzahl für Hilfsmittel.</summary>
+public class AuswahlListeVirtualisierungTests
+{
+    [Fact]
+    public async Task LangeListe_BautNurEinenAusschnitt_MitGesamtzahlUndPosition()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var eintraege = Enumerable.Range(1, 500).Select(i => $"E{i}").ToList();
+
+        var liste = kontext.Render<Fussballturnierverwaltung.Web.Components.Formular.AuswahlListe<string>>(p => p
+            .Add(l => l.Kennung, "Test.Liste").Add(l => l.Bezeichnung, "Test").Add(l => l.Eintraege, eintraege)
+            .Add(l => l.EintragVorlage, e => b => b.AddContent(0, e)));
+
+        var zeilen = liste.FindAll("[role='option']");
+        zeilen.Count.Should().BeLessThan(500);
+        zeilen.Should().OnlyContain(z => z.GetAttribute("aria-setsize") == "500");
+        zeilen[0].GetAttribute("aria-posinset").Should().Be("1");
+    }
+
+    [Fact]
+    public async Task KurzeListe_BleibtUnvirtualisiert()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var eintraege = Enumerable.Range(1, 20).Select(i => $"E{i}").ToList();
+
+        var liste = kontext.Render<Fussballturnierverwaltung.Web.Components.Formular.AuswahlListe<string>>(p => p
+            .Add(l => l.Kennung, "Test.Liste").Add(l => l.Bezeichnung, "Test").Add(l => l.Eintraege, eintraege)
+            .Add(l => l.EintragVorlage, e => b => b.AddContent(0, e)));
+
+        liste.FindAll("[role='option']").Should().HaveCount(20).And.OnlyContain(z => z.GetAttribute("aria-setsize") == null);
+    }
+}

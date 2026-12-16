@@ -134,6 +134,7 @@ public sealed class MannschaftenTests(WebServer server, ChromiumBrowser browser)
 
         await Seite.ReloadAsync();
         await _seite.OeffnenAsync();
+        await _seite.Feld("Suche").FillAsync(name); // die lange Liste baut nur sichtbare Zeilen: erst eingrenzen
         await _seite.Zeile(name).ClickAsync();
         await Expect(_seite.Knopf("Grundausrichtung", "SehrDefensiv")).ToHaveAttributeAsync("aria-checked", "true");
         await Expect(_seite.Knopf("Flexibilitaet", "Starr")).ToHaveAttributeAsync("aria-checked", "true");
