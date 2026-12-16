@@ -56,6 +56,7 @@ Theme (`Oberflaeche/WebTheme.cs`) über `var(--mud-palette-…)`. Schmal (≤ 76
 
 ## Tests und Fallstricke
 
+- Ende-zu-Ende mit Playwright (echter Serverprozess, headless Chromium, Workflow `web-tests.yml`, #796): `tests/Fussballturnierverwaltung.WebTests/CLAUDE.md`; welches FlaUI-Szenario dort wiederkehrt: `ZUORDNUNG.md` (jeder Bereich füllt seine Zeilen).
 - bUnit-Tests in `tests/Fussballturnierverwaltung.Tests/Web/`, Umgebung über `KomponentenUmgebung` (derselbe Graph wie
   die App, `WebUmgebung.Registrieren`).
 - `kontext.InvokeAsync(() => x = AsyncMethode())` wartet auf die zurückgegebene Task und hängt, wenn sie auf eine
