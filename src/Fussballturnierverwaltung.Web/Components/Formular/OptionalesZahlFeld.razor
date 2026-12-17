@@ -1,0 +1,62 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Ganzzahl, die auch leer sein darf (#798): „kein Wert“ ist <c>null</c> (die WinUI-NumberBox liefert dafür NaN, das bleibt in der
+   Seite). Wie <c>ZahlFeld</c> hält das Feld den getippten Text selbst: Zeichnete es den Wert des ViewModels, spränge ein
+   geleertes Feld sofort zurück. Ein leeres Feld meldet <c>null</c>; Unvollständiges („-“) meldet nichts, beim Verlassen
+   zeigt das Feld wieder den Wert. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text"
+           placeholder="@Platzhalter"
+           aria-invalid="@(_fehlertext is null ? null : "true")"
+           aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+           data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public int? Wert { get; set; }
+    [Parameter] public EventCallback<int?> WertChanged { get; set; }
+    [Parameter] public string? Platzhalter { get; set; }
+    [Parameter] public int? Minimum { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+    private string _text = "";
+    private int? _angezeigterWert;
+    private bool _angezeigt;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        // Nur ein von außen geänderter Wert (andere Rangliste, „Neu“) ersetzt den getippten Text
+        if (!_angezeigt || _angezeigterWert != Wert) TextAusWert();
+    }
+
+    private Task EingabeAsync(ChangeEventArgs e)
+    {
+        _text = e.Value as string ?? "";
+        int? zahl;
+        if (_text.Length == 0) zahl = null;
+        else if (int.TryParse(_text, out var gelesen)) zahl = gelesen;
+        else return Task.CompletedTask;
+        _angezeigterWert = zahl;
+        return WertChanged.InvokeAsync(zahl);
+    }
+
+    private void Verlassen(ChangeEventArgs e)
+    {
+        var text = e.Value as string ?? "";
+        if (text.Length > 0 && !int.TryParse(text, out _)) TextAusWert();
+    }
+
+    private void TextAusWert()
+    {
+        _text = Wert?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        _angezeigterWert = Wert;
+        _angezeigt = true;
+    }
+}

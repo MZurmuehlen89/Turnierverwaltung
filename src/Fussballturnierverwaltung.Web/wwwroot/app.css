@@ -284,6 +284,29 @@ textarea.feld-eingabe { resize: vertical; }
 .suchauswahl-eintrag { display: flex; align-items: center; gap: 8px; }
 .suchauswahl-mehr { padding: 6px 10px; }
 
+/* Eintragstabelle (MarkierListe, #798): Spalten legt die Seite über --spalten fest */
+.rangliste-eintraege { --spalten: 44px 28px minmax(0, 1fr) 110px; }
+.eintraege-kopf { display: flex; align-items: center; gap: 10px; }
+.info-knopf { border: 0; background: none; color: var(--mud-palette-text-secondary); font: inherit; cursor: help; padding: 0 4px; }
+.markierliste-kopf, .markierliste-zellen { display: grid; grid-template-columns: var(--spalten, 1fr); gap: 8px; align-items: center; }
+.markierliste-kopf { padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--mud-palette-text-secondary);
+    border: 1px solid var(--mud-palette-lines-inputs); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.markierliste-kopf .zahl { text-align: right; }
+.markierliste {
+    max-height: 60vh;
+    overflow-y: auto;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 0 0 6px 6px;
+}
+.markierliste:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+.markierliste-zeile { padding: 3px 12px; cursor: default; user-select: none; }
+.markierliste-zeile:hover { background: var(--mud-palette-action-default-hover); }
+.markierliste-zeile.markiert { background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface)); }
+.markierliste-zeile .eintrag-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.markierliste-zeile .punkte { width: 100%; text-align: right; min-height: 32px; padding: 4px 8px; user-select: text; }
+.trennband { margin: 6px 0 2px; font-size: 11px; font-weight: 600; color: var(--mud-palette-text-secondary); }
+.werkzeugleiste .zielrang { flex: 0 0 90px; }
+
 .platzhalter-zeile { height: 16px; margin: 12px 4px; border-radius: 4px; background: var(--mud-palette-lines-default); }
 
 .kriterien { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }

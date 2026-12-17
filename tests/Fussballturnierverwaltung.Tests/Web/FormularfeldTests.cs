@@ -252,4 +252,62 @@ public class AuswahlListeVirtualisierungTests
 
         liste.FindAll("[role='option']").Should().OnlyContain(z => z.GetAttribute("style") == "height:54px");
     }
+
+    [Fact]
+    public async Task OptionalesZahlfeld_Leer_MeldetNull_Zahl_MeldetDenWert_Unvollstaendiges_Nichts()
+    {
+        await using var kontext = new BunitContext();
+        var gemeldet = new List<int?>();
+        var feld = kontext.Render<OptionalesZahlFeld>(p => p
+            .Add(f => f.Bezeichnung, "Profigrenze").Add(f => f.Kennung, "Ranglisten.Profigrenze").Add(f => f.Wert, (int?)2)
+            .Add(f => f.WertChanged, (int? neu) => gemeldet.Add(neu)));
+        var eingabe = feld.Find("input");
+        eingabe.GetAttribute("value").Should().Be("2");
+
+        eingabe.Input("");
+        eingabe.Input("-");
+        eingabe.Input("5");
+
+        gemeldet.Should().Equal([null, 5]);
+    }
+
+    [Fact]
+    public async Task OptionalesZahlfeld_GeleertBleibtLeer_BisVonAussenEinWertKommt()
+    {
+        await using var kontext = new BunitContext();
+        int? wert = 2;
+        var feld = kontext.Render<OptionalesZahlFeld>(p => p
+            .Add(f => f.Bezeichnung, "Zielrang").Add(f => f.Kennung, "Ranglisten.ZielRang").Add(f => f.Wert, wert)
+            .Add(f => f.WertChanged, (int? neu) => wert = neu));
+
+        feld.Find("input").Input("");
+        feld.Render(p => p.Add(f => f.Wert, wert));
+
+        wert.Should().BeNull();
+        feld.Find("input").GetAttribute("value").Should().BeNullOrEmpty();
+
+        feld.Render(p => p.Add(f => f.Wert, (int?)7));
+        feld.Find("input").GetAttribute("value").Should().Be("7");
+    }
+
+    [Fact]
+    public async Task Datumfeld_ZeigtIsoDatum_UndMeldetDasGewaehlteOderNull()
+    {
+        await using var kontext = new BunitContext();
+        var gemeldet = new List<DateTimeOffset?>();
+        var feld = kontext.Render<DatumFeld>(p => p
+            .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Ranglisten.Datum")
+            .Add(f => f.Wert, (DateTimeOffset?)new DateTimeOffset(2026, 12, 15, 0, 0, 0, TimeSpan.Zero))
+            .Add(f => f.WertChanged, (DateTimeOffset? neu) => gemeldet.Add(neu)));
+        var eingabe = feld.Find("input");
+        eingabe.GetAttribute("type").Should().Be("date");
+        eingabe.GetAttribute("value").Should().Be("2026-12-15");
+
+        eingabe.Change("2027-01-02");
+        eingabe.Change("");
+
+        gemeldet.Should().HaveCount(2);
+        gemeldet[0]!.Value.Date.Should().Be(new DateTime(2027, 1, 2));
+        gemeldet[1].Should().BeNull();
+    }
 }

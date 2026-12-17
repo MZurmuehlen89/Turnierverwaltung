@@ -1,7 +1,9 @@
 @inherits VmKomponente<RanglistenViewModel>
 @using System.Globalization
+@using System.Runtime.CompilerServices
 @using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using MudBlazor
 
@@ -68,7 +70,15 @@
             <TextFeld Bezeichnung="Quelle" Kennung="Ranglisten.Quelle" @bind-Wert="ViewModel.Quelle" />
 
             @* Einträge: Hinzufügen über die Suchbox, eingeschränkt durch den Verbandsfilter (Tabelle folgt, #798 Schritt 3) *@
-            <h2 class="abschnitt" data-testid="Ranglisten.EintraegeUeberschrift">Einträge (@ViewModel.Eintragsliste.Eintraege.Count)</h2>
+            <div class="eintraege-kopf">
+                <h2 class="abschnitt" data-testid="Ranglisten.EintraegeUeberschrift">Einträge (@ViewModel.Eintragsliste.Eintraege.Count)</h2>
+                <button type="button" class="info-knopf" title="@RANG_HILFE" aria-label="@RANG_HILFE"
+                        data-testid="Ranglisten.RangHilfe">ⓘ</button>
+                @if (ViewModel.Eintragsliste.MarkierungText is { } markierungText)
+                {
+                    <span class="nebentext" data-testid="Ranglisten.MarkierungText">@markierungText</span>
+                }
+            </div>
             <div class="feldreihe feldreihe-unten">
                 <div class="feld suchfeld-breit">
                     <SuchAuswahl ViewModel="ViewModel.Eintragsliste.Hinzufuegen" Bezeichnung="Hinzufügen"
@@ -78,11 +88,65 @@
                              Optionen="_verbaende" Text="v => v.Anzeige"
                              @bind-Gewaehlt="ViewModel.Eintragsliste.MannschaftVerbandFilterAuswahl" />
             </div>
+
+            <div class="feldreihe feldreihe-unten werkzeugleiste" role="toolbar" aria-label="Markierte Einträge">
+                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.Hoch" aria-label="Markierte einen Platz nach oben"
+                           Disabled="@(!ViewModel.Eintragsliste.EintraegeHochCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.Eintragsliste.EintraegeHochCommand)">↑</MudButton>
+                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.Runter" aria-label="Markierte einen Platz nach unten"
+                           Disabled="@(!ViewModel.Eintragsliste.EintraegeRunterCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.Eintragsliste.EintraegeRunterCommand)">↓</MudButton>
+                <div class="feld zielrang">
+                    <OptionalesZahlFeld Bezeichnung="Zielrang" Kennung="Ranglisten.ZielRang" Platzhalter="Rang" Minimum="1"
+                                        @bind-Wert="ZielRang" />
+                </div>
+                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AufRang"
+                           Disabled="@(!ViewModel.Eintragsliste.AufRangVerschiebenCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.Eintragsliste.AufRangVerschiebenCommand)">Auf Rang verschieben</MudButton>
+                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.Entfernen"
+                           Disabled="@(!ViewModel.Eintragsliste.EintraegeEntfernenCommand.CanExecute(null))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.Eintragsliste.EintraegeEntfernenCommand)">Entfernen</MudButton>
+                <div class="feld suchfeld-breit" @onkeydown="SucheTaste">
+                    <TextFeld Bezeichnung="In Liste suchen" Kennung="Ranglisten.InListeSuchen" Platzhalter="Springt zum Treffer, Enter = nächster"
+                              @bind-Wert="ViewModel.Eintragsliste.SuchText" />
+                </div>
+                @if (ViewModel.Eintragsliste.SucheOhneTreffer)
+                {
+                    <span class="nebentext" role="status" data-testid="Ranglisten.KeinTreffer">kein Treffer</span>
+                }
+            </div>
+
+            <div class="rangliste-eintraege">
+                <MarkierListe T="RanglistenEintragZeile" Kennung="Ranglisten.Eintraege" Bezeichnung="Einträge"
+                              Eintraege="ViewModel.Eintragsliste.Eintraege" Markierte="_markierung"
+                              MarkierteChanged="MarkierungGeaendert" AufZeileGelegt="Gelegt"
+                              Trennband="z => z.AbschnittBeginn" TrennbandKennung="Ranglisten.AbschnittBeginn">
+                    <Kopf>
+                        <span>Rang</span>
+                        <span></span>
+                        <span data-testid="Ranglisten.SpaltenKopf">@ViewModel.Eintragsliste.SpaltenKopf</span>
+                        <span class="zahl">Punkte</span>
+                    </Kopf>
+                    <Zeile Context="eintrag">
+                        <span role="gridcell" data-testid="Ranglisten.EintragRang">@eintrag.Rang</span>
+                        <span role="gridcell"><Bild Daten="eintrag.Wappen" Ersatz="🏳" Groesse="20" /></span>
+                        <span role="gridcell" class="eintrag-name" data-testid="Ranglisten.EintragName">@eintrag.Name</span>
+                        <span role="gridcell">
+                            <input class="feld-eingabe punkte" type="text" inputmode="decimal" value="@eintrag.PunkteText"
+                                   aria-label="@($"Punkte {eintrag.Name}")" data-testid="Ranglisten.EintragPunkte"
+                                   title="Optionaler Zusatzwert (z. B. FIFA-Punkte). Rein informativ."
+                                   @oninput="PunkteEingabe(eintrag)" @onclick:stopPropagation @onkeydown:stopPropagation />
+                        </span>
+                    </Zeile>
+                </MarkierListe>
+            </div>
         }
     </section>
 </div>
 
 @code {
+    private const string RANG_HILFE = "Der Rang ergibt sich aus der Reihenfolge. Punkte sind optional und rein informativ (z. B. FIFA-Punkte) – für Sortierung und Lostöpfe zählt nur der Rang. Länder-Ranglisten sind nicht als Standard-Rangliste einer Runde, eines Landes oder Verbands wählbar.";
+
     private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
     private static readonly CultureInfo _de = CultureInfo.GetCultureInfo("de-DE");
 
@@ -90,10 +154,67 @@
     private IReadOnlyList<RanglistenArtOption> _arten = RanglistenViewModel.ArtOptionen;
     private IReadOnlyList<VerbandFilterOption> _verbaende = [];
 
+    // Die Markierung der Eintragstabelle: Sie gehört der Seite, das ViewModel fordert sie an (MarkierungAngefordert), die
+    // Tabelle meldet Änderungen des Nutzers zurück. Das ist Ansicht, keine Logik (wie RanglistenPage.xaml.cs).
+    private IReadOnlyList<RanglistenEintragZeile> _markierung = [];
+    private RanglistenEintraegeViewModel? _abonniert;
+    private readonly ConditionalWeakTable<RanglistenEintragZeile, Action<ChangeEventArgs>> _punkteEingaben = new();
+
     // Je Zeichnen einmal gelesen: RanglistenGefiltert entsteht bei jedem Zugriff neu
     private void Ableiten()
     {
         _liste = [.. ViewModel.RanglistenGefiltert];
         _verbaende = ViewModel.Eintragsliste.VerbandFilterOptionen;
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (ReferenceEquals(_abonniert, ViewModel.Eintragsliste)) return;
+        Abmelden();
+        _abonniert = ViewModel.Eintragsliste;
+        _abonniert.MarkierungAngefordert += MarkierungAnfordern;
+    }
+
+    private void MarkierungAnfordern(object? sender, IReadOnlyList<RanglistenEintragZeile> zeilen)
+    {
+        _markierung = [.. zeilen]; // immer eine neue Liste: nur eine andere Referenz gilt der Tabelle als Anforderung
+        ViewModel.Eintragsliste.MarkierungSetzen(_markierung);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void MarkierungGeaendert(IReadOnlyList<RanglistenEintragZeile> zeilen)
+    {
+        _markierung = zeilen;
+        ViewModel.Eintragsliste.MarkierungSetzen(zeilen);
+    }
+
+    private void Gelegt(RanglistenEintragZeile ziel) => ViewModel.Eintragsliste.MarkierteAufRang(ziel.Rang);
+
+    private Action<ChangeEventArgs> PunkteEingabe(RanglistenEintragZeile zeile) =>
+        _punkteEingaben.GetValue(zeile, z => e => z.PunkteText = e.Value as string ?? "");
+
+    // Die NumberBox der WinUI liefert NaN für „leer“, das Webfeld null
+    private int? ZielRang
+    {
+        get => double.IsNaN(ViewModel.Eintragsliste.ZielRang) ? null : (int)Math.Round(ViewModel.Eintragsliste.ZielRang);
+        set => ViewModel.Eintragsliste.ZielRang = value is { } rang ? rang : double.NaN;
+    }
+
+    private void SucheTaste(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") ViewModel.Eintragsliste.WeiterSuchen();
+    }
+
+    private void Abmelden()
+    {
+        if (_abonniert is not null) _abonniert.MarkierungAngefordert -= MarkierungAnfordern;
+        _abonniert = null;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) Abmelden();
+        base.Dispose(disposing);
     }
 }

@@ -240,8 +240,15 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
     private void EintraegeRunter() => ReihenfolgeAnwenden(EintragsReihenfolge.Runter(Eintraege, MarkierteMenge()));
 
     [RelayCommand(CanExecute = nameof(KannAufRang))]
-    private void AufRangVerschieben() =>
-        ReihenfolgeAnwenden(EintragsReihenfolge.AufRang(Eintraege, MarkierteMenge(), (int)Math.Round(ZielRang)));
+    private void AufRangVerschieben() => MarkierteAufRang((int)Math.Round(ZielRang));
+
+    /// <summary>Die markierten Einträge rücken als Block auf <paramref name="rang"/> (Ziehen mit der Maus im Web: abgelegt
+    /// wird auf dem Rang der Zielzeile). Ohne Markierung geschieht nichts.</summary>
+    public void MarkierteAufRang(int rang)
+    {
+        if (_markierte.Count == 0) return;
+        ReihenfolgeAnwenden(EintragsReihenfolge.AufRang(Eintraege, MarkierteMenge(), rang));
+    }
 
     // Überträgt die neue Reihenfolge per Move auf dieselben Zeilen und markiert danach wieder dieselben — die
     // ListView verliert die Auswahl verschobener Zeilen.

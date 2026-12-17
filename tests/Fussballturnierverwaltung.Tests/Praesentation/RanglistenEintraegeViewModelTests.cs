@@ -38,6 +38,37 @@ public class RanglistenEintraegeViewModelTests
     }
 
     [Fact]
+    public void MarkierteAufRang_SetztDenBlockAufDenZielrang_UndMarktNeuAn()
+    {
+        var liste = Liste();
+        var angefordert = new List<string>();
+        liste.MarkierungAngefordert += (_, zeilen) => angefordert.AddRange(zeilen.Select(z => z.Name));
+        var geaendert = 0;
+        liste.Geaendert += (_, _) => geaendert++;
+
+        Markieren(liste, "Spanien", "Frankreich");
+        liste.MarkierteAufRang(4);
+
+        Reihenfolge(liste).Should().Equal("England", "Portugal", "Belgien", "Spanien", "Frankreich").And.HaveCount(5);
+        liste.Eintraege.Select(e => e.Rang).Should().Equal(1, 2, 3, 4, 5);
+        angefordert.Should().Equal("Spanien", "Frankreich");
+        geaendert.Should().Be(1);
+    }
+
+    [Fact]
+    public void MarkierteAufRang_OhneMarkierung_AendertNichts()
+    {
+        var liste = Liste();
+        var geaendert = 0;
+        liste.Geaendert += (_, _) => geaendert++;
+
+        liste.MarkierteAufRang(1);
+
+        Reihenfolge(liste).Should().Equal(_nationen);
+        geaendert.Should().Be(0);
+    }
+
+    [Fact]
     public void Suchen_MarkiertDenTreffer_UndMeldetKeinenTreffer()
     {
         var liste = Liste();

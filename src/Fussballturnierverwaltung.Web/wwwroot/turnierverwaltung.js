@@ -44,7 +44,22 @@
         const inGruppe = ereignis.target.closest('[role="radiogroup"], [role="tablist"]') !== null;
         if ((ereignis.target.matches('[role="listbox"]') && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key))
             || (ereignis.target.matches('[role="combobox"]') && ["ArrowUp", "ArrowDown"].includes(ereignis.key))
+            || (ereignis.target.matches('[role="grid"][aria-multiselectable]') && ["ArrowUp", "ArrowDown", "Home", "End", " "].includes(ereignis.key))
             || (inGruppe && pfeile.includes(ereignis.key))) ereignis.preventDefault();
+    });
+
+    // Ziehen in der Markierliste (MarkierListe.razor): Der Browser braucht für den Zug Daten (Firefox) und ein Ziel, das das
+    // Ablegen erlaubt. Beides muss sofort entschieden werden, nicht erst nach dem Weg zum Server.
+    document.addEventListener("dragstart", (ereignis) => {
+        if (!(ereignis.target instanceof Element) || !ereignis.target.matches("[data-ablage]")) return;
+        ereignis.dataTransfer.setData("text/plain", "");
+        ereignis.dataTransfer.effectAllowed = "move";
+    });
+    document.addEventListener("dragover", (ereignis) => {
+        if (ereignis.target instanceof Element && ereignis.target.closest("[data-ablage]")) ereignis.preventDefault();
+    });
+    document.addEventListener("drop", (ereignis) => {
+        if (ereignis.target instanceof Element && ereignis.target.closest("[data-ablage]")) ereignis.preventDefault();
     });
 
     // ── Verbindungsabbruch (Verbindungsanzeige.razor, K3) ────────────────────────
