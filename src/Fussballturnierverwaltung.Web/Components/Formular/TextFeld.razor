@@ -2,7 +2,7 @@
 
 @* Textfeld mit Feldfehler (#794). Jede Eingabe geht sofort ins ViewModel: dessen Live-Prüfung (#602) und der
    Ungespeichert-Zustand folgen dem Tippen wie in WinUI (UpdateSourceTrigger=PropertyChanged). *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext">
     @if (Zeilen > 1)
     {
         <textarea id="@_id" class="feld-eingabe" rows="@Zeilen" value="@Wert" placeholder="@Platzhalter"
@@ -23,6 +23,9 @@
 @code {
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    /// <summary>Element-Id, wenn die Kennung mehrfach vorkommt (Zeilen einer Tabelle); sonst aus der Kennung.</summary>
+    [Parameter] public string? ElementId { get; set; }
+    [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter] public string Wert { get; set; } = "";
     [Parameter] public EventCallback<string> WertChanged { get; set; }
     [Parameter] public string? Platzhalter { get; set; }
@@ -42,7 +45,7 @@
 
     protected override void OnParametersSet()
     {
-        _id = FeldRahmen.IdAus(Kennung);
+        _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
     }
 

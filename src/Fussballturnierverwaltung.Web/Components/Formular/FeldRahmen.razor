@@ -4,7 +4,7 @@
    aria-describedby auf den Fehlertext: MudBlazors Eingabefelder setzen nur aria-invalid, der Screenreader läse den
    Grund nicht vor. *@
 <div class="feld">
-    <label class="feld-bezeichnung" for="@Id">@Bezeichnung</label>
+    <label class="@(BezeichnungVerborgen ? "feld-bezeichnung nur-vorlesen" : "feld-bezeichnung")" for="@Id">@Bezeichnung</label>
     @ChildContent
     @if (Fehlertext is not null)
     {
@@ -15,6 +15,8 @@
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    /// <summary>Die Beschriftung bleibt für Screenreader, ist aber nicht sichtbar (Felder in Tabellenzeilen unter einem Spaltenkopf).</summary>
+    [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter] public string? Fehlertext { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

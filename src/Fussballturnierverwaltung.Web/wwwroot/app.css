@@ -199,6 +199,7 @@ body {
 
 .feld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .feld-bezeichnung { font-size: 13px; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .feld-eingabe {
     box-sizing: border-box;
@@ -413,3 +414,22 @@ textarea.feld-eingabe { resize: vertical; }
     .sp-kurz, .sp-land, .sp-art { display: none; }
 }
 .vorschlag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+
+/* Ligapyramide (#798): aufklappbarer Abschnitt, Abschnittstabelle */
+.ligapyramide { border: 1px solid var(--mud-palette-lines-inputs); border-radius: 6px; }
+.ligapyramide-kopf {
+    display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none;
+    color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.ligapyramide-kopf:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+.ligapyramide-titel { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+.ligapyramide-inhalt { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; }
+.ligapyramide-inhalt .feld { max-width: 260px; }
+.pokalsieger-zeile { display: flex; gap: 8px; align-items: center; max-width: 420px; }
+.pokalsieger-zeile .suchauswahl { flex: 1 1 auto; }
+.abschnitt-spalten, .abschnitt-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 110px 110px 70px 36px; gap: 8px; align-items: start; }
+.abschnitt-spalten { font-size: 12px; font-weight: 500; color: var(--mud-palette-text-secondary); }
+.abschnitt-zeile .von-platz { align-self: center; color: var(--mud-palette-text-secondary); }
+.hinweis-leiste { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--mud-palette-lines-inputs); color: var(--mud-palette-text-secondary); }
+.formular-meldung ul { margin: 0; padding-left: 18px; }

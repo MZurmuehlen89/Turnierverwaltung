@@ -7,9 +7,9 @@
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using MudBlazor
 
-@* Ranglisten (#798, Schritt 1): Liste links, Formular rechts, schmal untereinander. Die Logik liegt im RanglistenViewModel,
-   das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. Eintragstabelle und Ligapyramide folgen in den
-   nächsten Schritten. Die Art ist ein AuswahlFeld ohne LeerText: es schreibt nie null ins ViewModel, deshalb braucht es
+@* Ranglisten (#798): Liste links, Formular rechts, schmal untereinander. Die Logik liegt im RanglistenViewModel,
+   das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. Das Formular hat Basisdaten,
+   die aufklappbare Ligapyramide (Profigrenze, Pokalsieger, Abschnitte) und die Eintragstabelle. Die Art ist ein AuswahlFeld ohne LeerText: es schreibt nie null ins ViewModel, deshalb braucht es
    den WinUI-Rückweg (null → OberflaechenTakt) nicht und die Auswahl springt nicht zurück (K5). *@
 @{
     Ableiten();
@@ -59,6 +59,22 @@
                 <div role="alert" class="formular-meldung" data-testid="Ranglisten.Fehlermeldung">@fehlermeldung</div>
             }
 
+            @if (ViewModel.MitLigapyramide && ViewModel.Ligapyramide.Fehler.Count > 0)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Ranglisten.Meldungen">
+                    <ul>
+                        @foreach (var fehler in ViewModel.Ligapyramide.Fehler)
+                        {
+                            <li>@fehler.Text</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (ViewModel.MitLigapyramide && ViewModel.Ligapyramide.Hinweis is { } hinweis)
+            {
+                <div role="status" class="hinweis-leiste" data-testid="Ranglisten.Hinweis">@hinweis</div>
+            }
+
             <h2 class="abschnitt">Basisdaten</h2>
             <TextFeld Bezeichnung="Name" Kennung="Ranglisten.Name" @bind-Wert="ViewModel.Name" />
             <div class="feldreihe">
@@ -69,7 +85,78 @@
             </div>
             <TextFeld Bezeichnung="Quelle" Kennung="Ranglisten.Quelle" @bind-Wert="ViewModel.Quelle" />
 
-            @* Einträge: Hinzufügen über die Suchbox, eingeschränkt durch den Verbandsfilter (Tabelle folgt, #798 Schritt 3) *@
+            @if (ViewModel.MitLigapyramide)
+            {
+                var pyramide = ViewModel.Ligapyramide;
+                <section class="ligapyramide" aria-label="Ligapyramide" data-testid="Ranglisten.Ligapyramide">
+                    <button type="button" class="ligapyramide-kopf" aria-expanded="@(pyramide.Offen ? "true" : "false")"
+                            aria-controls="Ranglisten-Ligapyramide-inhalt" data-testid="Ranglisten.LigapyramideKopf"
+                            @onclick="() => pyramide.Offen = !pyramide.Offen">
+                        <span aria-hidden="true">@(pyramide.Offen ? "▾" : "▸")</span>
+                        <span class="ligapyramide-titel">@pyramide.Kopf.Titel</span>
+                        <span class="nebentext" data-testid="Ranglisten.LigapyramideZusammenfassung">@pyramide.Kopf.Zusammenfassung</span>
+                    </button>
+                    @if (pyramide.Offen)
+                    {
+                        <div id="Ranglisten-Ligapyramide-inhalt" class="ligapyramide-inhalt">
+                            <OptionalesZahlFeld Bezeichnung="Profigrenze (Spielklasse)" Kennung="Ranglisten.Profigrenze"
+                                                Platzhalter="keine" Minimum="1" @bind-Wert="Profigrenze" />
+                            <p class="nebentext">Für „Heimrecht für Unterklassige“: Ein Team unterhalb dieser Spielklasse hat gegen ein Team bis zu ihr Heimrecht (DFB-Pokal: 2). Leer = strikt die tiefere Klasse (Copa del Rey). Wirkt nur mit Liga-Abschnitten.</p>
+
+                            <span class="feld-bezeichnung">Pokalsieger</span>
+                            <div class="pokalsieger-zeile">
+                                <SuchAuswahl ViewModel="pyramide.Pokalsieger" Bezeichnung="Pokalsieger" Kennung="Ranglisten.Pokalsieger"
+                                             Platzhalter="Verein suchen …" />
+                                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.PokalsiegerEntfernen"
+                                           aria-label="Pokalsieger entfernen"
+                                           Disabled="@(!pyramide.PokalsiegerEntfernenCommand.CanExecute(null))"
+                                           OnClick="() => AusfuehrenAsync(pyramide.PokalsiegerEntfernenCommand)">✕</MudButton>
+                            </div>
+                            <p class="nebentext">Für das Kontingent „Pokalsieger“ der Landes-Quoten. Darf aus einer Spielklasse kommen, die die Rangliste nicht enthält. Den Meister braucht es nicht, er ist Platz 1.</p>
+
+                            <span class="feld-bezeichnung">Abschnitte</span>
+                            @if (pyramide.HatAbschnitte)
+                            {
+                                <div class="abschnitt-spalten" aria-hidden="true">
+                                    <span>Name</span><span>Spielklasse</span><span>bis Platz</span><span>von Platz</span><span></span>
+                                </div>
+                            }
+                            @for (var i = 0; i < pyramide.Abschnitte.Count; i++)
+                            {
+                                var zeile = pyramide.Abschnitte[i];
+                                var nummer = i + 1;
+                                <div class="abschnitt-zeile" data-testid="Ranglisten.AbschnittZeile">
+                                    <TextFeld Bezeichnung="@($"Name Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                              Kennung="Ranglisten.AbschnittName" ElementId="@($"Ranglisten-AbschnittName-{nummer}")"
+                                              Platzhalter="z. B. 2. Bundesliga" Wert="@zeile.Name"
+                                              WertChanged="@(v => zeile.Name = v)"
+                                              Feld="Name" Fehler="zeile.Meldungen" />
+                                    <OptionalesZahlFeld Bezeichnung="@($"Spielklasse Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                                        Kennung="Ranglisten.AbschnittSpielklasse"
+                                                        ElementId="@($"Ranglisten-AbschnittSpielklasse-{nummer}")" Minimum="1"
+                                                        Wert="Ganz(zeile.Spielklasse)" WertChanged="@(v => zeile.Spielklasse = Dbl(v))"
+                                                        Feld="Spielklasse" Fehler="zeile.Meldungen" />
+                                    <OptionalesZahlFeld Bezeichnung="@($"bis Platz Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                                        Kennung="Ranglisten.AbschnittBisPlatz"
+                                                        ElementId="@($"Ranglisten-AbschnittBisPlatz-{nummer}")" Minimum="1"
+                                                        Wert="Ganz(zeile.BisPlatz)" WertChanged="@(v => zeile.BisPlatz = Dbl(v))"
+                                                        Feld="BisPlatz" Fehler="zeile.Meldungen" />
+                                    <span class="von-platz" data-testid="Ranglisten.AbschnittVonPlatz">@zeile.VonPlatz</span>
+                                    <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittEntfernen"
+                                               aria-label="@($"Abschnitt {nummer} entfernen")"
+                                               OnClick="() => AusfuehrenAsync(zeile.EntfernenCommand)">✕</MudButton>
+                                </div>
+                            }
+                            <div>
+                                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittHinzufuegen"
+                                           OnClick="() => AusfuehrenAsync(pyramide.AbschnittHinzufuegenCommand)">Abschnitt hinzufügen</MudButton>
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+
+            @* Einträge: Hinzufügen über die Suchbox, eingeschränkt durch den Verbandsfilter  *@
             <div class="eintraege-kopf">
                 <h2 class="abschnitt" data-testid="Ranglisten.EintraegeUeberschrift">Einträge (@ViewModel.Eintragsliste.Eintraege.Count)</h2>
                 <button type="button" class="info-knopf" title="@RANG_HILFE" aria-label="@RANG_HILFE"
@@ -199,6 +286,16 @@
     {
         get => double.IsNaN(ViewModel.Eintragsliste.ZielRang) ? null : (int)Math.Round(ViewModel.Eintragsliste.ZielRang);
         set => ViewModel.Eintragsliste.ZielRang = value is { } rang ? rang : double.NaN;
+    }
+
+    // Die NumberBoxen der WinUI liefern double mit NaN für „leer“, die Webfelder int? mit null
+    private static int? Ganz(double wert) => double.IsNaN(wert) ? null : (int)Math.Round(wert);
+    private static double Dbl(int? wert) => wert is { } zahl ? zahl : double.NaN;
+
+    private int? Profigrenze
+    {
+        get => Ganz(ViewModel.Ligapyramide.Profigrenze);
+        set => ViewModel.Ligapyramide.Profigrenze = Dbl(value);
     }
 
     private void SucheTaste(KeyboardEventArgs e)

@@ -4,7 +4,7 @@
    Seite). Wie <c>ZahlFeld</c> hält das Feld den getippten Text selbst: Zeichnete es den Wert des ViewModels, spränge ein
    geleertes Feld sofort zurück. Ein leeres Feld meldet <c>null</c>; Unvollständiges („-“) meldet nichts, beim Verlassen
    zeigt das Feld wieder den Wert. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext">
     <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text"
            placeholder="@Platzhalter"
            aria-invalid="@(_fehlertext is null ? null : "true")"
@@ -15,6 +15,9 @@
 @code {
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    /// <summary>Element-Id, wenn die Kennung mehrfach vorkommt (Zeilen einer Tabelle); sonst aus der Kennung.</summary>
+    [Parameter] public string? ElementId { get; set; }
+    [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter] public int? Wert { get; set; }
     [Parameter] public EventCallback<int?> WertChanged { get; set; }
     [Parameter] public string? Platzhalter { get; set; }
@@ -30,7 +33,7 @@
 
     protected override void OnParametersSet()
     {
-        _id = FeldRahmen.IdAus(Kennung);
+        _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
         // Nur ein von außen geänderter Wert (andere Rangliste, „Neu“) ersetzt den getippten Text
         if (!_angezeigt || _angezeigterWert != Wert) TextAusWert();
