@@ -1,0 +1,40 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Datumsfeld mit Feldfehler (#798): ein <input type="date"> statt des CalendarDatePicker der WinUI. Wert und Rückgabe sind
+   DateTimeOffset? wie dort; ein geleertes Feld liefert null. Der Browser liefert und erwartet ISO-Text (jjjj-MM-tt),
+   unabhängig von der Anzeige-Kultur. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+    <input id="@_id" class="feld-eingabe" type="date" value="@_text"
+           aria-invalid="@(_fehlertext is null ? null : "true")"
+           aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+           data-testid="@Kennung" @onchange="GeaendertAsync" />
+</FeldRahmen>
+
+@code {
+    private const string FORMAT = "yyyy-MM-dd";
+
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public DateTimeOffset? Wert { get; set; }
+    [Parameter] public EventCallback<DateTimeOffset?> WertChanged { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+    private string _text = "";
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        _text = Wert?.ToString(FORMAT, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private Task GeaendertAsync(ChangeEventArgs e) =>
+        WertChanged.InvokeAsync(
+            DateTime.TryParseExact(e.Value as string, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var datum)
+                ? new DateTimeOffset(datum)
+                : null);
+}

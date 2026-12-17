@@ -13,6 +13,7 @@ public static class SeitenZuordnung
         [typeof(RegelwerkeViewModel)] = typeof(RegelwerkeSeite),
         [typeof(MannschaftenViewModel)] = typeof(MannschaftenSeite),
         [typeof(LaenderUndVerbaendeViewModel)] = typeof(LaenderUndVerbaendeSeite),
+        [typeof(RanglistenViewModel)] = typeof(RanglistenSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

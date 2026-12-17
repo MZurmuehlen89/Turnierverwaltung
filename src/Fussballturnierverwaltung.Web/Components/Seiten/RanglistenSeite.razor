@@ -1,0 +1,82 @@
+@inherits VmKomponente<RanglistenViewModel>
+@using System.Globalization
+@using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Ranglisten (#798, Schritt 1): Liste links, Formular rechts, schmal untereinander. Die Logik liegt im RanglistenViewModel,
+   das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. Eintragstabelle und Ligapyramide folgen in den
+   nächsten Schritten. Die Art ist ein AuswahlFeld ohne LeerText: es schreibt nie null ins ViewModel, deshalb braucht es
+   den WinUI-Rückweg (null → OberflaechenTakt) nicht und die Auswahl springt nicht zurück (K5). *@
+@{
+    Ableiten();
+}
+<div class="zwei-spalten">
+    <section class="karte regelwerke-liste" aria-label="Ranglisten">
+        <TextFeld Bezeichnung="Suchen" Kennung="Ranglisten.Suche" Platzhalter="Name der Rangliste"
+                  @bind-Wert="ViewModel.Suchbegriff" />
+        <div class="anzahl" data-testid="Ranglisten.Anzahl">@ViewModel.AnzahlText</div>
+
+        @if (ViewModel.IstLadend && ViewModel.Ranglisten.Count == 0)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else if (ViewModel.Ranglisten.Count == 0)
+        {
+            <p class="hinweis">Noch keine Ranglisten. „Neu“ legt die erste an.</p>
+        }
+        else
+        {
+            <AuswahlListe T="Rangliste" Kennung="Ranglisten.Liste" Bezeichnung="Ranglisten" Eintraege="_liste"
+                          Zeilenhoehe="54" @bind-Ausgewaehlt="ViewModel.Ausgewaehltes"
+                          LeerText="Keine Rangliste passt zur Suche.">
+                <EintragVorlage Context="rangliste">
+                    <div data-testid="Ranglisten.ListeName">@rangliste.Name</div>
+                    <div class="nebentext">
+                        @rangliste.Datum.ToString("dd.MM.yyyy", _de) ·
+                        <span data-testid="Ranglisten.ListeAnzahl">@rangliste.AnzahlEintraege Einträge</span>
+                    </div>
+                </EintragVorlage>
+            </AuswahlListe>
+        }
+    </section>
+
+    <section class="karte regelwerke-formular" aria-label="Rangliste bearbeiten" data-testid="Ranglisten.Formular">
+        @if (!ViewModel.FormularAktiv)
+        {
+            <p class="hinweis">Rangliste auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="Ranglisten.Fehlermeldung">@fehlermeldung</div>
+            }
+
+            <h2 class="abschnitt">Basisdaten</h2>
+            <TextFeld Bezeichnung="Name" Kennung="Ranglisten.Name" @bind-Wert="ViewModel.Name" />
+            <div class="feldreihe">
+                <AuswahlFeld T="RanglistenArtOption" Bezeichnung="Art" Kennung="Ranglisten.Art" Optionen="_arten"
+                             Text="a => a.Anzeige" Gesperrt="@(!ViewModel.ArtWaehlbar)"
+                             @bind-Gewaehlt="ViewModel.ArtAuswahl" />
+                <DatumFeld Bezeichnung="Datum" Kennung="Ranglisten.Datum" @bind-Wert="ViewModel.Datum" />
+            </div>
+            <TextFeld Bezeichnung="Quelle" Kennung="Ranglisten.Quelle" @bind-Wert="ViewModel.Quelle" />
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
+    private static readonly CultureInfo _de = CultureInfo.GetCultureInfo("de-DE");
+
+    private IReadOnlyList<Rangliste> _liste = [];
+    private IReadOnlyList<RanglistenArtOption> _arten = RanglistenViewModel.ArtOptionen;
+
+    // Je Zeichnen einmal gelesen: RanglistenGefiltert entsteht bei jedem Zugriff neu
+    private void Ableiten() => _liste = [.. ViewModel.RanglistenGefiltert];
+}
