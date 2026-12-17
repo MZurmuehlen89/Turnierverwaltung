@@ -1,0 +1,166 @@
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@implements IDisposable
+@inject IJSRuntime Js
+
+@* Suchbox mit Vorschlägen nach dem ARIA-Muster „combobox“ mit Listbox darunter (#798): Tippen filtert, Pfeil hoch/runter
+   wählen einen Vorschlag, Enter bestätigt (ohne gewählten Vorschlag den ersten Treffer), Escape schließt, Klick wählt.
+   Die Logik liegt im MannschaftsfilterViewModel (Vorschläge, Bestätigen, Fokusverlust); hier steht nur die Ansicht wie
+   in der WinUI-MannschaftsAuswahlBox. Die Vorschläge bleiben auf MAX_ZEILEN begrenzt – bei rund 1000 Mannschaften
+   zeichnete sonst jeder Tastendruck die ganze Liste (K6); weiteres Tippen grenzt ein. *@
+@{
+    Ableiten();
+}
+<div class="suchauswahl">
+    <input id="@_id" class="feld-eingabe" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
+           aria-label="@Bezeichnung" placeholder="@Platzhalter" value="@ViewModel.SuchText" data-testid="@Kennung"
+           aria-expanded="@(_offen ? "true" : "false")" aria-controls="@_listeId"
+           aria-activedescendant="@(_offen && _aktiv >= 0 ? OptionId(_aktiv) : null)"
+           @oninput="Eingabe" @onfocus="FokusGewonnen" @onclick="Oeffnen" @onkeydown="TasteAsync" @onblur="VerlassenAsync" />
+    @if (_offen)
+    {
+        @* mousedown würde den Fokus der Eingabe nehmen und den Klick auf einen Vorschlag durch das Schließen verschlucken *@
+        <div id="@_listeId" role="listbox" class="suchauswahl-liste" aria-label="Vorschläge" data-testid="@(Kennung).Vorschlaege">
+            @if (_vorschlaege.Count == 0)
+            {
+                <div class="auswahlliste-leer" data-testid="@(Kennung).KeinTreffer">Kein Treffer</div>
+            }
+            @for (var i = 0; i < _vorschlaege.Count; i++)
+            {
+                var index = i;
+                var option = _vorschlaege[i];
+                <div id="@OptionId(i)" role="option" class="auswahlliste-eintrag suchauswahl-eintrag"
+                     aria-selected="@(i == _aktiv ? "true" : "false")"
+                     @onmousedown:preventDefault @onclick="() => WaehlenAsync(option)">
+                    @if (option.Wappen is { Length: > 0 })
+                    {
+                        <Bild Daten="option.Wappen" Groesse="20" />
+                    }
+                    <span>@option.Name</span>
+                </div>
+            }
+            @if (_weitere > 0)
+            {
+                <div class="nebentext suchauswahl-mehr">… @_weitere weitere, weiter tippen grenzt ein</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const int MAX_ZEILEN = 100;
+    private const int ZEILENHOEHE = 38;
+
+    [Parameter, EditorRequired] public MannschaftsfilterViewModel ViewModel { get; set; } = null!;
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public string? Platzhalter { get; set; }
+
+    private string _id = "";
+    private string _listeId = "";
+    private List<MannschaftsOption> _vorschlaege = [];
+    private int _weitere;
+    private bool _offen;
+    private int _aktiv = -1;
+    private bool _perTaste;
+
+    private MannschaftsfilterViewModel? _beobachtet;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        _listeId = _id + "-liste";
+        if (ReferenceEquals(_beobachtet, ViewModel)) return;
+        Abmelden();
+        _beobachtet = ViewModel;
+        ViewModel.Vorschlaege.CollectionChanged += Geaendert;
+        ViewModel.PropertyChanged += Geaendert;
+    }
+
+    // Je Zeichnen einmal gelesen. Die Box zeichnet sich bei jeder Änderung ihres ViewModels selbst neu (die Vorschläge
+    // liegen für den Beobachter der Seite tief), nicht nur wenn die Seite es tut.
+    private void Ableiten()
+    {
+        _vorschlaege = [.. ViewModel.Vorschlaege.Take(MAX_ZEILEN)];
+        _weitere = Math.Max(0, ViewModel.Vorschlaege.Count - MAX_ZEILEN);
+        if (_aktiv >= _vorschlaege.Count) _aktiv = -1;
+    }
+
+    private void Geaendert(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void Abmelden()
+    {
+        if (_beobachtet is null) return;
+        _beobachtet.Vorschlaege.CollectionChanged -= Geaendert;
+        _beobachtet.PropertyChanged -= Geaendert;
+        _beobachtet = null;
+    }
+
+    public void Dispose() => Abmelden();
+
+    private string OptionId(int index) => $"{_listeId}-{index}";
+
+    private void Oeffnen() => _offen = true;
+
+    private void FokusGewonnen()
+    {
+        ViewModel.AlleVorschlaegeZeigen();
+        _offen = true;
+    }
+
+    private void Eingabe(ChangeEventArgs e)
+    {
+        _aktiv = -1;
+        _offen = true;
+        ViewModel.Suchen(e.Value as string ?? "");
+    }
+
+    private async Task TasteAsync(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" when _vorschlaege.Count > 0:
+                _aktiv = _offen ? Math.Min(_aktiv + 1, _vorschlaege.Count - 1) : 0;
+                _offen = true;
+                _perTaste = true;
+                break;
+            case "ArrowUp" when _vorschlaege.Count > 0:
+                _aktiv = Math.Max(_aktiv - 1, 0);
+                _offen = true;
+                _perTaste = true;
+                break;
+            case "Enter":
+                await BestaetigenAsync();
+                break;
+            case "Escape":
+                (_offen, _aktiv) = (false, -1);
+                break;
+        }
+    }
+
+    private async Task BestaetigenAsync()
+    {
+        var gewaehlt = _offen && _aktiv >= 0 && _aktiv < _vorschlaege.Count ? _vorschlaege[_aktiv] : null;
+        (_offen, _aktiv) = (false, -1);
+        await ViewModel.BestaetigenAsync(gewaehlt);
+    }
+
+    private async Task WaehlenAsync(MannschaftsOption option)
+    {
+        (_offen, _aktiv) = (false, -1);
+        await ViewModel.BestaetigenAsync(option);
+    }
+
+    private async Task VerlassenAsync()
+    {
+        (_offen, _aktiv) = (false, -1);
+        await ViewModel.FokusVerlorenAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_perTaste) return;
+        _perTaste = false;
+        if (_aktiv >= 0)
+            await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", OptionId(_aktiv), _listeId, _aktiv, ZEILENHOEHE);
+    }
+}

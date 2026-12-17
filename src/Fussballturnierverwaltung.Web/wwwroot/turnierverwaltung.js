@@ -43,6 +43,7 @@
         const pfeile = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
         const inGruppe = ereignis.target.closest('[role="radiogroup"], [role="tablist"]') !== null;
         if ((ereignis.target.matches('[role="listbox"]') && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key))
+            || (ereignis.target.matches('[role="combobox"]') && ["ArrowUp", "ArrowDown"].includes(ereignis.key))
             || (inGruppe && pfeile.includes(ereignis.key))) ereignis.preventDefault();
     });
 

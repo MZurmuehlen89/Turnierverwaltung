@@ -66,6 +66,18 @@
                 <DatumFeld Bezeichnung="Datum" Kennung="Ranglisten.Datum" @bind-Wert="ViewModel.Datum" />
             </div>
             <TextFeld Bezeichnung="Quelle" Kennung="Ranglisten.Quelle" @bind-Wert="ViewModel.Quelle" />
+
+            @* Einträge: Hinzufügen über die Suchbox, eingeschränkt durch den Verbandsfilter (Tabelle folgt, #798 Schritt 3) *@
+            <h2 class="abschnitt" data-testid="Ranglisten.EintraegeUeberschrift">Einträge (@ViewModel.Eintragsliste.Eintraege.Count)</h2>
+            <div class="feldreihe feldreihe-unten">
+                <div class="feld suchfeld-breit">
+                    <SuchAuswahl ViewModel="ViewModel.Eintragsliste.Hinzufuegen" Bezeichnung="Hinzufügen"
+                                 Kennung="Ranglisten.Hinzufuegen" Platzhalter="@ViewModel.Eintragsliste.HinzufuegenPlatzhalter" />
+                </div>
+                <AuswahlFeld T="VerbandFilterOption" Bezeichnung="Verband" Kennung="Ranglisten.HinzufuegenVerband"
+                             Optionen="_verbaende" Text="v => v.Anzeige"
+                             @bind-Gewaehlt="ViewModel.Eintragsliste.MannschaftVerbandFilterAuswahl" />
+            </div>
         }
     </section>
 </div>
@@ -76,7 +88,12 @@
 
     private IReadOnlyList<Rangliste> _liste = [];
     private IReadOnlyList<RanglistenArtOption> _arten = RanglistenViewModel.ArtOptionen;
+    private IReadOnlyList<VerbandFilterOption> _verbaende = [];
 
     // Je Zeichnen einmal gelesen: RanglistenGefiltert entsteht bei jedem Zugriff neu
-    private void Ableiten() => _liste = [.. ViewModel.RanglistenGefiltert];
+    private void Ableiten()
+    {
+        _liste = [.. ViewModel.RanglistenGefiltert];
+        _verbaende = ViewModel.Eintragsliste.VerbandFilterOptionen;
+    }
 }

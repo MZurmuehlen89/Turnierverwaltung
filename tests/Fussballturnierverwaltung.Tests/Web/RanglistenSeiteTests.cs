@@ -186,6 +186,81 @@ public class RanglistenSeiteTests
         SeitenZuordnung.Komponente(typeof(RanglistenViewModel)).Should().Be(typeof(RanglistenSeite));
     }
 
+    // ── Hinzufügen über die Suchbox (K3) ───────────────────
+
+    private const string HINZUFUEGEN = "[data-testid='Ranglisten.Hinzufuegen']";
+
+    [Fact]
+    public async Task Hinzufuegen_BietetNurNochNichtEnthalteneMannschaftenAn()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
+        seite.WaitForElement(HINZUFUEGEN);
+
+        seite.Find(HINZUFUEGEN).Focus();
+        Vorschlaege(seite).Should().Equal("Bayern", "Santos");
+        seite.Find(HINZUFUEGEN).KeyDown("ArrowDown");
+        seite.Find(HINZUFUEGEN).KeyDown("Enter");
+
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.EintraegeUeberschrift']").TextContent
+            .Should().Be("Einträge (1)"));
+        vm.Eintragsliste.Eintraege.Select(z => z.Objekt.Name).Should().Equal("Bayern");
+        vm.IsDirty.Should().BeTrue();
+        seite.Find(HINZUFUEGEN).Focus();
+        Vorschlaege(seite).Should().Equal("Santos");
+    }
+
+    [Fact]
+    public async Task Verbandsfilter_SchraenktDieVorschlaegeEin()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
+        var filter = seite.WaitForElement("[data-testid='Ranglisten.HinzufuegenVerband']");
+        var uefa = filter.QuerySelectorAll("option").First(o => o.TextContent == "UEFA").GetAttribute("value")!;
+
+        filter.Change(uefa);
+
+        seite.WaitForAssertion(() =>
+        {
+            seite.Find(HINZUFUEGEN).Focus();
+            Vorschlaege(seite).Should().Equal("Bayern");
+        });
+    }
+
+    [Fact]
+    public async Task ArtLaender_BietetLaenderAn()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
+        seite.WaitForElement("[data-testid='Ranglisten.Art']").Change("1");
+
+        seite.WaitForAssertion(() => seite.Find(HINZUFUEGEN).GetAttribute("placeholder").Should().Be("Land hinzufügen …"));
+        seite.Find(HINZUFUEGEN).Focus();
+        Vorschlaege(seite).Should().BeEquivalentTo(["Brasilien", "Deutschland"]);
+    }
+
+    [Fact]
+    public async Task Auswahlwechsel_SchliesstUndLeertDieSuchbox()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        Waehlen(seite, "UEFA");
+        seite.WaitForElement(HINZUFUEGEN).Input("san");
+        seite.Find(HINZUFUEGEN).Blur(); // im Browser nimmt schon der Klick auf die Liste der Box den Fokus
+
+        Waehlen(seite, "FIFA");
+
+        seite.WaitForAssertion(() => vm.Ausgewaehltes!.Name.Should().Be("FIFA-Weltrangliste"));
+        seite.Find(HINZUFUEGEN).GetAttribute("value").Should().BeNullOrEmpty();
+        seite.Find(HINZUFUEGEN).GetAttribute("aria-expanded").Should().Be("false");
+    }
+
+    private static IReadOnlyList<string> Vorschlaege(IRenderedComponent<RanglistenSeite> seite) =>
+        [.. seite.FindAll("[data-testid='Ranglisten.Hinzufuegen.Vorschlaege'] [role='option']").Select(o => o.TextContent.Trim())];
+
     // ── Hilfen ─────────────────────────────────────────────
 
     private static void Waehlen(IRenderedComponent<RanglistenSeite> seite, string namensteil) =>
@@ -196,13 +271,19 @@ public class RanglistenSeiteTests
     {
         var ctx = kontext.Services.GetRequiredService<TurnierverwaltungDbContext>();
         var uefa = new Verband { Name = "UEFA", Kurzname = "UEFA" };
+        var conmebol = new Verband { Name = "CONMEBOL", Kurzname = "CONMEBOL" };
         var deutschland = new Land { Name = "Deutschland", Kurzname = "D", FifaCode = "GER", Kontinent = Kontinent.Europa, Verband = uefa };
+        var brasilien = new Land { Name = "Brasilien", Kurzname = "BRA", FifaCode = "BRA", Kontinent = Kontinent.Suedamerika, Verband = conmebol };
         var bayern = new Mannschaft
         {
             Name = "Bayern", Kurzname = "FCB", Land = deutschland, Mannschaftsart = Mannschaftsart.Verein,
             OffensivRating = 72, MittelfeldRating = 70, DefensivRating = 70, Heimstaerke = 70, Auswaertsstaerke = 65
         };
-        ctx.Mannschaften.Add(bayern);
+        ctx.Mannschaften.AddRange(bayern, new Mannschaft
+        {
+            Name = "Santos", Kurzname = "SAN", Land = brasilien, Mannschaftsart = Mannschaftsart.Verein,
+            OffensivRating = 90, MittelfeldRating = 55, DefensivRating = 60, Heimstaerke = 70, Auswaertsstaerke = 65
+        });
         if (ranglisten)
         {
             var klub = new Rangliste
