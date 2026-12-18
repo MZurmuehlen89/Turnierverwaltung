@@ -81,7 +81,7 @@ public class LaenderUndVerbaendeViewModelTests
         umgebung.Dialog.Bestaetigungen.Should().HaveCount(2);
     }
 
-    // Ohne ListView (Web) wird die Auswahl beim Neuladen nicht geleert, und EF liefert dieselbe Instanz wieder (#799)
+    // Ohne ListView (Web) wird die Auswahl beim Neuladen nicht geleert, und EF liefert dieselbe Instanz wieder (#818)
     [Fact]
     public async Task Land_AenderungGespeichert_IstNichtsMehrUngespeichert()
     {

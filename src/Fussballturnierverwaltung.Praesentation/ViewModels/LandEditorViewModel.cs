@@ -274,7 +274,7 @@ public partial class LandEditorViewModel : ObservableObject
                 await NeuLadenAsync();
                 AusgewaehltesLand = Laender.FirstOrDefault(l => l.Id == id);
             }
-            // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#799)
+            // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
             FormularAusFuellenMit(AusgewaehltesLand);
         }
         catch (Exception ex)

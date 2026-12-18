@@ -356,7 +356,8 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
                 await LadenAsync();
                 Ausgewaehlte = Mannschaften.FirstOrDefault(m => m.Id == id);
             }
-            IsDirty = false;
+            // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
+            FormularAusFuellenMit(Ausgewaehlte);
         }
         catch (Exception ex)
         {

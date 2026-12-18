@@ -110,6 +110,24 @@ public class MannschaftenViewModelTests
     }
 
     /// <summary>Die Seite mit einem Verband, einem Land und einer Mannschaft.</summary>
+    // Der Dienst schreibt das Kürzel groß; EF liefert beim Neuladen dieselbe Instanz (#818)
+    [Fact]
+    public async Task AenderungGespeichert_FormularZeigtDasGespeicherte()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung);
+        seite.Ausgewaehlte = seite.Mannschaften.Single();
+        seite.Kurzname = "vfl";
+        seite.OffensivRating = seite.MittelfeldRating = seite.DefensivRating = 70; // die Testdaten haben keine
+        seite.Heimstaerke = seite.Auswaertsstaerke = 70;
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("die Änderung ist gespeichert");
+        seite.Kurzname.Should().Be("VFL", "das Formular zeigt, was gespeichert wurde");
+    }
+
     private static async Task<MannschaftenViewModel> SeiteOeffnenAsync(ViewModelUmgebung umgebung)
     {
         umgebung.Vorbereiten(ctx =>
