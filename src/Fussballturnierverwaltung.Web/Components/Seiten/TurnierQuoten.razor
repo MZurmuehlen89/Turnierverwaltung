@@ -1,0 +1,114 @@
+@inherits VmKomponente<TurnierQuotenViewModel>
+@using Fussballturnierverwaltung.Application.Abstraktionen
+@using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Quoten im Turnierkopf (#799, K3): Verband- und Landes-Quoten im Klappbereich. Kennungen wie in WinUI
+   (Turnierkopf.…). Der Inhalt bleibt auch zugeklappt im DOM, damit die Meldungsleiste hineinspringen kann. Eigene
+   Komponente, weil die Auswahllisten der Zeilen tief im ViewModel liegen: So beobachtet sie nur diesen Zweig. *@
+<Klappbereich Kennung="Turnierkopf.Quoten" Titel="@ViewModel.Kopf.Titel" Zusammenfassung="@ViewModel.Kopf.Zusammenfassung"
+              ImDom="true" Fehleranzahl="Fehleranzahl" @bind-Offen="ViewModel.Offen">
+    @if (ViewModel.KapazitaetsHinweisSichtbar)
+    {
+        <p class="nebentext">Die Summe der Quoten darf die Eingangskapazität der ersten Runde (@ViewModel.ErsteRundeEingang) nicht übersteigen.</p>
+    }
+
+    @if (ViewModel.VerbandsQuotenSichtbar)
+    {
+        <div class="zeilenliste" role="group" aria-label="Verband-Quoten">
+            <span class="feld-bezeichnung" aria-hidden="true">Verband-Quoten</span>
+            @for (var i = 0; i < ViewModel.VerbandsQuotenZeilen.Count; i++)
+            {
+                var zeile = ViewModel.VerbandsQuotenZeilen[i];
+                <div class="zeilenliste-zeile" @key="zeile">
+                    <AuswahlFeld T="Verband" Bezeichnung="@($"Verband {i + 1}")" BezeichnungVerborgen="true"
+                                 Kennung="Turnierkopf.VerbandsQuoteVerband" ElementId="@($"Turnierkopf-VerbandsQuoteVerband-{i}")"
+                                 Optionen="ViewModel.AlleVerbaende" Text="v => v.Name" @bind-Gewaehlt="zeile.Verband" />
+                    <ZahlFeld Bezeichnung="@($"Anzahl Verband {i + 1}")" BezeichnungVerborgen="true"
+                              Kennung="Turnierkopf.VerbandsQuoteAnzahl" ElementId="@($"Turnierkopf-VerbandsQuoteAnzahl-{i}")"
+                              @bind-Wert="zeile.Anzahl" Feld="Anzahl" Fehler="zeile.Meldungen" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@($"Verband {i + 1} entfernen")"
+                                   data-testid="Turnierkopf.VerbandsQuoteEntfernen"
+                                   OnClick="() => AusfuehrenAsync(ViewModel.VerbandsQuoteEntfernenCommand, zeile)" />
+                </div>
+            }
+            <MudButton Variant="Variant.Outlined" data-testid="Turnierkopf.VerbandsQuoteHinzufuegen"
+                       OnClick="() => AusfuehrenAsync(ViewModel.VerbandsQuoteHinzufuegenCommand)">Verband hinzufügen</MudButton>
+            @if (ViewModel.VerbandsFreiePlaetze is { } freiVerband)
+            {
+                <p class="nebentext" data-testid="Turnierkopf.VerbandsFreiePlaetze">@freiVerband</p>
+            }
+        </div>
+    }
+
+    @if (ViewModel.LandesQuotenSichtbar)
+    {
+        <div class="zeilenliste" role="group" aria-label="Landes-Quoten">
+            <span class="feld-bezeichnung" aria-hidden="true">Landes-Quoten</span>
+            <div class="tabellen-rahmen" style="align-self: stretch">
+                <table class="quoten-tabelle" data-testid="Turnierkopf.LandesQuoten">
+                    <thead>
+                        <tr>
+                            <th>Land</th><th>Spielklasse</th><th class="spalte-zahl">ab Platz</th>
+                            <th class="spalte-zahl">Anzahl</th><th>ergibt</th><th><span class="nur-vorlesen">Entfernen</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < ViewModel.LandesQuotenZeilen.Count; i++)
+                        {
+                            var zeile = ViewModel.LandesQuotenZeilen[i];
+                            var nummer = i + 1;
+                            <tr @key="zeile">
+                                <td>
+                                    <AuswahlFeld T="Land" Bezeichnung="@($"Land {nummer}")" BezeichnungVerborgen="true"
+                                                 Kennung="Turnierkopf.LandesQuoteLand" ElementId="@($"Turnierkopf-LandesQuoteLand-{i}")"
+                                                 Optionen="zeile.LandOptionen" Text="l => l.Name" @bind-Gewaehlt="zeile.Land" />
+                                </td>
+                                <td>
+                                    <AuswahlFeld T="SpielklassenOption" Bezeichnung="@($"Spielklasse {nummer}")" BezeichnungVerborgen="true"
+                                                 Kennung="Turnierkopf.LandesQuoteSpielklasse"
+                                                 ElementId="@($"Turnierkopf-LandesQuoteSpielklasse-{i}")"
+                                                 Optionen="zeile.SpielklassenOptionen" Text="o => o.Anzeige"
+                                                 Gesperrt="@(!zeile.SpielklasseWaehlbar)" @bind-Gewaehlt="zeile.SpielklasseAuswahl"
+                                                 Feld="Spielklasse" Fehler="zeile.Meldungen" />
+                                </td>
+                                <td class="spalte-zahl" title="@zeile.AbPlatzHinweis">
+                                    <ZahlFeld Bezeichnung="@($"ab Platz {nummer}")" BezeichnungVerborgen="true"
+                                              Kennung="Turnierkopf.LandesQuoteAbPlatz" ElementId="@($"Turnierkopf-LandesQuoteAbPlatz-{i}")"
+                                              Gesperrt="@(!zeile.AbPlatzWaehlbar)" @bind-Wert="zeile.AbPlatz"
+                                              Feld="AbPlatz" Fehler="zeile.Meldungen" />
+                                </td>
+                                <td class="spalte-zahl">
+                                    <ZahlFeld Bezeichnung="@($"Anzahl {nummer}")" BezeichnungVerborgen="true"
+                                              Kennung="Turnierkopf.LandesQuoteAnzahl" ElementId="@($"Turnierkopf-LandesQuoteAnzahl-{i}")"
+                                              Gesperrt="@(!zeile.AnzahlWaehlbar)" @bind-Wert="zeile.Anzahl"
+                                              Feld="Anzahl" Fehler="zeile.Meldungen" />
+                                </td>
+                                <td class="spalte-ergibt" data-testid="Turnierkopf.LandesQuoteErgibt">@zeile.Ergibt</td>
+                                <td>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                                                   aria-label="@($"Land {nummer} entfernen")" data-testid="Turnierkopf.LandesQuoteEntfernen"
+                                                   OnClick="() => AusfuehrenAsync(ViewModel.LandesQuoteEntfernenCommand, zeile)" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <MudButton Variant="Variant.Outlined" data-testid="Turnierkopf.LandesQuoteHinzufuegen"
+                       OnClick="() => AusfuehrenAsync(ViewModel.LandesQuoteHinzufuegenCommand)">Land hinzufügen</MudButton>
+            @if (ViewModel.LandesFreiePlaetze is { } freiLand)
+            {
+                <p class="nebentext" data-testid="Turnierkopf.LandesFreiePlaetze">@freiLand</p>
+            }
+        </div>
+    }
+</Klappbereich>
+
+@code {
+    private int Fehleranzahl =>
+        (ViewModel.VerbandsQuotenSichtbar ? ViewModel.VerbandsQuotenZeilen.Sum(z => z.Meldungen.Count) : 0)
+        + (ViewModel.LandesQuotenSichtbar ? ViewModel.LandesQuotenZeilen.Sum(z => z.Meldungen.Count) : 0);
+}

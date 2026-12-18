@@ -5,6 +5,10 @@
         <span aria-hidden="true">@(Offen ? "▾" : "▸")</span>
         <span class="klappbereich-titel">@Titel</span>
         <span class="nebentext" data-testid="@($"{Kennung}Zusammenfassung")">@Zusammenfassung</span>
+        @if (Fehleranzahl > 0)
+        {
+            <span class="klappbereich-fehler" data-testid="@($"{Kennung}Fehler")">⚠ @Fehleranzahl Fehler</span>
+        }
     </button>
     @if (Offen || ImDom)
     {
@@ -28,6 +32,8 @@
     /// <summary>Inhalt auch zugeklappt rendern (nur versteckt): So kennt die Meldungsleiste die Felder darin und kann
     /// hineinspringen, wie in WinUI, wo der Expander seinen Inhalt behält.</summary>
     [Parameter] public bool ImDom { get; set; }
+    /// <summary>Meldungen der Felder im Bereich; die Kopfzeile zeigt sie, damit ein zugeklappter Fehler auffällt.</summary>
+    [Parameter] public int Fehleranzahl { get; set; }
 
     internal Task OeffnenAsync() => Offen ? Task.CompletedTask : OffenChanged.InvokeAsync(true);
 

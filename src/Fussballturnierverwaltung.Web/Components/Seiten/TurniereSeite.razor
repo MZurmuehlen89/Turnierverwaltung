@@ -139,6 +139,11 @@
                              "Optional. Gastgeber behalten in Runden mit neutralem Spielort ihren Heimvorteil.")
                     </div>
                 </Klappbereich>
+
+                @if (kopf.Quoten.Sichtbar)
+                {
+                    <TurnierQuoten ViewModel="kopf.Quoten" />
+                }
             }
         </CascadingValue>
     </section>
@@ -156,9 +161,6 @@
     private IReadOnlyList<RegelwerkOption> _regelwerke = [];
     private IReadOnlyList<TeamfilterOption> _teamfilter = [];
     private string? _logoFehler;
-
-    // TitelGastgeber und Quoten hängen eine Ebene tiefer (Kopf → Bereich → Zeilen → Zeile)
-    protected override int Beobachtungstiefe => 4;
 
     // Je Zeichnen einmal gelesen: Diese Listen des ViewModels entstehen bei jedem Zugriff neu
     private void Ableiten()

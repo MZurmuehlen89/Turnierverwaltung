@@ -4,8 +4,8 @@
    des ViewModels, spränge ein geleertes Feld ("3" löschen, um "2" zu tippen) sofort auf "3" zurück. Nur ganze Zahlen
    gehen ins ViewModel; bleibt beim Verlassen etwas Unvollständiges stehen ("", "-"), zeigt das Feld wieder dessen
    Wert. Ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@_text"
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@_text" disabled="@Gesperrt"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
            data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
@@ -14,6 +14,10 @@
 @code {
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    /// <summary>Element-Id, wenn die Kennung mehrfach vorkommt (Zeilen einer Tabelle); sonst aus der Kennung.</summary>
+    [Parameter] public string? ElementId { get; set; }
+    [Parameter] public bool BezeichnungVerborgen { get; set; }
+    [Parameter] public bool Gesperrt { get; set; }
     [Parameter] public int Wert { get; set; }
     [Parameter] public EventCallback<int> WertChanged { get; set; }
     [Parameter] public string? Feld { get; set; }
@@ -26,7 +30,7 @@
 
     protected override void OnParametersSet()
     {
-        _id = FeldRahmen.IdAus(Kennung);
+        _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
         // Nur ein von außen geänderter Wert (anderes Regelwerk, „Neu“) ersetzt den getippten Text
         if (_angezeigterWert != Wert) TextAusWert();
