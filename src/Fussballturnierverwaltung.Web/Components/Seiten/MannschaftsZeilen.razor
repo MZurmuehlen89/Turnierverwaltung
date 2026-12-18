@@ -1,0 +1,35 @@
+@using System.Windows.Input
+@using Fussballturnierverwaltung.Application.Stammdaten
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Bindung
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Mehrfachauswahl von Mannschaften im Turnierkopf (#799): Titelverteidiger und Gastgeber, je Zeile ein Auswahlfeld. *@
+<div class="zeilenliste" role="group" aria-label="@Bezeichnung">
+    <span class="feld-bezeichnung" aria-hidden="true">@Bezeichnung</span>
+    @for (var i = 0; i < Zeilen.Count; i++)
+    {
+        var zeile = Zeilen[i];
+        <div class="zeilenliste-zeile" @key="zeile">
+            <AuswahlFeld T="MannschaftAuswahl" Bezeichnung="@($"{Bezeichnung} {i + 1}")" BezeichnungVerborgen="true"
+                         Kennung="@($"Turnierkopf.{Bezeichnung}Auswahl")" ElementId="@($"Turnierkopf-{Bezeichnung}-{i}")"
+                         Optionen="Kandidaten" Text="m => m.Name" @bind-Gewaehlt="zeile.Mannschaft" />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@($"{Bezeichnung} {i + 1} entfernen")"
+                           data-testid="@($"Turnierkopf.{Bezeichnung}Entfernen")" OnClick="() => Entfernen.Execute(zeile)" />
+        </div>
+    }
+    <MudButton Variant="Variant.Outlined" data-testid="@($"Turnierkopf.{Bezeichnung}Hinzufuegen")"
+               OnClick="() => Hinzufuegen.Execute(null)">@Bezeichnung hinzufügen</MudButton>
+    <p class="nebentext">@Erklaerung</p>
+</div>
+
+@code {
+    /// <summary>„Titelverteidiger“ oder „Gastgeber“: Beschriftung und Teil der Testkennungen.</summary>
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<GastgeberZeile> Zeilen { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<MannschaftAuswahl> Kandidaten { get; set; } = [];
+    [Parameter, EditorRequired] public ICommand Hinzufuegen { get; set; } = null!;
+    [Parameter, EditorRequired] public ICommand Entfernen { get; set; } = null!;
+    [Parameter, EditorRequired] public string Erklaerung { get; set; } = "";
+}

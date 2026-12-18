@@ -1,5 +1,4 @@
 @inherits VmKomponente<TurnierlisteViewModel>
-@using Fussballturnierverwaltung.Application.Stammdaten
 @using Fussballturnierverwaltung.Domain.Entitaeten
 @using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
 @using Fussballturnierverwaltung.Domain.Enums
@@ -130,13 +129,14 @@
                 <Klappbereich Kennung="Turnierkopf.TitelGastgeber" Titel="@titel.Kopf.Titel"
                               Zusammenfassung="@titel.Kopf.Zusammenfassung" @bind-Offen="titel.Offen">
                     <div class="feldreihe">
-                        @MannschaftsZeilen("Titelverteidiger", "Titelverteidiger", titel.TitelverteidigerZeilen,
-                             titel.TitelverteidigerKandidaten, titel.TitelverteidigerHinzufuegenCommand,
-                             titel.TitelverteidigerEntfernenCommand,
-                             "Optional, vorgefiltert nach dem Auslosungsfilter. Kommen bei Runden mit einer Topfregel mit Titelverteidiger unabhängig vom Ranglistenplatz in Topf 1.")
-                        @MannschaftsZeilen("Gastgeber", "Gastgeber", titel.GastgeberZeilen, titel.GastgeberKandidaten,
-                             titel.GastgeberHinzufuegenCommand, titel.GastgeberEntfernenCommand,
-                             "Optional. Gastgeber behalten in Runden mit neutralem Spielort ihren Heimvorteil.")
+                        <MannschaftsZeilen Bezeichnung="Titelverteidiger" Zeilen="titel.TitelverteidigerZeilen"
+                                           Kandidaten="titel.TitelverteidigerKandidaten"
+                                           Hinzufuegen="titel.TitelverteidigerHinzufuegenCommand"
+                                           Entfernen="titel.TitelverteidigerEntfernenCommand"
+                                           Erklaerung="Optional, vorgefiltert nach dem Auslosungsfilter. Kommen bei Runden mit einer Topfregel mit Titelverteidiger unabhängig vom Ranglistenplatz in Topf 1." />
+                        <MannschaftsZeilen Bezeichnung="Gastgeber" Zeilen="titel.GastgeberZeilen" Kandidaten="titel.GastgeberKandidaten"
+                                           Hinzufuegen="titel.GastgeberHinzufuegenCommand" Entfernen="titel.GastgeberEntfernenCommand"
+                                           Erklaerung="Optional. Gastgeber behalten in Runden mit neutralem Spielort ihren Heimvorteil." />
                     </div>
                 </Klappbereich>
 
@@ -170,28 +170,4 @@
         _teamfilter = ViewModel.TurnierkopfVm.Filter.TeamfilterOptionen;
         _logoFehler = FeldRahmen.FehlertextAus(ViewModel.TurnierkopfVm.FormularFehler, nameof(TurnierInstanz.Logo));
     }
-
-    private RenderFragment MannschaftsZeilen(
-        string bezeichnung, string kennung, IReadOnlyList<GastgeberZeile> zeilen, IReadOnlyList<MannschaftAuswahl> kandidaten,
-        System.Windows.Input.ICommand hinzufuegen, System.Windows.Input.ICommand entfernen, string erklaerung) => __builder =>
-    {
-        <div class="zeilenliste" role="group" aria-label="@bezeichnung">
-            <span class="feld-bezeichnung" aria-hidden="true">@bezeichnung</span>
-            @for (var i = 0; i < zeilen.Count; i++)
-            {
-                var zeile = zeilen[i];
-                <div class="zeilenliste-zeile" @key="zeile">
-                    <AuswahlFeld T="MannschaftAuswahl" Bezeichnung="@($"{bezeichnung} {i + 1}")" BezeichnungVerborgen="true"
-                                 Kennung="@($"Turnierkopf.{kennung}Auswahl")" ElementId="@($"Turnierkopf-{kennung}-{i}")"
-                                 Optionen="kandidaten" Text="m => m.Name" @bind-Gewaehlt="zeile.Mannschaft" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@($"{bezeichnung} {i + 1} entfernen")"
-                                   data-testid="@($"Turnierkopf.{kennung}Entfernen")"
-                                   OnClick="() => AusfuehrenAsync(entfernen, zeile)" />
-                </div>
-            }
-            <MudButton Variant="Variant.Outlined" data-testid="@($"Turnierkopf.{kennung}Hinzufuegen")"
-                       OnClick="() => AusfuehrenAsync(hinzufuegen)">@bezeichnung hinzufügen</MudButton>
-            <p class="nebentext">@erklaerung</p>
-        </div>
-    };
 }
