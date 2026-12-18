@@ -16,6 +16,7 @@ Playwright prüft Verdrahtung und wichtige Abläufe; welches FlaUI-Szenario wo w
 - **`BrowserSitzung`** (Komposition, keine Basisklasse): je Test ein eigener Kontext (`de-DE`, `Europe/Berlin`, 1280×800),
   öffnet die Startseite und wartet auf `Hauptfenster`. Die Testklasse implementiert `IAsyncLifetime` und gibt die Sitzung frei.
   Zwei Sitzungen in einem Test: `OeffnenAsync(…, kennung: "b")`.
+- Nie zwei Läufe gleichzeitig: `WebServer` löscht beim Start `TestResults/webtest` (Belege und Messberichte).
 - Tests laufen nacheinander (`parallelizeTestCollections: false`): alle teilen Server und Datenbank. Daten je Test mit
   eindeutigem Namen anlegen (`Guid`-Kürzel); der Seed bleibt, Anzahlen relativ zum Wert davor prüfen.
 

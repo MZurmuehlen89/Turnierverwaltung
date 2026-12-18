@@ -36,8 +36,8 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `GruppensiegerGegenZweiteTests` | — | Bereich #801 | Auslosungsart „Gruppensieger vs. Zweite“ |
 | `ImportExportTests` | — | Bereich #807 | Hoch- und Herunterladen statt Windows-Dateidialoge |
 | `KlubWmTests` | — | Bereich #801 | Teilnehmerpool aus den Vereinsranglisten der Verbände |
-| `KoRegelwerkAuswahlTests` | — | Bereich #799 | Rundenformular bei K.-o.; die Logik prüft `RundenViewModelTests` als ViewModel-Test |
-| `KontingenteTests` | — | Bereich #799 | Landes-Quoten im Turnierkopf |
+| `KoRegelwerkAuswahlTests` | — | Bereich #816 | Rundenformular bei K.-o.; die Logik prüft `RundenViewModelTests` als ViewModel-Test |
+| `KontingenteTests` | `KontingenteTests` | Playwright | Speichern und erneutes Öffnen der Landes-Quoten, Sprung in den zugeklappten Bereich; Angebot und Rechnung der Zeilen prüft `TurnierQuotenViewModelTests` |
 | `LaenderUndVerbaendeTests` | `LaenderUndVerbaendeTests` | Playwright | alle neun Abläufe (Verband anlegen, bearbeiten, Vereinsrangliste, ohne Namen, löschen, mit Land; Land anlegen, bearbeiten, löschen) mit Datenbankprüfung; Zustände und Reiter prüft `LaenderUndVerbaendeSeiteTests` als bUnit-Test |
 | `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
 | `MannschaftsPflegeTests` | `MannschaftenTests` | Playwright | alle fünf Abläufe (anlegen, bearbeiten, Feldmarkierung, löschen mit Rückfrage, Spielweise übernehmen und wählen) mit Datenbankprüfung, dazu das Wappen per Dateiauswahl; Zustände, Filter und Regler prüft `MannschaftenSeiteTests` als bUnit-Test |
@@ -46,11 +46,11 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `NavigationSmokeTests` | `StartUndMenueTests` | Playwright | jeder Menüeintrag öffnet seine Seite oder zeigt den Hinweis, nie die Fehleranzeige |
 | `PaarungenBlaetternTests` | — | Bereich #801 | Paarungen im Auslosungsergebnis blättern |
 | `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |
-| `PunkteuebernahmeFormularTests` | — | Bereich #799 | Auswahl „Punkteübernahme“ im Rundenformular |
+| `PunkteuebernahmeFormularTests` | — | Bereich #816 | Auswahl „Punkteübernahme“ im Rundenformular |
 | `PunktevortragTabelleTests` | — | Bereich #803 | Spalte „Vortrag“ der Tabelle |
 | `RanglistenPflegeTests` | `RanglistenTests` | Playwright | alle acht Abläufe (anlegen über die Suchbox, umsortieren und entfernen, Punkte, in der Liste suchen, Abschnitte, Pokalsieger, Länder-Rangliste, löschen) mit Datenbankprüfung, dazu das Ziehen mit der Maus; Regeln prüfen `RanglistenViewModelTests` und `RanglistenEintraegeViewModelTests`, Zustände und Tastatur die bUnit-Tests der Seite und ihrer Bausteine |
 | `RegelwerkePflegeTests` | `RegelwerkeTests` | Playwright | Anlegen, Speichern, Neuladen, Löschen mit Datenbankprüfung; Hinweistexte und Live-Prüfung des Punktesystems prüft `RegelwerkeViewModelTests` als ViewModel-Test |
-| `RundenVonHandTests` | — | Bereich #799 | Runden eines Turniers ohne Vorlage pflegen |
+| `RundenVonHandTests` | — | Bereich #816 | Runden eines Turniers ohne Vorlage pflegen |
 | `SchweizerSystemTests` | — | Bereich #803 | Schweizer System im Spielplan |
 | `SimulierenVariantenTests` | — | Bereich #805 | Menüs „Simulieren“ und „Zurücksetzen“ im Spielplan; die Mengen prüft `LigaSaisonTests` |
 | `SpielKontextmenueLoeschenTests` | — | Bereich #803 | „Ergebnis löschen“ im Spielmenü |
@@ -63,12 +63,12 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `TeilnehmerauswahlTests` | — | Bereich #801 | Datei der Klasse `KontingentBefuellenTests`: Teilnehmerauswahl mit Landesquote; die Quote im Turnierkopf legt #799 an |
 | `TeilnehmerpoolTests` | — | Bereich #801 | Teilnehmerpool |
 | `TopfLigaTests` | — | Bereich #801 | Auslosung der Topf-Liga |
-| `TopfregelTests` | — | Bereich #799 | Topfregel im Rundenformular |
+| `TopfregelTests` | — | Bereich #816 | Topfregel im Rundenformular |
 | `TurnierAblaufTests` | — | Bereich #808 | Kernablauf am Stück: anlegen, auslosen, simulieren, Spielplan und Turnierbaum |
 | `TurnierVonHandAblaufTests` | — | Bereich #808 | Turnier von Hand aufbauen, auslosen und spielen, am Stück |
 | `TurnierbaumPlatzDreiTests` | — | Bereich #804 | Spiel um Platz 3 in der rundenweisen Ansicht |
-| `TurnierkopfVonHandTests` | — | Bereich #799 | Turnierkopf ohne Vorlage |
-| `UebergangsVorschlagTests` | — | Bereich #799 | Vorschläge für Übergangsregeln im Runden-Reiter |
+| `TurnierkopfVonHandTests` | `TurnierkopfTests` | Playwright | Pflichtfelder und Speichern, Feldfehler mit Sprung, Titelverteidiger, Löschen mit Rückfrage, je mit Datenbankprüfung; die Regeln prüft `TurnierkopfViewModelTests`, die Zustände `TurniereSeiteTests` als bUnit-Test |
+| `UebergangsVorschlagTests` | — | Bereich #816 | Vorschläge für Übergangsregeln im Runden-Reiter |
 | `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
 | `VorbelegungVonHandTests` | — | Bereich #800 | Vorbelegung einer Runde mit fester Paarung |
 | `WiederholungsspielTests` | — | Bereich #803 | Wiederholungsspiel von Hand eingeben |
