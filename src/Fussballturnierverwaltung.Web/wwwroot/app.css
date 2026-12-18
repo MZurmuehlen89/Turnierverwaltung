@@ -448,6 +448,8 @@ textarea.feld-eingabe { resize: vertical; }
 .quoten-tabelle .spalte-zahl { width: 84px; }
 .quoten-tabelle .spalte-ergibt { font-size: 13px; padding-top: 6px; }
 
+.dialog-formular { display: flex; flex-direction: column; gap: 12px; }
+
 /* Meldungsleiste (#799): bleibt beim Scrollen oben im Formular stehen */
 .meldungsleiste {
     position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;

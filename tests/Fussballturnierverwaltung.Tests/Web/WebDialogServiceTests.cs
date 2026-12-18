@@ -1,6 +1,11 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +46,49 @@ public class WebDialogServiceTests
 
         (await frage!.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(UngespeichertAntwort.Abbrechen);
     }
+
+    // ── Aus Vorlage (#799, K5) ─────────────────────────────
+
+    [Fact]
+    public async Task AusVorlage_OhneVorlagen_ZeigtHinweisUndErstellenBleibtGesperrt()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var vm = VorlagenViewModel(kontext);
+        Task? dialog = null;
+
+        await anbieter.InvokeAsync(() => { dialog = kontext.Services.GetRequiredService<WebDialogService>().AusVorlageErstellenAnzeigenAsync(vm); });
+
+        anbieter.WaitForElement("[data-testid='AusVorlage.KeineVorlagen']");
+        anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeTrue();
+        anbieter.Find("[data-testid='AusVorlage.Abbrechen']").Click();
+        await dialog!.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.ErstellteInstanz.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AusVorlage_MitSaison_ErstelltDasTurnierUndSchliesst()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var db = kontext.Services.GetRequiredService<TurnierverwaltungDbContext>();
+        db.Add(new TurnierInstanz { Name = "Stadtpokal", Variante = "8 Teams", Status = TurnierStatus.Vorlage });
+        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var vm = VorlagenViewModel(kontext);
+        Task? dialog = null;
+        await anbieter.InvokeAsync(() => { dialog = kontext.Services.GetRequiredService<WebDialogService>().AusVorlageErstellenAnzeigenAsync(vm); });
+
+        anbieter.WaitForElement("[data-testid='AusVorlage.Saison']").Input("2027");
+        anbieter.WaitForAssertion(() => anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeFalse());
+        anbieter.Find("[data-testid='AusVorlage.Erstellen']").Click();
+
+        await dialog!.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.ErstellteInstanz!.Name.Should().Be("Stadtpokal 2027");
+        anbieter.WaitForAssertion(() => anbieter.FindAll("[data-testid='AusVorlage.Erstellen']").Should().BeEmpty());
+    }
+
+    private static AusVorlageErstellenViewModel VorlagenViewModel(BunitContext kontext) => new(
+        kontext.Services.GetRequiredService<TurnierInstanzService>(), kontext.Services.GetRequiredService<TurnierKlonService>());
 
     // ── Bild wählen (#797, K3) ─────────────────────────────
 

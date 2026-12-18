@@ -8,9 +8,9 @@ using IMudDialogService = MudBlazor.IDialogService;
 namespace Fussballturnierverwaltung.Web.Sitzung;
 
 /// <summary>Dialoge der Web-Oberfläche, einer je Sitzung (#794): Rückfrage und Bestätigung als MudDialog
-/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien, „Aus
-/// Vorlage“ und Turnierauswahl folgen mit ihren Bereichen (#799, #807) – bis dahin bietet das Menü die Seiten,
-/// die sie brauchen, nicht an.
+/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien und
+/// Turnierauswahl folgen mit ihren Bereichen (#807, #803) – bis dahin bietet das Menü die Seiten, die sie brauchen,
+/// nicht an.
 /// <para>Endet die Sitzung mit offenem Dialog (<see cref="SitzungsAblauf.Beendet"/>), gilt er als abgebrochen: Er
 /// verschwindet mit dem Browser-Tab, sein Ergebnis käme nie, und der wartende Befehl bliebe für immer offen.</para>
 /// <para>Bewusst nicht <c>IDisposable</c>, siehe <see cref="SitzungsDienste"/>.</para></summary>
@@ -68,7 +68,14 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
     public Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
         => throw new NotSupportedException("#807");
 
-    public Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel) => throw new NotSupportedException("#799");
+    public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)
+    {
+        var parameter = new DialogParameters<AusVorlageDialog> { { d => d.ViewModel, viewModel } };
+        var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        await ZeigenAsync<AusVorlageDialog>("Aus Vorlage erstellen", parameter, optionen);
+        // Escape während des Erstellens schließt den Dialog; der Aufrufer liest das Ergebnis erst, wenn es feststeht
+        if (viewModel.ErstellenCommand.ExecutionTask is { } laufend) await laufend;
+    }
 
-    public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator) => throw new NotSupportedException("#799");
+    public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator) => throw new NotSupportedException("#803");
 }

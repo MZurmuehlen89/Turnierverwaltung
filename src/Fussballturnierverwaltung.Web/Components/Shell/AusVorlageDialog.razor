@@ -1,0 +1,65 @@
+@inherits VmKomponente<AusVorlageErstellenViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Bindung
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* „Aus Vorlage erstellen“ (#799, K5), gezeigt vom WebDialogService; Gegenstück zum AusVorlageErstellenDialog der WinUI
+   mit denselben Texten und Kennungen. Bei einem Fehler bleibt der Dialog offen. *@
+<MudDialog data-testid="AusVorlage">
+    <DialogContent>
+        <div class="dialog-formular">
+            @if (ViewModel.IstLadend)
+            {
+                <p class="hinweis" role="status" data-testid="AusVorlage.Laedt">Vorlagen werden geladen …</p>
+            }
+            else if (ViewModel.KeineVorlagenVorhanden)
+            {
+                <div data-testid="AusVorlage.KeineVorlagen">
+                    <p>Keine Vorlagen vorhanden.</p>
+                    <p>Im Turnierkopf mit Status „Vorlage“ anlegen, dann hier erneut versuchen.</p>
+                </div>
+            }
+            else
+            {
+                <AuswahlFeld T="TurnierInstanz" Bezeichnung="Vorlage" Kennung="AusVorlage.Vorlage" Optionen="ViewModel.Vorlagen"
+                             Text="Beschriftung" @bind-Gewaehlt="ViewModel.AusgewaehlteVorlage" />
+                <TextFeld Bezeichnung="Saison / Jahr" Kennung="AusVorlage.Saison" Platzhalter="z.B. 2027 oder 2027/28"
+                          @bind-Wert="ViewModel.SaisonOderJahr" />
+                <TextFeld Bezeichnung="Name" Kennung="AusVorlage.Name" @bind-Wert="ViewModel.Name" />
+                <label class="haken">
+                    <input type="checkbox" data-testid="AusVorlage.AlsVorlage" @bind="ViewModel.AlsVorlageAnlegen" />
+                    Als weitere Vorlage anlegen (statt als echtes Turnier)
+                </label>
+            }
+            @if (ViewModel.Fehlermeldung is { } fehlermeldung)
+            {
+                <div role="alert" class="formular-meldung" data-testid="AusVorlage.Fehler">@fehlermeldung</div>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" data-testid="AusVorlage.Abbrechen" Disabled="ViewModel.ErstellenCommand.IsRunning"
+                   OnClick="() => Dialog.Cancel()">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" data-testid="AusVorlage.Erstellen"
+                   Disabled="@(!ViewModel.KannErstellen || ViewModel.ErstellenCommand.IsRunning)"
+                   OnClick="ErstellenAsync">Erstellen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => ViewModel.LadenAsync();
+
+    // Variante dazu, sonst sind gleichnamige Vorlagen nicht unterscheidbar (#367)
+    private static string Beschriftung(TurnierInstanz vorlage) =>
+        string.IsNullOrWhiteSpace(vorlage.Variante) ? vorlage.Name : $"{vorlage.Name} – {vorlage.Variante}";
+
+    private async Task ErstellenAsync()
+    {
+        await AusfuehrenAsync(ViewModel.ErstellenCommand);
+        if (ViewModel.ErstellteInstanz is not null) Dialog.Close();
+    }
+}
