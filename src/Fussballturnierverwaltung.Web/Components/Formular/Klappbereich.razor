@@ -1,14 +1,14 @@
 @* Aufklappbarer Abschnitt (#798, ausgelöst in #799): Kopfknopf mit Titel und Zusammenfassung, Inhalt nur offen. *@
-<section class="ligapyramide" aria-label="@Titel" data-testid="@Kennung">
-    <button type="button" class="ligapyramide-kopf" aria-expanded="@(Offen ? "true" : "false")"
+<section class="klappbereich @Klasse" aria-label="@Titel" data-testid="@Kennung">
+    <button type="button" class="klappbereich-kopf" aria-expanded="@(Offen ? "true" : "false")"
             aria-controls="@InhaltId" data-testid="@($"{Kennung}Kopf")" @onclick="() => OffenChanged.InvokeAsync(!Offen)">
         <span aria-hidden="true">@(Offen ? "▾" : "▸")</span>
-        <span class="ligapyramide-titel">@Titel</span>
+        <span class="klappbereich-titel">@Titel</span>
         <span class="nebentext" data-testid="@($"{Kennung}Zusammenfassung")">@Zusammenfassung</span>
     </button>
     @if (Offen)
     {
-        <div id="@InhaltId" class="ligapyramide-inhalt">
+        <div id="@InhaltId" class="klappbereich-inhalt">
             @ChildContent
         </div>
     }
@@ -21,6 +21,8 @@
     [Parameter] public bool Offen { get; set; }
     [Parameter] public EventCallback<bool> OffenChanged { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Zusätzliche Klasse am Abschnitt für seitenspezifisches CSS.</summary>
+    [Parameter] public string? Klasse { get; set; }
 
     private string InhaltId => $"{FeldRahmen.IdAus(Kennung)}-inhalt";
 }

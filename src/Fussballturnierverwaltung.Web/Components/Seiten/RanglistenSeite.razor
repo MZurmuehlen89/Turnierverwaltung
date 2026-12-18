@@ -88,61 +88,61 @@
             @if (ViewModel.MitLigapyramide)
             {
                 var pyramide = ViewModel.Ligapyramide;
-                <Klappbereich Kennung="Ranglisten.Ligapyramide" Titel="@pyramide.Kopf.Titel"
+                <Klappbereich Kennung="Ranglisten.Ligapyramide" Klasse="ligapyramide" Titel="@pyramide.Kopf.Titel"
                               Zusammenfassung="@pyramide.Kopf.Zusammenfassung" Offen="pyramide.Offen"
                               OffenChanged="@(offen => pyramide.Offen = offen)">
-                        <OptionalesZahlFeld Bezeichnung="Profigrenze (Spielklasse)" Kennung="Ranglisten.Profigrenze"
-                                            Platzhalter="keine" Minimum="1" @bind-Wert="Profigrenze" />
-                        <p class="nebentext">Für „Heimrecht für Unterklassige“: Ein Team unterhalb dieser Spielklasse hat gegen ein Team bis zu ihr Heimrecht (DFB-Pokal: 2). Leer = strikt die tiefere Klasse (Copa del Rey). Wirkt nur mit Liga-Abschnitten.</p>
+                    <OptionalesZahlFeld Bezeichnung="Profigrenze (Spielklasse)" Kennung="Ranglisten.Profigrenze"
+                                        Platzhalter="keine" Minimum="1" @bind-Wert="Profigrenze" />
+                    <p class="nebentext">Für „Heimrecht für Unterklassige“: Ein Team unterhalb dieser Spielklasse hat gegen ein Team bis zu ihr Heimrecht (DFB-Pokal: 2). Leer = strikt die tiefere Klasse (Copa del Rey). Wirkt nur mit Liga-Abschnitten.</p>
 
-                        <span class="feld-bezeichnung">Pokalsieger</span>
-                        <div class="pokalsieger-zeile">
-                            <SuchAuswahl ViewModel="pyramide.Pokalsieger" Bezeichnung="Pokalsieger" Kennung="Ranglisten.Pokalsieger"
-                                         Platzhalter="Verein suchen …" />
-                            <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.PokalsiegerEntfernen"
-                                       aria-label="Pokalsieger entfernen"
-                                       Disabled="@(!pyramide.PokalsiegerEntfernenCommand.CanExecute(null))"
-                                       OnClick="() => AusfuehrenAsync(pyramide.PokalsiegerEntfernenCommand)">✕</MudButton>
-                        </div>
-                        <p class="nebentext">Für das Kontingent „Pokalsieger“ der Landes-Quoten. Darf aus einer Spielklasse kommen, die die Rangliste nicht enthält. Den Meister braucht es nicht, er ist Platz 1.</p>
+                    <span class="feld-bezeichnung">Pokalsieger</span>
+                    <div class="pokalsieger-zeile">
+                        <SuchAuswahl ViewModel="pyramide.Pokalsieger" Bezeichnung="Pokalsieger" Kennung="Ranglisten.Pokalsieger"
+                                     Platzhalter="Verein suchen …" />
+                        <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.PokalsiegerEntfernen"
+                                   aria-label="Pokalsieger entfernen"
+                                   Disabled="@(!pyramide.PokalsiegerEntfernenCommand.CanExecute(null))"
+                                   OnClick="() => AusfuehrenAsync(pyramide.PokalsiegerEntfernenCommand)">✕</MudButton>
+                    </div>
+                    <p class="nebentext">Für das Kontingent „Pokalsieger“ der Landes-Quoten. Darf aus einer Spielklasse kommen, die die Rangliste nicht enthält. Den Meister braucht es nicht, er ist Platz 1.</p>
 
-                        <span class="feld-bezeichnung">Abschnitte</span>
-                        @if (pyramide.HatAbschnitte)
-                        {
-                            <div class="abschnitt-spalten" aria-hidden="true">
-                                <span>Name</span><span>Spielklasse</span><span>bis Platz</span><span>von Platz</span><span></span>
-                            </div>
-                        }
-                        @for (var i = 0; i < pyramide.Abschnitte.Count; i++)
-                        {
-                            var zeile = pyramide.Abschnitte[i];
-                            var nummer = i + 1;
-                            <div class="abschnitt-zeile" data-testid="Ranglisten.AbschnittZeile">
-                                <TextFeld Bezeichnung="@($"Name Abschnitt {nummer}")" BezeichnungVerborgen="true"
-                                          Kennung="Ranglisten.AbschnittName" ElementId="@($"Ranglisten-AbschnittName-{nummer}")"
-                                          Platzhalter="z. B. 2. Bundesliga" Wert="@zeile.Name"
-                                          WertChanged="@(v => zeile.Name = v)"
-                                          Feld="Name" Fehler="zeile.Meldungen" />
-                                <OptionalesZahlFeld Bezeichnung="@($"Spielklasse Abschnitt {nummer}")" BezeichnungVerborgen="true"
-                                                    Kennung="Ranglisten.AbschnittSpielklasse"
-                                                    ElementId="@($"Ranglisten-AbschnittSpielklasse-{nummer}")" Minimum="1"
-                                                    Wert="Ganz(zeile.Spielklasse)" WertChanged="@(v => zeile.Spielklasse = Dbl(v))"
-                                                    Feld="Spielklasse" Fehler="zeile.Meldungen" />
-                                <OptionalesZahlFeld Bezeichnung="@($"bis Platz Abschnitt {nummer}")" BezeichnungVerborgen="true"
-                                                    Kennung="Ranglisten.AbschnittBisPlatz"
-                                                    ElementId="@($"Ranglisten-AbschnittBisPlatz-{nummer}")" Minimum="1"
-                                                    Wert="Ganz(zeile.BisPlatz)" WertChanged="@(v => zeile.BisPlatz = Dbl(v))"
-                                                    Feld="BisPlatz" Fehler="zeile.Meldungen" />
-                                <span class="von-platz" data-testid="Ranglisten.AbschnittVonPlatz">@zeile.VonPlatz</span>
-                                <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittEntfernen"
-                                           aria-label="@($"Abschnitt {nummer} entfernen")"
-                                           OnClick="() => AusfuehrenAsync(zeile.EntfernenCommand)">✕</MudButton>
-                            </div>
-                        }
-                        <div>
-                            <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittHinzufuegen"
-                                       OnClick="() => AusfuehrenAsync(pyramide.AbschnittHinzufuegenCommand)">Abschnitt hinzufügen</MudButton>
+                    <span class="feld-bezeichnung">Abschnitte</span>
+                    @if (pyramide.HatAbschnitte)
+                    {
+                        <div class="abschnitt-spalten" aria-hidden="true">
+                            <span>Name</span><span>Spielklasse</span><span>bis Platz</span><span>von Platz</span><span></span>
                         </div>
+                    }
+                    @for (var i = 0; i < pyramide.Abschnitte.Count; i++)
+                    {
+                        var zeile = pyramide.Abschnitte[i];
+                        var nummer = i + 1;
+                        <div class="abschnitt-zeile" data-testid="Ranglisten.AbschnittZeile">
+                            <TextFeld Bezeichnung="@($"Name Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                      Kennung="Ranglisten.AbschnittName" ElementId="@($"Ranglisten-AbschnittName-{nummer}")"
+                                      Platzhalter="z. B. 2. Bundesliga" Wert="@zeile.Name"
+                                      WertChanged="@(v => zeile.Name = v)"
+                                      Feld="Name" Fehler="zeile.Meldungen" />
+                            <OptionalesZahlFeld Bezeichnung="@($"Spielklasse Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                                Kennung="Ranglisten.AbschnittSpielklasse"
+                                                ElementId="@($"Ranglisten-AbschnittSpielklasse-{nummer}")" Minimum="1"
+                                                Wert="Ganz(zeile.Spielklasse)" WertChanged="@(v => zeile.Spielklasse = Dbl(v))"
+                                                Feld="Spielklasse" Fehler="zeile.Meldungen" />
+                            <OptionalesZahlFeld Bezeichnung="@($"bis Platz Abschnitt {nummer}")" BezeichnungVerborgen="true"
+                                                Kennung="Ranglisten.AbschnittBisPlatz"
+                                                ElementId="@($"Ranglisten-AbschnittBisPlatz-{nummer}")" Minimum="1"
+                                                Wert="Ganz(zeile.BisPlatz)" WertChanged="@(v => zeile.BisPlatz = Dbl(v))"
+                                                Feld="BisPlatz" Fehler="zeile.Meldungen" />
+                            <span class="von-platz" data-testid="Ranglisten.AbschnittVonPlatz">@zeile.VonPlatz</span>
+                            <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittEntfernen"
+                                       aria-label="@($"Abschnitt {nummer} entfernen")"
+                                       OnClick="() => AusfuehrenAsync(zeile.EntfernenCommand)">✕</MudButton>
+                        </div>
+                    }
+                    <div>
+                        <MudButton Variant="Variant.Outlined" data-testid="Ranglisten.AbschnittHinzufuegen"
+                                   OnClick="() => AusfuehrenAsync(pyramide.AbschnittHinzufuegenCommand)">Abschnitt hinzufügen</MudButton>
+                    </div>
                 </Klappbereich>
             }
 
