@@ -1,10 +1,9 @@
-using FluentAssertions;
-
-namespace Fussballturnierverwaltung.GuiTests;
+namespace Fussballturnierverwaltung.Testdaten;
 
 /// <summary>Ranglisten, die ein Test an der Oberfläche vorbei anlegt, wenn er Teams und Reihenfolge selbst festlegen
-/// will statt sich auf die Ranglisten des Seeds (FIFA-Weltrangliste, Klub-Koeffizient, Ligapyramiden) zu stützen.</summary>
-internal static class TestRanglisten
+/// will statt sich auf die Ranglisten des Seeds (FIFA-Weltrangliste, Klub-Koeffizient, Ligapyramiden) zu stützen. Gemeinsam
+/// für FlaUI- und Playwright-Tests (#798); <c>praefix</c> macht die Herkunft im Namen sichtbar („GuiTest“, „WebTest“).</summary>
+public static class TestRanglisten
 {
     // Werte von Domain.Enums.Mannschaftsart; das Testprojekt referenziert die Domain nicht
     private const int VEREIN = 0;
@@ -12,16 +11,16 @@ internal static class TestRanglisten
 
     /// <summary>Legt eine Rangliste mit <paramref name="nationen"/> in dieser Reihenfolge unter eindeutigem Namen an
     /// und liefert ihren Namen.</summary>
-    public static Task<string> NationenAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> nationen) =>
-        AnlegenAsync(datenbank, "Nationen", nationen, NATIONALMANNSCHAFT);
+    public static Task<string> NationenAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> nationen, string praefix = "GuiTest") =>
+        AnlegenAsync(datenbank, praefix, "Nationen", nationen, NATIONALMANNSCHAFT);
 
     /// <summary>Legt eine Länder-Rangliste (Art 1, #729) mit <paramref name="laender"/> in dieser Reihenfolge an, Punkte
     /// absteigend mit drei Nachkommastellen, und liefert ihren Namen.</summary>
-    public static async Task<string> LaenderAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> laender)
+    public static async Task<string> LaenderAnlegenAsync(TestDatenbank datenbank, IReadOnlyList<string> laender, string praefix = "GuiTest")
     {
-        string name = $"GuiTest Länder {Guid.NewGuid().ToString("N")[..8]}";
+        string name = $"{praefix} Länder {Guid.NewGuid().ToString("N")[..8]}";
         int id = await datenbank.WertLesenAsync<int>(
-            "INSERT INTO \"Ranglisten\" (\"Name\", \"Datum\", \"Quelle\", \"Art\") VALUES (@name, '2026-01-01', 'GUI-Test', 1) RETURNING \"Id\"",
+            "INSERT INTO \"Ranglisten\" (\"Name\", \"Datum\", \"Quelle\", \"Art\") VALUES (@name, '2026-01-01', 'Test', 1) RETURNING \"Id\"",
             ("@name", name));
         for (int rang = 1; rang <= laender.Count; rang++)
         {
@@ -31,7 +30,7 @@ internal static class TestRanglisten
                 SELECT @id, "Id", @rang, @punkte FROM "Laender" WHERE "Name" = @land
                 """,
                 ("@id", id), ("@rang", rang), ("@punkte", 100m - rang + 0.125m), ("@land", laender[rang - 1]));
-            eingefuegt.Should().Be(1, $"'{laender[rang - 1]}' gibt es im Seed genau einmal");
+            Genau1(eingefuegt, laender[rang - 1]);
         }
         return name;
     }
@@ -40,7 +39,7 @@ internal static class TestRanglisten
     /// reihum (1. aus Land 1, 1. aus Land 2 …, dann die 2. aus jedem Land). Liefert den Namen und die Vereine in
     /// Ranglistenreihenfolge mit ihrem Land.</summary>
     public static async Task<(string Name, IReadOnlyList<(string Verein, string Land)> Eintraege)> VereineAnlegenAsync(
-        TestDatenbank datenbank, IReadOnlyList<(string Land, int Anzahl)> laender)
+        TestDatenbank datenbank, IReadOnlyList<(string Land, int Anzahl)> laender, string praefix = "GuiTest")
     {
         var jeLand = new List<IReadOnlyList<string>>();
         foreach (var (land, anzahl) in laender)
@@ -51,12 +50,12 @@ internal static class TestRanglisten
                 WHERE l."Name" = @land AND m."Mannschaftsart" = @art ORDER BY m."Id" LIMIT @anzahl
                 """,
                 ("@anzahl", anzahl), ("@land", land), ("@art", VEREIN));
-            vereine.Should().HaveCount(anzahl, $"der Seed hat mindestens {anzahl} Vereine aus {land}");
+            if (vereine.Count != anzahl) throw new InvalidOperationException($"Der Seed hat nicht {anzahl} Vereine aus {land}, sondern {vereine.Count}.");
             jeLand.Add(vereine);
         }
 
         var eintraege = Reihum(jeLand, laender);
-        string name = await AnlegenAsync(datenbank, "Vereine", [.. eintraege.Select(e => e.Verein)], VEREIN);
+        string name = await AnlegenAsync(datenbank, praefix, "Vereine", [.. eintraege.Select(e => e.Verein)], VEREIN);
         return (name, eintraege);
     }
 
@@ -72,11 +71,11 @@ internal static class TestRanglisten
     }
 
     private static async Task<string> AnlegenAsync(
-        TestDatenbank datenbank, string art, IReadOnlyList<string> mannschaften, int mannschaftsart)
+        TestDatenbank datenbank, string praefix, string art, IReadOnlyList<string> mannschaften, int mannschaftsart)
     {
-        string name = $"GuiTest {art} {Guid.NewGuid().ToString("N")[..8]}";
+        string name = $"{praefix} {art} {Guid.NewGuid().ToString("N")[..8]}";
         int id = await datenbank.WertLesenAsync<int>(
-            "INSERT INTO \"Ranglisten\" (\"Name\", \"Datum\", \"Quelle\") VALUES (@name, '2026-01-01', 'GUI-Test') RETURNING \"Id\"",
+            "INSERT INTO \"Ranglisten\" (\"Name\", \"Datum\", \"Quelle\") VALUES (@name, '2026-01-01', 'Test') RETURNING \"Id\"",
             ("@name", name));
         for (int rang = 1; rang <= mannschaften.Count; rang++)
         {
@@ -86,8 +85,13 @@ internal static class TestRanglisten
                 SELECT @id, "Id", @rang, 0 FROM "Mannschaften" WHERE "Name" = @mannschaft AND "Mannschaftsart" = @art
                 """,
                 ("@id", id), ("@rang", rang), ("@mannschaft", mannschaften[rang - 1]), ("@art", mannschaftsart));
-            eingefuegt.Should().Be(1, $"'{mannschaften[rang - 1]}' gibt es im Seed genau einmal");
+            Genau1(eingefuegt, mannschaften[rang - 1]);
         }
         return name;
+    }
+
+    private static void Genau1(int eingefuegt, string name)
+    {
+        if (eingefuegt != 1) throw new InvalidOperationException($"'{name}' gibt es im Seed nicht genau einmal.");
     }
 }

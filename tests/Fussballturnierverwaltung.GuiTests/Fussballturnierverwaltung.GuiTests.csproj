@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Fussballturnierverwaltung.Testdaten.TestRanglisten" Alias="TestRanglisten" />
   </ItemGroup>
 
   <ItemGroup>
