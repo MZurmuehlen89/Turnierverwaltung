@@ -2,7 +2,7 @@
 
 @* Textfeld mit Feldfehler (#794). Jede Eingabe geht sofort ins ViewModel: dessen Live-Prüfung (#602) und der
    Ungespeichert-Zustand folgen dem Tippen wie in WinUI (UpdateSourceTrigger=PropertyChanged). *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     @if (Zeilen > 1)
     {
         <textarea id="@_id" class="feld-eingabe" rows="@Zeilen" value="@Wert" placeholder="@Platzhalter"

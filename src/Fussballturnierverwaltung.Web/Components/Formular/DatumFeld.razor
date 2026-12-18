@@ -3,7 +3,7 @@
 @* Datumsfeld mit Feldfehler (#798): ein <input type="date"> statt des CalendarDatePicker der WinUI. Wert und Rückgabe sind
    DateTimeOffset? wie dort; ein geleertes Feld liefert null. Der Browser liefert und erwartet ISO-Text (jjjj-MM-tt),
    unabhängig von der Anzeige-Kultur. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <input id="@_id" class="feld-eingabe" type="date" value="@_text"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"

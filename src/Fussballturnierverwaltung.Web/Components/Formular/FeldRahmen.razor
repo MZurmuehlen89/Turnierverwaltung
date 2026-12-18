@@ -1,4 +1,5 @@
 @using Fussballturnierverwaltung.Application.Abstraktionen
+@implements IDisposable
 
 @* Beschriftung über dem Feld, Fehlertext darunter (#794, K10). Das Feld selbst setzt aria-invalid und verweist mit
    aria-describedby auf den Fehlertext: MudBlazors Eingabefelder setzen nur aria-invalid, der Screenreader läse den
@@ -19,6 +20,19 @@
     [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter] public string? Fehlertext { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Die Meldungsinstanzen dieses Feldes: Die <see cref="MeldungsLeiste"/> findet darüber das Ziel eines Sprungs.</summary>
+    [Parameter] public IReadOnlyList<Feldfehler> Meldungen { get; set; } = [];
+
+    [CascadingParameter] private SprungKontext? Sprung { get; set; }
+    /// <summary>Aufklappbarer Bereich, in dem das Feld steht; ein Sprung klappt ihn auf.</summary>
+    [CascadingParameter] internal Klappbereich? Bereich { get; private set; }
+
+    // Referenzvergleich wie in WinUI (Feldmarkierung.Anspringen): gleich lautende Meldungen zweier Zeilen sind zwei Felder
+    internal bool Haelt(Feldfehler meldung) => Meldungen.Any(m => ReferenceEquals(m, meldung));
+
+    protected override void OnInitialized() => Sprung?.Anmelden(this);
+
+    public void Dispose() => Sprung?.Abmelden(this);
 
     public static string FehlerId(string id) => id + "-fehler";
 
@@ -27,7 +41,9 @@
 
     /// <summary>Die Meldungen des Validators zu einem Feld (Feldbezug wie in WinUI, #595), mehrere hintereinander.</summary>
     public static string? FehlertextAus(IReadOnlyList<Feldfehler> fehler, string? feld) =>
-        feld is null ? null : fehler.Where(f => f.Feld == feld).Select(f => f.Text).ToList() is { Count: > 0 } texte
-            ? string.Join(" ", texte)
-            : null;
+        MeldungenAus(fehler, feld) is { Count: > 0 } meldungen ? string.Join(" ", meldungen.Select(m => m.Text)) : null;
+
+    /// <summary>Die Meldungsinstanzen eines Feldes, unverändert aus der Liste (für den Sprung).</summary>
+    public static IReadOnlyList<Feldfehler> MeldungenAus(IReadOnlyList<Feldfehler> fehler, string? feld) =>
+        feld is null ? [] : [.. fehler.Where(f => f.Feld == feld)];
 }

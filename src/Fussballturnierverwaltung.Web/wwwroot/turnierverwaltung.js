@@ -33,6 +33,18 @@
 
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),
+
+        // Meldungsleiste (MeldungsLeiste.razor): Ein Feld in einem eben geöffneten Bereich ist erst nach dem nächsten
+        // Zeichnen vom Server sichtbar; darum wiederholen, bis es das ist (höchstens rund eine Sekunde).
+        fokussierenWennSichtbar: (id, versuche = 60) => {
+            const element = document.getElementById(id);
+            if (element && element.offsetParent !== null) {
+                element.scrollIntoView({ block: "center" });
+                element.focus({ preventScroll: true });
+                return;
+            }
+            if (versuche > 0) requestAnimationFrame(() => window.turnierverwaltung.fokussierenWennSichtbar(id, versuche - 1));
+        },
     };
 
     // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das

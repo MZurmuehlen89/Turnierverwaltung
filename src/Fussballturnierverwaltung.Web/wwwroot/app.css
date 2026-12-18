@@ -426,6 +426,23 @@ textarea.feld-eingabe { resize: vertical; }
 .klappbereich-titel { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 .klappbereich-inhalt { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; }
 
+.klappbereich-inhalt[hidden] { display: none; }
+
+/* Meldungsleiste (#799): bleibt beim Scrollen oben im Formular stehen */
+.meldungsleiste {
+    position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;
+    border: 1px solid var(--mud-palette-error); border-radius: 6px; background: var(--mud-palette-surface);
+}
+.meldungsleiste-kopf, .meldungsleiste-sprung {
+    border: 0; background: none; padding: 4px; font: inherit; text-align: left; cursor: pointer;
+}
+.meldungsleiste-kopf { color: var(--mud-palette-error); font-weight: 500; }
+.meldungsleiste ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.meldungsleiste-sprung { width: 100%; color: inherit; }
+.meldungsleiste-sprung:hover { text-decoration: underline; }
+.meldungsleiste-sprung .nebentext { margin-left: 8px; }
+.meldungsleiste button:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+
 /* Ligapyramide (#798): Abschnittstabelle */
 .ligapyramide .klappbereich-inhalt .feld { max-width: 260px; }
 .pokalsieger-zeile { display: flex; gap: 8px; align-items: center; max-width: 420px; }

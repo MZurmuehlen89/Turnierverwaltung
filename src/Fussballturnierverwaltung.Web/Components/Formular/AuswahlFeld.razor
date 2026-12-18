@@ -4,7 +4,7 @@
 @* Auswahlfeld als <select> mit Feldfehler (#797): Das Muster der Regelwerke-Seite (Index-Abbildung statt Objekt im Attribut),
    gebraucht für Kontinent, Verband, Rangliste, Land, Art und die Filter. Mit <see cref="LeerText"/> gibt es einen Eintrag
    für „nichts gewählt“ (liefert <c>default</c>). *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <select id="@_id" class="feld-eingabe" data-testid="@Kennung" value="@_index" @onchange="GewaehltAsync"
             disabled="@Gesperrt" aria-invalid="@(_fehlertext is null ? null : "true")"
             aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))">

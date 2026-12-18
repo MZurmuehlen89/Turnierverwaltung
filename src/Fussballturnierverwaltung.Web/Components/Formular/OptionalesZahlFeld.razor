@@ -4,7 +4,7 @@
    Seite). Wie <c>ZahlFeld</c> hält das Feld den getippten Text selbst: Zeichnete es den Wert des ViewModels, spränge ein
    geleertes Feld sofort zurück. Ein leeres Feld meldet <c>null</c>; Unvollständiges („-“) meldet nichts, beim Verlassen
    zeigt das Feld wieder den Wert. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text"
            placeholder="@Platzhalter"
            aria-invalid="@(_fehlertext is null ? null : "true")"

@@ -6,10 +6,12 @@
         <span class="klappbereich-titel">@Titel</span>
         <span class="nebentext" data-testid="@($"{Kennung}Zusammenfassung")">@Zusammenfassung</span>
     </button>
-    @if (Offen)
+    @if (Offen || ImDom)
     {
-        <div id="@InhaltId" class="klappbereich-inhalt">
-            @ChildContent
+        <div id="@InhaltId" class="klappbereich-inhalt" hidden="@(!Offen)">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
         </div>
     }
 </section>
@@ -23,6 +25,11 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     /// <summary>Zusätzliche Klasse am Abschnitt für seitenspezifisches CSS.</summary>
     [Parameter] public string? Klasse { get; set; }
+    /// <summary>Inhalt auch zugeklappt rendern (nur versteckt): So kennt die Meldungsleiste die Felder darin und kann
+    /// hineinspringen, wie in WinUI, wo der Expander seinen Inhalt behält.</summary>
+    [Parameter] public bool ImDom { get; set; }
+
+    internal Task OeffnenAsync() => Offen ? Task.CompletedTask : OffenChanged.InvokeAsync(true);
 
     private string InhaltId => $"{FeldRahmen.IdAus(Kennung)}-inhalt";
 }

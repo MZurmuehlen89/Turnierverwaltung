@@ -4,7 +4,7 @@
    des ViewModels, spränge ein geleertes Feld ("3" löschen, um "2" zu tippen) sofort auf "3" zurück. Nur ganze Zahlen
    gehen ins ViewModel; bleibt beim Verlassen etwas Unvollständiges stehen ("", "-"), zeigt das Feld wieder dessen
    Wert. Ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@_text"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
