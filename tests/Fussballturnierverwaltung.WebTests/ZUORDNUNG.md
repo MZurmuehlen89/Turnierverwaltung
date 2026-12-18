@@ -48,7 +48,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |
 | `PunkteuebernahmeFormularTests` | — | Bereich #799 | Auswahl „Punkteübernahme“ im Rundenformular |
 | `PunktevortragTabelleTests` | — | Bereich #803 | Spalte „Vortrag“ der Tabelle |
-| `RanglistenPflegeTests` | — | Bereich #798 | Ranglisten-Editor |
+| `RanglistenPflegeTests` | `RanglistenTests` | Playwright | alle acht Abläufe (anlegen über die Suchbox, umsortieren und entfernen, Punkte, in der Liste suchen, Abschnitte, Pokalsieger, Länder-Rangliste, löschen) mit Datenbankprüfung, dazu das Ziehen mit der Maus; Regeln prüfen `RanglistenViewModelTests` und `RanglistenEintraegeViewModelTests`, Zustände und Tastatur die bUnit-Tests der Seite und ihrer Bausteine |
 | `RegelwerkePflegeTests` | `RegelwerkeTests` | Playwright | Anlegen, Speichern, Neuladen, Löschen mit Datenbankprüfung; Hinweistexte und Live-Prüfung des Punktesystems prüft `RegelwerkeViewModelTests` als ViewModel-Test |
 | `RundenVonHandTests` | — | Bereich #799 | Runden eines Turniers ohne Vorlage pflegen |
 | `SchweizerSystemTests` | — | Bereich #803 | Schweizer System im Spielplan |
