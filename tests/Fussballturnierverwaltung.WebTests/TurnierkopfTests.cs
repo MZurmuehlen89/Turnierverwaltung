@@ -113,6 +113,22 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
     }
 
     [Fact]
+    public async Task Seitenwechsel_BehaeltDasGewaehlteTurnier()
+    {
+        var gewaehlt = TurniereSeite.EindeutigerName();
+        await _seite.AnlegenAsync(gewaehlt);
+        await _seite.AnlegenAsync(TurniereSeite.EindeutigerName());
+        await _seite.Zeile(gewaehlt).ClickAsync();
+        await Expect(_seite.Feld("Name")).ToHaveValueAsync(gewaehlt);
+
+        await _sitzung.Seite.GetByTestId("Navigation.Mannschaften").ClickAsync();
+        await Expect(_seite.Formular).ToHaveCountAsync(0);
+        await _seite.OeffnenAsync();
+
+        await Expect(_seite.Feld("Name")).ToHaveValueAsync(gewaehlt);
+    }
+
+    [Fact]
     public async Task Loeschen_FragtNachUndEntferntErstNachBestaetigung()
     {
         var name = TurniereSeite.EindeutigerName();

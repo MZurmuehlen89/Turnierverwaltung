@@ -37,6 +37,27 @@ public sealed class KontingenteTests(WebServer server, ChromiumBrowser browser) 
         await Expect(TurniereSeite.Gewaehlt(Land(zeile))).ToHaveTextAsync(land);
     }
 
+    /// <summary>Altdaten: Ein von Hand angelegtes Turnier hat keine Runden und damit keine Eingangskapazität.</summary>
+    [Fact]
+    public async Task TurnierOhneRunden_NimmtKontingenteOhneFehlerUndOhneKapazitaetshinweis()
+    {
+        var name = TurniereSeite.EindeutigerName();
+        await _seite.AnlegenAsync(name);
+        await TurniereSeite.WaehlenAsync(_seite.Feld("Mannschaftsart"), "Nur Vereine");
+        await _seite.SpeichernAsync();
+        await _seite.Feld("QuotenKopf").ClickAsync();
+
+        await LandHinzufuegenAsync(0, "Deutschland");
+        await TurniereSeite.WaehlenAsync(Spielklasse(0), BUNDESLIGA);
+        await Anzahl(0).FillAsync("4");
+        await Expect(Ergibt(0)).ToHaveTextAsync("Bundesliga, Plätze 1–4");
+
+        await Expect(_seite.Meldungen).ToHaveCountAsync(0);
+        await Expect(_sitzung.Seite.GetByText("Eingangskapazität")).ToHaveCountAsync(0);
+        await _seite.SpeichernAsync();
+        (await GespeicherteKontingenteAsync(name)).Should().Be(1);
+    }
+
     /// <summary>Kontingent bis Platz 4 und der Pokalsieger, der dahinter nachrückt; beide bleiben nach Speichern und
     /// erneutem Öffnen, das entfernte ist danach weg.</summary>
     [Fact]
