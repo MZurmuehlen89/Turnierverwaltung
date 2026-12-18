@@ -16,9 +16,6 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
     private const int LAEUFE = 5;
     private const string SUCHBEGRIFF = "Bayern";
 
-    private const string ZEIT_NEHMEN =
-        "art => { window.__t0 = 0; document.addEventListener(art, () => { window.__t0 = performance.now(); }, { capture: true, once: true }); }";
-
     private const string FERTIG_NACH_ZWEI_BILDERN = "requestAnimationFrame(() => requestAnimationFrame(() => fertig(performance.now() - window.__t0)))";
 
     private const string LISTE_BEDIENBAR = $$"""
@@ -85,10 +82,10 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
         {
             await seite.GetByTestId("Navigation.Mannschaften").ClickAsync();
             await seite.GetByTestId("Mannschaften.Formular").WaitForAsync();
-            await seite.EvaluateAsync(ZEIT_NEHMEN, "click");
+            await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
             var messung = seite.EvaluateAsync<double>(LISTE_BEDIENBAR);
             await ranglisten.Menueeintrag.ClickAsync();
-            oeffnen.Add(await Ablauf(messung, "Menüklick"));
+            oeffnen.Add(await Messhilfe.Ablauf(messung, "Menüklick"));
         }
 
         // Auswahl der größten Rangliste: zwischen den Läufen eine kleine wählen, damit die Tabelle neu entsteht
@@ -101,10 +98,10 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
         {
             await ranglisten.Zeile(klein).ClickAsync();
             await ranglisten.Tabelle.WaitForAsync();
-            await seite.EvaluateAsync(ZEIT_NEHMEN, "click");
+            await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
             var messung = seite.EvaluateAsync<double>(TABELLE_STEHT, anzahl);
             await ranglisten.Zeile(name).ClickAsync();
-            auswahl.Add(await Ablauf(messung, "Auswahl"));
+            auswahl.Add(await Messhilfe.Ablauf(messung, "Auswahl"));
         }
 
         // ↑/↓ mit einer Markierung: der Eintrag in der Mitte rückt einen Rang nach unten, dann wieder nach oben
@@ -115,15 +112,15 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
         var hoch = new List<double>();
         for (var lauf = 0; lauf < LAEUFE; lauf++)
         {
-            await seite.EvaluateAsync(ZEIT_NEHMEN, "click");
+            await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
             var messungRunter = seite.EvaluateAsync<double>(RANG_ERREICHT, new object[] { mitte, rang + 1 });
             await ranglisten.Feld("Runter").ClickAsync();
-            runter.Add(await Ablauf(messungRunter, "Runter"));
+            runter.Add(await Messhilfe.Ablauf(messungRunter, "Runter"));
 
-            await seite.EvaluateAsync(ZEIT_NEHMEN, "click");
+            await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
             var messungHoch = seite.EvaluateAsync<double>(RANG_ERREICHT, new object[] { mitte, rang });
             await ranglisten.Feld("Hoch").ClickAsync();
-            hoch.Add(await Ablauf(messungHoch, "Hoch"));
+            hoch.Add(await Messhilfe.Ablauf(messungHoch, "Hoch"));
         }
 
         // Tippen in die Suchbox „Hinzufügen“, Zeichen für Zeichen; Median über alle Zeichen und Läufe
@@ -138,7 +135,7 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
             {
                 var vorher = await seite.GetByTestId("Ranglisten.Hinzufuegen.Vorschlaege").TextContentAsync(new() { Timeout = 500 })
                     .ContinueWith(t => t.IsCompletedSuccessfully ? t.Result ?? "" : "");
-                await seite.EvaluateAsync(ZEIT_NEHMEN, "input");
+                await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "input");
                 var messung = seite.EvaluateAsync<double>(VORSCHLAEGE_NACHGEZOGEN, vorher);
                 await seite.Keyboard.TypeAsync(SUCHBEGRIFF[stelle - 1].ToString());
                 // Bleiben die Vorschläge für das neue Zeichen gleich, ändert sich der Text nie: das Zeichen zählt nicht
@@ -162,20 +159,11 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
         return (name, anzahl);
     }
 
-    /// <summary>Begrenzt eine Messung: ein nie erfüllter Zustand soll scheitern statt hängen.</summary>
-    private static async Task<double> Ablauf(Task<double> messung, string was)
-    {
-        try { return await messung.WaitAsync(TimeSpan.FromSeconds(20)); }
-        catch (TimeoutException) { throw new TimeoutException($"Zustand nie erreicht: {was}"); }
-    }
-
     public static bool NichtAktiv => !MessungAktiv.Aktiv;
-
-    private static double Median(IReadOnlyList<double> werte) => werte.Order().ElementAt(werte.Count / 2);
 
     private static string Zeile(string name, IReadOnlyList<double> werte, double ziel) =>
         string.Create(CultureInfo.InvariantCulture,
-            $"{name}: Median {Median(werte):0} ms (Ziel < {ziel:0} ms, {(Median(werte) < ziel ? "erreicht" : "VERFEHLT")}); " +
+            $"{name}: Median {Messhilfe.Median(werte):0} ms (Ziel < {ziel:0} ms, {(Messhilfe.Median(werte) < ziel ? "erreicht" : "VERFEHLT")}); " +
             $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
 
     private sealed record Messwerte(List<double> Oeffnen, List<double> Auswahl, List<double> Runter, List<double> Hoch,

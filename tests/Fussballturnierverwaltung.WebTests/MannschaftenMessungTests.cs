@@ -25,10 +25,6 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
     private const int LAEUFE = 5;
     private const string SUCHBEGRIFF = "Bayern";
 
-    // Der Handler nimmt nur das nächste Ereignis dieser Art (once), die Zeit steht dann in window.__t0.
-    private const string ZEIT_NEHMEN =
-        "art => { window.__t0 = 0; document.addEventListener(art, () => { window.__t0 = performance.now(); }, { capture: true, once: true }); }";
-
     private const string LISTE_BEDIENBAR = """
         erwartet => new Promise(fertig => {
             // Lange Listen sind virtualisiert: die Gesamtzahl steht in aria-setsize der gebauten Zeilen
@@ -74,7 +70,7 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
                 var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, $"m{lauf}");
                 offen.Add(sitzung);
                 var seite = sitzung.Seite;
-                await seite.EvaluateAsync(ZEIT_NEHMEN, "click");
+                await seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
                 var messung = seite.EvaluateAsync<double>(LISTE_BEDIENBAR, gesamt);
                 await new MannschaftenSeite(seite).Menueeintrag.ClickAsync();
                 oeffnen.Add(await messung);
@@ -89,7 +85,7 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
             for (var lauf = 1; lauf <= LAEUFE; lauf++)
             {
                 var name = await EintragMitteAnzeigenAsync(seite0, lauf * gesamt / (LAEUFE + 1));
-                await seite0.EvaluateAsync(ZEIT_NEHMEN, "click");
+                await seite0.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "click");
                 var messung = seite0.EvaluateAsync<double>(FORMULAR_GEFUELLT, name);
                 await mannschaften.Zeile(name).First.ClickAsync();
                 auswahl.Add(await messung);
@@ -99,12 +95,12 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
             var suche = new List<double>();
             for (var lauf = 0; lauf < LAEUFE; lauf++)
             {
-                await seite0.EvaluateAsync(ZEIT_NEHMEN, "input");
+                await seite0.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "input");
                 var messung = seite0.EvaluateAsync<double>(LISTE_BEDIENBAR, treffer);
                 await mannschaften.Feld("Suche").FillAsync(SUCHBEGRIFF);
                 suche.Add(await messung);
 
-                await seite0.EvaluateAsync(ZEIT_NEHMEN, "input");
+                await seite0.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, "input");
                 var zurueck = seite0.EvaluateAsync<double>(LISTE_BEDIENBAR, gesamt);
                 await mannschaften.Feld("Suche").FillAsync("");
                 await zurueck;
@@ -133,11 +129,9 @@ public sealed class MannschaftenMessungTests(WebServer server, ChromiumBrowser b
 
     public static bool NichtAktiv => !MessungAktiv.Aktiv;
 
-    private static double Median(IReadOnlyList<double> werte) => werte.Order().ElementAt(werte.Count / 2);
-
     private static string Zeile(string name, IReadOnlyList<double> werte, double ziel) =>
         string.Create(CultureInfo.InvariantCulture,
-            $"{name}: Median {Median(werte):0} ms (Ziel ≤ {ziel:0} ms, {(Median(werte) <= ziel ? "erreicht" : "VERFEHLT")}); " +
+            $"{name}: Median {Messhilfe.Median(werte):0} ms (Ziel ≤ {ziel:0} ms, {(Messhilfe.Median(werte) <= ziel ? "erreicht" : "VERFEHLT")}); " +
             $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
 
     private static void Bericht(long gesamt, long treffer, (List<double> Oeffnen, List<double> Auswahl, List<double> Suche) zeiten,

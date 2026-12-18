@@ -1,0 +1,101 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Fussballturnierverwaltung.WebTests;
+
+/// <summary>Griffe auf die Seite Turniere (#799) für die Szenarien und die Messung. Nur Suchen und Bedienen, keine
+/// Prüfungen. Die Kennungen sind die AutomationIds der WinUI (<c>Turniere.*</c>, <c>Turnierkopf.*</c>).</summary>
+public sealed class TurniereSeite(IPage seite)
+{
+    public const string VORLAGE = "UEFA Conference League";
+    public const string VARIANTE = "36 Teams · ab 2024/25";
+
+    public ILocator Neu => seite.GetByTestId("Befehlsleiste.Neu");
+
+    public ILocator Speichern => seite.GetByTestId("Befehlsleiste.Speichern");
+
+    public ILocator Abbrechen => seite.GetByTestId("Befehlsleiste.Abbrechen");
+
+    public ILocator Loeschen => seite.GetByTestId("Befehlsleiste.Loeschen");
+
+    public ILocator AusVorlage => seite.GetByTestId("Befehlsleiste.AusVorlageErstellen");
+
+    public ILocator Menueeintrag => seite.GetByTestId("Navigation.Turniere");
+
+    public ILocator Formular => seite.GetByTestId("Turnierkopf.Formular");
+
+    public ILocator Liste => seite.GetByTestId("Turniere.Liste");
+
+    public ILocator ListeNamen => Liste.GetByTestId("Turniere.ListeName");
+
+    public ILocator Feld(string name) => seite.GetByTestId($"Turnierkopf.{name}");
+
+    /// <summary>Der gewählte Text eines Auswahlfelds.</summary>
+    public static ILocator Gewaehlt(ILocator auswahl) => auswahl.Locator("option:checked");
+
+    public static Task WaehlenAsync(ILocator auswahl, string text) =>
+        auswahl.SelectOptionAsync(new SelectOptionValue { Label = text });
+
+    public ILocator Meldungen => Feld("Meldungen");
+
+    public ILocator Meldung(string text) => Feld("Fehler").Filter(new LocatorFilterOptions { HasText = text });
+
+    public ILocator Zeile(string name) => Liste.GetByRole(AriaRole.Option).Filter(
+        new LocatorFilterOptions { Has = seite.GetByTestId("Turniere.ListeName").GetByText(name, new LocatorGetByTextOptions { Exact = true }) });
+
+    public async Task OeffnenAsync()
+    {
+        await Menueeintrag.ClickAsync();
+        await Expect(Formular).ToBeVisibleAsync();
+        await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
+        await Expect(seite.Locator(".platzhalter-zeile")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Verlässt die Seite und öffnet sie neu: danach steht der gespeicherte Stand aus der Datenbank da.</summary>
+    public async Task ErneutOeffnenAsync()
+    {
+        await seite.GetByTestId("Navigation.Mannschaften").ClickAsync();
+        await Expect(seite.GetByTestId("Mannschaften.Formular")).ToBeVisibleAsync();
+        await OeffnenAsync();
+    }
+
+    /// <summary>Wählt das Turnier über die Suche (lange Listen bauen nur sichtbare Zeilen) und wartet auf den Kopf.</summary>
+    public async Task AuswaehlenAsync(string name)
+    {
+        await seite.GetByTestId("Turniere.Suche").FillAsync(name);
+        await Zeile(name).ClickAsync();
+        await Expect(Feld("Name")).ToHaveValueAsync(name);
+    }
+
+    /// <summary>„Speichern“ und warten, bis „Ungespeicherte Änderungen“ verschwunden ist.</summary>
+    public async Task SpeichernAsync()
+    {
+        await Speichern.ClickAsync();
+        await Expect(seite.GetByTestId("Hauptfenster.Ungespeichert")).ToHaveCountAsync(0);
+    }
+
+    public async Task AnlegenAsync(string name, int mannschaften = 8)
+    {
+        await Neu.ClickAsync();
+        await Feld("Name").FillAsync(name);
+        await Feld("Saison").FillAsync("2027");
+        await Feld("Mannschaftsanzahl").FillAsync(mannschaften.ToString());
+        await SpeichernAsync();
+        await Expect(Zeile(name)).ToBeVisibleAsync();
+    }
+
+    /// <summary>Legt über „Aus Vorlage erstellen“ ein echtes Turnier an und wartet, bis es gewählt ist. Der Name kommt
+    /// nach der Saison, weil die Saison den vorgeschlagenen Namen überschreibt.</summary>
+    public async Task AusVorlageAnlegenAsync(string name, string vorlage = VORLAGE, string variante = VARIANTE)
+    {
+        await AusVorlage.ClickAsync();
+        await WaehlenAsync(seite.GetByTestId("AusVorlage.Vorlage"), $"{vorlage} – {variante}");
+        await seite.GetByTestId("AusVorlage.Saison").FillAsync("2027");
+        await seite.GetByTestId("AusVorlage.Name").FillAsync(name);
+        await seite.GetByTestId("AusVorlage.Erstellen").ClickAsync();
+        await Expect(seite.GetByTestId("AusVorlage.Erstellen")).ToHaveCountAsync(0);
+        await Expect(Feld("Name")).ToHaveValueAsync(name);
+    }
+
+    public static string EindeutigerName() => $"WebTest {Guid.NewGuid().ToString("N")[..8]}";
+}
