@@ -307,7 +307,7 @@ public class AuswahlListeVirtualisierungTests
         eingabe.Change("");
 
         gemeldet.Should().HaveCount(2);
-        gemeldet[0]!.Value.Date.Should().Be(new DateTime(2027, 1, 2));
+        gemeldet[0]!.Value.Date.Should().Be(new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Unspecified));
         gemeldet[1].Should().BeNull();
     }
 
