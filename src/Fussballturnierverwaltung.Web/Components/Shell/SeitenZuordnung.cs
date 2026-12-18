@@ -14,6 +14,7 @@ public static class SeitenZuordnung
         [typeof(MannschaftenViewModel)] = typeof(MannschaftenSeite),
         [typeof(LaenderUndVerbaendeViewModel)] = typeof(LaenderUndVerbaendeSeite),
         [typeof(RanglistenViewModel)] = typeof(RanglistenSeite),
+        [typeof(TurnierlisteViewModel)] = typeof(TurniereSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

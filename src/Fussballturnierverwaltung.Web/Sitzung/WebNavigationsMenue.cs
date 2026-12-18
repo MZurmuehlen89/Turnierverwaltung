@@ -20,5 +20,13 @@ public sealed class WebNavigationsMenue : INavigationsMenue
                 NavigationsEintrag.Erstellen<RanglistenViewModel>(navigation, "Ranglisten", "Ranglisten"),
             ],
         },
+        new()
+        {
+            Titel = "Turniere",
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<TurnierlisteViewModel>(navigation, "Turniere", "Turniere"),
+            ],
+        },
     ];
 }

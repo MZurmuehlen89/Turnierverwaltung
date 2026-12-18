@@ -4,7 +4,7 @@
 @* Auswahlfeld als <select> mit Feldfehler (#797): Das Muster der Regelwerke-Seite (Index-Abbildung statt Objekt im Attribut),
    gebraucht für Kontinent, Verband, Rangliste, Land, Art und die Filter. Mit <see cref="LeerText"/> gibt es einen Eintrag
    für „nichts gewählt“ (liefert <c>default</c>). *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <select id="@_id" class="feld-eingabe" data-testid="@Kennung" value="@_index" @onchange="GewaehltAsync"
             disabled="@Gesperrt" aria-invalid="@(_fehlertext is null ? null : "true")"
             aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))">
@@ -26,6 +26,9 @@
 @code {
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    /// <summary>Element-Id, wenn die Kennung mehrfach vorkommt (Zeilen einer Liste); sonst aus der Kennung.</summary>
+    [Parameter] public string? ElementId { get; set; }
+    [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<T> Optionen { get; set; } = [];
     [Parameter, EditorRequired] public Func<T, string> Text { get; set; } = null!;
     [Parameter] public T? Gewaehlt { get; set; }
@@ -42,7 +45,7 @@
 
     protected override void OnParametersSet()
     {
-        _id = FeldRahmen.IdAus(Kennung);
+        _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
         _index = Gewaehlt is null ? -1 : IndexVon(Gewaehlt);
     }

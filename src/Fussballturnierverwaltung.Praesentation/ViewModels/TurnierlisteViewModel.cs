@@ -27,6 +27,9 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
     public TurnierTabKoordinator TabKoordinator { get; }
 
+    /// <summary>Stammdaten und Turnierliste werden noch geladen (die Web-Seite zeichnet schon davor, #799).</summary>
+    public bool IstLadend { get; private set => SetProperty(ref field, value); } = true;
+
     /// <summary>Runden/Übergänge/Vorbelegung dürfen erst bearbeitet werden, sobald ein Turnier gewählt UND
     /// gespeichert ist (eine neu angelegte, noch nicht gespeicherte Instanz hat keine Id, Runden können ihr
     /// noch nicht zugeordnet werden). Das feinere Status-Gating (Geplant/Vorlage vs. Auslosung/Laufend/…)
@@ -154,9 +157,17 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
     public override async Task AktivierenAsync()
     {
-        await TurnierkopfVm.StammdatenLadenAsync();
-        using (_logger.Vorgang("Turniere: Turnierliste laden (Seite geöffnet)", "Turniere werden geladen …"))
-            await TabKoordinator.AktivierenAsync();
+        IstLadend = true;
+        try
+        {
+            await TurnierkopfVm.StammdatenLadenAsync();
+            using (_logger.Vorgang("Turniere: Turnierliste laden (Seite geöffnet)", "Turniere werden geladen …"))
+                await TabKoordinator.AktivierenAsync();
+        }
+        finally
+        {
+            IstLadend = false;
+        }
 
         // TabKoordinator.AktivierenAsync() löst den initialen Tab-Reload bewusst NICHT selbst über
         // AusgewaehlteInstanzGesetzt aus (siehe dortige Doku) — sonst gälte die Seite als "aktiv", bevor

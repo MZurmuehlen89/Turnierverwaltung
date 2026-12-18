@@ -321,6 +321,7 @@ textarea.feld-eingabe { resize: vertical; }
     .menue-eintrag { width: auto; }
     .kopf, .seite { padding-left: 12px; padding-right: 12px; }
     .zwei-spalten { flex-direction: column; align-items: stretch; }
+    .turniere-liste { flex-basis: auto; }
     .auswahlliste { max-height: 40vh; }
 }
 
@@ -427,6 +428,14 @@ textarea.feld-eingabe { resize: vertical; }
 .klappbereich-inhalt { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; }
 
 .klappbereich-inhalt[hidden] { display: none; }
+
+/* Turniere (#799): Liste schmal, Formular breit; Zeilenlisten im Klappbereich */
+.turniere-liste { flex-grow: 0; flex-basis: 280px; }
+.zeilenliste { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.zeilenliste-zeile { display: flex; gap: 6px; align-items: center; align-self: stretch; }
+.zeilenliste-zeile > .feld { flex: 1; }
+.haken { display: flex; gap: 8px; align-items: center; }
+.klappbereich-inhalt .feldreihe > .zeilenliste { flex: 1 1 220px; }
 
 /* Meldungsleiste (#799): bleibt beim Scrollen oben im Formular stehen */
 .meldungsleiste {
