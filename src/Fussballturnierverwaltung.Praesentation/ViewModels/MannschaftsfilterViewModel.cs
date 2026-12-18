@@ -66,9 +66,15 @@ public partial class MannschaftsfilterViewModel(bool mitAlleOption = true) : Obs
     public void AlleVorschlaegeZeigen() => VorschlaegeSetzen("");
 
     /// <summary>Eingabe bestätigt: der gewählte Vorschlag, sonst der erste Treffer; leere Eingabe = alle (ohne
-    /// „Alle Mannschaften“ bleibt die bisherige Wahl).</summary>
+    /// „Alle Mannschaften“ bleibt die bisherige Wahl). Steht unverändert die gewählte Mannschaft im Feld, ändert sich
+    /// nichts: die Vorschläge sind dann ungefiltert, der erste wäre ein beliebiger anderer.</summary>
     public Task BestaetigenAsync(MannschaftsOption? vorschlag)
     {
+        if (vorschlag is null && SuchText == Gewaehlt?.Name)
+        {
+            EingabeVerwerfen();
+            return Task.CompletedTask;
+        }
         var ziel = vorschlag ?? (SuchText.Trim().Length > 0 ? Vorschlaege.FirstOrDefault()
                                  : mitAlleOption ? MannschaftsOption.Alle : null);
         if (ziel is null)

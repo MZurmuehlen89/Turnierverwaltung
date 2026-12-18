@@ -55,6 +55,8 @@
     [Parameter] public Func<T, string?>? Trennband { get; set; }
     [Parameter] public string? TrennbandKennung { get; set; }
 
+    private const int ZEILENHOEHE = 38;
+
     private string _id = "";
     private HashSet<T> _markiert = [];
     private IReadOnlyList<T>? _uebernommen;
@@ -81,11 +83,14 @@
     }
 
     // Entfernte oder neu geladene Zeilen sind keine Markierung mehr; das ViewModel erfährt es wie bei der ListView.
+    // Fokus und Anker werden auch ohne Markierung begrenzt: eine kürzere Liste ließe sie sonst hinter das Ende zeigen.
     private async Task VerschwundeneAbwaehlenAsync()
     {
-        if (_markiert.Count == 0) return;
-        var vorhanden = new HashSet<T>(Eintraege);
-        if (_markiert.RemoveWhere(z => !vorhanden.Contains(z)) > 0) await MeldenAsync();
+        if (_markiert.Count > 0)
+        {
+            var vorhanden = new HashSet<T>(Eintraege);
+            if (_markiert.RemoveWhere(z => !vorhanden.Contains(z)) > 0) await MeldenAsync();
+        }
         _fokus = Math.Min(_fokus, Eintraege.Count - 1);
         _anker = Math.Min(_anker, Eintraege.Count - 1);
     }
@@ -211,6 +216,6 @@
         if (!_sichtbarMachen) return;
         _sichtbarMachen = false;
         if (_fokus >= 0 && _fokus < Eintraege.Count)
-            await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", ZeilenId(_fokus), _id, _fokus, 38);
+            await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", ZeilenId(_fokus), _id, _fokus, ZEILENHOEHE);
     }
 }

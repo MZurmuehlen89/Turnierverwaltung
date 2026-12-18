@@ -106,7 +106,8 @@ public class RanglistenSeiteTests
 
         seite.Find("[data-testid='Ranglisten.Art']").Change("1");
 
-        vm.Art.Should().Be(RanglistenArt.Laender);
+        // Das Ereignis läuft über den Renderer und ist nicht zwingend schon verarbeitet
+        seite.WaitForAssertion(() => vm.Art.Should().Be(RanglistenArt.Laender));
         vm.MitLigapyramide.Should().BeFalse();
     }
 

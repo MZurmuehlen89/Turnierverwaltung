@@ -310,4 +310,20 @@ public class AuswahlListeVirtualisierungTests
         gemeldet[0]!.Value.Date.Should().Be(new DateTime(2027, 1, 2));
         gemeldet[1].Should().BeNull();
     }
+
+    [Theory]
+    [InlineData("0001-01-01")]
+    [InlineData("9999-12-31")]
+    public async Task DatumFeld_WerteAmRandDesBereichs_WerdenNichtGemeldet(string eingabe)
+    {
+        await using var kontext = new BunitContext();
+        var gemeldet = new List<DateTimeOffset?>();
+        var feld = kontext.Render<DatumFeld>(p => p
+            .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Ranglisten.Datum")
+            .Add(f => f.WertChanged, (DateTimeOffset? neu) => gemeldet.Add(neu)));
+
+        feld.Find("input").Change(eingabe);
+
+        gemeldet.Should().BeEmpty("sonst bräche die Sitzung ab oder das Feld leerte sich beim Tippen");
+    }
 }

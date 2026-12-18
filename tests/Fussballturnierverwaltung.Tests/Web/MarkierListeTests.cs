@@ -209,6 +209,21 @@ public class MarkierListeTests
         gelegt.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("ArrowUp")]
+    public void KuerzereListe_OhneMarkierung_LaesstDenFokusNichtHinterDemEnde(string taste)
+    {
+        using var kontext = new BunitContext();
+        var (liste, gemeldet, _) = Rendern(kontext);
+        Taste(liste, "End", strg: true); // nur der Fokus, nichts markiert
+
+        liste.Render(p => p.Add(c => c.Eintraege, new Eintrag[] { new("X"), new("Y") }));
+        Taste(liste, taste);
+
+        Namen(gemeldet[^1]).Should().HaveCount(1);
+    }
+
     // ── Aufbau ─────────────────────────────────────────────
 
     [Fact]

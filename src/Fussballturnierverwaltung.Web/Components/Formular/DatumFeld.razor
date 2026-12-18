@@ -31,10 +31,15 @@
         _text = Wert?.ToString(FORMAT, System.Globalization.CultureInfo.InvariantCulture) ?? "";
     }
 
-    private Task GeaendertAsync(ChangeEventArgs e) =>
-        WertChanged.InvokeAsync(
-            DateTime.TryParseExact(e.Value as string, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var datum)
-                ? new DateTimeOffset(datum)
-                : null);
+    private Task GeaendertAsync(ChangeEventArgs e)
+    {
+        if (!DateTime.TryParseExact(e.Value as string, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var datum))
+            return WertChanged.InvokeAsync(null);
+
+        // Beim Tippen der Jahreszahl meldet der Browser Zwischenwerte wie 0001-01-01. Am Rand des Wertebereichs passt
+        // der Zeitzonenversatz nicht mehr in DateTimeOffset (Ausnahme, die Sitzung bräche ab). Nichts melden statt null:
+        // sonst leerte sich das Feld unter den Fingern.
+        return datum.Year is > 1 and < 9999 ? WertChanged.InvokeAsync(new DateTimeOffset(datum)) : Task.CompletedTask;
+    }
 }

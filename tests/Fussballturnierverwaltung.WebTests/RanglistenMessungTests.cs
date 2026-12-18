@@ -147,7 +147,7 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
             }
         }
 
-        Bericht(name, anzahl, oeffnen, auswahl, runter, hoch, tippen, unveraendert);
+        Bericht(name, anzahl, new Messwerte(oeffnen, auswahl, runter, hoch, tippen), unveraendert);
     }
 
     private async Task<(string Name, int Anzahl)> GroessteRanglisteAsync()
@@ -178,16 +178,18 @@ public sealed class RanglistenMessungTests(WebServer server, ChromiumBrowser bro
             $"{name}: Median {Median(werte):0} ms (Ziel < {ziel:0} ms, {(Median(werte) < ziel ? "erreicht" : "VERFEHLT")}); " +
             $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
 
-    private static void Bericht(string name, int anzahl, List<double> oeffnen, List<double> auswahl, List<double> runter,
-        List<double> hoch, List<double> tippen, int unveraendert)
+    private sealed record Messwerte(List<double> Oeffnen, List<double> Auswahl, List<double> Runter, List<double> Hoch,
+        List<double> Tippen);
+
+    private static void Bericht(string name, int anzahl, Messwerte werte, int unveraendert)
     {
         var text = new StringBuilder();
         text.AppendLine(CultureInfo.InvariantCulture, $"Rangliste „{name}“ mit {anzahl} Einträgen. Läufe je Messung: {LAEUFE}.");
-        text.AppendLine(Zeile("Menüklick bis Liste bedienbar", oeffnen, 1000));
-        text.AppendLine(Zeile("Auswahl der Rangliste bis Tabelle steht", auswahl, 500));
-        text.AppendLine(Zeile("↓ mit einer Markierung", runter, 300));
-        text.AppendLine(Zeile("↑ mit einer Markierung", hoch, 300));
-        text.AppendLine(Zeile($"Tippen in die Suchbox („{SUCHBEGRIFF}“, je Zeichen)", tippen, 200));
+        text.AppendLine(Zeile("Menüklick bis Liste bedienbar", werte.Oeffnen, 1000));
+        text.AppendLine(Zeile("Auswahl der Rangliste bis Tabelle steht", werte.Auswahl, 500));
+        text.AppendLine(Zeile("↓ mit einer Markierung", werte.Runter, 300));
+        text.AppendLine(Zeile("↑ mit einer Markierung", werte.Hoch, 300));
+        text.AppendLine(Zeile($"Tippen in die Suchbox („{SUCHBEGRIFF}“, je Zeichen)", werte.Tippen, 200));
         if (unveraendert > 0) text.AppendLine($"({unveraendert} Zeichen ohne Änderung der Vorschläge, nicht gezählt)");
         var datei = Path.Combine(WebTestUmgebung.ArtefaktOrdner, "messung-ranglisten.txt");
         File.WriteAllText(datei, text.ToString());

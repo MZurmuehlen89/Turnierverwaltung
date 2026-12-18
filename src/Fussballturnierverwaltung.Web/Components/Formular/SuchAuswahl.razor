@@ -99,7 +99,12 @@
 
     private string OptionId(int index) => $"{_listeId}-{index}";
 
-    private void Oeffnen() => _offen = true;
+    // Steht noch die gewählte Mannschaft im Feld, klappt die ganze Liste auf, nicht die Treffer der letzten Suche.
+    private void Oeffnen()
+    {
+        if (ViewModel.SuchText == (ViewModel.Gewaehlt?.Name ?? "")) ViewModel.AlleVorschlaegeZeigen();
+        _offen = true;
+    }
 
     private void FokusGewonnen()
     {

@@ -169,6 +169,38 @@ public class SuchAuswahlTests
         box.Find("[role='option'] img.bild").GetAttribute("src").Should().StartWith("/bild/");
     }
 
+    [Fact]
+    public void KlickNachDerWahl_ZeigtWiederAlleVorschlaege()
+    {
+        using var kontext = new BunitContext();
+        var (box, vm, _) = Rendern(kontext);
+        vm.WahlAngefordert = option =>
+        {
+            vm.Anzeigen(option);
+            return Task.CompletedTask;
+        };
+        box.Find(FELD).Input("bay");
+        box.Find("[role='option']").Click();
+
+        box.Find(FELD).Click();
+
+        Namen(box).Should().Equal("Augsburg", "Bayern", "Celtic");
+    }
+
+    [Fact]
+    public void Enter_MitUnveraenderterWahl_AendertNichts()
+    {
+        using var kontext = new BunitContext();
+        var (box, vm, gewaehlt) = Rendern(kontext);
+        vm.Anzeigen(new MannschaftsOption(2, "Bayern", null));
+        box.Find(FELD).Focus();
+
+        box.Find(FELD).KeyDown("Enter");
+
+        gewaehlt.Should().BeEmpty();
+        vm.SuchText.Should().Be("Bayern");
+    }
+
     // ── Hilfen ─────────────────────────────────────────────
 
     private static IReadOnlyList<string> Namen(IRenderedComponent<SuchAuswahl> box) =>
