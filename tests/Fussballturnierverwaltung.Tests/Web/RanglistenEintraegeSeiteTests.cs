@@ -202,7 +202,7 @@ public class RanglistenEintraegeSeiteTests
         var vm = kontext.Services.GetRequiredService<RanglistenViewModel>();
         await vm.AktivierenAsync();
         var seite = kontext.Render<RanglistenSeite>(p => p.Add(s => s.ViewModel, vm));
-        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']").First().Click();
+        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0].Click();
         seite.WaitForElement(TABELLE);
         return (seite, vm);
     }

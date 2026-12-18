@@ -109,7 +109,7 @@ public class RanglistenLigapyramideSeiteTests
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.AbschnittZeile']").Should().HaveCount(3));
         vm.IsDirty.Should().BeTrue();
-        seite.FindAll("[data-testid='Ranglisten.AbschnittVonPlatz']").Last().TextContent.Should().Be("6");
+        seite.FindAll("[data-testid='Ranglisten.AbschnittVonPlatz']")[^1].TextContent.Should().Be("6");
 
         seite.FindAll("[data-testid='Ranglisten.AbschnittEntfernen']")[0].Click();
 
@@ -210,7 +210,7 @@ public class RanglistenLigapyramideSeiteTests
         var vm = kontext.Services.GetRequiredService<RanglistenViewModel>();
         await vm.AktivierenAsync();
         var seite = kontext.Render<RanglistenSeite>(p => p.Add(s => s.ViewModel, vm));
-        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']").First().Click();
+        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0].Click();
         seite.WaitForElement(KOPF);
         return (seite, vm);
     }

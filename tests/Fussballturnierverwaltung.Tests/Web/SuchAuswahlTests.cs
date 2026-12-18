@@ -157,6 +157,18 @@ public class SuchAuswahlTests
         box.Find(".suchauswahl-mehr").TextContent.Should().Contain("150 weitere");
     }
 
+    [Fact]
+    public void Vorschlag_MitWappen_ZeigtDasBild()
+    {
+        using var kontext = new BunitContext();
+        var (box, _, _) = Rendern(kontext,
+            [new Mannschaft { Id = 1, Name = "Augsburg", Kurzname = "FCA", Wappen = [1, 2, 3] }]);
+
+        box.Find(FELD).Focus();
+
+        box.Find("[role='option'] img.bild").GetAttribute("src").Should().StartWith("/bild/");
+    }
+
     // ── Hilfen ─────────────────────────────────────────────
 
     private static IReadOnlyList<string> Namen(IRenderedComponent<SuchAuswahl> box) =>

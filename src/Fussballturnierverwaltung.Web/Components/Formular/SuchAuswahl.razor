@@ -1,4 +1,5 @@
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @implements IDisposable
 @inject IJSRuntime Js
 
@@ -26,7 +27,6 @@
             }
             @for (var i = 0; i < _vorschlaege.Count; i++)
             {
-                var index = i;
                 var option = _vorschlaege[i];
                 <div id="@OptionId(i)" role="option" class="auswahlliste-eintrag suchauswahl-eintrag"
                      aria-selected="@(i == _aktiv ? "true" : "false")"
