@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
@@ -11,6 +12,7 @@ using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components.Forms;
 using MudBlazor;
+using System.Reflection;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -87,6 +89,37 @@ public class WebDialogServiceTests
         anbieter.WaitForAssertion(() => anbieter.FindAll("[data-testid='AusVorlage.Erstellen']").Should().BeEmpty());
     }
 
+    /// <summary>Solange erstellt wird, schließt auch Escape den Dialog nicht: Die Seite wäre sonst wieder bedienbar, während
+    /// das Kopieren noch auf ihrem DbContext läuft. Scheitert das Erstellen, gilt Escape wieder.</summary>
+    [Fact]
+    public async Task AusVorlage_WaehrendDesErstellens_SchliesstAuchEscapeNicht()
+    {
+        var speichern = new TaskCompletionSource();
+        await using var kontext = KomponentenUmgebung.Erstellen(dienste => dienste.AddScoped(sp => BremsendesRepository.Um(
+            new TurnierInstanzRepository(sp.GetRequiredService<TurnierverwaltungDbContext>()), speichern.Task)));
+        var db = kontext.Services.GetRequiredService<TurnierverwaltungDbContext>();
+        db.Add(new TurnierInstanz { Name = "Stadtpokal", Status = TurnierStatus.Vorlage });
+        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var vm = VorlagenViewModel(kontext);
+        await anbieter.InvokeAsync(() => { _ = kontext.Services.GetRequiredService<WebDialogService>().AusVorlageErstellenAnzeigenAsync(vm); });
+        (await anbieter.WaitForElementAsync("[data-testid='AusVorlage.Saison']")).Input("2027");
+        await anbieter.WaitForAssertionAsync(() => anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeFalse());
+        DialogOptions Optionen() => ((IMudDialogInstance)anbieter.FindComponent<MudDialogContainer>().Instance).Options;
+
+        anbieter.Find("[data-testid='AusVorlage.Erstellen']").Click();
+
+        await anbieter.WaitForAssertionAsync(() => Optionen().CloseOnEscapeKey.Should().BeFalse());
+
+        speichern.SetException(new InvalidOperationException("Speichern gescheitert"));
+
+        await anbieter.WaitForAssertionAsync(() =>
+        {
+            anbieter.Find("[data-testid='AusVorlage.Fehler']").TextContent.Should().Contain("Speichern gescheitert");
+            Optionen().CloseOnEscapeKey.Should().BeTrue();
+        });
+    }
+
     private static AusVorlageErstellenViewModel VorlagenViewModel(BunitContext kontext) => new(
         kontext.Services.GetRequiredService<TurnierInstanzService>(), kontext.Services.GetRequiredService<TurnierKlonService>());
 
@@ -152,4 +185,23 @@ public class WebDialogServiceTests
 
         (await wahl!.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
     }
+}
+
+/// <summary>Das echte Turnier-Repository, nur <c>HinzufuegenAsync</c> liefert die Freigabe des Tests: ein langsames
+/// Speichern, das der Test beendet.</summary>
+public class BremsendesRepository : DispatchProxy
+{
+    private ITurnierInstanzRepository _echt = null!;
+    private Task _freigabe = Task.CompletedTask;
+
+    public static ITurnierInstanzRepository Um(ITurnierInstanzRepository echt, Task freigabe)
+    {
+        var proxy = Create<ITurnierInstanzRepository, BremsendesRepository>();
+        var bremse = (BremsendesRepository)(object)proxy;
+        (bremse._echt, bremse._freigabe) = (echt, freigabe);
+        return proxy;
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+        targetMethod!.Name == nameof(ITurnierInstanzRepository.HinzufuegenAsync) ? _freigabe : targetMethod.Invoke(_echt, args);
 }

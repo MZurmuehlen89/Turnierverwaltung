@@ -59,7 +59,12 @@
 
     private async Task ErstellenAsync()
     {
+        // Solange erstellt wird, auch Escape sperren: Die Seite wäre sonst wieder bedienbar, während das Kopieren noch auf
+        // ihrem DbContext läuft, und das vermeintlich abgebrochene Turnier entstünde trotzdem
+        var optionen = Dialog.Options;
+        await Dialog.SetOptionsAsync(optionen with { CloseOnEscapeKey = false });
         await AusfuehrenAsync(ViewModel.ErstellenCommand);
         if (ViewModel.ErstellteInstanz is not null) Dialog.Close();
+        else await Dialog.SetOptionsAsync(optionen);
     }
 }

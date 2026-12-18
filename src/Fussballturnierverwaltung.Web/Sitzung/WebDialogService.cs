@@ -73,7 +73,7 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
         var parameter = new DialogParameters<AusVorlageDialog> { { d => d.ViewModel, viewModel } };
         var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
         await ZeigenAsync<AusVorlageDialog>("Aus Vorlage erstellen", parameter, optionen);
-        // Escape während des Erstellens schließt den Dialog; der Aufrufer liest das Ergebnis erst, wenn es feststeht
+        // Endet die Sitzung während des Erstellens, liest der Aufrufer das Ergebnis trotzdem erst, wenn es feststeht
         if (viewModel.ErstellenCommand.ExecutionTask is { } laufend) await laufend;
     }
 

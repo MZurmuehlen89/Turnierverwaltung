@@ -133,6 +133,19 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
             .Should().Be(0);
     }
 
+    /// <summary>Schmal gestapelt ist die Listenkarte so hoch wie ihr Inhalt; die 280 px sind eine Spaltenbreite und gelten
+    /// nur nebeneinander.</summary>
+    [Fact]
+    public async Task SchmalesFenster_DieListenkarteIstNurSoHochWieIhrInhalt()
+    {
+        var seite = _sitzung.Seite;
+        await seite.SetViewportSizeAsync(500, 800);
+        await seite.GetByTestId("Turniere.Suche").FillAsync("gibt es nicht");
+        await Expect(_seite.ListeNamen).ToHaveCountAsync(0);
+
+        (await seite.Locator(".turniere-liste").BoundingBoxAsync())!.Height.Should().BeLessThan(260);
+    }
+
     /// <summary>K6: Schnelles Durchsteppen lädt Turnier um Turnier; die Ladevorgänge dürfen sich nicht auf demselben
     /// DbContext überholen („A second operation was started …“ stünde als Fehlermeldung in der Leiste).</summary>
     [Fact]
@@ -150,6 +163,9 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
         await Expect(gewaehlt).ToHaveCountAsync(1);
         await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
         await Expect(_seite.Feld("Name")).ToHaveValueAsync(await gewaehlt.GetByTestId("Turniere.ListeName").InnerTextAsync());
+        // Gleichnamige Vorlagen unterscheidet die zweite Zeile: die Variante, ohne sie „Vorlage“
+        var variante = await _seite.Feld("Variante").InputValueAsync();
+        await Expect(gewaehlt.Locator(".nebentext")).ToHaveTextAsync(variante.Length == 0 ? "Vorlage" : variante);
         await Expect(seite.GetByTestId("Turnierkopf.Fehlermeldung")).ToHaveCountAsync(0);
         await Expect(seite.Locator("#blazor-error-ui")).ToBeHiddenAsync();
     }
