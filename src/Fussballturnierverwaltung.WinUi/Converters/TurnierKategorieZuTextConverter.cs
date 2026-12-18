@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Anzeige;
 using Microsoft.UI.Xaml.Data;
 
 namespace Fussballturnierverwaltung.WinUi.Converters;
@@ -8,19 +9,8 @@ namespace Fussballturnierverwaltung.WinUi.Converters;
 public class TurnierKategorieZuTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
-        => value is TurnierKategorie k ? KategorieAnzeigeName(k) : value?.ToString() ?? "";
+        => value is TurnierKategorie k ? TurnierTexte.Kategorie(k) : value?.ToString() ?? "";
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
         => throw new NotSupportedException();
-
-    public static string KategorieAnzeigeName(TurnierKategorie k) => k switch
-    {
-        TurnierKategorie.Weltmeisterschaft        => "Weltmeisterschaft",
-        TurnierKategorie.Kontinentalmeisterschaft => "Kontinentalmeisterschaft",
-        TurnierKategorie.Vereinspokal              => "Vereinspokal",
-        TurnierKategorie.Liga                      => "Liga",
-        TurnierKategorie.KleinesTurnier            => "Kleines Turnier",
-        TurnierKategorie.Benutzerdefiniert         => "Benutzerdefiniert",
-        _                                            => k.ToString()
-    };
 }
