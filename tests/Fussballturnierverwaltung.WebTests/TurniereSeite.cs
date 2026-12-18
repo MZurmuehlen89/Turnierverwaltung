@@ -67,12 +67,8 @@ public sealed class TurniereSeite(IPage seite)
         await Expect(Feld("Name")).ToHaveValueAsync(name);
     }
 
-    /// <summary>„Speichern“ und warten, bis „Ungespeicherte Änderungen“ verschwunden ist.</summary>
-    public async Task SpeichernAsync()
-    {
-        await Speichern.ClickAsync();
-        await Expect(seite.GetByTestId("Hauptfenster.Ungespeichert")).ToHaveCountAsync(0);
-    }
+    /// <inheritdoc cref="Befehlsleiste.SpeichernAsync"/>
+    public Task SpeichernAsync() => Befehlsleiste.SpeichernAsync(seite);
 
     public async Task AnlegenAsync(string name, int mannschaften = 8)
     {

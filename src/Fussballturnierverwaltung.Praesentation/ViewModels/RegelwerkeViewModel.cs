@@ -292,6 +292,8 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
                 await LadenAsync();
                 Ausgewaehltes = Regelwerke.FirstOrDefault(r => r.Id == id);
             }
+            // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#799)
+            FormularAusFuellenMit(Ausgewaehltes);
         }
         catch (Exception ex)
         {

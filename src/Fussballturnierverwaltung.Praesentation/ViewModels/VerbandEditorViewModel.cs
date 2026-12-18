@@ -205,6 +205,8 @@ public partial class VerbandEditorViewModel : ObservableObject
                 await NeuLadenAsync();
                 AusgewaehlterVerband = Verbaende.FirstOrDefault(v => v.Id == id);
             }
+            // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#799)
+            FormularAusFuellenMit(AusgewaehlterVerband);
         }
         catch (Exception ex)
         {

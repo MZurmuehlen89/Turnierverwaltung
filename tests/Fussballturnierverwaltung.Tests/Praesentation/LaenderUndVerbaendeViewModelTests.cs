@@ -81,6 +81,38 @@ public class LaenderUndVerbaendeViewModelTests
         umgebung.Dialog.Bestaetigungen.Should().HaveCount(2);
     }
 
+    // Ohne ListView (Web) wird die Auswahl beim Neuladen nicht geleert, und EF liefert dieselbe Instanz wieder (#799)
+    [Fact]
+    public async Task Land_AenderungGespeichert_IstNichtsMehrUngespeichert()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung, mitLand: true);
+        var laender = seite.LandEditor;
+        laender.AusgewaehltesLand = laender.Laender.Single();
+        laender.FifaCode = "deu";
+
+        await laender.SpeichernCommand.ExecuteAsync(null);
+
+        laender.Fehlermeldung.Should().BeNull();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("die Änderung ist gespeichert");
+        laender.FifaCode.Should().Be("DEU", "das Formular zeigt, was gespeichert wurde");
+    }
+
+    [Fact]
+    public async Task Verband_AenderungGespeichert_IstNichtsMehrUngespeichert()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung);
+        var verbaende = seite.VerbandEditor;
+        verbaende.AusgewaehlterVerband = verbaende.Verbaende.Single();
+        verbaende.Kurzname = "uf";
+
+        await verbaende.SpeichernCommand.ExecuteAsync(null);
+
+        verbaende.Fehlermeldung.Should().BeNull();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("die Änderung ist gespeichert");
+    }
+
     private static async Task<LaenderUndVerbaendeViewModel> SeiteOeffnenAsync(ViewModelUmgebung umgebung, bool mitLand = false)
     {
         umgebung.Vorbereiten(ctx =>

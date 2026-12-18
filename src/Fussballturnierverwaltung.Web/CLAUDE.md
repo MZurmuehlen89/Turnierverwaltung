@@ -39,6 +39,8 @@ Razor-Komponente unter `Components/Seiten/` mit `@inherits VmKomponente<TViewMod
 ein Neuzeichnen) und ein Eintrag in `Components/Shell/SeitenZuordnung.cs` — ohne ihn zeigt der Rahmen „Diese Seite gibt es
 im Browser noch nicht.“ Abgeleitete Werte einmal je Rendern berechnen (`@{ Ableiten(); }`, siehe `RegelwerkeSeite`).
 Testkennungen als `data-testid` im AutomationId-Schema der WinUi-`CLAUDE.md`; Zustände als `data-status`.
+**Fallstrick (#818):** Im Web leert keine ListView die Auswahl beim Neuladen, und EF liefert dieselbe Instanz: Ein
+ViewModel füllt nach dem Speichern das Formular ausdrücklich neu (`FormularAusFuellenMit`), nicht über den Auswahlwechsel.
 
 ## Formularfelder und Barrierefreiheit
 

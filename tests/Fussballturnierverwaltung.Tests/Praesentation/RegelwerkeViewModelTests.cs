@@ -141,6 +141,21 @@ public class RegelwerkeViewModelTests
         seite.AusgewaehltesRankingSet = seite.RankingSetOptionen.Single(o => o.Anzeige == regelset);
 
     /// <summary>Die Seite mit einem Regelwerk und drei Ranking-Regelsets.</summary>
+    // Ohne ListView (Web) wird die Auswahl beim Neuladen nicht geleert, und EF liefert dieselbe Instanz wieder (#799)
+    [Fact]
+    public async Task AenderungGespeichert_IstNichtsMehrUngespeichert()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung);
+        seite.Ausgewaehltes = seite.Regelwerke.Single();
+        seite.Name = "Umbenannt";
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("die Änderung ist gespeichert");
+    }
+
     private static async Task<RegelwerkeViewModel> SeiteOeffnenAsync(ViewModelUmgebung umgebung)
     {
         umgebung.Vorbereiten(ctx =>

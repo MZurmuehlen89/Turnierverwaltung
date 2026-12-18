@@ -47,6 +47,8 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
 - Bedienelemente zuerst über Rolle und sichtbare Beschriftung suchen (`GetByRole`, `GetByLabel`); `GetByTestId`
   (`data-testid` = AutomationId-Name, `View.Element`) nur für Elemente ohne eindeutige Rolle.
 - Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`.
+- Nach einer Änderung an einem **bestehenden** Eintrag mit `SpeichernAsync()` speichern (`Befehlsleiste`): Liste und
+  gesperrter Knopf zeigen „fertig“, bevor die Datenbank geschrieben ist (#799, mit Tabellensperre belegt).
 - `beforeunload` zeigt Chromium nur nach einer Nutzeraktion auf der Seite; den Dialog über `page.Dialog` mit
   `DialogType.BeforeUnload` abfangen und ausdrücklich `DismissAsync`/`AcceptAsync` aufrufen.
 - Die Sitzungsnummer steht in `.menue-sitzung` („Sitzung <Kennung>“, kurze Hex-Zeichenfolge): der direkteste Nachweis getrennter Sitzungen.

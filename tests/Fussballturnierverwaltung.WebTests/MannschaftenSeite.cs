@@ -10,6 +10,8 @@ public sealed class MannschaftenSeite(IPage seite)
     public ILocator Neu => seite.GetByTestId("Befehlsleiste.Neu");
 
     public ILocator Speichern => seite.GetByTestId("Befehlsleiste.Speichern");
+    /// <inheritdoc cref="Befehlsleiste.SpeichernAsync"/>
+    public Task SpeichernAsync() => Befehlsleiste.SpeichernAsync(seite);
 
     public ILocator Abbrechen => seite.GetByTestId("Befehlsleiste.Abbrechen");
 

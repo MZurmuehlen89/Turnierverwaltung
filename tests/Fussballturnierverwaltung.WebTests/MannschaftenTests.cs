@@ -57,7 +57,7 @@ public sealed class MannschaftenTests(WebServer server, ChromiumBrowser browser)
         await _seite.Zeile(name).ClickAsync();
         await _seite.Feld("Kurzname").FillAsync("WTX");
         await _seite.Feld("Offensiv").FillAsync("55");
-        await _seite.Speichern.ClickAsync();
+        await _seite.SpeichernAsync();
 
         await Expect(_seite.Zeile(name).GetByTestId("Mannschaften.ListeKurzname")).ToHaveTextAsync("WTX");
         await Expect(_seite.Zeile(name).GetByTestId("Mannschaften.ListeOffensiv")).ToHaveTextAsync("55");
@@ -125,8 +125,7 @@ public sealed class MannschaftenTests(WebServer server, ChromiumBrowser browser)
         await _seite.Knopf("Flexibilitaet", "Starr").ClickAsync();
         await _seite.Knopf("Kondition", "Schwach").ClickAsync();
         await _seite.Knopf("Nervenstaerke", "Stark").ClickAsync();
-        await _seite.Speichern.ClickAsync();
-        await Expect(_seite.Speichern).ToBeDisabledAsync();
+        await _seite.SpeichernAsync();
 
         (await server.Datenbank.WertLesenAsync<string>(
             "SELECT \"Grundausrichtung\" || '/' || \"Flexibilitaet\" || '/' || \"Kondition\" || '/' || \"Nervenstaerke\" " +

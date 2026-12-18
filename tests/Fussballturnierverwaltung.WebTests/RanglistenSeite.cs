@@ -45,13 +45,8 @@ public sealed class RanglistenSeite(IPage seite)
         await OeffnenAsync();
     }
 
-    /// <summary>Klickt „Speichern“ und wartet, bis „Ungespeicherte Änderungen“ verschwunden ist. „Speichern gesperrt“
-    /// reicht nicht: Der Knopf ist auch während des Speicherns gesperrt.</summary>
-    public async Task SpeichernAsync()
-    {
-        await Speichern.ClickAsync();
-        await Expect(seite.GetByTestId("Hauptfenster.Ungespeichert")).ToHaveCountAsync(0);
-    }
+    /// <inheritdoc cref="Befehlsleiste.SpeichernAsync"/>
+    public Task SpeichernAsync() => Befehlsleiste.SpeichernAsync(seite);
 
     // ── Eintragstabelle ───────────────────────────────────────────────────────
 

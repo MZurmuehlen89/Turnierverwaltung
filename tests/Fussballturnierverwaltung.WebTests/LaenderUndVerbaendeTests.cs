@@ -47,7 +47,7 @@ public sealed class LaenderUndVerbaendeTests(WebServer server, ChromiumBrowser b
 
         await _seite.Eintrag("Verbaende", name).ClickAsync();
         await _seite.Feld("Verbaende.Kurzname").FillAsync(neuesKuerzel);
-        await _seite.Speichern.ClickAsync();
+        await _seite.SpeichernAsync();
 
         await Expect(_seite.Zeile("Verbaende", name).GetByTestId("Verbaende.ListeKurzname")).ToHaveTextAsync(neuesKuerzel);
         (await VerbandKuerzelAsync(name)).Should().Be(neuesKuerzel);
@@ -66,7 +66,7 @@ public sealed class LaenderUndVerbaendeTests(WebServer server, ChromiumBrowser b
         var rangliste = optionen.First(t => t.Contains("Ligapyramide Deutschland 2025/26"));
 
         await feld.SelectOptionAsync(new SelectOptionValue { Label = rangliste });
-        await _seite.Speichern.ClickAsync();
+        await _seite.SpeichernAsync();
         (await server.Datenbank.WertLesenAsync<long>(
             "SELECT COUNT(*) FROM \"Verbaende\" WHERE \"Name\" = @name AND \"VereinsRanglisteId\" IS NOT NULL", ("name", name)))
             .Should().Be(1);
@@ -129,7 +129,7 @@ public sealed class LaenderUndVerbaendeTests(WebServer server, ChromiumBrowser b
 
         var neuesKuerzel = LaenderUndVerbaendeSeite.Kuerzel();
         await _seite.Feld("Verbaende.Kurzname").FillAsync(neuesKuerzel);
-        await _seite.Speichern.ClickAsync();
+        await _seite.SpeichernAsync();
         await Expect(_seite.Zeile("Verbaende", verband).GetByTestId("Verbaende.ListeKurzname")).ToHaveTextAsync(neuesKuerzel);
 
         await _seite.LaenderReiterAsync();
@@ -182,7 +182,7 @@ public sealed class LaenderUndVerbaendeTests(WebServer server, ChromiumBrowser b
         await Expect(Seite.Locator($"#{await feld.GetAttributeAsync("aria-describedby")}"))
             .ToHaveTextAsync("FIFA-Code darf nicht leer sein.");
         await feld.FillAsync(neuerCode);
-        await _seite.Speichern.ClickAsync();
+        await _seite.SpeichernAsync();
 
         await Expect(_seite.Zeile("Laender", name).GetByTestId("Laender.ListeFifaCode")).ToHaveTextAsync(neuerCode);
         (await server.Datenbank.WertLesenAsync<string>("SELECT \"FifaCode\" FROM \"Laender\" WHERE \"Name\" = @name", ("name", name)))
