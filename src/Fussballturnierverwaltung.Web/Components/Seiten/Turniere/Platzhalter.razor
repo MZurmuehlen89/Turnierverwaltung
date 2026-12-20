@@ -1,0 +1,9 @@
+@* Platzhalterzeilen, solange geladen wird (#799) *@
+@foreach (var breite in _breiten)
+{
+    <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+}
+
+@code {
+    private static readonly string[] _breiten = ["70%", "55%", "80%", "60%"];
+}

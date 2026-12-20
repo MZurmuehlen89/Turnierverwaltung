@@ -1,0 +1,30 @@
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+
+@* Ein Platz im Raster (#800). Frei und offen: ein Knopf (Klick setzt den gewählten Teilnehmer, Ziel zum Ablegen).
+   Besetzt und offen: Name mit "×" (Ablegen ersetzt). Abgeschlossen: nur der Name. *@
+@if (!Bearbeitbar)
+{
+    <div class="vorbelegung-platz"><span data-testid="Vorbelegung.Platz">@Platz.AnzeigeName</span></div>
+}
+else if (Platz.IstLeer)
+{
+    <button type="button" class="vorbelegung-platz frei" data-ablage data-testid="Vorbelegung.Platz"
+            aria-label="@($"{Bezeichnung}, frei")" @onclick="Geklickt" @ondrop="Abgelegt">@Platz.AnzeigeName</button>
+}
+else
+{
+    <div class="vorbelegung-platz" data-ablage @ondrop="Abgelegt">
+        <span data-testid="Vorbelegung.Platz">@Platz.AnzeigeName</span>
+        <button type="button" class="vorbelegung-entfernen" data-testid="Vorbelegung.Entfernen"
+                aria-label="@Platz.EntfernenText" title="@Platz.EntfernenText" @onclick="Entfernt">×</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public VorbelegungsPlatz Platz { get; set; } = null!;
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter] public bool Bearbeitbar { get; set; }
+    [Parameter] public EventCallback Geklickt { get; set; }
+    [Parameter] public EventCallback Abgelegt { get; set; }
+    [Parameter] public EventCallback Entfernt { get; set; }
+}

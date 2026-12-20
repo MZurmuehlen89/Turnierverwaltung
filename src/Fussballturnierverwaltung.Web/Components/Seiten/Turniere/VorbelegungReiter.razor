@@ -1,0 +1,60 @@
+@inherits VmKomponente<VorbelegungViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Reiter "Vorbelegung" der Turniere-Seite (#800, WinUI: VorbelegungPage): links die Runden mit fester Paarung, rechts ein
+   Hinweis oder das Platzraster. Die Logik liegt im VorbelegungViewModel und in der Platzbelegung; die Texte der Hinweise
+   sind die der WinUI. *@
+@if (ViewModel.Fehlermeldung is { } fehler)
+{
+    <p class="fehler-meldung" role="alert" data-testid="Vorbelegung.Fehlermeldung">@fehler</p>
+}
+@if (ViewModel.IstLadend)
+{
+    <Platzhalter />
+}
+else if (ViewModel.KeinTurnierGewaehlt)
+{
+    <p class="hinweis" data-testid="Vorbelegung.Hinweis">Bitte zuerst ein Turnier im Turnierkopf auswählen</p>
+}
+else if (ViewModel.HatKeineRunden)
+{
+    <p class="hinweis" data-testid="Vorbelegung.Hinweis">Dieses Turnier hat noch keine Runden. Im Tab 'Runden' anlegbar.</p>
+}
+else if (ViewModel.HatKeineFestVorgegebenenRunden)
+{
+    <p class="hinweis" data-testid="Vorbelegung.Hinweis">Keine Runde ist als 'Paarung fest vorgegeben' markiert. Im Tab 'Runden' aktivierbar (ab der zweiten Runde).</p>
+}
+else
+{
+    <div class="runden-bereich">
+        <div class="runden-liste">
+            <AuswahlListe T="RundenVorbelegungsEintrag" Kennung="Vorbelegung.Runden" Bezeichnung="Runden mit fester Paarung"
+                          Eintraege="ViewModel.Runden" Ausgewaehlt="ViewModel.AusgewaehlteRunde"
+                          AusgewaehltChanged="r => ViewModel.AusgewaehlteRunde = r">
+                <EintragVorlage Context="eintrag">
+                    <div class="listenzeile-name" data-testid="Vorbelegung.RundenName">@eintrag.Runde.Name</div>
+                    <div class="nebentext">@eintrag.StatusText</div>
+                </EintragVorlage>
+            </AuswahlListe>
+        </div>
+        <div class="runden-formular">
+            @if (ViewModel.AusgewaehlteRunde is null)
+            {
+                <p class="hinweis" data-testid="Vorbelegung.Hinweis">Runde links auswählen</p>
+            }
+            else if (ViewModel.RundeNichtEditierbarHier)
+            {
+                <p class="hinweis" data-testid="Vorbelegung.Hinweis">Diese Runde hat bereits eine echte Auslosung. Siehe Turnierdurchführung → Auslosung.</p>
+            }
+            else if (ViewModel.Workspace is { IstLadend: false } workspace)
+            {
+                <VorbelegungRaster @key="workspace" ViewModel="workspace.Belegung" />
+            }
+            else
+            {
+                <Platzhalter />
+            }
+        </div>
+    </div>
+}

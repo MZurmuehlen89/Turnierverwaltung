@@ -117,7 +117,7 @@ public class TurniereSeiteTests
 
         seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeTrue();
         seite.Find("[data-testid='Turniere.Reiter.RundenGrund']").TextContent
-            .Should().Be("Runden gibt es, sobald das Turnier gespeichert ist.");
+            .Should().Be("Runden und Vorbelegung gibt es, sobald das Turnier gespeichert ist.");
 
         seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
         seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());

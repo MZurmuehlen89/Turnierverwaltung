@@ -1,0 +1,98 @@
+@inherits VmKomponente<Platzbelegung>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Platzraster einer Runde (#800): "Verfügbar" mit Filter neben den Paarungen bzw. Gruppen. Gesetzt wird durch Ziehen,
+   Doppelklick oder Eingabetaste (nächster freier Platz), oder durch Wählen und Klick auf einen freien Platz (Touch).
+   Ersetzt wird nur durch Ziehen, damit ein Fehlklick nichts verdrängt. Gezogen wird das Objekt in der Komponente, der
+   Browser trägt keine Daten. *@
+<p class="nebentext" data-testid="Vorbelegung.Status">@ViewModel.TeamsStatusText</p>
+@if (ViewModel.IstBearbeitbar)
+{
+    <p class="nebentext">Ziehen, Doppelklick oder Eingabetaste setzen; oder wählen und einen freien Platz anklicken. „×“ entfernt.</p>
+}
+<div class="vorbelegung-raster">
+    <div class="vorbelegung-verfuegbar">
+        <TextFeld Bezeichnung="Filtern" Kennung="Vorbelegung.Filter" Wert="@ViewModel.Filter.TeilnehmerFilter"
+                  WertChanged="w => ViewModel.Filter.TeilnehmerFilter = w" />
+        <AuswahlListe T="TeilnehmerAnzeige" Kennung="Vorbelegung.Verfuegbar" Bezeichnung="Verfügbar"
+                      Eintraege="ViewModel.VerfuegbareTeilnehmerGefiltert" @bind-Ausgewaehlt="_gewaehlt"
+                      Aktiviert="AufNaechstenPlatz" ZiehenBeginnt="_ziehenBeginnt" ZiehenEndet="() => _gezogen = null">
+            <EintragVorlage Context="team">
+                <span data-testid="Vorbelegung.TeilnehmerName">@team.AnzeigeName</span>
+            </EintragVorlage>
+        </AuswahlListe>
+    </div>
+    @if (ViewModel.IstKoModus)
+    {
+        <div class="vorbelegung-paarungen">
+            @foreach (var paarung in ViewModel.KoPaarungen)
+            {
+                <div class="vorbelegung-paarung">
+                    <span class="nebentext">@paarung.PaarungsNr</span>
+                    @Platz(paarung.HeimSlot, $"Paarung {paarung.PaarungsNr}, Heim")
+                    <span class="nebentext">vs</span>
+                    @Platz(paarung.AuswaertsSlot, $"Paarung {paarung.PaarungsNr}, Auswärts")
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="vorbelegung-gruppen">
+            @foreach (var gruppe in ViewModel.Gruppen)
+            {
+                <div class="vorbelegung-gruppe" role="group" aria-label="@gruppe.GruppenName">
+                    <div class="listenzeile-name">@gruppe.GruppenName</div>
+                    @for (var i = 0; i < gruppe.Slots.Count; i++)
+                    {
+                        @Platz(gruppe.Slots[i], $"{gruppe.GruppenName}, Platz {i + 1}")
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private TeilnehmerAnzeige? _gewaehlt;
+    private TeilnehmerAnzeige? _gezogen;
+    private EventCallback<TeilnehmerAnzeige> _ziehenBeginnt;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _ziehenBeginnt = EventCallback.Factory.Create<TeilnehmerAnzeige>(this, t => _gezogen = t);
+    }
+
+    private RenderFragment Platz(VorbelegungsPlatz platz, string bezeichnung) =>
+        @<VorbelegungPlatz Platz="platz" Bezeichnung="@bezeichnung" Bearbeitbar="ViewModel.IstBearbeitbar"
+                           Geklickt="() => AufPlatz(platz)" Abgelegt="() => Ablegen(platz)"
+                           Entfernt="() => ViewModel.Entfernen(platz)" />;
+
+    private void AufNaechstenPlatz(TeilnehmerAnzeige team) =>
+        Setzen(team, () => ViewModel.AufNaechstenFreienPlatz(team));
+
+    private void AufPlatz(VorbelegungsPlatz platz)
+    {
+        // Ein weggefilterter Eintrag bleibt gewählt, ist aber nicht zu sehen
+        if (_gewaehlt is { } team && ViewModel.VerfuegbareTeilnehmerGefiltert.Contains(team))
+            Setzen(team, () => ViewModel.Platzieren(team, platz));
+    }
+
+    // Danach ist der Eintrag an derselben Stelle gewählt: wiederholte Eingabetaste füllt die Plätze nacheinander
+    private void Setzen(TeilnehmerAnzeige team, Action setzen)
+    {
+        var liste = ViewModel.VerfuegbareTeilnehmerGefiltert;
+        var stelle = liste.IndexOf(team);
+        setzen();
+        _gewaehlt = stelle < 0 || liste.Count == 0 ? null : liste[Math.Min(stelle, liste.Count - 1)];
+    }
+
+    private void Ablegen(VorbelegungsPlatz platz)
+    {
+        if (_gezogen is not { } team) return;
+        _gezogen = null;
+        Setzen(team, () => ViewModel.Platzieren(team, platz));
+    }
+}
