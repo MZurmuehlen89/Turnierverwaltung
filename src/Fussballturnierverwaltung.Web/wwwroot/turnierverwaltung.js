@@ -34,6 +34,16 @@
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),
 
+        // Ziehung (#802): das erste passende Element, das bedienbar ist. Ein Knopf der Befehlsleiste wird erst nach dem
+        // nächsten Zeichnen frei; darum wiederholen (höchstens rund eine Sekunde).
+        fokusSuchen: (selektoren, versuche = 60) => {
+            for (const selektor of selektoren) {
+                const element = document.querySelector(selektor);
+                if (element && !element.disabled) { element.focus(); return; }
+            }
+            if (versuche > 0) requestAnimationFrame(() => window.turnierverwaltung.fokusSuchen(selektoren, versuche - 1));
+        },
+
         // Meldungsleiste (MeldungsLeiste.razor): Ein Feld in einem eben geöffneten Bereich ist erst nach dem nächsten
         // Zeichnen vom Server sichtbar; darum wiederholen, bis es das ist (höchstens rund eine Sekunde).
         fokussierenWennSichtbar: (id, versuche = 60) => {

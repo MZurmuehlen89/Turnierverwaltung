@@ -9,6 +9,7 @@ public sealed class TurniereSeite(IPage seite)
 {
     public const string VORLAGE = "UEFA Conference League";
     public const string VARIANTE = "36 Teams · ab 2024/25";
+    public const string GRUPPENPHASE = "Gruppenphase";
 
     public ILocator Neu => seite.GetByTestId("Befehlsleiste.Neu");
 
@@ -69,6 +70,18 @@ public sealed class TurniereSeite(IPage seite)
 
     /// <inheritdoc cref="Befehlsleiste.SpeichernAsync"/>
     public Task SpeichernAsync() => Befehlsleiste.SpeichernAsync(seite);
+
+    /// <summary>Turnier von Hand mit einer Gruppenphase: 8 Teams in 2 Gruppen zu 4. Liefert den Namen.</summary>
+    public async Task<string> GruppenturnierAnlegenAsync()
+    {
+        await OeffnenAsync();
+        var runden = new RundenReiter(seite);
+        var name = EindeutigerName();
+        await runden.TurnierAnlegenAsync(name, 8);
+        await runden.AnlegenAsync(GRUPPENPHASE, GRUPPENPHASE, 8, 4, gruppen: 2);
+        await SpeichernAsync();
+        return name;
+    }
 
     public async Task AnlegenAsync(string name, int mannschaften = 8)
     {

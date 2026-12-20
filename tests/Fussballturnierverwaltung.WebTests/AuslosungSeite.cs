@@ -33,6 +33,25 @@ public sealed class AuslosungSeite(IPage seite)
 
     public ILocator Befehl(string name) => seite.GetByTestId($"Befehlsleiste.{name}");
 
+    // ── Ziehung von Hand (#802) ───────────────────────────────────────────────
+
+    public const string WAEHLBAR = "wählbar";
+
+    public ILocator HandBanner => seite.Locator("#handziehung .ziehungsbanner");
+
+    public ILocator HandAnsage => seite.GetByTestId("HandZiehung.Ansage");
+
+    public ILocator HandFortschritt => seite.GetByTestId("HandZiehung.Fortschritt");
+
+    public ILocator HandHinweis => seite.GetByTestId("HandZiehung.Hinweis");
+
+    public ILocator HandWaehlbar(string art) => seite.Locator($"#handziehung [data-testid='HandZiehung.{art}'][data-status='{WAEHLBAR}']");
+
+    public ILocator HandGesperrt(string art) => seite.Locator($"#handziehung [data-testid='HandZiehung.{art}'][aria-disabled='true']");
+
+    /// <summary>Die Fläche mit dem Fokus, wenn sie im aktuellen Schritt wählbar ist.</summary>
+    public ILocator HandWaehlbarImFokus => seite.Locator($"#handziehung [data-status='{WAEHLBAR}']:focus");
+
     private ILocator Zeilen(string liste) => seite.GetByTestId(liste).GetByRole(AriaRole.Row);
 
     public static ILocator Name(ILocator zeile) =>
@@ -93,6 +112,12 @@ public sealed class AuslosungSeite(IPage seite)
         await Expect(Kopfzeile).ToContainTextAsync("Abgeschlossen",
             new LocatorAssertionsToContainTextOptions { Timeout = 20_000 });
     }
+
+    /// <summary>Ob Neuladen oder Schließen nachfragen würde (<c>beforeunload</c>). Ohne Nutzeraktion zeigt Chromium den
+    /// Dialog nicht, darum wird das Ereignis selbst ausgelöst; gewartet wird, bis der Zustand stimmt.</summary>
+    public async Task VerlassenGeschuetztAsync(bool geschuetzt) => await seite.WaitForFunctionAsync(
+        "erwartet => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented === erwartet; }",
+        geschuetzt);
 
     public async Task ReiterAsync(string reiter) => await seite.GetByTestId($"Auslosung.{reiter}").ClickAsync();
 }

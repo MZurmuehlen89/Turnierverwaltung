@@ -1,0 +1,151 @@
+@inherits VmKomponente<HandZiehungViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@inject IJSRuntime Js
+
+@* Ziehung von Hand (#802) wie HandZiehungAnzeige in WinUI: Ansage, Lostöpfe, Gruppen bzw. Paarungen. Wählbar ist, was
+   der aktuelle Schritt anbietet (data-status „wählbar“). Anders als in WinUI ist jede Fläche ein Knopf mit Tastaturfokus:
+   Ein gesperrtes Ziel des Schritts bleibt erreichbar und nennt seinen Grund unter der Ansage, weil ein Tooltip weder am
+   Touchscreen noch per Tastatur erscheint; was nicht zum Schritt gehört, ist gesperrt. Die Gruppe wählt ihr Kopf (Knöpfe
+   dürfen nicht verschachtelt sein), mit der Maus auch die ganze Karte. *@
+<section id="@BEREICH" class="handziehung" aria-label="Ziehung von Hand">
+    <div class="ziehungsbanner">
+        <div class="banner-kopf">
+            <span class="banner-titel">Ziehung von Hand</span>
+            <span data-testid="HandZiehung.Fortschritt">@ViewModel.FortschrittText</span>
+        </div>
+        <p class="banner-ansage" aria-live="polite" data-testid="HandZiehung.Ansage">@ViewModel.Ansage</p>
+        @if (Hinweis is { } hinweis)
+        {
+            <p class="banner-hinweis" role="status" data-testid="HandZiehung.Hinweis">@hinweis</p>
+        }
+    </div>
+
+    @if (ViewModel.Fehler is { Length: > 0 } fehler)
+    {
+        <p class="fehler-meldung" role="alert">@fehler</p>
+    }
+
+    <h3 class="listentitel">Lostöpfe</h3>
+    <div class="hand-raster">
+        @foreach (var topf in ViewModel.Toepfe)
+        {
+            <div class="hand-karte">
+                <h4>@topf.Name</h4>
+                @foreach (var team in topf.Teams)
+                {
+                    <button type="button" class="@Klasse("hand-flaeche", team.Wahl, team.IstGezogen ? "gezogen" : null)"
+                            data-testid="HandZiehung.Team" data-status="@team.Wahl.Status" title="@team.Wahl.SperrGrund"
+                            disabled="@Ausserhalb(team.Wahl)" aria-disabled="@AriaGesperrt(team.Wahl)"
+                            @onclick="() => Waehlen(team.Wahl)">
+                        <Bild Daten="team.Wappen" Groesse="18" />
+                        <span class="eintrag-name">@team.Name</span>
+                        @if (team.Platzhalter is { } platzhalter)
+                        {
+                            <span class="nebentext">@platzhalter</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (ViewModel.ZeigeGruppen)
+    {
+        <h3 class="listentitel">Gruppen</h3>
+        <div class="hand-raster">
+            @foreach (var gruppe in ViewModel.Gruppen)
+            {
+                <div class="@(gruppe.IstZiel ? "hand-karte ziel" : "hand-karte")" @onclick="() => Waehlen(gruppe.Wahl)">
+                    <button type="button" class="@Klasse("hand-flaeche gruppen-kopf", gruppe.Wahl, null)"
+                            data-testid="HandZiehung.Gruppe" data-status="@gruppe.Wahl.Status" title="@gruppe.Wahl.SperrGrund"
+                            disabled="@Ausserhalb(gruppe.Wahl)" aria-disabled="@AriaGesperrt(gruppe.Wahl)"
+                            @onclick="() => Waehlen(gruppe.Wahl)" @onclick:stopPropagation="true">@gruppe.Name</button>
+                    @foreach (var platz in gruppe.Plaetze)
+                    {
+                        <button type="button" class="@Klasse("hand-flaeche", platz.Wahl, platz.Team is null ? "leer" : null)"
+                                data-testid="HandZiehung.Platz" data-status="@platz.Wahl.Status" title="@platz.Wahl.SperrGrund"
+                                aria-label="@($"Position {platz.Position}: {platz.Anzeige}")"
+                                disabled="@Ausserhalb(platz.Wahl)" aria-disabled="@AriaGesperrt(platz.Wahl)"
+                                @onclick="() => Waehlen(platz.Wahl)" @onclick:stopPropagation="true">
+                            <span class="nummer">@platz.Position.</span>
+                            <Bild Daten="platz.Wappen" Groesse="18" />
+                            <span class="eintrag-name">@platz.Anzeige</span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (ViewModel.IstPaarungsmodus)
+    {
+        <h3 class="listentitel">Paarungen</h3>
+        <ol class="paarungen">
+            @foreach (var paarung in ViewModel.Paarungen)
+            {
+                <li class="@(paarung.IstOffen ? "paarung offen" : "paarung")" data-testid="HandZiehung.Paarung">
+                    <span class="nummer">@paarung.PaarungsNr</span>
+                    <span class="@(paarung.Heim is null ? "team leer" : "team")"><Bild Daten="paarung.HeimWappen" Groesse="20" /><span class="eintrag-name">@paarung.HeimName</span></span>
+                    @if (paarung.IstFreilos)
+                    {
+                        <span class="freilos">@paarung.AuswaertsName</span>
+                    }
+                    else
+                    {
+                        <span class="vs">vs.</span>
+                        <span class="@(paarung.Auswaerts is null ? "team leer" : "team")"><Bild Daten="paarung.AuswaertsWappen" Groesse="20" /><span class="eintrag-name">@paarung.AuswaertsName</span></span>
+                    }
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    private const string BEREICH = "handziehung";
+
+    // Neu gezeichnet wird über Ansage und Fortschritt (jeder Zug meldet IstBegonnen) und nach jedem eigenen Klick; die
+    // Listen sind feste Objekte, deren Einträge nicht einzeln beobachtet werden müssen.
+    protected override int Beobachtungstiefe => 0;
+
+    /// <summary>Grund des zuletzt angeklickten gesperrten Ziels, gilt nur für die Ansage, bei der er kam.</summary>
+    private (string Grund, string Ansage)? _hinweis;
+    private bool _fokusSetzen = true;
+
+    private string? Hinweis => _hinweis is { } h && h.Ansage == ViewModel.Ansage ? h.Grund : null;
+
+    private void Waehlen(HandZiehungWahl wahl)
+    {
+        if (wahl.IstWaehlbar)
+        {
+            _hinweis = null;
+            wahl.Waehlen();
+            _fokusSetzen = true;
+        }
+        else if (wahl.SperrGrund is { } grund)
+        {
+            _hinweis = (grund, ViewModel.Ansage);
+        }
+    }
+
+    /// <summary>Nach dem Start und nach jedem Zug steht der Fokus auf der ersten wählbaren Fläche des neuen Schritts, am
+    /// Ende auf „Auslosung abschließen“: Die gewählte Fläche ist danach meist gesperrt und hätte ihn verloren (K6).</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_fokusSetzen) return;
+        _fokusSetzen = false;
+        // Als ein Argument: ein string[] nähme params object[] wegen der Array-Kovarianz als Argumentliste
+        string[] selektoren = [$"#{BEREICH} [data-status='{HandZiehungWahl.STATUS_WAEHLBAR}']", "[data-testid='Befehlsleiste.AuslosungAbschliessen']"];
+        await Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)selektoren);
+    }
+
+    /// <summary>Gehört nicht zum Schritt (weder wählbar noch mit Grund gesperrt): ganz gesperrt, ohne Tabstopp.</summary>
+    private static bool Ausserhalb(HandZiehungWahl wahl) => !wahl.IstWaehlbar && wahl.SperrGrund is null;
+
+    private static string? AriaGesperrt(HandZiehungWahl wahl) => wahl.SperrGrund is null ? null : "true";
+
+    private static string Klasse(string basis, HandZiehungWahl wahl, string? zusatz) =>
+        string.Join(' ', new[] { basis, wahl.IstWaehlbar ? "waehlbar" : null, wahl.SperrGrund is null ? null : "gesperrt", zusatz }
+            .Where(k => k is not null));
+}

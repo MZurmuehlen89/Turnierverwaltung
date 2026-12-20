@@ -9,7 +9,7 @@ namespace Fussballturnierverwaltung.WebTests;
 /// <c>TopfLigaTests</c>. Die Regeln selbst prüfen die Unit- und ViewModel-Tests.</summary>
 public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : IAsyncLifetime
 {
-    private const string GRUPPENPHASE = "Gruppenphase";
+    private const string GRUPPENPHASE = TurniereSeite.GRUPPENPHASE;
     private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
 
     private BrowserSitzung _sitzung = null!;
@@ -32,7 +32,7 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
     {
         await _auslosung.OeffnenAsync();
         await Expect(Seite.GetByTestId("Auslosung.Hinweis")).ToHaveTextAsync("Kein Turnier gewählt");
-        var turnier = await GruppenturnierAnlegenAsync();
+        var turnier = await _turniere.GruppenturnierAnlegenAsync();
         // Neue Sitzung: erst so ist sicher kein Turnier gewählt
         await Seite.ReloadAsync();
         await _auslosung.OeffnenAsync();
@@ -76,13 +76,13 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
         await ImRegelMenueAsync(regel => Expect(regel).ToBeDisabledAsync());
         await Expect(_auslosung.Gruppen).ToHaveTextAsync(["Gruppe A", "Gruppe B"]);
         await Expect(_auslosung.ErgebnisTeams).ToHaveCountAsync(8);
-        (await SpieleAsync(turnier)).Should().Be(12);
+        (await server.SpieleAsync(turnier)).Should().Be(12);
 
         // Ohne Ergebnisse fragt das Zurücksetzen nicht nach
         await _auslosung.Befehl("AuslosungZuruecksetzen").ClickAsync();
         await Expect(_auslosung.Kopfzeile).ToContainTextAsync("Status: Vorbereitung");
         await _auslosung.DurchfuehrenAsync();
-        (await SpieleAsync(turnier)).Should().Be(12, "neu losen legt keine Spiele doppelt an");
+        (await server.SpieleAsync(turnier)).Should().Be(12, "neu losen legt keine Spiele doppelt an");
 
         // Löschen fragt nach
         await _auslosung.Befehl("Loeschen").ClickAsync();
@@ -114,8 +114,7 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
         await Seite.GetByTestId("Navigation.Mannschaften").ClickAsync();
         await Seite.GetByTestId("Dialog.Schliessen").ClickAsync();
         await Expect(_auslosung.Pool).ToHaveCountAsync(31);
-        await Seite.WaitForFunctionAsync(
-            "() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }");
+        await _auslosung.VerlassenGeschuetztAsync(true);
 
         // Dasselbe Team zurück: ein anderes könnte aus einem anderen Verband kommen
         // Die lange Liste baut nur die sichtbaren Zeilen: erst suchen, dann markieren
@@ -153,17 +152,6 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(fokus).ToHaveCountAsync(0);
     }
 
-    private async Task<string> GruppenturnierAnlegenAsync()
-    {
-        await _turniere.OeffnenAsync();
-        var runden = new RundenReiter(Seite);
-        var name = RundenReiter.EindeutigerName();
-        await runden.TurnierAnlegenAsync(name, 8);
-        await runden.AnlegenAsync(GRUPPENPHASE, "Gruppenphase", 8, 4, gruppen: 2);
-        await _turniere.SpeichernAsync();
-        return name;
-    }
-
     private async Task<string> VorlageAnlegenAsync(string vorlage, string variante)
     {
         await _turniere.OeffnenAsync();
@@ -187,12 +175,4 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
         await Seite.GetByTestId("Dialog.Primaer").ClickAsync();
         await Expect(_auslosung.Dialog).ToHaveCountAsync(0);
     }
-
-    private Task<long> SpieleAsync(string turnier) => server.Datenbank.WertLesenAsync<long>(
-        """
-        SELECT COUNT(*) FROM "Spiele" s
-        JOIN "TurnierRunden" r ON r."Id" = s."TurnierRundeId"
-        JOIN "TurnierInstanzen" i ON i."Id" = r."TurnierInstanzId"
-        WHERE i."Name" = @turnier
-        """, ("turnier", turnier));
 }

@@ -44,6 +44,10 @@
 {
     <AuslosungsartHinweise Hinweis="@ViewModel.DetailAuslosungsartHinweis" Warnung="@ViewModel.DetailAuslosungsartWarnung" />
 }
+@if (ViewModel.HandZiehung.Laeuft)
+{
+    <HandZiehungAnsicht ViewModel="ViewModel.HandZiehung" />
+}
 @if (ViewModel.ZeigeVorbereitung)
 {
     <AuslosungVorbereitung ViewModel="ViewModel" />

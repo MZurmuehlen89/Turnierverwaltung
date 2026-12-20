@@ -630,3 +630,28 @@ textarea.feld-eingabe { resize: vertical; }
     .vorbelegung-raster { flex-direction: column; align-items: stretch; }
     .vorbelegung-verfuegbar { flex-basis: auto; }
 }
+
+/* Ziehung (#802): dunkles Banner wie in WinUI (in beiden Modi), wählbare Flächen mit Akzentrahmen. Gesperrtes ist
+   ausgegraut, was gezogen ist, bleibt blass stehen: so verrutscht nichts. */
+.ziehungsbanner { padding: 14px 16px; border-radius: 6px; background: #0f172a; color: #fff; }
+.banner-kopf { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: #cbd5e1; }
+.banner-titel { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fbbf24; }
+.banner-ansage { margin: 10px 0 2px; text-align: center; font-size: 19px; font-weight: 500; }
+.banner-hinweis { margin: 4px 0 0; text-align: center; font-size: 14px; color: #fbbf24; }
+.handziehung { display: flex; flex-direction: column; gap: 12px; }
+.hand-raster { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.hand-karte { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; }
+.hand-karte.ziel { border: 2px solid var(--mud-palette-primary); padding: 7px; }
+.hand-karte h4 { margin: 0 0 4px; padding: 0 8px; font-size: 13px; }
+.hand-flaeche { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; font: inherit; font-size: 13px;
+    text-align: left; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: default; }
+.hand-flaeche .eintrag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hand-flaeche .nummer { flex: 0 0 18px; color: var(--mud-palette-text-secondary); }
+.hand-flaeche.waehlbar { cursor: pointer; border-color: var(--mud-palette-primary);
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); }
+.hand-flaeche.waehlbar:hover { background: color-mix(in srgb, var(--mud-palette-primary) 22%, transparent); }
+.hand-flaeche.gesperrt { cursor: help; opacity: .45; }
+.hand-flaeche.gezogen, .hand-flaeche.leer, .paarung .team.leer { opacity: .4; }
+.hand-flaeche:focus-visible { outline: 3px solid var(--mud-palette-primary); outline-offset: 1px; }
+.hand-flaeche.gruppen-kopf { font-size: 14px; font-weight: 500; color: var(--mud-palette-primary); }
+.paarung.offen { outline: 1px solid var(--mud-palette-primary); border-radius: 4px; }
