@@ -452,6 +452,7 @@ textarea.feld-eingabe { resize: vertical; }
 .formular-bereich:disabled { opacity: .65; }
 .gruppen-feld { display: flex; align-items: flex-end; gap: 6px; flex: 1 1 180px; }
 .gruppen-feld > .feld { flex: 1; min-width: 0; }
+.gruppen-feld > .mud-menu { align-self: flex-end; } /* MudBlazor zentriert das Menü sonst in der Zeile */
 .unterabschnitt { margin: 4px 0 0; font-size: 13px; font-weight: 500; }
 .bereich-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .bereich-zeile > .feld { flex: 0 1 72px; }
