@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,6 +93,24 @@ public class AuslosungViewModelTests
         await bereich.VerschiebenAsync([.. topf2.Teilnehmer], topf2.Id, nachTopfId: null);
         topf2.Teilnehmer.Should().BeEmpty();
         bereich.VerfuegbareTeilnehmer.Should().Contain(t => t.MannschaftId == team.MannschaftId);
+    }
+
+    // ── K6: Freilos ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Freilos_HeisstImPaarungsergebnisSo()
+    {
+        var verein = new Mannschaft { Id = 1, Name = "Verein A" };
+        var auslosung = new Auslosung { Name = "Achtelfinale" };
+        auslosung.Ergebnisse.Add(new AuslosungsErgebnis
+        {
+            PaarungsNummer = 1, HeimMannschaftId = verein.Id, HeimMannschaft = verein, IstFreilos = true,
+        });
+        var ergebnis = new AuslosungsErgebnisViewModel();
+
+        ergebnis.Zeigen(auslosung, Qualifikanten.Keine, []);
+
+        ergebnis.ErgebnisseAnzeige.Should().ContainSingle().Which.AuswaertsName.Should().Be("Freilos");
     }
 
     // ── K2: Laden ───────────────────────────────────────────────────────────────

@@ -1,0 +1,112 @@
+@inherits VmKomponente<GegnerMatrixViewModel>
+@using System.Runtime.CompilerServices
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using MudBlazor
+
+@* Gegnermatrix der Ligaphase (#801, K6) wie in WinUI: je Topf eine Tabelle, dazu die Gegnerliste des gewählten Teams.
+   Tabstopps sind nur die Teams der Zeilen (jedes Team hat eine); die Gegnerzellen bleiben mit Maus und Finger wählbar. *@
+<div class="matrizen">
+    <p class="nebentext">Team anklicken, um es in allen Töpfen hervorzuheben und seine Gegner anzuzeigen.</p>
+
+    @if (ViewModel.FokusTeam is { } fokus)
+    {
+        <div class="fokus-gegner" data-testid="Auslosung.FokusGegner">
+            <div class="listenkopf">
+                <span class="team"><Bild Daten="fokus.Wappen" /><strong>Gegner von @fokus.Name</strong></span>
+                <button type="button" class="zeilen-knopf" aria-label="Fokus aufheben" title="Fokus aufheben"
+                        data-testid="Auslosung.FokusAufheben" @onclick="() => ViewModel.TeamFokussierenCommand.Execute(null)">×</button>
+            </div>
+            <table>
+                <thead>
+                    <tr><th scope="col">Topf</th><th scope="col">@ViewModel.FokusKopfMitte</th><th scope="col">@ViewModel.FokusKopfRechts</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var gegner in ViewModel.FokusGegner)
+                    {
+                        <tr>
+                            <th scope="row">@gegner.TopfName</th>
+                            <td>@Gegnerbild(gegner.Heim)</td>
+                            <td>
+                                @if (gegner.HatSeite)
+                                {
+                                    @gegner.Seite
+                                }
+                                else
+                                {
+                                    @Gegnerbild(gegner.Auswaerts)
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @foreach (var topf in ViewModel.Matrizen)
+    {
+        <div class="matrix" data-testid="Ziehung.Matrix">
+            <h4>@topf.Name</h4>
+            <table aria-label="@($"Gegner der Teams aus {topf.Name}")">
+                <thead>
+                    <tr>
+                        <th scope="col">Team</th>
+                        @foreach (var spalte in topf.Spalten)
+                        {
+                            <th scope="col" class="@(spalte.LueckeNachTopfPaar ? "luecke" : null)">@spalte.TopfName<span>@spalte.Seite</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var zeile in topf.Zeilen)
+                    {
+                        <tr class="@(zeile.IstHervorgehoben ? "hervorgehoben" : null)">
+                            <th scope="row">
+                                <button type="button" class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam"
+                                        aria-pressed="@(zeile.IstHervorgehoben ? "true" : "false")" @onclick="KlickAuf(zeile.Team)">
+                                    <Bild Daten="zeile.Team.Wappen" Groesse="20" />
+                                    <span class="eintrag-name">@zeile.Team.Name</span>
+                                </button>
+                            </th>
+                            @foreach (var zelle in zeile.Gegner)
+                            {
+                                <td class="@(zelle.LueckeNachTopfPaar ? "luecke" : null)">
+                                    <button type="button" class="@(zelle.IstHervorgehoben ? "matrix-zelle hervorgehoben" : "matrix-zelle")"
+                                            tabindex="-1" title="@zelle.Name" disabled="@(zelle.Schluessel is null)" @onclick="KlickAuf(zelle)">
+                                        @if (zelle.SeiteKurz is { } seite)
+                                        {
+                                            <span class="seite">@seite</span>
+                                        }
+                                        @if (zelle.Schluessel is not null)
+                                        {
+                                            <Bild Daten="zelle.Wappen" Groesse="18" />
+                                        }
+                                        <span class="eintrag-name">@zelle.Anzeige</span>
+                                    </button>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    // Matrizen kommen einzeln hinzu; die Hervorhebung steht schon, wenn sich der Fokus ändert
+    protected override int Beobachtungstiefe => 1;
+
+    // Je Zelle derselbe Delegat, sonst schickte jede Fokuswahl Handler-Updates für hunderte Zellen
+    private readonly ConditionalWeakTable<GegnerMatrixZelle, Action> _klicks = [];
+
+    private Action KlickAuf(GegnerMatrixZelle zelle) =>
+        _klicks.GetValue(zelle, z => () => ViewModel.TeamFokussierenCommand.Execute(z));
+
+    private static RenderFragment Gegnerbild(GegnerMatrixZelle zelle) =>
+        @<span class="team">
+            <Bild Daten="zelle.Wappen" Groesse="20" />
+            <span>@zelle.Name <span class="nebentext">@zelle.Land</span></span>
+        </span>;
+}

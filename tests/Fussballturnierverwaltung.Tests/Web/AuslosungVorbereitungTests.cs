@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -81,7 +82,8 @@ public class AuslosungVorbereitungTests
     public async Task Abgebrochen_ZeigtDieToepfeOhneAktionen()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var seite = await GeoeffnetAsync(kontext, status: AuslosungsStatus.Abgebrochen);
+        var seite = await GeoeffnetAsync(kontext,
+            anpassen: (daten, id) => daten.Auslosungen.Single(a => a.Id == id).Status = AuslosungsStatus.Abgebrochen);
 
         await Klick(seite, $"{VERFUEGBAR} {ZEILE}", 0);
         await seite.InvokeAsync(() => seite.FindAll($"{VERFUEGBAR} {ZEILE}")[0].DoubleClick());
@@ -121,9 +123,9 @@ public class AuslosungVorbereitungTests
     private const string KOPF = "[data-testid='Auslosung.Kopfzeile']";
 
     private static async Task<IRenderedComponent<TurnierdurchfuehrungSeite>> GeoeffnetAsync(
-        BunitContext kontext, bool quote = false, AuslosungsStatus? status = null)
+        BunitContext kontext, bool quote = false, Action<TurnierverwaltungDbContext, int>? anpassen = null)
     {
-        var (seite, _) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.NachToepfen, quote, status);
+        var (seite, _) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.NachToepfen, quote, anpassen);
         await AuslosungWebAufbau.OeffnenAsync(seite);
         return seite;
     }

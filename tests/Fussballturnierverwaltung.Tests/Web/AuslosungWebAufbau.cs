@@ -19,8 +19,10 @@ internal static class AuslosungWebAufbau
     public const string KOPFZEILE = "[data-testid='Auslosung.Kopfzeile']";
 
     /// <param name="art">Legt eine Auslosung mit zwei Töpfen an; <c>null</c> = keine.</param>
+    /// <param name="anpassen">Ändert die angelegte Auslosung (Id) vor dem Öffnen, z. B. Status oder Ergebnisse.</param>
     public static async Task<(IRenderedComponent<TurnierdurchfuehrungSeite> Seite, TurnierdurchfuehrungViewModel Vm)> SeiteAsync(
-        BunitContext kontext, Auslosungsart? art, bool quote = false, AuslosungsStatus? status = null)
+        BunitContext kontext, Auslosungsart? art, bool quote = false,
+        Action<TurnierverwaltungDbContext, int>? anpassen = null)
     {
         using (var scope = kontext.Services.CreateScope())
         {
@@ -31,9 +33,9 @@ internal static class AuslosungWebAufbau
             {
                 var (_, auslosung) = await AuslosungTestaufbau.AuslosungAnlegenAsync(
                     daten, scope.ServiceProvider.GetRequiredService<AuslosungService>(), auslosungsart);
-                if (status is { } neu)
+                if (anpassen is not null)
                 {
-                    daten.Auslosungen.Single(a => a.Id == auslosung.Id).Status = neu;
+                    anpassen(daten, auslosung.Id);
                     await daten.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
                 }
             }

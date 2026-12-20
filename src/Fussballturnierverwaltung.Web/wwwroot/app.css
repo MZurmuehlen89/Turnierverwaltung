@@ -337,6 +337,41 @@ textarea.feld-eingabe { resize: vertical; }
 .vorbereitung-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .vorbereitung-kopf .zuweisung { margin-left: auto; }
 .vorbereitung-inhalt { display: flex; flex-direction: column; gap: 8px; }
+/* Ergebnis (#801): Gruppenkarten höchstens vier je Zeile, Paarungen in Spalten von oben nach unten */
+.ergebnis { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gruppen { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(max(200px, calc(25% - 12px)), 1fr)); }
+.gruppen .karte, .matrix, .fokus-gegner { padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
+.gruppen h4, .matrix h4 { margin: 0 0 6px; font-size: 13px; }
+.gruppen ul { margin: 0; padding: 0; list-style: none; }
+.paarungen { margin: 0; padding: 0; list-style: none; columns: 340px; column-gap: 32px; }
+.paarung { display: grid; grid-template-columns: 24px minmax(0, 1fr) 40px minmax(0, 1fr); gap: 8px; align-items: center;
+    min-height: 30px; break-inside: avoid; font-size: 13px; }
+.paarung .nummer, .paarung .vs, .freilos { color: var(--mud-palette-text-secondary); }
+.paarung .vs { text-align: center; }
+.paarung .freilos { grid-column: 4; }
+/* Gegnermatrix: breit, rollt bei Bedarf seitwärts */
+.matrizen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.matrix { max-width: 100%; align-self: flex-start; overflow-x: auto; }
+.matrix table, .fokus-gegner table { border-collapse: collapse; font-size: 12px; }
+.matrix th, .matrix td { padding: 1px 0; text-align: left; font-weight: 400; }
+.matrix thead th { padding: 0 4px 4px; font-weight: 600; vertical-align: bottom; }
+.matrix thead th span { display: block; font-weight: 400; color: var(--mud-palette-text-secondary); }
+.matrix .luecke { padding-right: 14px; }
+.matrix tr.hervorgehoben { background: color-mix(in srgb, var(--mud-palette-primary) 15%, transparent); }
+.matrix-team, .matrix-zelle { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px; font: inherit;
+    text-align: left; white-space: nowrap; color: inherit; background: transparent; cursor: pointer;
+    border: 1px solid transparent; border-radius: 3px; }
+.matrix-team { width: 200px; font-weight: 600; }
+.matrix-zelle { width: 116px; }
+.matrix-zelle:disabled { cursor: default; }
+.matrix-team:hover, .matrix-zelle:not(:disabled):hover { background: var(--mud-palette-action-default-hover); }
+.matrix-zelle.hervorgehoben { border-color: var(--mud-palette-primary);
+    background: color-mix(in srgb, var(--mud-palette-primary) 15%, transparent); }
+.matrix-team .eintrag-name, .matrix-zelle .eintrag-name { overflow: hidden; text-overflow: ellipsis; }
+.matrix-zelle .seite { width: 10px; font-size: 10px; font-weight: 600; color: var(--mud-palette-text-secondary); }
+.fokus-gegner { align-self: flex-start; max-width: 100%; overflow-x: auto; border-color: var(--mud-palette-primary); }
+.fokus-gegner th, .fokus-gegner td { padding: 4px 16px 4px 0; text-align: left; vertical-align: middle;
+    border-bottom: 1px solid var(--mud-palette-lines-default); }
 .pool-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px;
     border: 1px solid var(--mud-palette-error); border-radius: 6px; }
 .ziel-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; }

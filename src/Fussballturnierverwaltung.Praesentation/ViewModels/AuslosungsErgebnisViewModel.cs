@@ -94,7 +94,8 @@ public class AuslosungsErgebnisViewModel : ObservableObject
             return new ErgebnisAnzeige(
                 e.PaarungsNummer,
                 heim?.Name ?? PlatzhalterText(e.HeimPlatzhalterName, detail, alleRunden) ?? "?",
-                auswaerts?.Name ?? PlatzhalterText(e.AuswaertsPlatzhalterName, detail, alleRunden) ?? "?",
+                e.IstFreilos ? "Freilos"
+                    : auswaerts?.Name ?? PlatzhalterText(e.AuswaertsPlatzhalterName, detail, alleRunden) ?? "?",
                 e.IstFreilos,
                 MannschaftsIcon.Fuer(heim),
                 MannschaftsIcon.Fuer(auswaerts));

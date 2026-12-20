@@ -1,0 +1,55 @@
+@inherits VmKomponente<AuslosungsErgebnisViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Ergebnis der Auslosung (#801, K6): Gruppen, Paarungen oder Gegnermatrix *@
+<section class="ergebnis" aria-label="Ergebnis">
+    <h3 class="listentitel">Ergebnis</h3>
+    @if (ViewModel.IstGruppenergebnis)
+    {
+        <div class="gruppen">
+            @foreach (var gruppe in ViewModel.GruppenErgebnisse)
+            {
+                <div class="karte">
+                    <h4 data-testid="Ziehung.ErgebnisGruppe">@gruppe.GruppenName</h4>
+                    <ul>
+                        @foreach (var team in gruppe.Teams)
+                        {
+                            <li class="team"><Bild Daten="team.Wappen" Groesse="20" /><span class="eintrag-name" data-testid="Ziehung.ErgebnisTeam">@team.Name</span></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+    @if (ViewModel.IstPaarungsergebnis)
+    {
+        <ol class="paarungen">
+            @foreach (var paarung in ViewModel.ErgebnisseAnzeige)
+            {
+                <li class="paarung" data-testid="Auslosung.Paarung">
+                    <span class="nummer">@paarung.PaarungsNummer</span>
+                    <span class="team"><Bild Daten="paarung.HeimWappen" Groesse="20" /><span class="eintrag-name">@paarung.HeimName</span></span>
+                    @if (paarung.IstFreilos)
+                    {
+                        <span class="freilos">@paarung.AuswaertsName</span>
+                    }
+                    else
+                    {
+                        <span class="vs">vs.</span>
+                        <span class="team"><Bild Daten="paarung.AuswaertsWappen" Groesse="20" /><span class="eintrag-name">@paarung.AuswaertsName</span></span>
+                    }
+                </li>
+            }
+        </ol>
+    }
+    @if (ViewModel.IstGegnerMatrixergebnis)
+    {
+        <GegnerMatrixAnsicht ViewModel="ViewModel.GegnerMatrix" />
+    }
+</section>
+
+@code {
+    // Das Ergebnis wird als Ganzes neu gesetzt; die Matrix beobachtet sich selbst
+    protected override int Beobachtungstiefe => 0;
+}
