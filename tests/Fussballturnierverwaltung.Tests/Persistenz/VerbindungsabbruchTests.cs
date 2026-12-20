@@ -46,27 +46,13 @@ public class VerbindungsabbruchTests
 
     // #819: Bricht DisposeAsync ab, während der Server das nächste Annehmen startet, meldet .NET das selten als
     // SocketException statt als OperationCanceledException.
-    [Fact]
-    public void TestServer_AnnahmeBeimAbbauAbgebrochen_GiltAlsEnde()
-    {
-        var fehler = Socketfehler(windows: 995, linux: 125);
-
-        fehler.SocketErrorCode.Should().Be(SocketError.OperationAborted);
-        IstEndeDesTests(fehler, endeAngefordert: true).Should().BeTrue();
-    }
-
-    [Fact]
-    public void TestServer_AbbruchOhneAngefordertesEnde_BleibtFehler()
-        => IstEndeDesTests(Socketfehler(windows: 995, linux: 125), endeAngefordert: false).Should().BeFalse();
-
-    [Fact]
-    public void TestServer_AndererSocketfehlerBeimAbbau_BleibtFehler()
-    {
-        var fehler = Socketfehler(windows: 10054, linux: 104);
-
-        fehler.SocketErrorCode.Should().Be(SocketError.ConnectionReset);
-        IstEndeDesTests(fehler, endeAngefordert: true).Should().BeFalse();
-    }
+    [Theory]
+    [InlineData(SocketError.OperationAborted, true, true)]
+    [InlineData(SocketError.OperationAborted, false, false)]
+    [InlineData(SocketError.ConnectionReset, true, false)]
+    public void TestServer_Socketfehler_GiltNurAlsAbbruchBeimAbbauAlsEnde(
+        SocketError fehler, bool endeAngefordert, bool istEnde)
+        => IstEndeDesTests(new SocketException((int)fehler), endeAngefordert).Should().Be(istEnde);
 
     [Fact]
     public async Task TestServer_EigenerFehler_SchlaegtBeimAbbauDurch()
@@ -83,10 +69,6 @@ public class VerbindungsabbruchTests
 
         await FluentActions.Awaiting(() => server.DisposeAsync().AsTask()).Should().ThrowAsync<EndOfStreamException>();
     }
-
-    /// <summary>Der Konstruktor erwartet den Fehlercode des Betriebssystems (CI: Linux).</summary>
-    private static SocketException Socketfehler(int windows, int linux)
-        => new(OperatingSystem.IsWindows() ? windows : linux);
 
     // ── Verbindungsprüfung ────────────────────────
 
