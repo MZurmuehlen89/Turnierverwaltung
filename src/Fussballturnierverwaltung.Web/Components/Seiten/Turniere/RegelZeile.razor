@@ -1,0 +1,49 @@
+@inherits VmKomponente<UebergangsregelZeile>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Eine Zeile des Regelformulars (#816, WinUI: die vier Zeilenvorlagen der RundenPage). Eigene Komponente, damit jede
+   Zeile ihre Prüffehler selbst beobachtet. Die K.-o.-Zeile hat wie dort keine Feldmarkierung. *@
+<div class="regel-zeile">
+    @if (Art == ZeilenArt.Gruppe)
+    {
+        <span class="regel-zeile-kopf">@ViewModel.GruppenLabel</span>
+    }
+    @if (Art is ZeilenArt.Gruppe or ZeilenArt.Liga)
+    {
+        <ZahlFeld Bezeichnung="Platz von" Kennung="Runden.RegelPlatzVon" ElementId="@($"Runden-RegelPlatzVon-{Index}")"
+                  Wert="ViewModel.PlatzierungVon" WertChanged="w => ViewModel.PlatzierungVon = w" Feld="PlatzierungVon" Fehler="ViewModel.Meldungen" />
+        <ZahlFeld Bezeichnung="Platz bis" Kennung="Runden.RegelPlatzBis" ElementId="@($"Runden-RegelPlatzBis-{Index}")"
+                  Wert="ViewModel.PlatzierungBis" WertChanged="w => ViewModel.PlatzierungBis = w" Feld="PlatzierungBis" Fehler="ViewModel.Meldungen" />
+    }
+    else if (Art == ZeilenArt.Ko)
+    {
+        <ZahlFeld Bezeichnung="Spiel" Kennung="Runden.RegelSpiel" ElementId="@($"Runden-RegelSpiel-{Index}")"
+                  Wert="ViewModel.GruppeIndex ?? 0" WertChanged="w => ViewModel.GruppeIndex = w" />
+        <HakenFeld Bezeichnung="Sieger" Kennung="Runden.RegelSieger" ElementId="@($"Runden-RegelSieger-{Index}")"
+                   Wert="ViewModel.IstSieger" WertChanged="w => ViewModel.IstSieger = w" />
+        <HakenFeld Bezeichnung="Verlierer" Kennung="Runden.RegelVerlierer" ElementId="@($"Runden-RegelVerlierer-{Index}")"
+                   Wert="ViewModel.IstVerlierer" WertChanged="w => ViewModel.IstVerlierer = w" />
+    }
+    else
+    {
+        @* Kein OptionalesZahlFeld: ein geleertes Feld machte die Zeile zu einer gewöhnlichen *@
+        <ZahlFeld Bezeichnung="Beste" Kennung="Runden.RegelAnzahlBeste" ElementId="@($"Runden-RegelAnzahlBeste-{Index}")"
+                  Wert="ViewModel.AnzahlBeste ?? 0" WertChanged="w => ViewModel.AnzahlBeste = w" Feld="AnzahlBeste" Fehler="ViewModel.Meldungen" />
+        @* Eine Platzierung setzt „von“ und „bis“ zugleich – Fehler an beiden gehören hierher (#601) *@
+        <ZahlFeld Bezeichnung="von Platz" Kennung="Runden.RegelPlatzierung" ElementId="@($"Runden-RegelPlatzierung-{Index}")"
+                  Wert="ViewModel.Platzierung" WertChanged="w => ViewModel.Platzierung = w"
+                  Feld="PlatzierungVon,PlatzierungBis" Fehler="ViewModel.Meldungen" />
+        <button type="button" class="knopf-schlicht" aria-label="Gruppenübergreifende Regel entfernen" title="Regel entfernen"
+                data-testid="Runden.RegelZeileEntfernen" @onclick="Entfernen">✕</button>
+    }
+</div>
+
+@code {
+    public enum ZeilenArt { Gruppe, Ko, Liga, Gruppenuebergreifend }
+
+    [Parameter, EditorRequired] public ZeilenArt Art { get; set; }
+    /// <summary>Position in der Regel, für eindeutige Element-Ids.</summary>
+    [Parameter] public int Index { get; set; }
+    [Parameter] public EventCallback Entfernen { get; set; }
+}

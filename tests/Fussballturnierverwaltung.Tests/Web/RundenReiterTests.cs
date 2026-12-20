@@ -181,7 +181,7 @@ public class RundenReiterTests
         reiter.Find(EINTRAEGE).Click();
         reiter.WaitForAssertion(() => Angezeigt(reiter, "Runden.Regelwerk").Should().Be("Nur Punkte"));
 
-        Waehlen(reiter, "Runden.Rundenart", "K.o.-Runde");
+        await WaehlenAsync(reiter, "Runden.Rundenart", "K.o.-Runde");
 
         reiter.WaitForAssertion(() => Angezeigt(reiter, "Runden.Regelwerk").Should().Be("— Turnierstandard —"));
     }
@@ -195,7 +195,7 @@ public class RundenReiterTests
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Liga"));
 
         reiter.Find("[data-testid='Runden.Name']").Input("Ligaphase");
-        Waehlen(reiter, "Runden.Rundenart", "Topf-Liga (Swiss-Modell)");
+        await WaehlenAsync(reiter, "Runden.Rundenart", "Topf-Liga (Swiss-Modell)");
         reiter.WaitForAssertion(() => reiter.Find($"[data-testid='{JE_TOPF}']").Change(true));
         await reiter.InvokeAsync(() => vm.SpeichernCommand.ExecuteAsync(null));
 
@@ -218,7 +218,7 @@ public class RundenReiterTests
 
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Runde"));
         var bedienbar = reiter.FindAll(".runden-formular input, .runden-formular select, .runden-formular button:not(.klappbereich-kopf)");
-        bedienbar.Should().NotBeEmpty().And.OnlyContain(e => e.Closest("fieldset[disabled]") != null);
+        bedienbar.Should().NotBeEmpty().And.OnlyContain(e => e.HasAttribute("disabled") || e.Closest("fieldset[disabled]") != null);
     }
 
     [Fact]
@@ -240,30 +240,31 @@ public class RundenReiterTests
         reiter.WaitForAssertion(() => vm.AusgewaehlteRunde!.TabellenBereiche.Should().BeEmpty());
     }
 
-    private static string Angezeigt(IRenderedComponent<RundenReiter> reiter, string kennung)
+    internal static string Angezeigt(IRenderedComponent<RundenReiter> reiter, string kennung)
     {
         var feld = reiter.Find($"[data-testid='{kennung}']");
         return feld.QuerySelector($"option[value='{feld.GetAttribute("value")}']")?.TextContent ?? "";
     }
 
-    private static void Waehlen(IRenderedComponent<RundenReiter> reiter, string kennung, string text)
+    // Suchen und Auslösen in einem Zug auf dem Renderer: dazwischen zeichnet sonst die VmKomponente neu
+    internal static Task WaehlenAsync(IRenderedComponent<RundenReiter> reiter, string kennung, string text) => reiter.InvokeAsync(() =>
     {
         var feld = reiter.Find($"[data-testid='{kennung}']");
         feld.Change(feld.QuerySelectorAll("option").Single(o => o.TextContent == text).GetAttribute("value"));
-    }
+    });
 
     // ── Aufbau ────────────────────────────────────────────────────────────────
 
-    private static TurnierRunde Runde(string name, int reihenfolge, Rundenart art, int eingang, int ausgang) => new()
+    internal static TurnierRunde Runde(string name, int reihenfolge, Rundenart art, int eingang, int ausgang) => new()
     {
         Name = name, Reihenfolge = reihenfolge, Rundenart = art,
         EingangsMannschaftsanzahl = eingang, AusgangsMannschaftsanzahl = ausgang,
     };
 
-    private static TurnierInstanz Turnier(TurnierStatus status, params TurnierRunde[] runden) =>
+    internal static TurnierInstanz Turnier(TurnierStatus status, params TurnierRunde[] runden) =>
         new() { Name = "Testpokal", Status = status, SaisonOderJahr = "2026", Runden = [.. runden] };
 
-    private static async Task<TurnierInstanz> SpeichernAsync(BunitContext kontext, TurnierInstanz turnier)
+    internal static async Task<TurnierInstanz> SpeichernAsync(BunitContext kontext, TurnierInstanz turnier)
     {
         var db = kontext.Services.GetRequiredService<TurnierverwaltungDbContext>();
         db.Add(turnier);
@@ -271,7 +272,7 @@ public class RundenReiterTests
         return turnier;
     }
 
-    private static async Task<(IRenderedComponent<RundenReiter> Reiter, RundenViewModel Vm)> RendernAsync(
+    internal static async Task<(IRenderedComponent<RundenReiter> Reiter, RundenViewModel Vm)> RendernAsync(
         BunitContext kontext, TurnierInstanz turnier)
     {
         await SpeichernAsync(kontext, turnier);

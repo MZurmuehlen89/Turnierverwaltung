@@ -1,0 +1,50 @@
+@inherits VmKomponente<UebergangsregelEditorViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Das eine Regelformular der Übergänge (#816, WinUI: RundenPage): Quelle, Ziel und die Zeilen der gewählten Regel. *@
+@if (!ViewModel.ZeigeRegelformular)
+{
+    <p class="nebentext">Regel auswählen oder „+ Neu“ klicken.</p>
+}
+else
+{
+    var art = ViewModel.RegelIstGruppenphase ? RegelZeile.ZeilenArt.Gruppe
+        : ViewModel.RegelIstKoSonderfall ? RegelZeile.ZeilenArt.Ko : RegelZeile.ZeilenArt.Liga;
+    <div class="regel-kopf">
+        <h3 class="unterabschnitt">Übergangsregel</h3>
+        <button type="button" class="knopf-schlicht" data-testid="Runden.RegelSchliessen"
+                @onclick="() => ViewModel.RegelFormularSchliessenCommand.Execute(null)">Schließen</button>
+    </div>
+    <fieldset class="formular-bereich" disabled="@Gesperrt">
+        <AuswahlFeld T="RundeZeile" Bezeichnung="Von (Quelle)" Kennung="Runden.RegelQuelle" Optionen="ViewModel.Runden" Text="r => r.Name"
+                     Gewaehlt="ViewModel.RegelQuelle" GewaehltChanged="r => ViewModel.RegelQuelle = r" />
+        <AuswahlFeld T="RundeZeile" Bezeichnung="Nach (Ziel)" Kennung="Runden.RegelZiel" Optionen="ViewModel.Runden" Text="r => r.Name"
+                     Gewaehlt="ViewModel.RegelZiel" GewaehltChanged="r => ViewModel.RegelZiel = r" />
+
+        @if (ViewModel.RegelQuelle is not null)
+        {
+            @foreach (var zeile in ViewModel.NormaleZeilen)
+            {
+                <RegelZeile @key="zeile" ViewModel="zeile" Art="art" Index="ViewModel.RegelZeilen.IndexOf(zeile)" />
+            }
+        }
+        @if (ViewModel.RegelIstGruppenphase)
+        {
+            <h3 class="unterabschnitt">Gruppenübergreifend</h3>
+            @foreach (var zeile in ViewModel.GruppenuebergreifendeZeilen)
+            {
+                <RegelZeile @key="zeile" ViewModel="zeile" Art="RegelZeile.ZeilenArt.Gruppenuebergreifend" Index="ViewModel.RegelZeilen.IndexOf(zeile)"
+                            Entfernen="() => ViewModel.GruppenuebergreifendeZeileEntfernenCommand.Execute(zeile)" />
+            }
+            <button type="button" class="knopf-schlicht" data-testid="Runden.NeueGruppenuebergreifendeRegel"
+                    @onclick="() => ViewModel.NeueGruppenuebergreifendeZeileCommand.Execute(null)">+ Gruppenübergreifende Regel</button>
+        }
+        <button type="button" class="knopf-schlicht" data-testid="Runden.RegelLoeschen" disabled="@(!ViewModel.RegelLoeschenCommand.CanExecute(null))"
+                @onclick="() => ViewModel.RegelLoeschenCommand.Execute(null)">Regel löschen</button>
+    </fieldset>
+}
+
+@code {
+    [Parameter] public bool Gesperrt { get; set; }
+}

@@ -5,7 +5,7 @@
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using MudBlazor
 
-@* Rundenformular (#816, WinUI: RundenPage): Grunddaten und Spielmodus offen, Auslosung und Tabellenbereiche als
+@* Rundenformular (#816, WinUI: RundenPage): Grunddaten und Spielmodus offen, Auslosung, Tabellenbereiche und Übergänge als
    Klappbereiche. Die Logik liegt im RundenFormularViewModel. Gesperrt wird je Bereich per fieldset, damit sich die
    Klappbereiche eines laufenden Turniers weiter öffnen lassen. Die Runden-Seite baut es je Runde neu auf (@@key). *@
 @{
@@ -77,6 +77,8 @@
 {
     <RundenTabellenBereiche ViewModel="f.TabellenBereiche" Gesperrt="!ViewModel.RundenBearbeitbar" />
 }
+
+<RundenUebergangsBereich ViewModel="ViewModel.UebergangsregelEditor" Gesperrt="!ViewModel.RundenBearbeitbar" />
 
 @code {
     private static readonly IReadOnlyList<Rundenart> _rundenarten = Enum.GetValues<Rundenart>();

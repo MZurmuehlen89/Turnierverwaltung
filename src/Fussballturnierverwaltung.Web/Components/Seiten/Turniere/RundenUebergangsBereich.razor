@@ -1,0 +1,78 @@
+@inherits VmKomponente<UebergangsregelEditorViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Klappbereich "Übergänge" des Rundenformulars (#816, WinUI: RundenPage, #348): eingehende und ausgehende Regeln der
+   Runde, der Vorschlag (#167) und daneben das Regelformular. Regeln ansehen geht auch bei gesperrtem Turnier. *@
+@{
+    var kopf = ViewModel.Kopf;
+    var vorschlag = ViewModel.Vorschlag;
+}
+<Klappbereich Kennung="Runden.UebergaengeBereich" Titel="@kopf.Titel" Zusammenfassung="@kopf.Zusammenfassung" ImDom="true"
+              Offen="ViewModel.Offen" OffenChanged="o => ViewModel.Offen = o" Fehleranzahl="Fehleranzahl">
+    <div class="uebergaenge">
+        <div class="uebergaenge-listen">
+            <div class="regel-kopf">
+                <h3 class="unterabschnitt">Eingehende Regeln</h3>
+                <button type="button" class="knopf-schlicht" aria-label="Neue eingehende Regel" data-testid="Runden.NeueEingehendeRegel"
+                        disabled="@(!ViewModel.NeueEingehendeRegelCommand.CanExecute(null))"
+                        @onclick="() => ViewModel.NeueEingehendeRegelCommand.Execute(null)">+ Neu</button>
+            </div>
+            @Regelliste(ViewModel.EingehendeRegeln)
+
+            @if (vorschlag.HatVorschlag)
+            {
+                <div class="vorschlag">
+                    <h3 class="unterabschnitt">Vorschlag</h3>
+                    @if (vorschlag.HatHinweis)
+                    {
+                        <p data-testid="Runden.VorschlagHinweis">@vorschlag.Hinweis</p>
+                    }
+                    @foreach (var option in vorschlag.Optionen)
+                    {
+                        <div class="vorschlag-option">
+                            <p data-testid="Runden.VorschlagText">@option.Beschreibung</p>
+                            <p class="nebentext" data-testid="Runden.VorschlagHerkunft">@option.Herkunft</p>
+                            <button type="button" class="knopf-schlicht" data-testid="Runden.VorschlagUebernehmen"
+                                    disabled="@(!vorschlag.UebernehmenCommand.CanExecute(option))"
+                                    @onclick="() => vorschlag.UebernehmenCommand.Execute(option)">Übernehmen</button>
+                        </div>
+                    }
+                    <button type="button" class="knopf-schlicht" data-testid="Runden.VorschlagSelbstAnlegen"
+                            disabled="@(!vorschlag.SelbstAnlegenCommand.CanExecute(null))"
+                            @onclick="() => vorschlag.SelbstAnlegenCommand.Execute(null)">Selbst anlegen</button>
+                </div>
+            }
+
+            <div class="regel-kopf">
+                <h3 class="unterabschnitt">Ausgehende Regeln</h3>
+                <button type="button" class="knopf-schlicht" aria-label="Neue ausgehende Regel" data-testid="Runden.NeueAusgehendeRegel"
+                        disabled="@(!ViewModel.NeueAusgehendeRegelCommand.CanExecute(null))"
+                        @onclick="() => ViewModel.NeueAusgehendeRegelCommand.Execute(null)">+ Neu</button>
+            </div>
+            @Regelliste(ViewModel.AusgehendeRegeln)
+        </div>
+        <div class="uebergaenge-formular">
+            <RegelFormular ViewModel="ViewModel" Gesperrt="Gesperrt" />
+        </div>
+    </div>
+</Klappbereich>
+
+@code {
+    [Parameter] public bool Gesperrt { get; set; }
+
+    private int Fehleranzahl => ViewModel.EingehendeRegeln.Concat(ViewModel.AusgehendeRegeln)
+        .SelectMany(b => b.Zeilen).Sum(z => z.Meldungen.Count);
+
+    private RenderFragment Regelliste(IEnumerable<UebergangsregelBlock> regeln) => __builder =>
+    {
+        foreach (var regel in regeln)
+        {
+            <button type="button" class="regel-eintrag" aria-pressed="@(regel.IstAusgewaehlt ? "true" : "false")" @key="regel"
+                    data-testid="Runden.RegelAuswaehlen" @onclick="() => ViewModel.RegelAuswaehlenCommand.Execute(regel)">
+                <strong>@regel.QuellRunde?.Name</strong> → <strong>@regel.ZielRunde?.Name</strong>
+                <span class="nebentext">· @regel.Zeilen.Count Einträge</span>
+            </button>
+        }
+    };
+}

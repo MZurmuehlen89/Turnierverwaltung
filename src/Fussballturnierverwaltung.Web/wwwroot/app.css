@@ -461,6 +461,20 @@ textarea.feld-eingabe { resize: vertical; }
 .knopf-schlicht:hover { background: var(--mud-palette-action-default-hover); }
 .knopf-schlicht:disabled { opacity: .6; cursor: default; }
 .bereich-zeile > .knopf-schlicht { align-self: flex-end; }
+.uebergaenge { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.uebergaenge-listen { flex: 1 1 190px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.uebergaenge-formular { flex: 1.5 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; }
+.regel-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.regel-kopf > .unterabschnitt { margin: 0; }
+.regel-eintrag { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px; padding: 6px 10px; min-height: 36px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; background: transparent; color: var(--mud-palette-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.regel-eintrag:hover { background: var(--mud-palette-action-default-hover); }
+.regel-eintrag[aria-pressed="true"] { background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface)); border-color: var(--mud-palette-primary); color: var(--mud-palette-primary); }
+.vorschlag { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; }
+.vorschlag p { margin: 0; font-size: 13px; }
+.vorschlag-option { display: flex; flex-direction: column; gap: 4px; }
+.regel-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.regel-zeile .feld-eingabe[type="number"] { width: 76px; }
+.regel-zeile-kopf { min-width: 56px; padding-bottom: 8px; font-size: 13px; }
 .sperrhinweis { margin: 0; padding: 8px 12px; border: 1px solid var(--mud-palette-lines-inputs); border-left: 4px solid var(--mud-palette-warning); border-radius: 6px; font-size: 13px; }
 @media (max-width: 760px) { .runden-liste { max-width: none; } }
 
