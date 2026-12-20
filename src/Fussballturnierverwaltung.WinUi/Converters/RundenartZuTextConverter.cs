@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Anzeige;
 using Microsoft.UI.Xaml.Data;
 
 namespace Fussballturnierverwaltung.WinUi.Converters;
@@ -8,20 +9,8 @@ namespace Fussballturnierverwaltung.WinUi.Converters;
 public class RundenartZuTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
-        => value is Rundenart r ? RundenartAnzeigeName(r) : value?.ToString() ?? "";
+        => value is Rundenart r ? RundenTexte.Rundenart(r) : value?.ToString() ?? "";
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
         => throw new NotSupportedException();
-
-    public static string RundenartAnzeigeName(Rundenart r) => r switch
-    {
-        Rundenart.Liga             => "Liga",
-        Rundenart.Gruppenphase     => "Gruppenphase",
-        Rundenart.TopfLiga         => "Topf-Liga (Swiss-Modell)",
-        Rundenart.KoRunde          => "K.o.-Runde",
-        Rundenart.SchweizerSystem  => "Schweizer System",
-        Rundenart.Finale           => "Finale",
-        Rundenart.SpielUmPlatzDrei => "Spiel um Platz 3",
-        _                          => r.ToString()
-    };
 }
