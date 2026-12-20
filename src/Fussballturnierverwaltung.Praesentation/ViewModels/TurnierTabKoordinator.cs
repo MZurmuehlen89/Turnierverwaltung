@@ -126,6 +126,7 @@ public partial class TurnierTabKoordinator : ObservableObject
     {
         var liste = await _service.AlleAbrufenAsync();
         _instanzenWerdenNeuGeladen = true;
+        _auswahlGemeldet = false;
         try
         {
             Instanzen.Clear();
@@ -139,8 +140,18 @@ public partial class TurnierTabKoordinator : ObservableObject
                 else instanz = null;
             }
             AusgewaehlteInstanz = instanz;
+            DieselbeAuswahlNeuMelden(instanz);
         }
         finally { _instanzenWerdenNeuGeladen = false; }
+    }
+
+    /// <summary>EF liefert nach dem Speichern dieselbe Instanz; ohne ListView, die beim Neuladen die Auswahl leert, bliebe
+    /// der Wechsel stumm und die Reiter auf dem alten Stand (#816). Nur, wenn noch nichts gemeldet wurde – ein zweiter
+    /// Reload ließe die Vorbelegung leer (#336).</summary>
+    private void DieselbeAuswahlNeuMelden(TurnierInstanz? instanz)
+    {
+        if (!_initialisierungAktiv && !_auswahlGemeldet && instanz is not null)
+            AusgewaehlteInstanzGesetzt?.Invoke(instanz);
     }
 
     /// <summary>Optionale Rückfrage, bevor der Nutzer ein anderes Turnier auswählt (z.B. begonnene Vorbelegung
@@ -153,6 +164,7 @@ public partial class TurnierTabKoordinator : ObservableObject
 
     private bool _instanzRuecksprungAktiv;
     private bool _instanzenWerdenNeuGeladen;
+    private bool _auswahlGemeldet;
 
     partial void OnAusgewaehlteInstanzChanged(TurnierInstanz? oldValue, TurnierInstanz? newValue)
     {
@@ -173,6 +185,7 @@ public partial class TurnierTabKoordinator : ObservableObject
 
         if (_turnierAuswahlService is not null) _turnierAuswahlService.TurnierInstanzId = neue?.Id;
         if (_initialisierungAktiv) return;
+        _auswahlGemeldet = true;
         AusgewaehlteInstanzGesetzt?.Invoke(neue);
     }
 

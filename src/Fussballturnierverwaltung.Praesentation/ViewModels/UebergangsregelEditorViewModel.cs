@@ -33,6 +33,11 @@ public partial class UebergangsregelEditorViewModel : ObservableObject
                 AktualisiereRegelListen();
                 Offen = EingehendeRegeln.Count + AusgehendeRegeln.Count > 0 || Vorschlag.HatVorschlag;
                 break;
+            case nameof(RundenViewModel.RundenBearbeitbar):
+                NeueEingehendeRegelCommand.NotifyCanExecuteChanged();
+                NeueAusgehendeRegelCommand.NotifyCanExecuteChanged();
+                RegelLoeschenCommand.NotifyCanExecuteChanged();
+                break;
             case nameof(RundenViewModel.Runden):
                 // RundenZuruecksetzen weist bei jedem Instanz-/Vorlagenwechsel eine NEUE Collection-Instanz zu —
                 // ohne Weiterleitung bleiben die Quelle/Ziel-ComboBoxen im Regelformular an der zuerst geladenen
@@ -231,7 +236,7 @@ public partial class UebergangsregelEditorViewModel : ObservableObject
         _rundenVm.UebergangHinzufuegen(block);
         AusgewaehlteRegel = block;
     }
-    private bool KannNeueRegel() => _rundenVm.AusgewaehlteRunde is not null;
+    private bool KannNeueRegel() => _rundenVm.AusgewaehlteRunde is not null && _rundenVm.RundenBearbeitbar;
 
     [RelayCommand(CanExecute = nameof(KannRegelLoeschen))]
     private void RegelLoeschen()
@@ -240,5 +245,5 @@ public partial class UebergangsregelEditorViewModel : ObservableObject
         _rundenVm.UebergangEntfernen(AusgewaehlteRegel);
         AusgewaehlteRegel = null;
     }
-    private bool KannRegelLoeschen() => AusgewaehlteRegel is not null;
+    private bool KannRegelLoeschen() => AusgewaehlteRegel is not null && _rundenVm.RundenBearbeitbar;
 }

@@ -79,6 +79,16 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     public bool RundenBearbeitbar => AktuelleInstanz is null
         || AktuelleInstanz.Status is TurnierStatus.Geplant or TurnierStatus.Vorlage;
 
+    /// <summary>Auch bei derselben Instanz melden: Ihr Status kann inzwischen im Turnierkopf gespeichert worden sein (#816).
+    /// Die Befehle prüfen die Sperre selbst – Befehlsleiste und Web-Seite erreichen sie an einer Sperre im XAML vorbei.</summary>
+    private void SperreMelden()
+    {
+        OnPropertyChanged(nameof(RundenBearbeitbar));
+        NeueRundeCommand.NotifyCanExecuteChanged();
+        RundeEntfernenCommand.NotifyCanExecuteChanged();
+        SpeichernCommand.NotifyCanExecuteChanged();
+    }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RundeEntfernenCommand))]
     [NotifyPropertyChangedFor(nameof(FormularSichtbar))]
@@ -237,6 +247,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         var auswahl = AuswahlMerken();
 
         AktuelleInstanz = instanz;
+        SperreMelden();
         var meineId = instanz?.Id ?? -1;
         _ladevorgangLaufendFuer = meineId;
 
@@ -345,7 +356,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         AusgewaehlteRunde = zeile;
         AenderungMerken();
     }
-    private bool KannNeueRunde() => HatInstanz;
+    private bool KannNeueRunde() => HatInstanz && RundenBearbeitbar;
 
     [RelayCommand(CanExecute = nameof(KannRundeEntfernen))]
     private void RundeEntfernen()
@@ -360,7 +371,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         AusgewaehlteRunde = Runden.Count > 0 ? Runden[Math.Max(0, idx - 1)] : null;
         AenderungMerken();
     }
-    private bool KannRundeEntfernen() => AusgewaehlteRunde is not null;
+    private bool KannRundeEntfernen() => AusgewaehlteRunde is not null && RundenBearbeitbar;
 
     // ── Übergangsregel-Datenhaltung (öffentlich, vom Übergangsregel-Editor genutzt) ─────
 
@@ -453,7 +464,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             Fehlermeldung = ex.Message;
         }
     }
-    private bool KannSpeichern() => HatInstanz && IsDirty && !HatRundenFehler;
+    private bool KannSpeichern() => HatInstanz && RundenBearbeitbar && IsDirty && !HatRundenFehler;
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
     private async Task Abbrechen()

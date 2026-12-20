@@ -29,6 +29,7 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
         _rundenVm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RundenViewModel.AusgewaehlteRunde)) AuswahlAktualisieren();
+            if (e.PropertyName == nameof(RundenViewModel.RundenBearbeitbar)) SperreMelden();
         };
     }
 
@@ -110,11 +111,20 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
 
     // ── Befehle ───────────────────────────────────────────────────────────────
 
-    [RelayCommand]
+    private bool IstBearbeitbar() => _rundenVm.RundenBearbeitbar;
+
+    private void SperreMelden()
+    {
+        UebernehmenCommand.NotifyCanExecuteChanged();
+        SelbstAnlegenCommand.NotifyCanExecuteChanged();
+        UebernehmenAllerCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(IstBearbeitbar))]
     private void Uebernehmen(VorschlagsOptionAnzeige option) => RegelnAnlegen(option.Option.Regeln);
 
     /// <summary>Öffnet das leere Regelformular wie „+ Neu“.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IstBearbeitbar))]
     private void SelbstAnlegen() => _rundenVm.UebergangsregelEditor.NeueEingehendeRegelCommand.Execute(null);
 
     /// <summary>Ribbon: übernimmt alle eindeutigen Vorschläge (genau eine Option) auf einmal; mehrdeutige bleiben zur Wahl.</summary>
@@ -125,7 +135,7 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
         RegelnAnlegen(regeln);
     }
 
-    private bool HatEindeutigenVorschlag() => _alle.Any(v => v.Optionen.Count == 1);
+    private bool HatEindeutigenVorschlag() => IstBearbeitbar() && _alle.Any(v => v.Optionen.Count == 1);
 
     // ── Regeln über den vorhandenen Editor anlegen ────────────────────────────
 

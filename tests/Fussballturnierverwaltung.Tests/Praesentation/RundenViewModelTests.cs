@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
@@ -248,5 +248,59 @@ public class RundenViewModelTests
 
         runden.Formular.PunkteuebernahmeMoeglich.Should().BeTrue("Abbrechen verwirft die Rundenart");
         runden.Formular.Punktevortrag.Should().Be(Punktevortrag.HalbiertAufgerundet, "der gespeicherte Wert ist wieder da");
+    }
+
+    // ── Gesperrtes Turnier (#816, K3) ─────────────────────────────────────────
+
+    /// <summary>Die Sperre stand nur im XAML: Befehlsleiste und Web-Seite erreichen die Befehle trotzdem, die Auswahl
+    /// bleibt beim Neuladen erhalten.</summary>
+    [Fact]
+    public async Task GesperrtesTurnier_SperrtAlleAendernden_Befehle_AuchMitUebernommenerAuswahl()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var runden = await RundenOeffnenAsync(umgebung);
+        var gruppenphase = RundeAnlegen(runden, "Gruppenphase", Rundenart.Gruppenphase, 8, 4, gruppen: 2);
+        var halbfinale = RundeAnlegen(runden, "Halbfinale", Rundenart.KoRunde, 4, 2);
+        RegelAnlegen(runden, gruppenphase, halbfinale, gruppen: 2, platzVon: 1, platzBis: 2);
+        RundeAnlegen(runden, "Finale", Rundenart.Finale, 2, 1);
+        await runden.SpeichernCommand.ExecuteAsync(null);
+        runden.Fehlermeldung.Should().BeNull();
+        var editor = runden.UebergangsregelEditor;
+        var vorschlag = runden.Vorschlag;
+
+        // davor: geplant, alles erreichbar (Finale gewählt, ohne eingehende Regel mit eindeutigem Vorschlag)
+        runden.NeueRundeCommand.CanExecute(null).Should().BeTrue();
+        runden.RundeEntfernenCommand.CanExecute(null).Should().BeTrue();
+        vorschlag.UebernehmenAllerCommand.CanExecute(null).Should().BeTrue();
+        vorschlag.UebernehmenCommand.CanExecute(vorschlag.Optionen[0]).Should().BeTrue();
+        vorschlag.SelbstAnlegenCommand.CanExecute(null).Should().BeTrue();
+        editor.NeueEingehendeRegelCommand.CanExecute(null).Should().BeTrue();
+        editor.NeueAusgehendeRegelCommand.CanExecute(null).Should().BeTrue();
+
+        var instanz = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == TURNIERNAME);
+        instanz.Status = TurnierStatus.Laufend;
+        await umgebung.Kontext.SaveChangesAsync();
+        var gemeldet = new List<string?>();
+        runden.PropertyChanged += (_, e) => gemeldet.Add(e.PropertyName);
+
+        await runden.InstanzSetzenAsync(instanz);
+
+        gemeldet.Should().Contain(nameof(RundenViewModel.RundenBearbeitbar), "dieselbe Instanz, neuer Status");
+        runden.AusgewaehlteRunde.Should().NotBeNull("die Auswahl bleibt, sie ist nur lesbar");
+        runden.NeueRundeCommand.CanExecute(null).Should().BeFalse();
+        runden.RundeEntfernenCommand.CanExecute(null).Should().BeFalse();
+        vorschlag.UebernehmenAllerCommand.CanExecute(null).Should().BeFalse();
+        vorschlag.UebernehmenCommand.CanExecute(vorschlag.Optionen[0]).Should().BeFalse();
+        vorschlag.SelbstAnlegenCommand.CanExecute(null).Should().BeFalse();
+        editor.NeueEingehendeRegelCommand.CanExecute(null).Should().BeFalse();
+        editor.NeueAusgehendeRegelCommand.CanExecute(null).Should().BeFalse();
+
+        runden.AusgewaehlteRunde = runden.Runden[1];
+        editor.RegelAuswaehlenCommand.Execute(editor.EingehendeRegeln.Single());
+        editor.RegelLoeschenCommand.CanExecute(null).Should().BeFalse();
+
+        runden.Formular.Name = "Umbenannt";
+        runden.IsDirty.Should().BeTrue("davor: es gäbe etwas zu speichern");
+        runden.SpeichernCommand.CanExecute(null).Should().BeFalse();
     }
 }
