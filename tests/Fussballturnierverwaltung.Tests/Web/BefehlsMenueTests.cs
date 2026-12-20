@@ -88,13 +88,13 @@ public class BefehlsMenueTests
 
         leiste.Find(KNOPF).HasAttribute("disabled").Should().BeFalse();
         leiste.Find(KNOPF).GetAttribute("aria-disabled").Should().Be("true");
-        await leiste.Find(KNOPF).ClickAsync(new());
+        await leiste.InvokeAsync(() => leiste.Find(KNOPF).ClickAsync(new()));
         ausgefuehrt.Should().Be(0);
 
         frei = true;
         await leiste.InvokeAsync(befehl.NotifyCanExecuteChanged);
         leiste.WaitForAssertion(() => leiste.Find(KNOPF).GetAttribute("aria-disabled").Should().NotBe("true"));
-        await leiste.Find(KNOPF).ClickAsync(new());
+        await leiste.InvokeAsync(() => leiste.Find(KNOPF).ClickAsync(new()));
         ausgefuehrt.Should().Be(1);
     }
 
