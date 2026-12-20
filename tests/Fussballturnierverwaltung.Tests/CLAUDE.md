@@ -15,12 +15,10 @@ set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Ei
 
 **ViewModel environment (#782):** `Praesentation/ViewModelUmgebung` builds the app's object graph (`AddRepositories`, `AddFachdienste`, `AddPraesentation`, same registrations as the app) on EF InMemory with `DialogAttrappe` (fixed answers, records questions) and `TestZufall.Folge()`; `Erzeugen<T>()` returns a ViewModel from one scope per environment, `Vorbereiten(ctx => …)` seeds data in its own scope so the ViewModel has to load it. Each test builds its small data itself, no seed. `ViewModelUmgebungTests` resolves every ViewModel registered in `AddPraesentation` (DI smoke test). **A GUI test is cut or dropped only if** its ViewModel part is a ViewModel test here **and** the same binding/dialog/jump is covered by a remaining scenario (check: `grep` the page-object method in the other scenarios); otherwise it is shortened and the reason goes into the closing comment. What only PostgreSQL shows (save + reload, cascades, sorting) stays in the GUI round trip.
 
-**Web component tests (bUnit, `Web/`, #823):** events are never fired from the test thread on an element found
-before — the component may re-render in between (`UnknownEventHandlerIdException`, only under load). Use
-`await seite.AusloesenAsync(selector, e => e.Click())` (overload with `Func<IElement>` for the n-th hit or a certain
-row; both wait for the element) or search and fire inside one `InvokeAsync`. Never fire an event inside
-`WaitForAssertion` (it repeats). `await` returns before async work of the ViewModel has finished: assertions that
-depend on it go into `WaitForAssertion`.
+**bUnit tests (`Web/`, #823):** never fire an event from the test thread on an element found before (a re-render in
+between throws `UnknownEventHandlerIdException` under load): use `AusloesenAsync(selector | Func<IElement>, e => …)` or
+search and fire in one `InvokeAsync`, never inside `WaitForAssertion`. Assertions on async ViewModel work wait;
+on JS calls with `AbwartenAsync` (`WaitForAssertion` checks before `OnAfterRender`).
 
 Die Tests der Spielplan-Dienste bauen ihre Dienste über `Spielplan/SpielplanDienste` (ein Objektgraph wie in der App) und ihre Turniere über `Spielplan/SpielplanTestdaten` auf.
 
@@ -58,8 +56,7 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   that method ("Safe Mode", CompileError); accepted.
 - `Timeout` counts as detected (endless loop).
 - `ignore-methods` (`stryker-config.json`) skips log calls and exception constructors; other texts stay in.
-- Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %,
-  Auslosungen 80.3 %, Spielplan 92.7 %, Tabelle 85.0 %, Simulation 89.9 %.
+- Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %.
 - **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
   per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
   the timeout (or stays `Pending`) and is not reported as survived. Signs: 0 Survived, many Timeouts, `Dubious` in the log.
@@ -76,16 +73,14 @@ lead, draw rate per favourite class, red cards). One shared Monte-Carlo sample p
 seasons, seed 678, ~3 s); targets and their sources are in the class comment and in `tools/Realismus-Zielwerte/`. They
 are not meant to kill mutants. **Noise margin (#683):** every band lives once in the catalog `Realismus/Realismuskennzahlen`
 (name, band, target text, measurement); a test estimates the Monte-Carlo noise of each metric from its own sample
-(`Rauschschaetzung`, jackknife leaving out one of the 100 seasons at a time — with 10 blocks the SE estimate itself
-scattered ±24 % and turned a seed red) and turns red only when the metric exceeds the band by more than 2 standard
+(`Rauschschaetzung`, jackknife leaving out one of the 100 seasons at a time) and turns red only when the metric exceeds the band by more than 2 standard
 errors (`Bandpruefung`). Exception: the draw rate per favourite class is a maximum over classes, which the jackknife
 cannot estimate (it overstated the noise by 1.7×); it is checked against its band without margin (`MitRauschzuschlag: false`).
 **Block choice per metric (#685):** a metric that measures only half B (`Realismuskennzahl.NurHaelfteB`) leaves out only
 the 50 blocks of half B (k = 50), because a block of half A leaves θᵢ unchanged; all others use all 100 blocks.
-The jackknife runs only for a metric outside its band (for all metrics it would add ~8 s); the report line shows
+The jackknife runs only for a metric outside its band; the report line shows
 value ± SE where one was estimated.
-Reason: the noise is small (SD ≈ 0.2 points); a test went red because its mean sat *on* the band edge — more games
-would only make that deterministic. **Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
+**Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
 
 ## GUI tests (#494, #521)
 
@@ -100,7 +95,7 @@ Three more projects live under `tests/`:
 **Running:** `pwsh build/GuiTests-Ausfuehren.ps1` (add `-OhneBau` to skip rebuilding the app, further args go to the
 xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contained test variant** of the app into
 `artifacts/guitest` (the MSIX/F5 build cannot be started with environment variables) and starts the tests with
-`dotnet run`. The tests take over mouse and keyboard — do not run them while the user is working without asking.
+`dotnet run`.
 
 - **Scenario set-up via services (#780):** `app.Aufbau` (`Szenarioaufbau`, GuiTests) builds a scenario's starting state
   without clicks against the run's test database: tournament from template (`TurnierAusVorlage`), from hand

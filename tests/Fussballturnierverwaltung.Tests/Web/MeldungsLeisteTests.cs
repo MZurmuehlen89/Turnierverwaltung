@@ -141,7 +141,7 @@ public class MeldungsLeisteTests
         await seite.AusloesenAsync(KOPF, e => e.Click());
         await seite.InvokeAsync(() => seite.Find(EINTRAG).Click());
 
-        seite.WaitForAssertion(() => sprungAufruf.Invocations[SPRUNG].Should().ContainSingle()
+        await seite.AbwartenAsync(() => sprungAufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-Name"));
     }
 

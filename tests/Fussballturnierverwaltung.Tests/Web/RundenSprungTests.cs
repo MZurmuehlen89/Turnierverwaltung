@@ -29,7 +29,7 @@ public class RundenSprungTests
 
         await SpringenAsync(reiter, "Zum Feld");
 
-        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle().Which.Arguments[0].Should().Be("Runden-Name"));
+        await reiter.AbwartenAsync(() => aufruf.Invocations[SPRUNG].Should().ContainSingle().Which.Arguments[0].Should().Be("Runden-Name"));
         vm.AusgewaehlteRunde.Should().BeSameAs(vm.Runden[1]);
     }
 
@@ -62,7 +62,7 @@ public class RundenSprungTests
 
         await SpringenAsync(reiter, "Zum Feld");
 
-        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
+        await reiter.AbwartenAsync(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-RegelPlatzBis-0"));
         vm.AusgewaehlteRunde.Should().BeSameAs(vm.Runden[0]);
         reiter.Find("[data-testid='Runden.UebergaengeBereichKopf']").GetAttribute("aria-expanded").Should().Be("true");
@@ -83,7 +83,7 @@ public class RundenSprungTests
 
         await SpringenAsync(reiter, "Zum Feld");
 
-        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
+        await reiter.AbwartenAsync(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-BereichBis-0"));
         reiter.Find("[data-testid='Runden.BereicheBereichKopf']").GetAttribute("aria-expanded").Should().Be("true");
         vm.RundenFehler.Should().NotBeEmpty();
@@ -108,7 +108,7 @@ public class RundenSprungTests
         await SpringenAsync(reiter, "Zum Feld");
 
         // Drei Gruppenzeilen (0–2), die gruppenübergreifende ist die vierte
-        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
+        await reiter.AbwartenAsync(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-RegelPlatzierung-3"));
     }
 
@@ -143,7 +143,7 @@ public class RundenSprungTests
 
         await SpringenAsync(reiter, "berraschungsfaktor");
 
-        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
+        await reiter.AbwartenAsync(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-Ueberraschungsfaktor"));
     }
 

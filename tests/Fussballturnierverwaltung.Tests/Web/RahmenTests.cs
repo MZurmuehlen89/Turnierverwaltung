@@ -64,11 +64,11 @@ public class RahmenTests
         Schutzaufrufe(kontext).Should().BeEmpty("ohne Änderungen bleibt der Schutz aus");
 
         seite.Geaendert = true;
-        rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true));
+        await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true));
         rahmen.Find("[data-testid='Hauptfenster.Ungespeichert']");
 
         seite.Geaendert = false;
-        rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true, false));
+        await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true, false));
         rahmen.FindAll("[data-testid='Hauptfenster.Ungespeichert']").Should().BeEmpty();
     }
 
@@ -79,12 +79,12 @@ public class RahmenTests
         var (rahmen, main) = Rendern(kontext);
         var seite = await ErsteOeffnenAsync(rahmen, main);
         seite.Geaendert = true;
-        rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true));
+        await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true));
 
         await rahmen.AusloesenAsync("[data-testid='Navigation.Zweite']", e => e.Click());
         await rahmen.AusloesenAsync("[data-testid='Dialog.Sekundaer']", e => e.Click());
 
-        rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true, false));
+        await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true, false));
     }
 
     private static (IRenderedComponent<Rahmen> Rahmen, MainViewModel Main) Rendern(BunitContext kontext)
