@@ -300,6 +300,9 @@ textarea.feld-eingabe { resize: vertical; }
     border-radius: 0 0 6px 6px;
 }
 .markierliste:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+/* Ablageziel (#801): auch leer treffbar */
+.markierliste[data-ablage] { min-height: 120px; }
+.markierliste[data-ablage-aktiv] { border-color: var(--mud-palette-primary); }
 .markierliste-zeile { padding: 3px 12px; cursor: default; user-select: none; }
 .markierliste-zeile:hover { background: var(--mud-palette-action-default-hover); }
 .markierliste-zeile.markiert { background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface)); }

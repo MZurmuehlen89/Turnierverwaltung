@@ -1,0 +1,44 @@
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* „Turnier auswählen“ (#801, K1), Gegenstück zum TurnierAuswahlDialog der WinUI: Die Auswahl wirkt sofort, „Schließen“
+   beendet nur den Dialog; Doppelklick oder Eingabetaste wählen und schließen. *@
+<MudDialog data-testid="TurnierAuswahl">
+    <DialogContent>
+        <div class="dialog-formular">
+            <TextFeld Bezeichnung="Suchen" Kennung="TurnierAuswahl.Suche" Platzhalter="Suchen …"
+                      Wert="@(Koordinator.Suchbegriff ?? "")" WertChanged="Suchen" />
+            <AuswahlListe T="TurnierInstanz" Kennung="TurnierAuswahl.Liste" Bezeichnung="Turniere"
+                          Eintraege="Koordinator.InstanzenGefiltert.ToList()" Zeilenhoehe="54"
+                          Ausgewaehlt="Koordinator.AusgewaehlteInstanz" AusgewaehltChanged="Waehlen"
+                          Aktiviert="Aktivieren" LeerText="Kein Turnier passt zur Suche.">
+                <EintragVorlage Context="instanz">
+                    <div data-testid="TurnierAuswahl.Name">@instanz.Name</div>
+                    <div class="nebentext">@TurnierTexte.ListenUntertitel(instanz)</div>
+                </EintragVorlage>
+            </AuswahlListe>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" data-testid="TurnierAuswahl.Schliessen" OnClick="() => Dialog.Close()">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public TurnierTabKoordinator Koordinator { get; set; } = null!;
+
+    private void Suchen(string begriff) => Koordinator.Suchbegriff = begriff;
+
+    private void Waehlen(TurnierInstanz instanz) => Koordinator.AusgewaehlteInstanz = instanz;
+
+    private void Aktivieren(TurnierInstanz instanz)
+    {
+        Waehlen(instanz);
+        Dialog.Close();
+    }
+}

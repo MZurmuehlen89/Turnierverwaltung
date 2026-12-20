@@ -8,9 +8,8 @@ using IMudDialogService = MudBlazor.IDialogService;
 namespace Fussballturnierverwaltung.Web.Sitzung;
 
 /// <summary>Dialoge der Web-Oberfläche, einer je Sitzung (#794): Rückfrage und Bestätigung als MudDialog
-/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien und
-/// Turnierauswahl folgen mit ihren Bereichen (#807, #803) – bis dahin bietet das Menü die Seiten, die sie brauchen,
-/// nicht an.
+/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien folgen
+/// mit ihrem Bereich (#807) – bis dahin bietet das Menü die Seiten, die sie brauchen, nicht an.
 /// <para>Endet die Sitzung mit offenem Dialog (<see cref="SitzungsAblauf.Beendet"/>), gilt er als abgebrochen: Er
 /// verschwindet mit dem Browser-Tab, sein Ergebnis käme nie, und der wartende Befehl bliebe für immer offen.</para>
 /// <para>Bewusst nicht <c>IDisposable</c>, siehe <see cref="SitzungsDienste"/>.</para></summary>
@@ -77,5 +76,10 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
         if (viewModel.ErstellenCommand.ExecutionTask is { } laufend) await laufend;
     }
 
-    public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator) => throw new NotSupportedException("#803");
+    public async Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator)
+    {
+        var parameter = new DialogParameters<TurnierAuswahlDialog> { { d => d.Koordinator, tabKoordinator } };
+        var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        await ZeigenAsync<TurnierAuswahlDialog>("Turnier auswählen", parameter, optionen);
+    }
 }

@@ -1,3 +1,4 @@
+@using Fussballturnierverwaltung.Praesentation.Helpers
 @typeparam T where T : class
 @inject IJSRuntime Js
 
@@ -11,14 +12,20 @@
 
    Die Markierung gehört der Seite: <c>Markierte</c> kommt von dort herein (das ViewModel fordert sie an, z. B. nach dem
    Hinzufügen oder Suchen), jede Änderung durch den Nutzer geht über <c>MarkierteChanged</c> zurück. Eine neue Liste
-   (Referenz) von außen wird übernommen und die erste Zeile sichtbar gemacht. *@
+   (Referenz) von außen wird übernommen und die erste Zeile sichtbar gemacht.
+
+   Wahlweise (#801): Doppelklick und Eingabetaste lösen „Aktiviert“ aus, und die Zeilen lassen sich in eine andere Liste
+   ziehen („ZiehenBeginnt“ meldet die markierten, „AufListeGelegt“ das Ablegen auf der Zielliste; was gezogen ist, merkt
+   sich die Seite). Ohne diese Parameter verhält sich die Liste wie bisher. Schaltflächen in einer Zeile stoppen
+   ebenfalls Klick, Doppelklick und Taste. *@
 @if (Kopf is not null)
 {
     <div class="markierliste-kopf" aria-hidden="true">@Kopf</div>
 }
 <div role="grid" tabindex="0" class="markierliste" id="@_id" aria-label="@Bezeichnung" aria-multiselectable="true"
      aria-rowcount="@Eintraege.Count" aria-activedescendant="@(_fokus >= 0 && _fokus < Eintraege.Count ? ZeilenId(_fokus) : null)"
-     data-testid="@Kennung" @onkeydown="TasteAsync">
+     data-testid="@Kennung" data-ablage="@(AufListeGelegt.HasDelegate ? "true" : null)"
+     @onkeydown="TasteAsync" @ondrop="AufListeAsync">
     @for (var i = 0; i < Eintraege.Count; i++)
     {
         var eintrag = Eintraege[i];
@@ -26,8 +33,10 @@
         var band = Trennband?.Invoke(eintrag);
         <div role="row" id="@ZeilenId(i)" class="@(markiert ? "markierliste-zeile markiert" : "markierliste-zeile")"
              aria-selected="@(markiert ? "true" : "false")" aria-rowindex="@(i + 1)"
-             draggable="true" data-ablage="true"
-             @onclick="KlickFuer(i)" @ondragstart="ZiehenFuer(i)" @ondrop="AblegenFuer(i)">
+             draggable="@(Ziehbar ? "true" : "false")" data-ziehbar="@(Ziehbar ? "true" : null)"
+             data-ablage="@(AufZeileGelegt.HasDelegate ? "true" : null)"
+             @onclick="KlickFuer(i)" @ondblclick="DoppelklickFuer(i)" @ondragstart="ZiehenFuer(i)" @ondragend="ZiehenEndeAsync"
+             @ondrop="AblegenFuer(i)">
             @if (band is not null)
             {
                 <div role="gridcell" class="trennband" data-testid="@TrennbandKennung">@band</div>
@@ -50,6 +59,19 @@
 
     /// <summary>Die markierten Zeilen wurden auf diese Zeile gezogen.</summary>
     [Parameter] public EventCallback<T> AufZeileGelegt { get; set; }
+
+    /// <summary>Doppelklick oder Eingabetaste auf eine Zeile; übergeben werden die betroffenen (siehe
+    /// <see cref="MarkierAuswahl"/>).</summary>
+    [Parameter] public EventCallback<IReadOnlyList<T>> Aktiviert { get; set; }
+
+    /// <summary>Ein Zug beginnt, mit den gezogenen (markierten) Zeilen.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<T>> ZiehenBeginnt { get; set; }
+    [Parameter] public EventCallback ZiehenEndet { get; set; }
+
+    /// <summary>Etwas Gezogenes wurde auf diese Liste gelegt, auch auf eine ihrer Zeilen.</summary>
+    [Parameter] public EventCallback AufListeGelegt { get; set; }
+
+    [Parameter] public bool Ziehbar { get; set; } = true;
 
     /// <summary>Band über einer Zeile (Abschnittsgrenze); <c>null</c> = keines.</summary>
     [Parameter] public Func<T, string?>? Trennband { get; set; }
@@ -106,9 +128,16 @@
 
     // ── Markierung ────────────────────────────────────────────────────────────
 
+    private IReadOnlyList<T> MarkierteZeilen() => [.. Eintraege.Where(_markiert.Contains)];
+
+    private Task AktivierenAsync(int index) =>
+        index >= 0 && index < Eintraege.Count
+            ? Aktiviert.InvokeAsync(MarkierAuswahl.Ziel(MarkierteZeilen(), Eintraege[index]))
+            : Task.CompletedTask;
+
     private async Task MeldenAsync()
     {
-        var liste = (IReadOnlyList<T>)[.. Eintraege.Where(_markiert.Contains)];
+        var liste = MarkierteZeilen();
         _uebernommen = liste; // schon übernommen: kommt sie von der Seite zurück, ist es keine Anforderung von außen
         await MarkierteChanged.InvokeAsync(liste);
     }
@@ -141,6 +170,11 @@
     {
         var n = Eintraege.Count;
         if (n == 0) return;
+        if (e.Key == "Enter")
+        {
+            await AktivierenAsync(_fokus);
+            return;
+        }
         if (e.Key == " ")
         {
             if (_fokus < 0) return;
@@ -178,11 +212,18 @@
     {
         if (index >= Eintraege.Count) return;
         _gezogen = Eintraege[index];
-        if (_markiert.Contains(_gezogen)) return;
-        _markiert = [_gezogen];
-        (_anker, _fokus) = (index, index);
-        await MeldenAsync();
+        if (!_markiert.Contains(_gezogen))
+        {
+            _markiert = [_gezogen];
+            (_anker, _fokus) = (index, index);
+            await MeldenAsync();
+        }
+        await ZiehenBeginnt.InvokeAsync(MarkierteZeilen());
     }
+
+    private Task ZiehenEndeAsync() => ZiehenEndet.InvokeAsync();
+
+    private Task AufListeAsync() => AufListeGelegt.InvokeAsync();
 
     private async Task AblegenAsync(int index)
     {
@@ -200,10 +241,12 @@
     private readonly List<Func<MouseEventArgs, Task>> _klicks = [];
     private readonly List<Func<DragEventArgs, Task>> _ziehen = [];
     private readonly List<Func<DragEventArgs, Task>> _ablegen = [];
+    private readonly List<Func<MouseEventArgs, Task>> _doppelklicks = [];
 
     private Func<MouseEventArgs, Task> KlickFuer(int i) => Delegat(_klicks, i, zeile => e => KlickAsync(zeile, e));
     private Func<DragEventArgs, Task> ZiehenFuer(int i) => Delegat(_ziehen, i, zeile => _ => ZiehenAsync(zeile));
     private Func<DragEventArgs, Task> AblegenFuer(int i) => Delegat(_ablegen, i, zeile => _ => AblegenAsync(zeile));
+    private Func<MouseEventArgs, Task> DoppelklickFuer(int i) => Delegat(_doppelklicks, i, zeile => _ => AktivierenAsync(zeile));
 
     private static TDelegat Delegat<TDelegat>(List<TDelegat> cache, int index, Func<int, TDelegat> erzeugen)
     {

@@ -224,6 +224,69 @@ public class MarkierListeTests
         Namen(gemeldet[^1]).Should().HaveCount(1);
     }
 
+    // ── Aktivieren und Ziehen in eine andere Liste (#801) ──
+
+    [Fact]
+    public void Doppelklick_AktiviertDieZeile()
+    {
+        using var kontext = new BunitContext();
+        var aktiviert = new List<IReadOnlyList<Eintrag>>();
+        var liste = Rendern(kontext, p => p.Add(c => c.Aktiviert, (IReadOnlyList<Eintrag> z) => aktiviert.Add(z))).Liste;
+
+        Zeile(liste, "C").Click();
+        Zeile(liste, "C").DoubleClick();
+
+        Namen(aktiviert.Single()).Should().Equal("C");
+    }
+
+    [Fact]
+    public void Eingabetaste_AktiviertAlleMarkierten()
+    {
+        using var kontext = new BunitContext();
+        var aktiviert = new List<IReadOnlyList<Eintrag>>();
+        var liste = Rendern(kontext, p => p.Add(c => c.Aktiviert, (IReadOnlyList<Eintrag> z) => aktiviert.Add(z))).Liste;
+        Zeile(liste, "B").Click();
+        Zeile(liste, "D").Click(new MouseEventArgs { CtrlKey = true });
+
+        Taste(liste, "Enter");
+
+        Namen(aktiviert.Single()).Should().Equal("B", "D");
+    }
+
+    [Fact]
+    public void Ziehen_MeldetDieMarkiertenUndDasEnde_AblegenAufDerListeMeldetDieSeite()
+    {
+        using var kontext = new BunitContext();
+        var gezogen = new List<IReadOnlyList<Eintrag>>();
+        var beendet = 0;
+        var abgelegt = 0;
+        var liste = Rendern(kontext, p => p
+            .Add(c => c.ZiehenBeginnt, (IReadOnlyList<Eintrag> z) => gezogen.Add(z))
+            .Add(c => c.ZiehenEndet, () => beendet++)
+            .Add(c => c.AufListeGelegt, () => abgelegt++)).Liste;
+        Zeile(liste, "A").Click();
+        Zeile(liste, "B").Click(new MouseEventArgs { CtrlKey = true });
+
+        Zeile(liste, "B").DragStart();
+        liste.Find(GRID).Drop();
+        Zeile(liste, "B").DragEnd();
+
+        Namen(gezogen.Single()).Should().Equal("A", "B");
+        abgelegt.Should().Be(1);
+        beendet.Should().Be(1);
+        liste.Find(GRID).HasAttribute("data-ablage").Should().BeTrue("die Liste nimmt Gezogenes an");
+    }
+
+    [Fact]
+    public void NichtZiehbar_HatKeineZiehbarenZeilen()
+    {
+        using var kontext = new BunitContext();
+
+        var liste = Rendern(kontext, p => p.Add(c => c.Ziehbar, false)).Liste;
+
+        liste.FindAll("[role='row']").Should().OnlyContain(z => z.GetAttribute("draggable") == "false" && !z.HasAttribute("data-ziehbar"));
+    }
+
     // ── Aufbau ─────────────────────────────────────────────
 
     [Fact]
@@ -253,19 +316,26 @@ public class MarkierListeTests
         liste.Find(GRID).KeyDown(new KeyboardEventArgs { Key = taste, ShiftKey = umschalt, CtrlKey = strg });
 
     private static (IRenderedComponent<MarkierListe<Eintrag>> Liste, List<IReadOnlyList<Eintrag>> Gemeldet, List<string> Gelegt) Rendern(
-        BunitContext kontext, IReadOnlyList<Eintrag>? eintraege = null)
+        BunitContext kontext, IReadOnlyList<Eintrag>? eintraege = null) => Rendern(kontext, _ => { }, eintraege);
+
+    private static (IRenderedComponent<MarkierListe<Eintrag>> Liste, List<IReadOnlyList<Eintrag>> Gemeldet, List<string> Gelegt) Rendern(
+        BunitContext kontext, Action<ComponentParameterCollectionBuilder<MarkierListe<Eintrag>>> weitere,
+        IReadOnlyList<Eintrag>? eintraege = null)
     {
         kontext.JSInterop.Mode = JSRuntimeMode.Loose;
         var gemeldet = new List<IReadOnlyList<Eintrag>>();
         var gelegt = new List<string>();
-        var liste = kontext.Render<MarkierListe<Eintrag>>(p => p
-            .Add(c => c.Kennung, "Test.Liste").Add(c => c.Bezeichnung, "Einträge")
+        var liste = kontext.Render<MarkierListe<Eintrag>>(p =>
+        {
+            p.Add(c => c.Kennung, "Test.Liste").Add(c => c.Bezeichnung, "Einträge")
             .Add(c => c.Eintraege, eintraege ?? _fuenf)
             .Add(c => c.Zeile, e => $"<span class='name'>{e.Name}</span><span hidden>«{e.Name}»</span>")
             .Add(c => c.Trennband, e => e.Name == "C" ? "Abschnitt ab C" : null)
             .Add(c => c.TrennbandKennung, "Test.Band")
             .Add(c => c.MarkierteChanged, (IReadOnlyList<Eintrag> m) => gemeldet.Add(m))
-            .Add(c => c.AufZeileGelegt, (Eintrag e) => gelegt.Add(e.Name)));
+            .Add(c => c.AufZeileGelegt, (Eintrag e) => gelegt.Add(e.Name));
+            weitere(p);
+        });
         return (liste, gemeldet, gelegt);
     }
 }
