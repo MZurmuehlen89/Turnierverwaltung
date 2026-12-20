@@ -1,9 +1,12 @@
 @using Fussballturnierverwaltung.Application.Abstraktionen
+@using System.Windows.Input
 @inject IJSRuntime Js
 
 @* Meldungen eines Formulars (#799, WinUI: MeldungsLeiste #594): Zähler, aufklappbare Liste, Sprung ins Feld. Ein
    Speicherfehler klappt sie von selbst auf, Meldungen der Live-Prüfung nicht. Kennungen wie in WinUI
-   (<Präfix>.Meldungen, .Fehlermeldung, .Fehler). Das Sprungziel findet der kaskadierte SprungKontext. *@
+   (<Präfix>.Meldungen, .Fehlermeldung, .Fehler). Das Sprungziel findet der kaskadierte SprungKontext. Zeigt das Formular
+   nicht alle Felder zugleich (Runden: nur die gewählte), bereitet SprungVorbereiten den Sprung vor (#601, #816); gesetzt,
+   sind auch Meldungen mit Zeile, aber ohne Feld anklickbar. *@
 @if (Anzahl > 0)
 {
     <div class="meldungsleiste">
@@ -21,14 +24,14 @@
                 @foreach (var meldung in Fehler)
                 {
                     <li>
-                        @if (meldung.Feld is null || Sprung is null)
+                        @if (!Anspringbar(meldung))
                         {
                             <span data-testid="@($"{Kennung}.Fehler")">@meldung.Text</span>
                         }
                         else
                         {
                             <button type="button" class="meldungsleiste-sprung" data-testid="@($"{Kennung}.Fehler")"
-                                    @onclick="() => SpringenAsync(meldung)">@meldung.Text<span class="nebentext">Zum Feld</span></button>
+                                    @onclick="() => SpringenAsync(meldung)">@meldung.Text<span class="nebentext">@(meldung.Feld is null ? "Zur Runde" : "Zum Feld")</span></button>
                         }
                     </li>
                 }
@@ -41,6 +44,8 @@
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
     [Parameter] public string? Fehlermeldung { get; set; }
     [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+    /// <summary>Wird vor dem Sprung mit der Meldung ausgeführt, z. B. um die betroffene Runde zu wählen.</summary>
+    [Parameter] public ICommand? SprungVorbereiten { get; set; }
 
     [CascadingParameter] private SprungKontext? Sprung { get; set; }
 
@@ -56,11 +61,24 @@
         if (Anzahl == 0) _offen = false;
     }
 
+    private bool Anspringbar(Feldfehler meldung) =>
+        (meldung.Feld is not null && Sprung is not null) || (meldung.Zeile is not null && SprungVorbereiten is not null);
+
     private async Task SpringenAsync(Feldfehler meldung)
     {
-        if (Sprung?.Finden(meldung) is not { } feld) return;
         _offen = false;
+        if (SprungVorbereiten is { } vorbereiten)
+        {
+            vorbereiten.Execute(meldung);
+            // Die Formulare zeichnen erst nach einem Task.Yield (VmKomponente): hinten anstellen, dann suchen
+            await Task.Yield();
+        }
+        if (meldung.Feld is null || Sprung?.Finden(AktuelleMeldung(meldung)) is not { } feld) return;
         if (feld.Bereich is { } bereich) await bereich.OeffnenAsync();
         await Js.InvokeVoidAsync("turnierverwaltung.fokussierenWennSichtbar", feld.Id);
     }
+
+    // Die Vorbereitung kann neu geprüft haben: Die Felder tragen dann neue Instanzen, gesucht wird die gleich lautende.
+    private Feldfehler AktuelleMeldung(Feldfehler meldung) =>
+        Fehler.FirstOrDefault(f => ReferenceEquals(f, meldung)) ?? Fehler.FirstOrDefault(f => f == meldung) ?? meldung;
 }

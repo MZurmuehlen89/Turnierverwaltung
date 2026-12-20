@@ -206,6 +206,86 @@ public class FormularfeldTests
         kontext.JSInterop.Invocations.Where(i => i.Identifier == "turnierverwaltung.fokussieren")
             .Select(i => i.Arguments[0]).Should().Equal("Laender-Reiter-tab-1", "Laender-Reiter-tab-1");
     }
+
+    // ── Bausteine für die Runden (#816) ────────────────────
+
+    private static IRenderedComponent<Reiter> GesperrteReiterZeigen(BunitContext kontext, int aktiv, List<int> gemeldet) =>
+        kontext.Render<Reiter>(p => p
+            .Add(r => r.Kennung, "Turniere.Reiter").Add(r => r.Bezeichnung, "Turnier").Add(r => r.Titel, ["Kopf", "Runden", "Vorbelegung"])
+            .Add(r => r.Sperrgruende, [null, "Erst das Turnier speichern.", null])
+            .Add(r => r.AktiverIndex, aktiv).Add(r => r.AktiverIndexChanged, gemeldet.Add));
+
+    [Fact]
+    public async Task Reiter_Gesperrt_IstDeaktiviertMitGrund_PfeiltastenUeberspringenIhn()
+    {
+        await using var kontext = new BunitContext();
+        kontext.JSInterop.Mode = JSRuntimeMode.Loose;
+        var gemeldet = new List<int>();
+        var reiter = GesperrteReiterZeigen(kontext, 0, gemeldet);
+
+        var runden = reiter.Find("[data-testid='Turniere.Reiter.Runden']");
+        runden.HasAttribute("disabled").Should().BeTrue();
+        reiter.Find("#" + runden.GetAttribute("aria-describedby")).TextContent.Should().Be("Erst das Turnier speichern.");
+        reiter.Find("[data-testid='Turniere.Reiter.Kopf']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        reiter.Find("[data-testid='Turniere.Reiter.Kopf']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+
+        gemeldet.Should().Equal(2, 2);
+    }
+
+    [Fact]
+    public async Task Reiter_AktivUndGesperrt_BleibtTabstopp()
+    {
+        await using var kontext = new BunitContext();
+
+        var reiter = GesperrteReiterZeigen(kontext, 1, []);
+
+        var runden = reiter.Find("[data-testid='Turniere.Reiter.Runden']");
+        runden.HasAttribute("disabled").Should().BeFalse();
+        runden.GetAttribute("tabindex").Should().Be("0");
+        reiter.FindAll("[data-testid='Turniere.Reiter.RundenGrund']").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Regler_MitSchrittUndEinheit_ZeigtDieEinheit()
+    {
+        await using var kontext = new BunitContext();
+
+        var regler = kontext.Render<Regler>(p => p
+            .Add(r => r.Bezeichnung, "Überraschungsfaktor").Add(r => r.Kennung, "Runden.Ueberraschungsfaktor")
+            .Add(r => r.Wert, 35).Add(r => r.Max, 100).Add(r => r.Schritt, 5).Add(r => r.Einheit, "%"));
+
+        regler.Find("input").GetAttribute("step").Should().Be("5");
+        regler.Find("input").GetAttribute("aria-valuetext").Should().Be("35 %");
+        regler.Find("output").TextContent.Should().Be("35 %");
+    }
+
+    [Fact]
+    public async Task HakenFeld_HatEineBeschriftung_MeldetDenHaken_UndSeinenFehler()
+    {
+        await using var kontext = new BunitContext();
+        var gemeldet = new List<bool>();
+
+        var feld = kontext.Render<HakenFeld>(p => p
+            .Add(f => f.Bezeichnung, "Mit Rückspiel").Add(f => f.Kennung, "Runden.MitRueckspiel").Add(f => f.Wert, true)
+            .Add(f => f.WertChanged, gemeldet.Add).Add(f => f.Feld, "MitRueckspiel")
+            .Add(f => f.Fehler, [new Feldfehler("Ein Finale hat kein Rückspiel.", "MitRueckspiel")]));
+        var eingabe = feld.Find("input");
+
+        feld.FindAll("label").Should().ContainSingle().Which.TextContent.Trim().Should().Be("Mit Rückspiel");
+        eingabe.HasAttribute("checked").Should().BeTrue();
+        feld.Find("#" + eingabe.GetAttribute("aria-describedby")).TextContent.Should().Be("Ein Finale hat kein Rückspiel.");
+        eingabe.Change(false);
+        gemeldet.Should().Equal(false);
+    }
+
+    [Fact]
+    public void EinFeldMitZweiSchluesseln_ZeigtDieMeldungenBeider()
+    {
+        IReadOnlyList<Feldfehler> fehler = [new("Von.", "PlatzierungVon"), new("Anzahl.", "AnzahlBeste"), new("Bis.", "PlatzierungBis")];
+
+        FeldRahmen.FehlertextAus(fehler, "PlatzierungVon,PlatzierungBis").Should().Be("Von. Bis.");
+        FeldRahmen.MeldungenAus(fehler, "PlatzierungVon,PlatzierungBis").Should().Equal(fehler[0], fehler[2]);
+    }
 }
 
 /// <summary>Lange Listen (#797 K5): Die Auswahlliste baut nur sichtbare Zeilen und meldet die Gesamtzahl für Hilfsmittel.</summary>

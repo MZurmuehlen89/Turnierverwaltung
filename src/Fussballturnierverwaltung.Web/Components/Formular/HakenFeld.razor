@@ -1,0 +1,36 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
+
+@* Ankreuzfeld mit Feldfehler und Sprungziel (#816, "Mit Rückspiel"). @bind:get/@bind:set statt @onchange: Nimmt das
+   ViewModel den neuen Wert nicht an (Sieger/Verlierer, genau einer gesetzt), stellt Blazor den Haken im Browser zurück. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" OhneBeschriftung="true" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
+    <label class="haken">
+        <input id="@_id" type="checkbox" data-testid="@Kennung" disabled="@Gesperrt"
+               aria-invalid="@(_fehlertext is null ? null : "true")"
+               aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+               @bind:get="Wert" @bind:set="SetzenAsync" />
+        @Bezeichnung
+    </label>
+</FeldRahmen>
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    /// <summary>Element-Id, wenn die Kennung mehrfach vorkommt (Zeilen einer Liste); sonst aus der Kennung.</summary>
+    [Parameter] public string? ElementId { get; set; }
+    [Parameter] public bool Wert { get; set; }
+    [Parameter] public EventCallback<bool> WertChanged { get; set; }
+    [Parameter] public bool Gesperrt { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+
+    protected override void OnParametersSet()
+    {
+        _id = ElementId ?? FeldRahmen.IdAus(Kennung);
+        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+    }
+
+    private Task SetzenAsync(bool wert) => WertChanged.InvokeAsync(wert);
+}

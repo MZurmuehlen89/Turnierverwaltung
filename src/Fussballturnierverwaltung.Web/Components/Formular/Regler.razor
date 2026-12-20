@@ -3,13 +3,13 @@
 @* Schieberegler mit angezeigtem Wert (#797): Der Wert geht beim Ziehen sofort ans ViewModel, wie beim WinUI-Slider
    (@oninput), nicht erst beim Loslassen. aria-valuetext trägt den Wert als Text, das Feld meldet seinen Fehler wie die
    anderen Formularfelder. *@
-<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext">
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <div class="regler">
-        <input id="@_id" class="regler-eingabe" type="range" min="@Min" max="@Max" step="1" value="@Wert"
-               aria-valuetext="@Wert" aria-invalid="@(_fehlertext is null ? null : "true")"
+        <input id="@_id" class="regler-eingabe" type="range" min="@Min" max="@Max" step="@Schritt" value="@Wert"
+               aria-valuetext="@Anzeige" aria-invalid="@(_fehlertext is null ? null : "true")"
                aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
                data-testid="@Kennung" @oninput="EingabeAsync" />
-        <output class="regler-wert" for="@_id" data-testid="@(Kennung + ".Wert")">@Wert</output>
+        <output class="regler-wert" for="@_id" data-testid="@(Kennung + ".Wert")">@Anzeige</output>
     </div>
 </FeldRahmen>
 
@@ -20,11 +20,16 @@
     [Parameter] public EventCallback<int> WertChanged { get; set; }
     [Parameter] public int Min { get; set; }
     [Parameter] public int Max { get; set; } = 99;
+    [Parameter] public int Schritt { get; set; } = 1;
+    /// <summary>Einheit hinter dem angezeigten Wert, z. B. „%“.</summary>
+    [Parameter] public string? Einheit { get; set; }
     [Parameter] public string? Feld { get; set; }
     [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
 
     private string _id = "";
     private string? _fehlertext;
+
+    private string Anzeige => Einheit is null ? $"{Wert}" : $"{Wert} {Einheit}";
 
     protected override void OnParametersSet()
     {

@@ -1,9 +1,13 @@
 using Bunit;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Abstraktionen;
+using Fussballturnierverwaltung.Web.Bindung;
 using Fussballturnierverwaltung.Web.Components.Formular;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using System.Windows.Input;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -97,7 +101,90 @@ public class MeldungsLeisteTests
         sprungAufruf.Invocations[SPRUNG].Should().ContainSingle().Which.Arguments[0].Should().Be("Turnierkopf-Zeile2");
     }
 
+    [Fact]
+    public async Task ZurRunde_FuehrtDieVorbereitungAus_OhneEinFeldZuSuchen()
+    {
+        await using var kontext = new BunitContext();
+        var sprungAufruf = kontext.JSInterop.SetupVoid(SPRUNG, _ => true).SetVoidResult();
+        var kette = new Feldfehler("Runde 2 erwartet 15 Mannschaften.", Zeile: 1);
+        var vorbereitet = new List<Feldfehler>();
+        var leiste = kontext.Render<MeldungsLeiste>(p => p.Add(l => l.Kennung, "Turnierkopf").Add(l => l.Fehler, [kette])
+            .Add(l => l.SprungVorbereiten, new RelayCommand<Feldfehler>(m => vorbereitet.Add(m!))));
+
+        leiste.Find(KOPF).Click();
+        leiste.Find(EINTRAG).TextContent.Should().Contain("Zur Runde");
+        await leiste.InvokeAsync(() => leiste.Find(EINTRAG).Click());
+
+        vorbereitet.Should().Equal(kette);
+        sprungAufruf.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OhneVorbereitung_BleibtEineMeldungOhneFeldText()
+    {
+        await using var kontext = new BunitContext();
+        var leiste = kontext.Render<MeldungsLeiste>(p => p.Add(l => l.Kennung, "Turnierkopf")
+            .Add(l => l.Fehler, [new Feldfehler("Kette passt nicht.", Zeile: 1)]));
+
+        leiste.Find(KOPF).Click();
+
+        leiste.Find(EINTRAG).TagName.Should().Be("SPAN");
+    }
+
+    [Fact]
+    public async Task Sprung_MitVorbereitung_TrifftDasErstDanachGezeichneteFeld_AuchNachNeuerPruefung()
+    {
+        await using var kontext = new BunitContext();
+        var sprungAufruf = kontext.JSInterop.SetupVoid(SPRUNG, _ => true).SetVoidResult();
+        var seite = kontext.Render<VerdeckteRundeSeite>(p => p.Add(s => s.ViewModel, new VerdeckteRunde()));
+
+        seite.Find(KOPF).Click();
+        await seite.InvokeAsync(() => seite.Find(EINTRAG).Click());
+
+        seite.WaitForAssertion(() => sprungAufruf.Invocations[SPRUNG].Should().ContainSingle()
+            .Which.Arguments[0].Should().Be("Runden-Name"));
+    }
+
     // ── Aufbau ────────────────────────────────────────────────────────────────
+
+    /// <summary>Wie die Runden-Seite: Das Feld gibt es erst, wenn die Vorbereitung die Runde gewählt hat, und die Wahl prüft
+    /// neu – die Meldung ist danach eine andere, gleich lautende Instanz.</summary>
+    private sealed class VerdeckteRunde : ObservableObject
+    {
+        private bool _gewaehlt;
+        private IReadOnlyList<Feldfehler> _fehler = [new("Bitte einen Namen eingeben.", "Name", Zeile: 1)];
+
+        public VerdeckteRunde() => Waehlen = new RelayCommand<Feldfehler>(_ =>
+        {
+            Fehler = [Fehler[0] with { }];
+            Gewaehlt = true;
+        });
+
+        public ICommand Waehlen { get; }
+        public bool Gewaehlt { get => _gewaehlt; private set => SetProperty(ref _gewaehlt, value); }
+        public IReadOnlyList<Feldfehler> Fehler { get => _fehler; private set => SetProperty(ref _fehler, value); }
+    }
+
+    private sealed class VerdeckteRundeSeite : VmKomponente<VerdeckteRunde>
+    {
+        private readonly SprungKontext _sprung = new();
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<CascadingValue<SprungKontext>>(0);
+            builder.AddAttribute(1, nameof(CascadingValue<SprungKontext>.Value), _sprung);
+            builder.AddAttribute(2, nameof(CascadingValue<SprungKontext>.ChildContent), (RenderFragment)(inhalt =>
+            {
+                inhalt.OpenComponent<MeldungsLeiste>(0);
+                inhalt.AddAttribute(1, nameof(MeldungsLeiste.Kennung), "Turnierkopf");
+                inhalt.AddAttribute(2, nameof(MeldungsLeiste.Fehler), ViewModel.Fehler);
+                inhalt.AddAttribute(3, nameof(MeldungsLeiste.SprungVorbereiten), ViewModel.Waehlen);
+                inhalt.CloseComponent();
+                if (ViewModel.Gewaehlt) Feld(inhalt, "Runden.Name", ViewModel.Fehler);
+            }));
+            builder.CloseComponent();
+        }
+    }
 
     /// <summary>Leiste und Felder unter einem gemeinsamen <see cref="SprungKontext"/>, wie auf der Turniere-Seite.</summary>
     private static RenderFragment Formular(RenderFragment felder, IReadOnlyList<Feldfehler> fehler) => b =>

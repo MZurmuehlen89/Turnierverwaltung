@@ -2,15 +2,27 @@
 
 @* Reiterleiste nach dem ARIA-Muster "tablist" (#797): ein Tabstopp (der aktive Reiter), Pfeiltasten links/rechts, Pos1 und
    Ende wählen um und setzen den Fokus mit; die Auswahl folgt dem Fokus wie im WinUI-TabView. Den Inhalt zeichnet die Seite
-   als role="tabpanel" mit aria-labelledby auf <see cref="TabId"/>. *@
-<div role="tablist" class="reiter" aria-label="@Bezeichnung" data-testid="@Kennung">
+   als role="tabpanel" mit aria-labelledby auf <see cref="TabId"/>.
+   Ein gesperrter Reiter (#816) ist deaktiviert, die Pfeiltasten überspringen ihn, und sein Grund steht daneben. Der aktive
+   Reiter bleibt bedienbar, auch wenn er inzwischen gesperrt ist – sonst hätte die Leiste keinen Tabstopp mehr. *@
+<div class="reiter-zeile">
+    <div role="tablist" class="reiter" aria-label="@Bezeichnung" data-testid="@Kennung">
+        @for (var i = 0; i < Titel.Count; i++)
+        {
+            var index = i;
+            var aktiv = i == AktiverIndex;
+            <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
+                    aria-selected="@(aktiv ? "true" : "false")" aria-controls="@PanelId(Kennung)" tabindex="@(aktiv ? 0 : -1)"
+                    disabled="@ZeigtSperre(i)" aria-describedby="@(ZeigtSperre(i) ? GrundId(i) : null)"
+                    data-testid="@TestKennung(i)" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
+        }
+    </div>
     @for (var i = 0; i < Titel.Count; i++)
     {
-        var index = i;
-        var aktiv = i == AktiverIndex;
-        <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
-                aria-selected="@(aktiv ? "true" : "false")" aria-controls="@(FeldRahmen.IdAus(Kennung))-panel" tabindex="@(aktiv ? 0 : -1)"
-                data-testid="@($"{Kennung}.{(Kennungen is { } k && i < k.Count ? k[i] : Titel[i])}")" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
+        if (ZeigtSperre(i))
+        {
+            <span id="@GrundId(i)" class="nebentext" data-testid="@(TestKennung(i) + "Grund")">@Sperrgruende![i]</span>
+        }
     }
 </div>
 
@@ -20,6 +32,8 @@
     [Parameter, EditorRequired] public IReadOnlyList<string> Titel { get; set; } = [];
     /// <summary>Teile der Testkennungen je Reiter; ohne Angabe der Titel.</summary>
     [Parameter] public IReadOnlyList<string>? Kennungen { get; set; }
+    /// <summary>Je Reiter der Grund, warum er gesperrt ist; <c>null</c> heißt frei.</summary>
+    [Parameter] public IReadOnlyList<string?>? Sperrgruende { get; set; }
     [Parameter] public int AktiverIndex { get; set; }
     [Parameter] public EventCallback<int> AktiverIndexChanged { get; set; }
 
@@ -30,21 +44,40 @@
     /// <summary>Id des Inhaltsbereichs, auf die <c>aria-controls</c> der Reiter zeigt.</summary>
     public static string PanelId(string kennung) => $"{FeldRahmen.IdAus(kennung)}-panel";
 
+    private bool IstGesperrt(int index) => Sperrgruende is { } gruende && index < gruende.Count && gruende[index] is not null;
+
+    private bool ZeigtSperre(int index) => index != AktiverIndex && IstGesperrt(index);
+
+    private string GrundId(int index) => $"{TabId(Kennung, index)}-grund";
+
+    private string TestKennung(int index) => $"{Kennung}.{(Kennungen is { } k && index < k.Count ? k[index] : Titel[index])}";
+
     private Task WaehlenAsync(int index) => index == AktiverIndex ? Task.CompletedTask : AktiverIndexChanged.InvokeAsync(index);
 
     private async Task TasteAsync(KeyboardEventArgs e, int index)
     {
         var ziel = e.Key switch
         {
-            "ArrowRight" => (index + 1) % Titel.Count,
-            "ArrowLeft" => (index + Titel.Count - 1) % Titel.Count,
-            "Home" => 0,
-            "End" => Titel.Count - 1,
+            "ArrowRight" => NaechsterFreie(index, 1),
+            "ArrowLeft" => NaechsterFreie(index, -1),
+            "Home" => NaechsterFreie(-1, 1),
+            "End" => NaechsterFreie(Titel.Count, -1),
             _ => -1,
         };
         if (ziel < 0 || ziel == index) return;
         _fokus = ziel;
         await WaehlenAsync(ziel);
+    }
+
+    // Erster freie Reiter ab "von" in der Richtung, über das Ende hinaus wieder vorn; -1, wenn alle gesperrt sind.
+    private int NaechsterFreie(int von, int richtung)
+    {
+        for (var schritt = 1; schritt <= Titel.Count; schritt++)
+        {
+            var index = ((von + richtung * schritt) % Titel.Count + Titel.Count) % Titel.Count;
+            if (!IstGesperrt(index)) return index;
+        }
+        return -1;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
