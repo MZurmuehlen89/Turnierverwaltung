@@ -49,7 +49,7 @@ public class MannschaftenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
 
-        seite.Find("[data-testid='Mannschaften.Suche']").Input("Zzz");
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Suche']", e => e.Input("Zzz"));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Mannschaften.Liste'] .auswahlliste-leer").TextContent
             .Should().Be("Keine Mannschaft passt zu Suche und Filtern."));
@@ -92,7 +92,7 @@ public class MannschaftenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
 
-        seite.Find("[data-testid='Mannschaften.FilterRating']").Input("70");
+        await seite.AusloesenAsync("[data-testid='Mannschaften.FilterRating']", e => e.Input("70"));
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Mannschaften.ListeName']").Select(e => e.TextContent)
             .Should().Equal("Bayern"));
@@ -108,7 +108,7 @@ public class MannschaftenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
 
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")), e => e.Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Mannschaften.Name']").GetAttribute("value").Should().Be("Bayern"));
         seite.Find("[data-testid='Mannschaften.Art']").HasAttribute("disabled").Should().BeTrue();
@@ -124,10 +124,10 @@ public class MannschaftenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")), e => e.Click());
         seite.WaitForElement("[data-testid='Mannschaften.Offensiv']");
 
-        seite.Find("[data-testid='Mannschaften.Offensiv']").Input("75");
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Offensiv']", e => e.Input("75"));
 
         vm.OffensivRating.Should().Be(75);
         seite.WaitForAssertion(() => seite.Find("[data-testid='Mannschaften.Gesamt']").TextContent.Should().Be("71,7"));
@@ -140,9 +140,9 @@ public class MannschaftenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")), e => e.Click());
 
-        seite.WaitForElement("[data-testid='Mannschaften.Name']").Input("");
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Name']", e => e.Input(""));
 
         seite.WaitForAssertion(() =>
         {
@@ -161,16 +161,16 @@ public class MannschaftenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
 
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")), e => e.Click());
         seite.WaitForElement("[data-testid='Mannschaften.SpielweiseVorschlag']");
         seite.FindAll("[data-testid='Mannschaften.VorschlagUebernehmen']").Should().BeEmpty("72/70 entspricht ausgeglichen");
 
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Santos")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Santos")), e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Mannschaften.VorschlagUebernehmen']").Should().ContainSingle());
         seite.Find("[data-testid='Mannschaften.SpielweiseVorschlag']").TextContent.Should().Be("Vorschlag aus den Ratings: sehr offensiv");
 
-        seite.Find("[data-testid='Mannschaften.VorschlagUebernehmen']").Click();
+        await seite.AusloesenAsync("[data-testid='Mannschaften.VorschlagUebernehmen']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Mannschaften.VorschlagUebernehmen']").Should().BeEmpty());
         vm.Spielweise.Grundausrichtung.Should().Be(Grundausrichtung.SehrOffensiv);
@@ -183,14 +183,14 @@ public class MannschaftenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")).Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Mannschaften.Liste'] [role='option']").First(o => o.TextContent.Contains("Bayern")), e => e.Click());
         seite.WaitForElement("[data-testid='Mannschaften.Kondition']");
         seite.Find("[role='radiogroup'][data-testid='Mannschaften.Kondition']").GetAttribute("aria-label").Should().Be("Kondition");
 
-        seite.Find("[data-testid='Mannschaften.Kondition.Stark']").Click();
-        seite.Find("[data-testid='Mannschaften.Flexibilitaet.Starr']").Click();
-        seite.Find("[data-testid='Mannschaften.Nervenstaerke.Schwach']").Click();
-        seite.Find("[data-testid='Mannschaften.Grundausrichtung.SehrDefensiv']").Click();
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Kondition.Stark']", e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Flexibilitaet.Starr']", e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Nervenstaerke.Schwach']", e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Mannschaften.Grundausrichtung.SehrDefensiv']", e => e.Click());
 
         vm.Spielweise.Kondition.Should().Be(Kondition.Stark);
         vm.Spielweise.Flexibilitaet.Should().Be(Flexibilitaet.Starr);
@@ -215,7 +215,7 @@ public class MannschaftenSeiteTests
         var main = kontext.Services.GetRequiredService<MainViewModel>();
         var rahmen = kontext.Render<Rahmen>(p => p.Add(r => r.ViewModel, main));
 
-        await rahmen.Find("[data-testid='Navigation.Mannschaften']").ClickAsync(new());
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Mannschaften']", e => e.Click());
 
         rahmen.WaitForAssertion(() => rahmen.FindComponents<MannschaftenSeite>().Should().ContainSingle());
     }

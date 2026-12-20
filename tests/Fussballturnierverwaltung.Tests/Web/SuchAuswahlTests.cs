@@ -25,119 +25,119 @@ public class SuchAuswahlTests
     }
 
     [Fact]
-    public void Fokus_ZeigtAlleVorschlaege()
+    public async Task Fokus_ZeigtAlleVorschlaege()
     {
         using var kontext = new BunitContext();
         var (box, _, _) = Rendern(kontext);
 
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
         box.Find(FELD).GetAttribute("aria-expanded").Should().Be("true");
         Namen(box).Should().Equal("Augsburg", "Bayern", "Celtic");
     }
 
     [Fact]
-    public void Tippen_FiltertDieVorschlaege()
+    public async Task Tippen_FiltertDieVorschlaege()
     {
         using var kontext = new BunitContext();
         var (box, vm, _) = Rendern(kontext);
 
-        box.Find(FELD).Input("bay");
+        await box.AusloesenAsync(FELD, e => e.Input("bay"));
 
         Namen(box).Should().Equal("Bayern");
         vm.SuchText.Should().Be("bay");
     }
 
     [Fact]
-    public void OhneTreffer_StehtKeinTrefferDa()
+    public async Task OhneTreffer_StehtKeinTrefferDa()
     {
         using var kontext = new BunitContext();
         var (box, _, _) = Rendern(kontext);
 
-        box.Find(FELD).Input("zzz");
+        await box.AusloesenAsync(FELD, e => e.Input("zzz"));
 
         box.Find("[data-testid='Test.Suche.KeinTreffer']").TextContent.Should().Be("Kein Treffer");
         box.FindAll("[role='option']").Should().BeEmpty();
     }
 
     [Fact]
-    public void Pfeiltasten_WaehlenEinenVorschlag_UndEnterBestaetigtIhn()
+    public async Task Pfeiltasten_WaehlenEinenVorschlag_UndEnterBestaetigtIhn()
     {
         using var kontext = new BunitContext();
         var (box, _, gewaehlt) = Rendern(kontext);
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
-        box.Find(FELD).KeyDown("ArrowDown");
-        box.Find(FELD).KeyDown("ArrowDown");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("ArrowDown"));
+        await box.AusloesenAsync(FELD, e => e.KeyDown("ArrowDown"));
 
         var aktiv = box.Find("[role='option'][aria-selected='true']");
         aktiv.TextContent.Trim().Should().Be("Bayern");
         box.Find(FELD).GetAttribute("aria-activedescendant").Should().Be(aktiv.Id);
 
-        box.Find(FELD).KeyDown("Enter");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("Enter"));
 
         gewaehlt.Should().Equal("Bayern");
         box.Find(FELD).GetAttribute("aria-expanded").Should().Be("false");
     }
 
     [Fact]
-    public void PfeilHoch_BleibtAmErstenVorschlag()
+    public async Task PfeilHoch_BleibtAmErstenVorschlag()
     {
         using var kontext = new BunitContext();
         var (box, _, _) = Rendern(kontext);
-        box.Find(FELD).Focus();
-        box.Find(FELD).KeyDown("ArrowDown");
+        await box.AusloesenAsync(FELD, e => e.Focus());
+        await box.AusloesenAsync(FELD, e => e.KeyDown("ArrowDown"));
 
-        box.Find(FELD).KeyDown("ArrowUp");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("ArrowUp"));
 
         box.Find("[role='option'][aria-selected='true']").TextContent.Trim().Should().Be("Augsburg");
     }
 
     [Fact]
-    public void EnterOhneGewaehltenVorschlag_NimmtDenErstenTreffer()
+    public async Task EnterOhneGewaehltenVorschlag_NimmtDenErstenTreffer()
     {
         using var kontext = new BunitContext();
         var (box, _, gewaehlt) = Rendern(kontext);
-        box.Find(FELD).Input("cel");
+        await box.AusloesenAsync(FELD, e => e.Input("cel"));
 
-        box.Find(FELD).KeyDown("Enter");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("Enter"));
 
         gewaehlt.Should().Equal("Celtic");
     }
 
     [Fact]
-    public void Escape_SchliesstDieListe()
+    public async Task Escape_SchliesstDieListe()
     {
         using var kontext = new BunitContext();
         var (box, _, gewaehlt) = Rendern(kontext);
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
-        box.Find(FELD).KeyDown("Escape");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("Escape"));
 
         box.FindAll("[role='listbox']").Should().BeEmpty();
         gewaehlt.Should().BeEmpty();
     }
 
     [Fact]
-    public void Klick_AufEinenVorschlag_Waehlt()
+    public async Task Klick_AufEinenVorschlag_Waehlt()
     {
         using var kontext = new BunitContext();
         var (box, _, gewaehlt) = Rendern(kontext);
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
-        box.FindAll("[role='option']").First(o => o.TextContent.Contains("Celtic")).Click();
+        await box.AusloesenAsync(() => box.FindAll("[role='option']").First(o => o.TextContent.Contains("Celtic")), e => e.Click());
 
         gewaehlt.Should().Equal("Celtic");
     }
 
     [Fact]
-    public void Fokusverlust_SchliesstDieListe_UndVerwirftDieEingabe()
+    public async Task Fokusverlust_SchliesstDieListe_UndVerwirftDieEingabe()
     {
         using var kontext = new BunitContext();
         var (box, vm, gewaehlt) = Rendern(kontext);
-        box.Find(FELD).Input("bay");
+        await box.AusloesenAsync(FELD, e => e.Input("bay"));
 
-        box.Find(FELD).Blur();
+        await box.AusloesenAsync(FELD, e => e.Blur());
 
         box.FindAll("[role='listbox']").Should().BeEmpty();
         vm.SuchText.Should().BeEmpty("ohne Wahl zeigt die Box wieder den Ausgangstext");
@@ -145,32 +145,32 @@ public class SuchAuswahlTests
     }
 
     [Fact]
-    public void LangeListen_ZeigenNurDieErstenVorschlaege()
+    public async Task LangeListen_ZeigenNurDieErstenVorschlaege()
     {
         using var kontext = new BunitContext();
         var viele = Enumerable.Range(1, 250).Select(i => new Mannschaft { Id = i, Name = $"Klub {i:000}", Kurzname = $"K{i}" }).ToList();
         var (box, _, _) = Rendern(kontext, viele);
 
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
         box.FindAll("[role='option']").Should().HaveCount(100);
         box.Find(".suchauswahl-mehr").TextContent.Should().Contain("150 weitere");
     }
 
     [Fact]
-    public void Vorschlag_MitWappen_ZeigtDasBild()
+    public async Task Vorschlag_MitWappen_ZeigtDasBild()
     {
         using var kontext = new BunitContext();
         var (box, _, _) = Rendern(kontext,
             [new Mannschaft { Id = 1, Name = "Augsburg", Kurzname = "FCA", Wappen = [1, 2, 3] }]);
 
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
         box.Find("[role='option'] img.bild").GetAttribute("src").Should().StartWith("/bild/");
     }
 
     [Fact]
-    public void KlickNachDerWahl_ZeigtWiederAlleVorschlaege()
+    public async Task KlickNachDerWahl_ZeigtWiederAlleVorschlaege()
     {
         using var kontext = new BunitContext();
         var (box, vm, _) = Rendern(kontext);
@@ -179,23 +179,23 @@ public class SuchAuswahlTests
             vm.Anzeigen(option);
             return Task.CompletedTask;
         };
-        box.Find(FELD).Input("bay");
-        box.Find("[role='option']").Click();
+        await box.AusloesenAsync(FELD, e => e.Input("bay"));
+        await box.AusloesenAsync("[role='option']", e => e.Click());
 
-        box.Find(FELD).Click();
+        await box.AusloesenAsync(FELD, e => e.Click());
 
         Namen(box).Should().Equal("Augsburg", "Bayern", "Celtic");
     }
 
     [Fact]
-    public void Enter_MitUnveraenderterWahl_AendertNichts()
+    public async Task Enter_MitUnveraenderterWahl_AendertNichts()
     {
         using var kontext = new BunitContext();
         var (box, vm, gewaehlt) = Rendern(kontext);
         vm.Anzeigen(new MannschaftsOption(2, "Bayern", null));
-        box.Find(FELD).Focus();
+        await box.AusloesenAsync(FELD, e => e.Focus());
 
-        box.Find(FELD).KeyDown("Enter");
+        await box.AusloesenAsync(FELD, e => e.KeyDown("Enter"));
 
         gewaehlt.Should().BeEmpty();
         vm.SuchText.Should().Be("Bayern");

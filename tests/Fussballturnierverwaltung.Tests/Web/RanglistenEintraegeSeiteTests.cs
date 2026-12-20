@@ -46,8 +46,8 @@ public class RanglistenEintraegeSeiteTests
         seite.Find("[data-testid='Ranglisten.Hoch']").HasAttribute("disabled").Should().BeTrue();
         seite.Find("[data-testid='Ranglisten.Entfernen']").HasAttribute("disabled").Should().BeTrue();
 
-        Zeile(seite, "Frankreich").Click();
-        Zeile(seite, "Portugal").Click(new MouseEventArgs { CtrlKey = true });
+        await seite.AusloesenAsync(() => Zeile(seite, "Frankreich"), e => e.Click());
+        await seite.AusloesenAsync(() => Zeile(seite, "Portugal"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.MarkierungText']").TextContent.Should().Be("2 markiert"));
         seite.Find("[data-testid='Ranglisten.Hoch']").HasAttribute("disabled").Should().BeFalse();
@@ -59,9 +59,9 @@ public class RanglistenEintraegeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Zeile(seite, "Spanien").Click();
+        await seite.AusloesenAsync(() => Zeile(seite, "Spanien"), e => e.Click());
 
-        seite.WaitForElement("[data-testid='Ranglisten.Runter']:not([disabled])").Click();
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Runter']:not([disabled])", e => e.Click());
 
         seite.WaitForAssertion(() => Namen(seite).Should().Equal("Frankreich", "Spanien", "England", "Portugal", "Belgien"));
         Markierte(seite).Should().Equal("Spanien");
@@ -74,11 +74,11 @@ public class RanglistenEintraegeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
-        Zeile(seite, "Belgien").Click();
+        await seite.AusloesenAsync(() => Zeile(seite, "Belgien"), e => e.Click());
         seite.Find("[data-testid='Ranglisten.AufRang']").HasAttribute("disabled").Should().BeTrue("ohne Zielrang");
 
-        seite.Find("[data-testid='Ranglisten.ZielRang']").Input("2");
-        seite.WaitForElement("[data-testid='Ranglisten.AufRang']:not([disabled])").Click();
+        await seite.AusloesenAsync("[data-testid='Ranglisten.ZielRang']", e => e.Input("2"));
+        await seite.AusloesenAsync("[data-testid='Ranglisten.AufRang']:not([disabled])", e => e.Click());
 
         seite.WaitForAssertion(() => Namen(seite).Should().Equal("Spanien", "Belgien", "Frankreich", "England", "Portugal"));
         Markierte(seite).Should().Equal("Belgien");
@@ -89,10 +89,10 @@ public class RanglistenEintraegeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Zeile(seite, "Frankreich").Click();
-        Zeile(seite, "Belgien").Click(new MouseEventArgs { CtrlKey = true });
+        await seite.AusloesenAsync(() => Zeile(seite, "Frankreich"), e => e.Click());
+        await seite.AusloesenAsync(() => Zeile(seite, "Belgien"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
-        seite.WaitForElement("[data-testid='Ranglisten.Entfernen']:not([disabled])").Click();
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Entfernen']:not([disabled])", e => e.Click());
 
         seite.WaitForAssertion(() => Namen(seite).Should().Equal("Spanien", "England", "Portugal"));
         seite.Find("[data-testid='Ranglisten.EintraegeUeberschrift']").TextContent.Should().Be("Einträge (3)");
@@ -106,8 +106,8 @@ public class RanglistenEintraegeSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
 
-        Zeile(seite, "Spanien").DragStart();
-        Zeile(seite, "Portugal").Drop();
+        await seite.AusloesenAsync(() => Zeile(seite, "Spanien"), e => e.DragStart());
+        await seite.AusloesenAsync(() => Zeile(seite, "Portugal"), e => e.Drop());
 
         seite.WaitForAssertion(() => Namen(seite).Should().Equal("Frankreich", "England", "Portugal", "Spanien", "Belgien"));
         Markierte(seite).Should().Equal("Spanien");
@@ -120,11 +120,11 @@ public class RanglistenEintraegeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Zeile(seite, "England").Click();
+        await seite.AusloesenAsync(() => Zeile(seite, "England"), e => e.Click());
         vm.IsDirty.Should().BeFalse();
 
         // Dass ein Klick ins Feld nicht bis zur Zeile durchkommt (stopPropagation), kann bUnit nicht auslösen: Playwright prüft es
-        Zeile(seite, "Frankreich").QuerySelector("[data-testid='Ranglisten.EintragPunkte']")!.Input("1234");
+        await seite.AusloesenAsync(() => Zeile(seite, "Frankreich").QuerySelector("[data-testid='Ranglisten.EintragPunkte']")!, e => e.Input("1234"));
 
         vm.Eintragsliste.Eintraege.Single(z => z.Name == "Frankreich").PunkteText.Should().Be("1234");
         vm.IsDirty.Should().BeTrue();
@@ -139,13 +139,13 @@ public class RanglistenEintraegeSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
 
-        seite.Find("[data-testid='Ranglisten.InListeSuchen']").Input("en"); // Spanien, England, Belgien
+        await seite.AusloesenAsync("[data-testid='Ranglisten.InListeSuchen']", e => e.Input("en")); // Spanien, England, Belgien
 
         seite.WaitForAssertion(() => Markierte(seite).Should().Equal("Spanien"));
-        seite.Find("[data-testid='Ranglisten.InListeSuchen']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await seite.AusloesenAsync("[data-testid='Ranglisten.InListeSuchen']", e => e.KeyDown(new KeyboardEventArgs { Key = "Enter" }));
         seite.WaitForAssertion(() => Markierte(seite).Should().Equal("England"));
 
-        seite.Find("[data-testid='Ranglisten.InListeSuchen']").Input("Atlantis");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.InListeSuchen']", e => e.Input("Atlantis"));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.KeinTreffer']").TextContent.Should().Be("kein Treffer"));
     }
@@ -157,11 +157,10 @@ public class RanglistenEintraegeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
-        Zeile(seite, "Frankreich").Click();
+        await seite.AusloesenAsync(() => Zeile(seite, "Frankreich"), e => e.Click());
 
-        var box = seite.Find("[data-testid='Ranglisten.Hinzufuegen']");
-        box.Input("Ital");
-        box.KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Hinzufuegen']", e => e.Input("Ital"));
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Hinzufuegen']", e => e.KeyDown(new KeyboardEventArgs { Key = "Enter" }));
 
         seite.WaitForAssertion(() => Namen(seite).Should().Equal("Spanien", "Frankreich", "Italien", "England", "Portugal", "Belgien"));
         Markierte(seite).Should().Equal("Italien");
@@ -202,7 +201,7 @@ public class RanglistenEintraegeSeiteTests
         var vm = kontext.Services.GetRequiredService<RanglistenViewModel>();
         await vm.AktivierenAsync();
         var seite = kontext.Render<RanglistenSeite>(p => p.Add(s => s.ViewModel, vm));
-        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0].Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0], e => e.Click());
         seite.WaitForElement(TABELLE);
         return (seite, vm);
     }

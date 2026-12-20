@@ -18,45 +18,45 @@ public class MarkierListeTests
     // ── Klick ──────────────────────────────────────────────
 
     [Fact]
-    public void Klick_MarkiertNurDieEineZeile()
+    public async Task Klick_MarkiertNurDieEineZeile()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, _) = Rendern(kontext);
 
-        Zeile(liste, "B").Click();
-        Zeile(liste, "D").Click();
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Click());
 
         Markierte(liste).Should().Equal("D");
         Namen(gemeldet[^1]).Should().Equal("D");
     }
 
     [Fact]
-    public void StrgKlick_SchaltetEineZeileUm()
+    public async Task StrgKlick_SchaltetEineZeileUm()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, _) = Rendern(kontext);
 
-        Zeile(liste, "B").Click();
-        Zeile(liste, "D").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
         Markierte(liste).Should().Equal("B", "D");
 
-        Zeile(liste, "B").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
         Markierte(liste).Should().Equal("D");
         Namen(gemeldet[^1]).Should().Equal("D");
     }
 
     [Fact]
-    public void UmschaltKlick_MarkiertVonDerAnkerzeileBisHierher()
+    public async Task UmschaltKlick_MarkiertVonDerAnkerzeileBisHierher()
     {
         using var kontext = new BunitContext();
         var (liste, _, _) = Rendern(kontext);
 
-        Zeile(liste, "B").Click();
-        Zeile(liste, "D").Click(new MouseEventArgs { ShiftKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Click(new MouseEventArgs { ShiftKey = true }));
         Markierte(liste).Should().Equal("B", "C", "D");
 
-        Zeile(liste, "A").Click(new MouseEventArgs { ShiftKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click(new MouseEventArgs { ShiftKey = true }));
 
         Markierte(liste).Should().Equal("A", "B");
     }
@@ -64,68 +64,68 @@ public class MarkierListeTests
     // ── Tastatur ───────────────────────────────────────────
 
     [Fact]
-    public void Pfeiltasten_WaehlenUm_UndFolgenDemFokus()
+    public async Task Pfeiltasten_WaehlenUm_UndFolgenDemFokus()
     {
         using var kontext = new BunitContext();
         var (liste, _, _) = Rendern(kontext);
 
-        Taste(liste, "ArrowDown");
+        await TasteAsync(liste, "ArrowDown");
         Markierte(liste).Should().Equal("A");
-        Taste(liste, "ArrowDown");
-        Taste(liste, "ArrowDown");
+        await TasteAsync(liste, "ArrowDown");
+        await TasteAsync(liste, "ArrowDown");
 
         Markierte(liste).Should().Equal("C");
         liste.Find(GRID).GetAttribute("aria-activedescendant").Should().Be(Zeile(liste, "C").Id);
 
-        Taste(liste, "ArrowUp");
+        await TasteAsync(liste, "ArrowUp");
         Markierte(liste).Should().Equal("B");
-        Taste(liste, "End");
+        await TasteAsync(liste, "End");
         Markierte(liste).Should().Equal("E");
-        Taste(liste, "ArrowDown");
+        await TasteAsync(liste, "ArrowDown");
         Markierte(liste).Should().Equal("E"); // am Ende bleibt es stehen
-        Taste(liste, "Home");
+        await TasteAsync(liste, "Home");
         Markierte(liste).Should().Equal("A");
     }
 
     [Fact]
-    public void UmschaltPfeil_ErweitertUndVerkleinertDieMarkierung()
+    public async Task UmschaltPfeil_ErweitertUndVerkleinertDieMarkierung()
     {
         using var kontext = new BunitContext();
         var (liste, _, _) = Rendern(kontext);
-        Zeile(liste, "B").Click();
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
 
-        Taste(liste, "ArrowDown", umschalt: true);
-        Taste(liste, "ArrowDown", umschalt: true);
+        await TasteAsync(liste, "ArrowDown", umschalt: true);
+        await TasteAsync(liste, "ArrowDown", umschalt: true);
         Markierte(liste).Should().Equal("B", "C", "D");
 
-        Taste(liste, "ArrowUp", umschalt: true);
+        await TasteAsync(liste, "ArrowUp", umschalt: true);
         Markierte(liste).Should().Equal("B", "C");
     }
 
     [Fact]
-    public void StrgPfeil_BewegtNurDenFokus_LeertasteSchaltetUm()
+    public async Task StrgPfeil_BewegtNurDenFokus_LeertasteSchaltetUm()
     {
         using var kontext = new BunitContext();
         var (liste, _, _) = Rendern(kontext);
-        Zeile(liste, "A").Click();
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click());
 
-        Taste(liste, "ArrowDown", strg: true);
-        Taste(liste, "ArrowDown", strg: true);
+        await TasteAsync(liste, "ArrowDown", strg: true);
+        await TasteAsync(liste, "ArrowDown", strg: true);
         Markierte(liste).Should().Equal("A"); // Strg + Pfeil ändert die Markierung nicht
-        Taste(liste, " ");
+        await TasteAsync(liste, " ");
         Markierte(liste).Should().Equal("A", "C");
 
-        Taste(liste, " ");
+        await TasteAsync(liste, " ");
         Markierte(liste).Should().Equal("A");
     }
 
     [Fact]
-    public void OhneEintraege_TutDieTastaturNichts()
+    public async Task OhneEintraege_TutDieTastaturNichts()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, _) = Rendern(kontext, []);
 
-        Taste(liste, "ArrowDown");
+        await TasteAsync(liste, "ArrowDown");
 
         gemeldet.Should().BeEmpty();
     }
@@ -147,12 +147,12 @@ public class MarkierListeTests
     }
 
     [Fact]
-    public void VerschwundeneZeilen_FallenAusDerMarkierung_UndWerdenGemeldet()
+    public async Task VerschwundeneZeilen_FallenAusDerMarkierung_UndWerdenGemeldet()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, _) = Rendern(kontext);
-        Zeile(liste, "B").Click();
-        Zeile(liste, "D").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
         // die Seite reicht die gemeldete Markierung mit der neuen Liste zurück
         liste.Render(p => p.Add(c => c.Eintraege, (IReadOnlyList<Eintrag>)[_fuenf[0], _fuenf[1], _fuenf[4]])
@@ -165,30 +165,30 @@ public class MarkierListeTests
     // ── Ziehen ─────────────────────────────────────────────
 
     [Fact]
-    public void Ziehen_EinerNichtMarkiertenZeile_MarkiertSieZuerstAllein()
+    public async Task Ziehen_EinerNichtMarkiertenZeile_MarkiertSieZuerstAllein()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, gelegt) = Rendern(kontext);
-        Zeile(liste, "A").Click();
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click());
 
-        Zeile(liste, "C").DragStart();
-        Zeile(liste, "E").Drop();
+        await liste.AusloesenAsync(() => Zeile(liste, "C"), e => e.DragStart());
+        await liste.AusloesenAsync(() => Zeile(liste, "E"), e => e.Drop());
 
         Namen(gemeldet[^1]).Should().Equal("C");
         gelegt.Should().Equal("E");
     }
 
     [Fact]
-    public void Ziehen_MarkierterZeilen_BehaeltDieMarkierung()
+    public async Task Ziehen_MarkierterZeilen_BehaeltDieMarkierung()
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, gelegt) = Rendern(kontext);
-        Zeile(liste, "A").Click();
-        Zeile(liste, "B").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
         var meldungen = gemeldet.Count;
 
-        Zeile(liste, "B").DragStart();
-        Zeile(liste, "D").Drop();
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.DragStart());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Drop());
 
         gemeldet.Should().HaveCount(meldungen);
         Markierte(liste).Should().Equal("A", "B");
@@ -196,15 +196,15 @@ public class MarkierListeTests
     }
 
     [Fact]
-    public void Ablegen_AufEineMarkierteZeile_TutNichts()
+    public async Task Ablegen_AufEineMarkierteZeile_TutNichts()
     {
         using var kontext = new BunitContext();
         var (liste, _, gelegt) = Rendern(kontext);
-        Zeile(liste, "A").Click();
-        Zeile(liste, "B").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
-        Zeile(liste, "A").DragStart();
-        Zeile(liste, "B").Drop();
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.DragStart());
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Drop());
 
         gelegt.Should().BeEmpty();
     }
@@ -212,14 +212,14 @@ public class MarkierListeTests
     [Theory]
     [InlineData(" ")]
     [InlineData("ArrowUp")]
-    public void KuerzereListe_OhneMarkierung_LaesstDenFokusNichtHinterDemEnde(string taste)
+    public async Task KuerzereListe_OhneMarkierung_LaesstDenFokusNichtHinterDemEnde(string taste)
     {
         using var kontext = new BunitContext();
         var (liste, gemeldet, _) = Rendern(kontext);
-        Taste(liste, "End", strg: true); // nur der Fokus, nichts markiert
+        await TasteAsync(liste, "End", strg: true); // nur der Fokus, nichts markiert
 
         liste.Render(p => p.Add(c => c.Eintraege, new Eintrag[] { new("X"), new("Y") }));
-        Taste(liste, taste);
+        await TasteAsync(liste, taste);
 
         Namen(gemeldet[^1]).Should().HaveCount(1);
     }
@@ -227,34 +227,34 @@ public class MarkierListeTests
     // ── Aktivieren und Ziehen in eine andere Liste (#801) ──
 
     [Fact]
-    public void Doppelklick_AktiviertDieZeile()
+    public async Task Doppelklick_AktiviertDieZeile()
     {
         using var kontext = new BunitContext();
         var aktiviert = new List<IReadOnlyList<Eintrag>>();
         var liste = Rendern(kontext, p => p.Add(c => c.Aktiviert, (IReadOnlyList<Eintrag> z) => aktiviert.Add(z))).Liste;
 
-        Zeile(liste, "C").Click();
-        Zeile(liste, "C").DoubleClick();
+        await liste.AusloesenAsync(() => Zeile(liste, "C"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "C"), e => e.DoubleClick());
 
         Namen(aktiviert.Single()).Should().Equal("C");
     }
 
     [Fact]
-    public void Eingabetaste_AktiviertAlleMarkierten()
+    public async Task Eingabetaste_AktiviertAlleMarkierten()
     {
         using var kontext = new BunitContext();
         var aktiviert = new List<IReadOnlyList<Eintrag>>();
         var liste = Rendern(kontext, p => p.Add(c => c.Aktiviert, (IReadOnlyList<Eintrag> z) => aktiviert.Add(z))).Liste;
-        Zeile(liste, "B").Click();
-        Zeile(liste, "D").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "D"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
-        Taste(liste, "Enter");
+        await TasteAsync(liste, "Enter");
 
         Namen(aktiviert.Single()).Should().Equal("B", "D");
     }
 
     [Fact]
-    public void Ziehen_MeldetDieMarkiertenUndDasEnde_AblegenAufDerListeMeldetDieSeite()
+    public async Task Ziehen_MeldetDieMarkiertenUndDasEnde_AblegenAufDerListeMeldetDieSeite()
     {
         using var kontext = new BunitContext();
         var gezogen = new List<IReadOnlyList<Eintrag>>();
@@ -264,12 +264,12 @@ public class MarkierListeTests
             .Add(c => c.ZiehenBeginnt, (IReadOnlyList<Eintrag> z) => gezogen.Add(z))
             .Add(c => c.ZiehenEndet, () => beendet++)
             .Add(c => c.AufListeGelegt, () => abgelegt++)).Liste;
-        Zeile(liste, "A").Click();
-        Zeile(liste, "B").Click(new MouseEventArgs { CtrlKey = true });
+        await liste.AusloesenAsync(() => Zeile(liste, "A"), e => e.Click());
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.Click(new MouseEventArgs { CtrlKey = true }));
 
-        Zeile(liste, "B").DragStart();
-        liste.Find(GRID).Drop();
-        Zeile(liste, "B").DragEnd();
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.DragStart());
+        await liste.AusloesenAsync(GRID, e => e.Drop());
+        await liste.AusloesenAsync(() => Zeile(liste, "B"), e => e.DragEnd());
 
         Namen(gezogen.Single()).Should().Equal("A", "B");
         abgelegt.Should().Be(1);
@@ -305,7 +305,7 @@ public class MarkierListeTests
     // ── Lange Listen (#801 K10) ────────────────────────────
 
     [Fact]
-    public void LangeListeMitZeilenhoehe_BautZeilenFesterHoehe_DieIhrenEintragTreffen()
+    public async Task LangeListeMitZeilenhoehe_BautZeilenFesterHoehe_DieIhrenEintragTreffen()
     {
         using var kontext = new BunitContext();
         var viele = Enumerable.Range(0, 150).Select(i => new Eintrag($"E{i}")).ToArray();
@@ -314,7 +314,7 @@ public class MarkierListeTests
         liste.Find(GRID).GetAttribute("aria-rowcount").Should().Be("150");
         var zeile = liste.WaitForElement("[role='row'][aria-rowindex='3']");
         zeile.GetAttribute("style").Should().Be("height:34px");
-        zeile.Click();
+        await liste.AusloesenAsync("[role='row'][aria-rowindex='3']", e => e.Click());
 
         Namen(gemeldet[^1]).Should().Equal("E2");
     }
@@ -329,8 +329,8 @@ public class MarkierListeTests
 
     private static IReadOnlyList<string> Namen(IReadOnlyList<Eintrag> eintraege) => [.. eintraege.Select(e => e.Name)];
 
-    private static void Taste(IRenderedComponent<MarkierListe<Eintrag>> liste, string taste, bool umschalt = false, bool strg = false) =>
-        liste.Find(GRID).KeyDown(new KeyboardEventArgs { Key = taste, ShiftKey = umschalt, CtrlKey = strg });
+    private static Task TasteAsync(IRenderedComponent<MarkierListe<Eintrag>> liste, string taste, bool umschalt = false, bool strg = false) =>
+        liste.AusloesenAsync(GRID, e => e.KeyDown(new KeyboardEventArgs { Key = taste, ShiftKey = umschalt, CtrlKey = strg }));
 
     private static (IRenderedComponent<MarkierListe<Eintrag>> Liste, List<IReadOnlyList<Eintrag>> Gemeldet, List<string> Gelegt) Rendern(
         BunitContext kontext, IReadOnlyList<Eintrag>? eintraege = null) => Rendern(kontext, _ => { }, eintraege);

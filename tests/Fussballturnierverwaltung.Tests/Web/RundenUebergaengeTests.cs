@@ -220,19 +220,13 @@ public class RundenUebergaengeTests
     }
 
     private static Task KlickenAsync(IRenderedComponent<RundenReiter> reiter, string selektor) =>
-        AusloesenAsync(reiter, selektor, e => e.Click());
+        reiter.AusloesenAsync(selektor, e => e.Click());
 
     private static Task EingebenAsync(IRenderedComponent<RundenReiter> reiter, string selektor, string wert) =>
-        AusloesenAsync(reiter, selektor, e => e.Input(wert));
+        reiter.AusloesenAsync(selektor, e => e.Input(wert));
 
     private static Task AendernAsync(IRenderedComponent<RundenReiter> reiter, string selektor, object wert) =>
-        AusloesenAsync(reiter, selektor, e => e.Change(wert));
-
-    private static Task AusloesenAsync(IRenderedComponent<RundenReiter> reiter, string selektor, Action<IElement> ereignis)
-    {
-        reiter.WaitForAssertion(() => reiter.Find(selektor));
-        return reiter.InvokeAsync(() => ereignis(reiter.Find(selektor)));
-    }
+        reiter.AusloesenAsync(selektor, e => e.Change(wert));
 
     private static Task OeffnenAsync(IRenderedComponent<RundenReiter> reiter, int runde)
     {

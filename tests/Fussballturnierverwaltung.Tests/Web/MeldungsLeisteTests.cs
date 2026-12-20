@@ -41,7 +41,7 @@ public class MeldungsLeisteTests
         leiste.Find(KOPF).GetAttribute("aria-expanded").Should().Be("false");
         leiste.FindAll(EINTRAG).Should().BeEmpty();
 
-        leiste.Find(KOPF).Click();
+        await leiste.AusloesenAsync(KOPF, e => e.Click());
 
         leiste.Find(EINTRAG).TextContent.Should().Contain("Bitte einen Namen eingeben.");
     }
@@ -75,7 +75,7 @@ public class MeldungsLeisteTests
             b.CloseComponent();
         }, [Name]));
 
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
         await seite.InvokeAsync(() => seite.Find(EINTRAG).Click());
 
         offen.Should().BeTrue();
@@ -95,7 +95,7 @@ public class MeldungsLeisteTests
             Feld(b, "Turnierkopf.Zeile2", [zweite]);
         }, [erste, zweite]));
 
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
         await seite.InvokeAsync(() => seite.FindAll(EINTRAG)[1].Click());
 
         sprungAufruf.Invocations[SPRUNG].Should().ContainSingle().Which.Arguments[0].Should().Be("Turnierkopf-Zeile2");
@@ -111,7 +111,7 @@ public class MeldungsLeisteTests
         var leiste = kontext.Render<MeldungsLeiste>(p => p.Add(l => l.Kennung, "Turnierkopf").Add(l => l.Fehler, [kette])
             .Add(l => l.SprungVorbereiten, new RelayCommand<Feldfehler>(m => vorbereitet.Add(m!))));
 
-        leiste.Find(KOPF).Click();
+        await leiste.AusloesenAsync(KOPF, e => e.Click());
         leiste.Find(EINTRAG).TextContent.Should().Contain("Zur Runde");
         await leiste.InvokeAsync(() => leiste.Find(EINTRAG).Click());
 
@@ -126,7 +126,7 @@ public class MeldungsLeisteTests
         var leiste = kontext.Render<MeldungsLeiste>(p => p.Add(l => l.Kennung, "Turnierkopf")
             .Add(l => l.Fehler, [new Feldfehler("Kette passt nicht.", Zeile: 1)]));
 
-        leiste.Find(KOPF).Click();
+        await leiste.AusloesenAsync(KOPF, e => e.Click());
 
         leiste.Find(EINTRAG).TagName.Should().Be("SPAN");
     }
@@ -138,7 +138,7 @@ public class MeldungsLeisteTests
         var sprungAufruf = kontext.JSInterop.SetupVoid(SPRUNG, _ => true).SetVoidResult();
         var seite = kontext.Render<VerdeckteRundeSeite>(p => p.Add(s => s.ViewModel, new VerdeckteRunde()));
 
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
         await seite.InvokeAsync(() => seite.Find(EINTRAG).Click());
 
         seite.WaitForAssertion(() => sprungAufruf.Invocations[SPRUNG].Should().ContainSingle()

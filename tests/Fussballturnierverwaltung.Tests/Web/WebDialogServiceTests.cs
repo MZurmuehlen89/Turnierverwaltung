@@ -29,7 +29,7 @@ public class WebDialogServiceTests
 
         // Anweisung statt Ausdruck: InvokeAsync wartete sonst auf die Antwort
         await anbieter.InvokeAsync(() => { frage = dienst.BestaetigenAsync("Regelwerk löschen?", "Wirklich?"); });
-        anbieter.WaitForElement("[data-testid='Dialog.Primaer']").Click();
+        await anbieter.AusloesenAsync("[data-testid='Dialog.Primaer']", e => e.Click());
 
         (await frage!.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeTrue();
     }
@@ -63,7 +63,7 @@ public class WebDialogServiceTests
 
         anbieter.WaitForElement("[data-testid='AusVorlage.KeineVorlagen']");
         anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeTrue();
-        anbieter.Find("[data-testid='AusVorlage.Abbrechen']").Click();
+        await anbieter.AusloesenAsync("[data-testid='AusVorlage.Abbrechen']", e => e.Click());
         await dialog!.WaitAsync(TimeSpan.FromSeconds(5));
         vm.ErstellteInstanz.Should().BeNull();
     }
@@ -80,9 +80,9 @@ public class WebDialogServiceTests
         Task? dialog = null;
         await anbieter.InvokeAsync(() => { dialog = kontext.Services.GetRequiredService<WebDialogService>().AusVorlageErstellenAnzeigenAsync(vm); });
 
-        anbieter.WaitForElement("[data-testid='AusVorlage.Saison']").Input("2027");
+        await anbieter.AusloesenAsync("[data-testid='AusVorlage.Saison']", e => e.Input("2027"));
         anbieter.WaitForAssertion(() => anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeFalse());
-        anbieter.Find("[data-testid='AusVorlage.Erstellen']").Click();
+        await anbieter.AusloesenAsync("[data-testid='AusVorlage.Erstellen']", e => e.Click());
 
         await dialog!.WaitAsync(TimeSpan.FromSeconds(5));
         vm.ErstellteInstanz!.Name.Should().Be("Stadtpokal 2027");
@@ -103,11 +103,11 @@ public class WebDialogServiceTests
         var anbieter = kontext.Render<MudDialogProvider>();
         var vm = VorlagenViewModel(kontext);
         await anbieter.InvokeAsync(() => { _ = kontext.Services.GetRequiredService<WebDialogService>().AusVorlageErstellenAnzeigenAsync(vm); });
-        (await anbieter.WaitForElementAsync("[data-testid='AusVorlage.Saison']")).Input("2027");
+        await anbieter.AusloesenAsync("[data-testid='AusVorlage.Saison']", e => e.Input("2027"));
         await anbieter.WaitForAssertionAsync(() => anbieter.Find("[data-testid='AusVorlage.Erstellen']").HasAttribute("disabled").Should().BeFalse());
         DialogOptions Optionen() => ((IMudDialogInstance)anbieter.FindComponent<MudDialogContainer>().Instance).Options;
 
-        anbieter.Find("[data-testid='AusVorlage.Erstellen']").Click();
+        await anbieter.AusloesenAsync("[data-testid='AusVorlage.Erstellen']", e => e.Click());
 
         await anbieter.WaitForAssertionAsync(() => Optionen().CloseOnEscapeKey.Should().BeFalse());
 
@@ -149,7 +149,7 @@ public class WebDialogServiceTests
         Task<byte[]?>? wahl = null;
         await anbieter.InvokeAsync(() => { wahl = dienst.BilddateiWaehlenAsync(); });
 
-        anbieter.WaitForElement("[data-testid='BildAuswahl.Abbrechen']").Click();
+        await anbieter.AusloesenAsync("[data-testid='BildAuswahl.Abbrechen']", e => e.Click());
 
         (await wahl!.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
     }

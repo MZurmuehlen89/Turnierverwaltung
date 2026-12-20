@@ -33,11 +33,11 @@ public class BefehlsMenueTests
         };
         var menue = Rendern(kontext, b => { b.OpenComponent<AktionsMenue>(0); b.AddAttribute(1, nameof(AktionsMenue.Aktion), aktion); b.CloseComponent(); });
 
-        menue.Find("button").Click();
+        await menue.AusloesenAsync("button", e => e.Click());
 
         menue.WaitForElement("[data-testid='Befehlsleiste.Markierte']").TextContent.Should().Contain("Markierte Spiele (keine markiert)");
         // Abwarten: MudMenuItem ruft OnClick asynchron auf, das synchrone Click() kehrt vorher zurück (wackelte unter Last)
-        await menue.Find("[data-testid='Befehlsleiste.Runde']").ClickAsync(new());
+        await menue.AusloesenAsync("[data-testid='Befehlsleiste.Runde']", e => e.Click());
         ausgefuehrt.Should().BeTrue();
     }
 
@@ -57,9 +57,9 @@ public class BefehlsMenueTests
             ],
         };
         var menue = Rendern(kontext, b => { b.OpenComponent<UmschalterMenue>(0); b.AddAttribute(1, nameof(UmschalterMenue.Aktion), aktion); b.CloseComponent(); });
-        menue.Find("button").Click();
+        await menue.AusloesenAsync("button", e => e.Click());
 
-        menue.WaitForElement(Haken("Regel.B")).Change(true);
+        await menue.AusloesenAsync(Haken("Regel.B"), e => e.Change(true));
 
         gesetzt.Should().Equal("B=True");
         ((IHtmlInputElement)menue.Find(Haken("Regel.A"))).IsChecked.Should().BeFalse();

@@ -30,8 +30,8 @@ public class VorbelegungBausteineTests
         List<string> aktiviert = [];
         var liste = Liste(kontext, p => p.Add(l => l.Aktiviert, aktiviert.Add));
 
-        liste.FindAll("[role='option']")[0].DoubleClick();
-        liste.Find("[role='listbox']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await liste.AusloesenAsync(() => liste.FindAll("[role='option']")[0], e => e.DoubleClick());
+        await liste.AusloesenAsync("[role='listbox']", e => e.KeyDown(new KeyboardEventArgs { Key = "Enter" }));
 
         aktiviert.Should().Equal("A", "B");
     }
@@ -48,8 +48,8 @@ public class VorbelegungBausteineTests
         zeile.GetAttribute("draggable").Should().Be("true");
         zeile.HasAttribute("data-ziehbar").Should().BeTrue();
 
-        zeile.DragStart();
-        liste.FindAll("[role='option']")[1].DragEnd();
+        await liste.AusloesenAsync(() => liste.FindAll("[role='option']")[1], e => e.DragStart());
+        await liste.AusloesenAsync(() => liste.FindAll("[role='option']")[1], e => e.DragEnd());
 
         ablauf.Should().Equal("B", "Ende");
     }

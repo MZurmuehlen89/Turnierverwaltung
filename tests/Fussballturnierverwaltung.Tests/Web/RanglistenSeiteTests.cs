@@ -60,7 +60,7 @@ public class RanglistenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
 
-        seite.Find("[data-testid='Ranglisten.Suche']").Input("FIFA");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Suche']", e => e.Input("FIFA"));
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.ListeName']").Select(e => e.TextContent)
             .Should().Equal("FIFA-Weltrangliste"));
@@ -74,7 +74,7 @@ public class RanglistenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
 
-        Waehlen(seite, "UEFA");
+        await WaehlenAsync(seite, "UEFA");
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.Name']").GetAttribute("value")
             .Should().Be("UEFA-Klubkoeffizient"));
@@ -104,7 +104,7 @@ public class RanglistenSeiteTests
         await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
         seite.WaitForElement("[data-testid='Ranglisten.Art']");
 
-        seite.Find("[data-testid='Ranglisten.Art']").Change("1");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Art']", e => e.Change("1"));
 
         // Das Ereignis läuft über den Renderer und ist nicht zwingend schon verarbeitet
         seite.WaitForAssertion(() => vm.Art.Should().Be(RanglistenArt.Laender));
@@ -130,11 +130,11 @@ public class RanglistenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Waehlen(seite, "UEFA");
+        await WaehlenAsync(seite, "UEFA");
         seite.WaitForElement("[data-testid='Ranglisten.Name']");
         vm.IsDirty.Should().BeFalse();
 
-        seite.Find("[data-testid='Ranglisten.Name']").Input("Neuer Name");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Name']", e => e.Input("Neuer Name"));
 
         vm.Name.Should().Be("Neuer Name");
         vm.IsDirty.Should().BeTrue();
@@ -149,12 +149,12 @@ public class RanglistenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
 
-        Waehlen(seite, "UEFA");
+        await WaehlenAsync(seite, "UEFA");
         seite.WaitForAssertion(() => vm.Art.Should().Be(RanglistenArt.Mannschaften));
-        Waehlen(seite, "FIFA");
+        await WaehlenAsync(seite, "FIFA");
         seite.WaitForAssertion(() => vm.Art.Should().Be(RanglistenArt.Laender));
         seite.Find("[data-testid='Ranglisten.Art']").GetAttribute("value").Should().Be("1");
-        Waehlen(seite, "UEFA");
+        await WaehlenAsync(seite, "UEFA");
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.Art']").GetAttribute("value").Should().Be("0"));
         vm.Art.Should().Be(RanglistenArt.Mannschaften);
@@ -167,9 +167,9 @@ public class RanglistenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Waehlen(seite, "FIFA");
+        await WaehlenAsync(seite, "FIFA");
         seite.WaitForElement("[data-testid='Ranglisten.Name']");
-        seite.Find("[data-testid='Ranglisten.Quelle']").Input("fifa.com/neu");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Quelle']", e => e.Input("fifa.com/neu"));
 
         await seite.InvokeAsync(async () => await vm.SpeichernCommand.ExecuteAsync(null));
 
@@ -202,15 +202,15 @@ public class RanglistenSeiteTests
         await seite.InvokeAsync(() => seite.Find(HINZUFUEGEN).Focus());
         // Die Vorschläge lädt das ViewModel nach dem Anlegen: unter Last erst etwas später
         seite.WaitForAssertion(() => Vorschlaege(seite).Should().Equal("Bayern", "Santos"));
-        seite.Find(HINZUFUEGEN).KeyDown("ArrowDown");
-        seite.Find(HINZUFUEGEN).KeyDown("Enter");
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.KeyDown("ArrowDown"));
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.KeyDown("Enter"));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.EintraegeUeberschrift']").TextContent
             .Should().Be("Einträge (1)"));
         vm.Eintragsliste.Eintraege.Select(z => z.Objekt.Name).Should().Equal("Bayern");
         vm.IsDirty.Should().BeTrue();
-        seite.Find(HINZUFUEGEN).Focus();
-        Vorschlaege(seite).Should().Equal("Santos");
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.Focus());
+        seite.WaitForAssertion(() => Vorschlaege(seite).Should().Equal("Santos"));
     }
 
     [Fact]
@@ -222,13 +222,10 @@ public class RanglistenSeiteTests
         var filter = seite.WaitForElement("[data-testid='Ranglisten.HinzufuegenVerband']");
         var uefa = filter.QuerySelectorAll("option").First(o => o.TextContent == "UEFA").GetAttribute("value")!;
 
-        filter.Change(uefa);
+        await seite.AusloesenAsync("[data-testid='Ranglisten.HinzufuegenVerband']", e => e.Change(uefa));
 
-        seite.WaitForAssertion(() =>
-        {
-            seite.Find(HINZUFUEGEN).Focus();
-            Vorschlaege(seite).Should().Equal("Bayern");
-        });
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.Focus());
+        seite.WaitForAssertion(() => Vorschlaege(seite).Should().Equal("Bayern"));
     }
 
     [Fact]
@@ -237,11 +234,11 @@ public class RanglistenSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
         await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
-        seite.WaitForElement("[data-testid='Ranglisten.Art']").Change("1");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Art']", e => e.Change("1"));
 
         seite.WaitForAssertion(() => seite.Find(HINZUFUEGEN).GetAttribute("placeholder").Should().Be("Land hinzufügen …"));
-        seite.Find(HINZUFUEGEN).Focus();
-        Vorschlaege(seite).Should().BeEquivalentTo(["Brasilien", "Deutschland"]);
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.Focus());
+        seite.WaitForAssertion(() => Vorschlaege(seite).Should().BeEquivalentTo(["Brasilien", "Deutschland"]));
     }
 
     [Fact]
@@ -249,11 +246,11 @@ public class RanglistenSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        Waehlen(seite, "UEFA");
-        seite.WaitForElement(HINZUFUEGEN).Input("san");
-        seite.Find(HINZUFUEGEN).Blur(); // im Browser nimmt schon der Klick auf die Liste der Box den Fokus
+        await WaehlenAsync(seite, "UEFA");
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.Input("san"));
+        await seite.AusloesenAsync(HINZUFUEGEN, e => e.Blur()); // im Browser nimmt schon der Klick auf die Liste der Box den Fokus
 
-        Waehlen(seite, "FIFA");
+        await WaehlenAsync(seite, "FIFA");
 
         seite.WaitForAssertion(() => vm.Ausgewaehltes!.Name.Should().Be("FIFA-Weltrangliste"));
         seite.Find(HINZUFUEGEN).GetAttribute("value").Should().BeNullOrEmpty();
@@ -265,8 +262,8 @@ public class RanglistenSeiteTests
 
     // ── Hilfen ─────────────────────────────────────────────
 
-    private static void Waehlen(IRenderedComponent<RanglistenSeite> seite, string namensteil) =>
-        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']").First(o => o.TextContent.Contains(namensteil)).Click();
+    private static Task WaehlenAsync(IRenderedComponent<RanglistenSeite> seite, string namensteil) =>
+        seite.AusloesenAsync(() => seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']").First(o => o.TextContent.Contains(namensteil)), e => e.Click());
 
     private static async Task<(IRenderedComponent<RanglistenSeite> Seite, RanglistenViewModel ViewModel)> RendernAsync(
         BunitContext kontext, bool ranglisten = true)

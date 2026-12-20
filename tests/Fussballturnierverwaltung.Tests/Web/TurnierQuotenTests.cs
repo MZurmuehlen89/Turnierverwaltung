@@ -20,14 +20,14 @@ public class TurnierQuotenTests
         var vm = await VorbereitenAsync(kontext);
         var bereich = kontext.Render<TurnierQuoten>(p => p.Add(s => s.ViewModel, vm));
 
-        bereich.Find("[data-testid='Turnierkopf.LandesQuoteHinzufuegen']").Click();
+        await bereich.AusloesenAsync("[data-testid='Turnierkopf.LandesQuoteHinzufuegen']", e => e.Click());
 
         bereich.WaitForAssertion(() => bereich.Find("[data-testid='Turnierkopf.LandesQuoteSpielklasse']")
             .HasAttribute("disabled").Should().BeTrue());
         bereich.Find("[data-testid='Turnierkopf.LandesQuoteAbPlatz']").HasAttribute("disabled").Should().BeTrue();
         bereich.Find("[data-testid='Turnierkopf.LandesQuoteAnzahl']").HasAttribute("disabled").Should().BeFalse();
 
-        bereich.Find("[data-testid='Turnierkopf.LandesQuoteEntfernen']").Click();
+        await bereich.AusloesenAsync("[data-testid='Turnierkopf.LandesQuoteEntfernen']", e => e.Click());
 
         bereich.WaitForAssertion(() => bereich.FindAll("[data-testid='Turnierkopf.LandesQuoteLand']").Should().BeEmpty());
     }

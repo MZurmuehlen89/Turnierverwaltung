@@ -23,23 +23,21 @@ public class RegelwerkeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, "Alpha", "Beta", "Gamma");
-        var liste = seite.Find(LISTE);
-
-        liste.KeyDown("ArrowDown");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("ArrowDown"));
         Gewaehlt(seite, vm).Should().Be("Alpha");
         seite.WaitForAssertion(() => seite.Find(NAME).GetAttribute("value").Should().Be("Alpha"));
 
-        seite.Find(LISTE).KeyDown("ArrowDown");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("ArrowDown"));
         Gewaehlt(seite, vm).Should().Be("Beta");
 
-        seite.Find(LISTE).KeyDown("End");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("End"));
         Gewaehlt(seite, vm).Should().Be("Gamma");
-        seite.Find(LISTE).KeyDown("ArrowDown");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("ArrowDown"));
         Gewaehlt(seite, vm).Should().Be("Gamma", "am Ende bleibt die Auswahl stehen");
 
-        seite.Find(LISTE).KeyDown("ArrowUp");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("ArrowUp"));
         Gewaehlt(seite, vm).Should().Be("Beta");
-        seite.Find(LISTE).KeyDown("Home");
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("Home"));
         Gewaehlt(seite, vm).Should().Be("Alpha");
     }
 
@@ -48,9 +46,9 @@ public class RegelwerkeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext, "Alpha");
-        seite.Find(ERSTER_EINTRAG).Click();
+        await seite.AusloesenAsync(ERSTER_EINTRAG, e => e.Click());
 
-        seite.WaitForElement(NAME).Input("");
+        await seite.AusloesenAsync(NAME, e => e.Input(""));
 
         seite.WaitForAssertion(() =>
         {
@@ -66,7 +64,7 @@ public class RegelwerkeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, "Alpha");
-        seite.Find(ERSTER_EINTRAG).Click();
+        await seite.AusloesenAsync(ERSTER_EINTRAG, e => e.Click());
         seite.WaitForAssertion(() =>
             seite.Find("[data-testid='Regelwerke.Verfahren']").TextContent.Should().Contain("Elfmeterschießen"));
 
@@ -91,7 +89,7 @@ public class RegelwerkeSeiteTests
         var main = kontext.Services.GetRequiredService<MainViewModel>();
         var rahmen = kontext.Render<Rahmen>(p => p.Add(r => r.ViewModel, main));
 
-        await rahmen.Find("[data-testid='Navigation.Regelwerke']").ClickAsync(new());
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Regelwerke']", e => e.Click());
 
         rahmen.WaitForAssertion(() => rahmen.FindComponents<RegelwerkeSeite>().Should().ContainSingle());
     }

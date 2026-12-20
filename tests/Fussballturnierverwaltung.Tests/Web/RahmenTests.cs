@@ -20,8 +20,8 @@ public class RahmenTests
         var seite = await ErsteOeffnenAsync(rahmen, main);
         seite.Geaendert = true;
 
-        rahmen.Find("[data-testid='Navigation.Zweite']").Click();
-        rahmen.WaitForElement("[data-testid='Dialog.Schliessen']").Click();
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Zweite']", e => e.Click());
+        await rahmen.AusloesenAsync("[data-testid='Dialog.Schliessen']", e => e.Click());
 
         rahmen.WaitForAssertion(() => rahmen.FindAll("[data-testid='Dialog.Schliessen']").Should().BeEmpty());
         main.AktuellesViewModel.Should().BeSameAs(seite);
@@ -36,8 +36,8 @@ public class RahmenTests
         var seite = await ErsteOeffnenAsync(rahmen, main);
         seite.Geaendert = true;
 
-        rahmen.Find("[data-testid='Navigation.Zweite']").Click();
-        rahmen.WaitForElement("[data-testid='Dialog.Sekundaer']").Click();
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Zweite']", e => e.Click());
+        await rahmen.AusloesenAsync("[data-testid='Dialog.Sekundaer']", e => e.Click());
 
         rahmen.WaitForAssertion(() => main.AktuellesViewModel.Should().BeOfType<LeereSeite>());
     }
@@ -49,7 +49,7 @@ public class RahmenTests
         var (rahmen, main) = Rendern(kontext);
         await ErsteOeffnenAsync(rahmen, main);
 
-        rahmen.Find("[data-testid='Navigation.Zweite']").Click();
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Zweite']", e => e.Click());
 
         rahmen.WaitForAssertion(() => main.AktuellesViewModel.Should().BeOfType<LeereSeite>());
         rahmen.FindAll("[data-testid='Dialog']").Should().BeEmpty();
@@ -81,8 +81,8 @@ public class RahmenTests
         seite.Geaendert = true;
         rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true));
 
-        rahmen.Find("[data-testid='Navigation.Zweite']").Click();
-        rahmen.WaitForElement("[data-testid='Dialog.Sekundaer']").Click();
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Zweite']", e => e.Click());
+        await rahmen.AusloesenAsync("[data-testid='Dialog.Sekundaer']", e => e.Click());
 
         rahmen.WaitForAssertion(() => Schutzaufrufe(kontext).Should().Equal(true, false));
     }
@@ -95,7 +95,7 @@ public class RahmenTests
 
     private static async Task<BearbeitbareSeite> ErsteOeffnenAsync(IRenderedComponent<Rahmen> rahmen, MainViewModel main)
     {
-        await rahmen.Find("[data-testid='Navigation.Erste']").ClickAsync(new());
+        await rahmen.AusloesenAsync("[data-testid='Navigation.Erste']", e => e.Click());
         rahmen.WaitForAssertion(() => main.AktuellesViewModel.Should().BeOfType<BearbeitbareSeite>());
         return (BearbeitbareSeite)main.AktuellesViewModel!;
     }

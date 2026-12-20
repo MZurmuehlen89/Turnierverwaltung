@@ -51,9 +51,9 @@ public class FormularfeldTests
             .Add(f => f.WertChanged, gemeldet.Add).Add(f => f.Feld, "PunkteFuerSieg").Add(f => f.Fehler, fehler));
         var eingabe = feld.Find("input");
 
-        eingabe.Input("");
-        eingabe.Input("-");
-        eingabe.Input("3");
+        await feld.AusloesenAsync("input", e => e.Input(""));
+        await feld.AusloesenAsync("input", e => e.Input("-"));
+        await feld.AusloesenAsync("input", e => e.Input("3"));
 
         gemeldet.Should().Equal(3);
         feld.Find("#" + eingabe.GetAttribute("aria-describedby")).TextContent.Should().Be("Punktwerte dürfen nicht negativ sein.");
@@ -68,14 +68,14 @@ public class FormularfeldTests
             .Add(f => f.Bezeichnung, "Sieg").Add(f => f.Kennung, "Regelwerke.PunkteSieg").Add(f => f.Wert, wert)
             .Add(f => f.WertChanged, (int neu) => wert = neu));
 
-        feld.Find("input").Input("");
+        await feld.AusloesenAsync("input", e => e.Input(""));
         feld.Find("input").GetAttribute("value").Should().Be("", "das geleerte Feld bleibt leer, bis getippt wird");
-        feld.Find("input").Input("2");
+        await feld.AusloesenAsync("input", e => e.Input("2"));
         feld.Render(p => p.Add(f => f.Wert, wert));
         feld.Find("input").GetAttribute("value").Should().Be("2");
 
-        feld.Find("input").Input("");
-        feld.Find("input").Change("");
+        await feld.AusloesenAsync("input", e => e.Input(""));
+        await feld.AusloesenAsync("input", e => e.Change(""));
         feld.Find("input").GetAttribute("value").Should().Be("2", "beim Verlassen zeigt das Feld wieder den Wert");
         wert.Should().Be(2);
     }
@@ -91,8 +91,8 @@ public class FormularfeldTests
             .Add(r => r.Bezeichnung, "Offensive").Add(r => r.Kennung, "Mannschaften.Offensiv").Add(r => r.Wert, 55)
             .Add(r => r.WertChanged, gemeldet.Add));
 
-        regler.Find("input").Input("60");
-        regler.Find("input").Input("500");
+        await regler.AusloesenAsync("input", e => e.Input("60"));
+        await regler.AusloesenAsync("input", e => e.Input("500"));
 
         gemeldet.Should().Equal(60, 99);
         var eingabe = regler.Find("input");
@@ -158,11 +158,11 @@ public class FormularfeldTests
         var gemeldet = new List<string>();
         var gruppe = KnopfGruppeZeigen(kontext, "Normal", gemeldet);
 
-        gruppe.Find("[data-testid='Mannschaften.Kondition.Stark']").Click();
-        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
-        gruppe.Find("[data-testid='Mannschaften.Kondition.Schwach']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
-        gruppe.Find("[data-testid='Mannschaften.Kondition.Normal']").KeyDown(new KeyboardEventArgs { Key = "x" });
+        await gruppe.AusloesenAsync("[data-testid='Mannschaften.Kondition.Stark']", e => e.Click());
+        await gruppe.AusloesenAsync("[data-testid='Mannschaften.Kondition.Normal']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
+        await gruppe.AusloesenAsync("[data-testid='Mannschaften.Kondition.Normal']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" }));
+        await gruppe.AusloesenAsync("[data-testid='Mannschaften.Kondition.Schwach']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" }));
+        await gruppe.AusloesenAsync("[data-testid='Mannschaften.Kondition.Normal']", e => e.KeyDown(new KeyboardEventArgs { Key = "x" }));
 
         gemeldet.Should().Equal("Stark", "Stark", "Schwach", "Stark");
         kontext.JSInterop.Invocations.Where(i => i.Identifier == "turnierverwaltung.fokussieren")
@@ -197,10 +197,10 @@ public class FormularfeldTests
         var gemeldet = new List<int>();
         var reiter = ReiterZeigen(kontext, 0, gemeldet);
 
-        reiter.Find("[data-testid='Laender.Reiter.Länder']").Click();
-        reiter.Find("[data-testid='Laender.Reiter.Verbände']").Click();
-        reiter.Find("[data-testid='Laender.Reiter.Länder']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        reiter.Find("[data-testid='Laender.Reiter.Länder']").KeyDown(new KeyboardEventArgs { Key = "End" });
+        await reiter.AusloesenAsync("[data-testid='Laender.Reiter.Länder']", e => e.Click());
+        await reiter.AusloesenAsync("[data-testid='Laender.Reiter.Verbände']", e => e.Click());
+        await reiter.AusloesenAsync("[data-testid='Laender.Reiter.Länder']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
+        await reiter.AusloesenAsync("[data-testid='Laender.Reiter.Länder']", e => e.KeyDown(new KeyboardEventArgs { Key = "End" }));
 
         gemeldet.Should().Equal(1, 1, 1);
         kontext.JSInterop.Invocations.Where(i => i.Identifier == "turnierverwaltung.fokussieren")
@@ -226,8 +226,8 @@ public class FormularfeldTests
         var runden = reiter.Find("[data-testid='Turniere.Reiter.Runden']");
         runden.HasAttribute("disabled").Should().BeTrue();
         reiter.Find("#" + runden.GetAttribute("aria-describedby")).TextContent.Should().Be("Erst das Turnier speichern.");
-        reiter.Find("[data-testid='Turniere.Reiter.Kopf']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        reiter.Find("[data-testid='Turniere.Reiter.Kopf']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+        await reiter.AusloesenAsync("[data-testid='Turniere.Reiter.Kopf']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
+        await reiter.AusloesenAsync("[data-testid='Turniere.Reiter.Kopf']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" }));
 
         gemeldet.Should().Equal(2, 2);
     }
@@ -274,7 +274,7 @@ public class FormularfeldTests
         feld.FindAll("label").Should().ContainSingle().Which.TextContent.Trim().Should().Be("Mit Rückspiel");
         eingabe.HasAttribute("checked").Should().BeTrue();
         feld.Find("#" + eingabe.GetAttribute("aria-describedby")).TextContent.Should().Be("Ein Finale hat kein Rückspiel.");
-        eingabe.Change(false);
+        await feld.AusloesenAsync("input", e => e.Change(false));
         gemeldet.Should().Equal(false);
     }
 
@@ -344,9 +344,9 @@ public class AuswahlListeVirtualisierungTests
         var eingabe = feld.Find("input");
         eingabe.GetAttribute("value").Should().Be("2");
 
-        eingabe.Input("");
-        eingabe.Input("-");
-        eingabe.Input("5");
+        await feld.AusloesenAsync("input", e => e.Input(""));
+        await feld.AusloesenAsync("input", e => e.Input("-"));
+        await feld.AusloesenAsync("input", e => e.Input("5"));
 
         gemeldet.Should().Equal([null, 5]);
     }
@@ -360,7 +360,7 @@ public class AuswahlListeVirtualisierungTests
             .Add(f => f.Bezeichnung, "Zielrang").Add(f => f.Kennung, "Ranglisten.ZielRang").Add(f => f.Wert, wert)
             .Add(f => f.WertChanged, (int? neu) => wert = neu));
 
-        feld.Find("input").Input("");
+        await feld.AusloesenAsync("input", e => e.Input(""));
         feld.Render(p => p.Add(f => f.Wert, wert));
 
         wert.Should().BeNull();
@@ -383,8 +383,8 @@ public class AuswahlListeVirtualisierungTests
         eingabe.GetAttribute("type").Should().Be("date");
         eingabe.GetAttribute("value").Should().Be("2026-12-15");
 
-        eingabe.Change("2027-01-02");
-        eingabe.Change("");
+        await feld.AusloesenAsync("input", e => e.Change("2027-01-02"));
+        await feld.AusloesenAsync("input", e => e.Change(""));
 
         gemeldet.Should().HaveCount(2);
         gemeldet[0]!.Value.Date.Should().Be(new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Unspecified));
@@ -402,7 +402,7 @@ public class AuswahlListeVirtualisierungTests
             .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Ranglisten.Datum")
             .Add(f => f.WertChanged, (DateTimeOffset? neu) => gemeldet.Add(neu)));
 
-        feld.Find("input").Change(eingabe);
+        await feld.AusloesenAsync("input", e => e.Change(eingabe));
 
         gemeldet.Should().BeEmpty("sonst bräche die Sitzung ab oder das Feld leerte sich beim Tippen");
     }

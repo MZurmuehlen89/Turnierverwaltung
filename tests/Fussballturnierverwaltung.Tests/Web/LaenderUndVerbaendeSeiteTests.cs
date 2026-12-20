@@ -50,12 +50,12 @@ public class LaenderUndVerbaendeSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, mitLand: true);
 
-        seite.Find("[data-testid='Laender.Suche']").Input("Zzz");
+        await seite.AusloesenAsync("[data-testid='Laender.Suche']", e => e.Input("Zzz"));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Laender.Liste'] .auswahlliste-leer").TextContent
             .Should().Be("Kein Land passt zu Suche und Filtern."));
 
-        seite.Find("[data-testid='Laender.FilterZuruecksetzen']").Click();
+        await seite.AusloesenAsync("[data-testid='Laender.FilterZuruecksetzen']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Laender.ListeName']").Should().ContainSingle());
         vm.LandEditor.Suchbegriff.Should().BeEmpty();
@@ -82,12 +82,12 @@ public class LaenderUndVerbaendeSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, mitLand: true);
 
-        seite.Find("[data-testid='Laender.Liste'] [role='option']").Click();
+        await seite.AusloesenAsync("[data-testid='Laender.Liste'] [role='option']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Laender.Name']").GetAttribute("value").Should().Be("Deutschland"));
         var code = seite.Find("[data-testid='Laender.FifaCode']");
         code.GetAttribute("maxlength").Should().Be("3");
-        code.Input("fra");
+        await seite.AusloesenAsync("[data-testid='Laender.FifaCode']", e => e.Input("fra"));
         vm.LandEditor.FifaCode.Should().Be("FRA");
     }
 
@@ -96,9 +96,9 @@ public class LaenderUndVerbaendeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, mitLand: true);
-        seite.Find("[data-testid='Laender.Liste'] [role='option']").Click();
+        await seite.AusloesenAsync("[data-testid='Laender.Liste'] [role='option']", e => e.Click());
 
-        seite.WaitForElement("[data-testid='Laender.Name']").Input("");
+        await seite.AusloesenAsync("[data-testid='Laender.Name']", e => e.Input(""));
 
         seite.WaitForAssertion(() =>
         {
@@ -115,7 +115,7 @@ public class LaenderUndVerbaendeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, mitLand: true, flagge: false);
-        seite.Find("[data-testid='Laender.Liste'] [role='option']").Click();
+        await seite.AusloesenAsync("[data-testid='Laender.Liste'] [role='option']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Laender.FlaggeEntfernen']").HasAttribute("disabled").Should().BeTrue());
 
@@ -138,7 +138,7 @@ public class LaenderUndVerbaendeSeiteTests
         vm.LandEditor.Fehlermeldung = "Ein Fehler im Länder-Reiter.";
         vm.NeuBefehl.Should().BeSameAs(vm.LandEditor.NeuCommand);
 
-        seite.Find("[data-testid='LaenderUndVerbaende.Reiter.Verbaende']").Click();
+        await seite.AusloesenAsync("[data-testid='LaenderUndVerbaende.Reiter.Verbaende']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Verbaende.Liste']").Should().ContainSingle());
         vm.AktiverTabIndex.Should().Be(1);
@@ -154,7 +154,7 @@ public class LaenderUndVerbaendeSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext, mitLand: true);
 
-        seite.Find("[data-testid='LaenderUndVerbaende.Reiter.Laender']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        await seite.AusloesenAsync("[data-testid='LaenderUndVerbaende.Reiter.Laender']", e => e.KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Verbaende.Liste']").Should().ContainSingle());
     }
@@ -164,8 +164,8 @@ public class LaenderUndVerbaendeSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, mitLand: true);
-        seite.Find("[data-testid='LaenderUndVerbaende.Reiter.Verbaende']").Click();
-        seite.WaitForElement("[data-testid='Verbaende.Liste'] [role='option']").Click();
+        await seite.AusloesenAsync("[data-testid='LaenderUndVerbaende.Reiter.Verbaende']", e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Verbaende.Liste'] [role='option']", e => e.Click());
         seite.WaitForElement("[data-testid='Verbaende.Name']");
 
         await seite.InvokeAsync(() => vm.VerbandEditor.LoeschenCommand.ExecuteAsync(null));
@@ -202,7 +202,7 @@ public class LaenderUndVerbaendeSeiteTests
         var main = kontext.Services.GetRequiredService<MainViewModel>();
         var rahmen = kontext.Render<Rahmen>(p => p.Add(r => r.ViewModel, main));
 
-        await rahmen.Find("[data-testid='Navigation.LaenderUndVerbaende']").ClickAsync(new());
+        await rahmen.AusloesenAsync("[data-testid='Navigation.LaenderUndVerbaende']", e => e.Click());
 
         rahmen.WaitForAssertion(() => rahmen.FindComponents<LaenderUndVerbaendeSeite>().Should().ContainSingle());
     }

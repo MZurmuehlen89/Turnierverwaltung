@@ -52,7 +52,7 @@ public class RundenReiterTests
 
         reiter.Find("[data-testid='Runden.Sperrhinweis']").TextContent.Should()
             .Be("Nur für Turniere mit Status „Geplant“ oder „Vorlage“ bearbeitbar.");
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
 
         vm.AusgewaehlteRunde!.Name.Should().Be("Finale");
         reiter.WaitForAssertion(() => reiter.FindAll("[data-testid='Runden.Formular.Hinweis']").Should().BeEmpty());
@@ -125,7 +125,7 @@ public class RundenReiterTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (reiter, _) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Runde", 1, art, 16, 8)));
 
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
 
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Runde"));
         string[] alle = [GRUPPEN, SPIELTAGE, AUSWAERTSTOR, BEREICHE, JE_TOPF, GASTGEBER];
@@ -138,11 +138,11 @@ public class RundenReiterTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var popover = kontext.Render<MudPopoverProvider>();
         var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Gruppenphase", 1, Rundenart.Gruppenphase, 16, 8)));
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
 
-        reiter.WaitForAssertion(() => reiter.Find(".gruppen-feld button").Click());
+        await reiter.AusloesenAsync(".gruppen-feld button", e => e.Click());
         popover.WaitForAssertion(() => popover.FindAll(".mud-menu-item").Should().NotBeEmpty());
-        popover.FindAll(".mud-menu-item").First(e => e.TextContent.Trim() == "4 × 4").Click();
+        await popover.AusloesenAsync(() => popover.FindAll(".mud-menu-item").First(e => e.TextContent.Trim() == "4 × 4"), e => e.Click());
 
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Gruppen']").GetAttribute("value").Should().Be("4"));
         vm.AusgewaehlteRunde!.GruppenAnzahl.Should().Be(4);
@@ -178,7 +178,7 @@ public class RundenReiterTests
         var turnier = Turnier(TurnierStatus.Geplant, runde);
         turnier.StandardRegelwerk = mitVerfahren;
         var (reiter, _) = await RendernAsync(kontext, turnier);
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
         reiter.WaitForAssertion(() => Angezeigt(reiter, "Runden.Regelwerk").Should().Be("Nur Punkte"));
 
         await WaehlenAsync(reiter, "Runden.Rundenart", "K.o.-Runde");
@@ -191,12 +191,12 @@ public class RundenReiterTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Liga", 1, Rundenart.Liga, 8, 1)));
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Liga"));
 
-        reiter.Find("[data-testid='Runden.Name']").Input("Ligaphase");
+        await reiter.AusloesenAsync("[data-testid='Runden.Name']", e => e.Input("Ligaphase"));
         await WaehlenAsync(reiter, "Runden.Rundenart", "Topf-Liga (Swiss-Modell)");
-        reiter.WaitForAssertion(() => reiter.Find($"[data-testid='{JE_TOPF}']").Change(true));
+        await reiter.AusloesenAsync($"[data-testid='{JE_TOPF}']", e => e.Change(true));
         await reiter.InvokeAsync(() => vm.SpeichernCommand.ExecuteAsync(null));
 
         reiter.WaitForAssertion(() => vm.IsDirty.Should().BeFalse());
@@ -214,7 +214,7 @@ public class RundenReiterTests
         kontext.Render<MudPopoverProvider>();
         var (reiter, _) = await RendernAsync(kontext, Turnier(TurnierStatus.Laufend, Runde("Runde", 1, art, 16, 8)));
 
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
 
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Runde"));
         var bedienbar = reiter.FindAll(".runden-formular input, .runden-formular select, .runden-formular button:not(.klappbereich-kopf)");
@@ -226,16 +226,16 @@ public class RundenReiterTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Liga", 1, Rundenart.Liga, 8, 1)));
-        reiter.Find(EINTRAEGE).Click();
+        await reiter.AusloesenAsync(EINTRAEGE, e => e.Click());
 
-        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereichNeu']").Click());
-        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereichBezeichnung']").Input("Europapokal"));
+        await reiter.AusloesenAsync("[data-testid='Runden.BereichNeu']", e => e.Click());
+        await reiter.AusloesenAsync("[data-testid='Runden.BereichBezeichnung']", e => e.Input("Europapokal"));
 
         reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereicheBereichZusammenfassung']").TextContent
             .Should().Be("1 Europapokal"));
         vm.AusgewaehlteRunde!.TabellenBereiche.Should().ContainSingle().Which.Bezeichnung.Should().Be("Europapokal");
 
-        reiter.Find("[aria-label='Bereich entfernen']").Click();
+        await reiter.AusloesenAsync("[aria-label='Bereich entfernen']", e => e.Click());
 
         reiter.WaitForAssertion(() => vm.AusgewaehlteRunde.TabellenBereiche.Should().BeEmpty());
     }

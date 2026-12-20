@@ -33,7 +33,7 @@ public class RanglistenLigapyramideSeiteTests
             .Should().Be("2 Abschnitte · Profigrenze Spielklasse 2 · Pokalsieger Alpha");
         seite.FindAll("[data-testid='Ranglisten.Profigrenze']").Should().BeEmpty();
 
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
         seite.Find(KOPF).GetAttribute("aria-expanded").Should().Be("true");
         seite.Find("[data-testid='Ranglisten.Profigrenze']").GetAttribute("value").Should().Be("2");
@@ -51,7 +51,7 @@ public class RanglistenLigapyramideSeiteTests
         seite.FindAll("[data-testid='Ranglisten.Ligapyramide']").Should().HaveCount(1);
 
         await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
-        seite.WaitForElement("[data-testid='Ranglisten.Art']").Change("1");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Art']", e => e.Change("1"));
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.Ligapyramide']").Should().BeEmpty());
     }
@@ -63,11 +63,11 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
-        seite.Find("[data-testid='Ranglisten.Profigrenze']").Input("");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Profigrenze']", e => e.Input(""));
         vm.Ligapyramide.ProfigrenzeOderNull().Should().BeNull();
-        seite.Find("[data-testid='Ranglisten.Profigrenze']").Input("3");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Profigrenze']", e => e.Input("3"));
 
         vm.Ligapyramide.ProfigrenzeOderNull().Should().Be(3);
         vm.IsDirty.Should().BeTrue();
@@ -80,16 +80,15 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
-        var box = seite.Find("[data-testid='Ranglisten.Pokalsieger']");
-        box.Input("Beta");
-        box.KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Pokalsieger']", e => e.Input("Beta"));
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Pokalsieger']", e => e.KeyDown(new KeyboardEventArgs { Key = "Enter" }));
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.LigapyramideZusammenfassung']").TextContent
             .Should().EndWith("Pokalsieger Beta"));
 
-        seite.Find("[data-testid='Ranglisten.PokalsiegerEntfernen']").Click();
+        await seite.AusloesenAsync("[data-testid='Ranglisten.PokalsiegerEntfernen']", e => e.Click());
 
         seite.WaitForAssertion(() => vm.Ligapyramide.PokalsiegerId.Should().BeNull());
         seite.Find("[data-testid='Ranglisten.LigapyramideZusammenfassung']").TextContent.Should().NotContain("Pokalsieger");
@@ -103,15 +102,15 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
-        seite.Find("[data-testid='Ranglisten.AbschnittHinzufuegen']").Click();
+        await seite.AusloesenAsync("[data-testid='Ranglisten.AbschnittHinzufuegen']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.AbschnittZeile']").Should().HaveCount(3));
         vm.IsDirty.Should().BeTrue();
         seite.FindAll("[data-testid='Ranglisten.AbschnittVonPlatz']")[^1].TextContent.Should().Be("6");
 
-        seite.FindAll("[data-testid='Ranglisten.AbschnittEntfernen']")[0].Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Ranglisten.AbschnittEntfernen']")[0], e => e.Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.AbschnittZeile']").Should().HaveCount(2));
     }
@@ -121,7 +120,7 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
         var ids = seite.FindAll("[data-testid='Ranglisten.AbschnittZeile'] input").Select(e => e.Id).ToList();
 
@@ -136,10 +135,10 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
-        seite.Find("[data-testid='Ranglisten.Name']").Input("Testliste neu");
+        await seite.AusloesenAsync(KOPF, e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Name']", e => e.Input("Testliste neu"));
 
-        seite.FindAll(NAME)[0].Input("");
+        await seite.AusloesenAsync(() => seite.FindAll(NAME)[0], e => e.Input(""));
 
         var feld = seite.FindAll(NAME)[0];
         feld.GetAttribute("aria-invalid").Should().Be("true");
@@ -148,7 +147,7 @@ public class RanglistenLigapyramideSeiteTests
         seite.Find("[data-testid='Ranglisten.Meldungen']").TextContent.Should().Contain("Abschnitt 1: Name fehlt.");
         vm.SpeichernCommand.CanExecute(null).Should().BeFalse();
 
-        seite.FindAll(NAME)[0].Input("Obere Gruppe");
+        await seite.AusloesenAsync(() => seite.FindAll(NAME)[0], e => e.Input("Obere Gruppe"));
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ranglisten.Meldungen']").Should().BeEmpty());
         vm.SpeichernCommand.CanExecute(null).Should().BeTrue();
@@ -159,9 +158,9 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
 
-        seite.FindAll(BIS)[1].Input("2");
+        await seite.AusloesenAsync(() => seite.FindAll(BIS)[1], e => e.Input("2"));
 
         var feld = seite.FindAll(BIS)[1];
         feld.GetAttribute("aria-invalid").Should().Be("true");
@@ -174,10 +173,10 @@ public class RanglistenLigapyramideSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find(KOPF).Click();
+        await seite.AusloesenAsync(KOPF, e => e.Click());
         seite.FindAll("[data-testid='Ranglisten.Hinweis']").Should().BeEmpty();
 
-        seite.FindAll(BIS)[1].Input("7");
+        await seite.AusloesenAsync(() => seite.FindAll(BIS)[1], e => e.Input("7"));
 
         seite.Find("[data-testid='Ranglisten.Hinweis']").TextContent
             .Should().Be("Der letzte Abschnitt reicht bis Platz 7, die Rangliste hat 5 Einträge.");
@@ -210,7 +209,7 @@ public class RanglistenLigapyramideSeiteTests
         var vm = kontext.Services.GetRequiredService<RanglistenViewModel>();
         await vm.AktivierenAsync();
         var seite = kontext.Render<RanglistenSeite>(p => p.Add(s => s.ViewModel, vm));
-        seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0].Click();
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Ranglisten.Liste'] [role='option']")[0], e => e.Click());
         seite.WaitForElement(KOPF);
         return (seite, vm);
     }
