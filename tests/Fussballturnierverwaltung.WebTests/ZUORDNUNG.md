@@ -22,8 +22,8 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 
 | FlaUI-Klasse | Web-Gegenstück | Art | Begründung |
 |---|---|---|---|
-| `AuslosungsAnzeigeTests` | — | Bereich #802 | TV-Ziehung und Ziehung von Hand |
-| `AuslosungsNebenwegeTests` | `AuslosungTests.Gruppenphase_TurnierWaehlen_ToepfeFuellen_LosenZuruecksetzenNeuLosen` | Playwright | Zurücksetzen und neu losen ohne doppelte Spiele, Regel-Schalter und ihre Sperre nach dem Abschluss; die Konföderationsverteilung prüft `KonfoederationsverteilungTests`, Handziehung und „Rest sofort anzeigen“ gehören zu #802 |
+| `AuslosungsAnzeigeTests` | `ZiehungTests` | Playwright | Ziehung von Hand nur mit der Tastatur bis zum Abschluss, TV-Ziehung per Eingabetaste mit „Rest sofort“ und Vollbild, automatische TV-Ziehung einer K.-o.-Runde; jeweils die Spiele in der Datenbank. Alle Rundenformen (Gruppen, Liga, Paarungen mit Freilos, Ligaphase mit Gegnermatrix) prüfen `TvZiehungAnsichtTests` und `HandZiehungAnsichtTests` (bUnit) |
+| `AuslosungsNebenwegeTests` | `AuslosungTests.Gruppenphase_TurnierWaehlen_ToepfeFuellen_LosenZuruecksetzenNeuLosen` | Playwright | Zurücksetzen und neu losen ohne doppelte Spiele, Regel-Schalter und ihre Sperre nach dem Abschluss; die Konföderationsverteilung prüft `KonfoederationsverteilungTests`, Handziehung und „Rest sofort anzeigen“ prüft `ZiehungTests` |
 | `AuswaertstorUndElfmeterTests` | — | Bereich #803 | Ergebnisse von Hand eintragen; die Regel selbst prüft `HinRueckspielAblaufTests` als Unit-Test |
 | `DatenbankSicherungTests` | — | WinUI-only | Datenbankwartung gibt es nur in WinUI (#611 E1): Der Web-Server liest seine Verbindung aus der Konfiguration, eine Sicherung ist Sache des Betriebs |
 | `DatenbankwartungTests` | — | WinUI-only | wie `DatenbankSicherungTests`: Datenbankwartung nur in WinUI (#611 E1) |
@@ -42,7 +42,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
 | `MannschaftsPflegeTests` | `MannschaftenTests` | Playwright | alle fünf Abläufe (anlegen, bearbeiten, Feldmarkierung, löschen mit Rückfrage, Spielweise übernehmen und wählen) mit Datenbankprüfung, dazu das Wappen per Dateiauswahl; Zustände, Filter und Regler prüft `MannschaftenSeiteTests` als bUnit-Test |
 | `MenueAuswahlTests` | `StartUndMenueTests` | Playwright | `JederMenueEintrag_ZeigtSeiteOderHinweis_NieDieFehleranzeige` prüft, dass der geklickte Eintrag aktiv wird; weitere Einträge kommen mit den Bereichs-Issues ins Menü und damit in diesen Test |
-| `NachSetzlisteTests` | `NationsLeagueAuslosungTests` | Unit | Die Setzregel prüft der Unit-Test; die Reihenfolge der Gruppen in der TV-Ziehung gehört zu #802 |
+| `NachSetzlisteTests` | `NationsLeagueAuslosungTests` | Unit | Die Setzregel prüft der Unit-Test; die TV-Ziehung zeigt die Gruppen in der Reihenfolge des ViewModels (`TvZiehungAnsichtTests`) |
 | `NavigationSmokeTests` | `StartUndMenueTests` | Playwright | jeder Menüeintrag öffnet seine Seite oder zeigt den Hinweis, nie die Fehleranzeige |
 | `PaarungenBlaetternTests` | — | Lücke | Das Web blättert nicht: Es zeigt alle Paarungen in umbrechenden Spalten und die Seite rollt (#801); die Anzeige prüft `AuslosungErgebnisTests` als bUnit-Test |
 | `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |

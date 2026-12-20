@@ -33,7 +33,7 @@
     <div class="hand-raster">
         @foreach (var topf in ViewModel.Toepfe)
         {
-            <div class="hand-karte">
+            <div class="@(topf.Teams.Count > BREITER_TOPF_AB ? "hand-karte breit" : "hand-karte")">
                 <h4>@topf.Name</h4>
                 @foreach (var team in topf.Teams)
                 {
@@ -106,6 +106,10 @@
 </section>
 
 @code {
+    // Ein Topf mit allen Teams (Losart „Manuell“) stünde als eine Spalte von 48 Zeilen da: Er legt seine Teams quer
+    // über die ganze Breite. Gemessen im Vollbild mit 48 Teams: sonst 1259 px zu hoch (#802, K11).
+    private const int BREITER_TOPF_AB = 16;
+
     private const string BEREICH = "handziehung";
 
     // Neu gezeichnet wird über Ansage und Fortschritt (jeder Zug meldet IstBegonnen) und nach jedem eigenen Klick; die

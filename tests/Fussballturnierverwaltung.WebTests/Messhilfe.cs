@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Fussballturnierverwaltung.WebTests;
 
 /// <summary>Gemeinsames der Messungen: die Zeit vom Ereignis bis zum gewünschten Zustand, gemessen mit
@@ -9,6 +11,12 @@ internal static class Messhilfe
         "art => { window.__t0 = 0; document.addEventListener(art, () => { window.__t0 = performance.now(); }, { capture: true, once: true }); }";
 
     public static double Median(IReadOnlyList<double> werte) => werte.Order().ElementAt(werte.Count / 2);
+
+    /// <summary>Eine Zeile des Berichts: Median, Ziel, erreicht oder nicht, Einzelwerte.</summary>
+    public static string Zeile(string name, IReadOnlyList<double> werte, double ziel) =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"{name}: Median {Median(werte):0} ms (Ziel ≤ {ziel:0} ms, {(Median(werte) <= ziel ? "erreicht" : "VERFEHLT")}); " +
+            $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
 
     /// <summary>Begrenzt eine Messung: ein nie erfüllter Zustand soll scheitern statt hängen.</summary>
     public static async Task<double> Ablauf(Task<double> messung, string was)

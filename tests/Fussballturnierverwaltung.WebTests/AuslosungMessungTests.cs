@@ -153,10 +153,7 @@ public sealed class AuslosungMessungTests(WebServer server, ChromiumBrowser brow
         return await Messhilfe.Ablauf(messung, $"{anzahl}× {selektor}");
     }
 
-    private static string Zeile(string name, IReadOnlyList<double> werte, double ziel) =>
-        string.Create(CultureInfo.InvariantCulture,
-            $"{name}: Median {Messhilfe.Median(werte):0} ms (Ziel ≤ {ziel:0} ms, {(Messhilfe.Median(werte) <= ziel ? "erreicht" : "VERFEHLT")}); " +
-            $"Einzelwerte {string.Join(", ", werte.Select(w => w.ToString("0")))}");
+    private static string Zeile(string name, IReadOnlyList<double> werte, double ziel) => Messhilfe.Zeile(name, werte, ziel);
 
     private static void Bericht(IReadOnlyList<string> zeilen)
     {
