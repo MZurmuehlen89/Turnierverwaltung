@@ -691,3 +691,14 @@ textarea.feld-eingabe { resize: vertical; }
 .tv-paarung { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; font-size: 20px; font-weight: 600; }
 .tv-paarung .team { font-size: inherit; }
 .tv-paarung .vs, .tv-paarung .freilos { font-size: 14px; font-weight: 400; color: var(--mud-palette-text-secondary); }
+/* TV-Ziehung der Ligaphase (#802): Gegner im Banner, Matrix mit verdeckten Gegnern und noch nicht gezogenen Teams */
+.banner-gegner { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; }
+.banner-gegner ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pille.gegner { min-width: 112px; padding: 6px 8px; }
+.pille.gegner.alt { opacity: .55; }
+.gegner-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.gegner-name.verdeckt { opacity: .4; }
+.matrix tr.nicht-gezogen .matrix-team { opacity: .45; }
+.matrix-zelle.verdeckt { opacity: .4; }
+.matrix-team .haken { color: var(--mud-palette-success); font-weight: 700; }
+span.matrix-team, span.matrix-zelle { cursor: default; }

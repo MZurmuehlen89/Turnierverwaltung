@@ -38,7 +38,9 @@ public abstract class VmKomponente<TViewModel> : ComponentBase, IDisposable wher
         _beobachter = new VmBeobachter(ViewModel, NeuZeichnenPlanen, Beobachtungstiefe);
     }
 
-    private void NeuZeichnenPlanen()
+    /// <summary>Plant ein Neuzeichnen; auch für Änderungen, die eine abgeleitete Komponente selbst abonniert
+    /// (<see cref="Beobachtungsgruppe"/>).</summary>
+    protected void NeuZeichnenPlanen()
     {
         if (_geplant || _entfernt) return;
         _geplant = true;

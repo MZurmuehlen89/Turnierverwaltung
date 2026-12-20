@@ -1,45 +1,55 @@
+@inherits VmKomponente<GegnerMatrixTopf>
+@using System.ComponentModel
 @using Fussballturnierverwaltung.Praesentation.ViewModels
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 
-@* Eine Gegnermatrix der Ligaphase (#801), aus GegnerMatrixAnsicht gelöst (#802): je Topf eine Tabelle. *@
+@* Eine Gegnermatrix der Ligaphase (#801), aus GegnerMatrixAnsicht gelöst (#802): je Topf eine Tabelle. Im Ergebnis
+   sind Teams und Zellen wählbar (KlickAuf), in der TV-Ziehung reine Anzeige: noch nicht gezogene Teams abgeblendet,
+   gezogene mit Haken, verdeckte Gegner als „…“. Zeilen und Zellen abonniert die Tabelle selbst, denn der Beobachter
+   erreicht sie unter dem Record nicht; so zeichnet ein Aufdecken nur diese eine Tabelle. *@
 <div class="matrix" data-testid="Ziehung.Matrix">
-    <h4>@Topf.Name</h4>
-    <table aria-label="@($"Gegner der Teams aus {Topf.Name}")">
+    <h4>@ViewModel.Name</h4>
+    <table aria-label="@($"Gegner der Teams aus {ViewModel.Name}")">
         <thead>
             <tr>
                 <th scope="col">Team</th>
-                @foreach (var spalte in Topf.Spalten)
+                @foreach (var spalte in ViewModel.Spalten)
                 {
                     <th scope="col" class="@(spalte.LueckeNachTopfPaar ? "luecke" : null)">@spalte.TopfName<span>@spalte.Seite</span></th>
                 }
             </tr>
         </thead>
         <tbody>
-            @foreach (var zeile in Topf.Zeilen)
+            @foreach (var zeile in ViewModel.Zeilen)
             {
-                <tr class="@(zeile.IstHervorgehoben ? "hervorgehoben" : null)">
+                <tr class="@ZeilenKlasse(zeile)">
                     <th scope="row">
-                        <button type="button" class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam"
-                                aria-pressed="@(zeile.IstHervorgehoben ? "true" : "false")" @onclick="KlickAuf(zeile.Team)">
-                            <Bild Daten="zeile.Team.Wappen" Groesse="20" />
-                            <span class="eintrag-name">@zeile.Team.Name</span>
-                        </button>
+                        @if (KlickAuf is { } klick)
+                        {
+                            <button type="button" class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam"
+                                    aria-pressed="@(zeile.IstHervorgehoben ? "true" : "false")" @onclick="klick(zeile.Team)">
+                                @Team(zeile)
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam">@Team(zeile)</span>
+                        }
                     </th>
                     @foreach (var zelle in zeile.Gegner)
                     {
                         <td class="@(zelle.LueckeNachTopfPaar ? "luecke" : null)">
-                            <button type="button" class="@(zelle.IstHervorgehoben ? "matrix-zelle hervorgehoben" : "matrix-zelle")"
-                                    tabindex="-1" title="@zelle.Name" disabled="@(zelle.Schluessel is null)" @onclick="KlickAuf(zelle)">
-                                @if (zelle.SeiteKurz is { } seite)
-                                {
-                                    <span class="seite">@seite</span>
-                                }
-                                @if (zelle.Schluessel is not null)
-                                {
-                                    <Bild Daten="zelle.Wappen" Groesse="18" />
-                                }
-                                <span class="eintrag-name">@zelle.Anzeige</span>
-                            </button>
+                            @if (KlickAuf is { } zellenKlick)
+                            {
+                                <button type="button" class="@ZellenKlasse(zelle)" tabindex="-1" title="@zelle.Name"
+                                        disabled="@(zelle.Schluessel is null)" @onclick="zellenKlick(zelle)">
+                                    @Zelle(zelle)
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="@ZellenKlasse(zelle)" title="@(zelle.IstAufgedeckt ? zelle.Name : null)">@Zelle(zelle)</span>
+                            }
                         </td>
                     }
                 </tr>
@@ -49,7 +59,54 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public GegnerMatrixTopf Topf { get; set; } = null!;
-    /// <summary>Der Klick auf ein Team oder eine Zelle, je Zelle derselbe Delegat (sonst Handler-Updates für hunderte Zellen).</summary>
-    [Parameter, EditorRequired] public Func<GegnerMatrixZelle, Action> KlickAuf { get; set; } = null!;
+    /// <summary>Der Klick auf ein Team oder eine Zelle, je Zelle derselbe Delegat (sonst Handler-Updates für hunderte
+    /// Zellen); ohne ihn ist die Tabelle reine Anzeige.</summary>
+    [Parameter] public Func<GegnerMatrixZelle, Action>? KlickAuf { get; set; }
+
+    private Beobachtungsgruppe? _zellen;
+
+    // Der Record selbst meldet nichts
+    protected override int Beobachtungstiefe => 0;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _zellen ??= new Beobachtungsgruppe(NeuZeichnenPlanen);
+        _zellen.Setzen(ViewModel, () => ViewModel.Zeilen.SelectMany(z => z.Gegner.Prepend(z.Team).Cast<INotifyPropertyChanged>().Prepend(z)));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _zellen?.Dispose();
+        base.Dispose(disposing);
+    }
+
+    private static string? ZeilenKlasse(GegnerMatrixZeile zeile) =>
+        zeile.IstHervorgehoben ? "hervorgehoben" : zeile.IstGezogen ? null : "nicht-gezogen";
+
+    private static string ZellenKlasse(GegnerMatrixZelle zelle) =>
+        zelle.IstHervorgehoben ? "matrix-zelle hervorgehoben" : zelle.IstAufgedeckt ? "matrix-zelle" : "matrix-zelle verdeckt";
+
+    private static RenderFragment Team(GegnerMatrixZeile zeile) =>
+        @<text>
+            @if (zeile.ZeigeGezogenHaken)
+            {
+                <span class="haken" aria-label="gezogen">✓</span>
+            }
+            <Bild Daten="zeile.Team.Wappen" Groesse="20" />
+            <span class="eintrag-name">@zeile.Team.Name</span>
+        </text>;
+
+    private static RenderFragment Zelle(GegnerMatrixZelle zelle) =>
+        @<text>
+            @if (zelle.SeiteKurz is { } seite)
+            {
+                <span class="seite">@seite</span>
+            }
+            @if (zelle.Schluessel is not null && zelle.IstAufgedeckt)
+            {
+                <Bild Daten="zelle.Wappen" Groesse="18" />
+            }
+            <span class="eintrag-name">@zelle.Anzeige</span>
+        </text>;
 }

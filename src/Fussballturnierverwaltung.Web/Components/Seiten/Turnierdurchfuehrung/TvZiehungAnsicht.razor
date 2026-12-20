@@ -36,6 +36,29 @@
                 </div>
             }
         </div>
+        @* Außerhalb der Live-Region: Sonst sagte ein Bildschirmleser jedes einzelne Aufdecken an *@
+        @if (ViewModel.AnimationZeigeBannerGegner)
+        {
+            <div class="banner-gegner">
+                <span class="pille-kopf">Gegner</span>
+                <ul>
+                    @foreach (var gegner in ViewModel.AnimationBannerGegner)
+                    {
+                        <li class="@(gegner.IstNeu ? "pille gegner" : "pille gegner alt")" data-testid="Ziehung.BannerGegner">
+                            <span class="pille-kopf">@gegner.Kopf</span>
+                            @if (gegner.Zelle.IstAufgedeckt)
+                            {
+                                <span class="gegner-name"><Bild Daten="gegner.Zelle.Wappen" Groesse="18" />@gegner.Zelle.Kurzname</span>
+                            }
+                            else
+                            {
+                                <span class="gegner-name verdeckt">…</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
     </div>
 
     @if (ViewModel.AnimationZeigeListenFokus)
@@ -110,6 +133,27 @@
         }
     }
 
+    @if (ViewModel.AnimationIstMatrixmodus)
+    {
+        @if (ViewModel.AnimationZeigeFokusMatrix && ViewModel.AnimationFokusMatrix is { } matrix)
+        {
+            <h3 class="listentitel" data-testid="Ziehung.FokusKopf">@ViewModel.AnimationFokusKopf</h3>
+            <div class="matrizen">
+                <GegnerMatrixTabelle ViewModel="matrix" />
+            </div>
+        }
+        @if (ViewModel.AnimationZeigeUebersicht)
+        {
+            <h3 class="listentitel">Zwischenstand</h3>
+            <div class="matrizen" data-testid="Ziehung.Zwischenstand">
+                @foreach (var topf in ViewModel.AnimationMatrizen)
+                {
+                    <GegnerMatrixTabelle ViewModel="topf" />
+                }
+            </div>
+        }
+    }
+
     @if (ViewModel.AnimationZeigeListenUebersicht)
     {
         @if (ViewModel.AnimationIstGruppenmodus)
@@ -163,6 +207,23 @@
 @code {
     // Plätze und Topf-Einträge ändern sich tief unten: Sammlung → Gruppe → Plätze → Platz
     protected override int Beobachtungstiefe => 4;
+
+    // Die Gegner im Banner sind Records; aufgedeckt wird ihre Matrix-Zelle (Ligaphase)
+    private Beobachtungsgruppe? _bannerGegner;
+
+    /// <summary>Abonniert die Zellen eines neuen Banners nach dem Zeichnen: Die erste deckt der Ablauf schon vorher
+    /// auf, das Zeichnen liest sie; die weiteren folgen erst nach einer Pause.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _bannerGegner ??= new Beobachtungsgruppe(NeuZeichnenPlanen);
+        _bannerGegner.Setzen(ViewModel.AnimationBannerGegner, () => ViewModel.AnimationBannerGegner.Select(g => g.Zelle));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _bannerGegner?.Dispose();
+        base.Dispose(disposing);
+    }
 
     private static RenderFragment TopfKarte(AnimationsTopf topf) =>
         @<div class="tv-karte" data-testid="Ziehung.Topf">

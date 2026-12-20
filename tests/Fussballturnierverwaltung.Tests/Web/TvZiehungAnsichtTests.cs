@@ -78,6 +78,44 @@ public class TvZiehungAnsichtTests
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Ziehung.ErgebnisTeam']").Should().HaveCount(8), _frist);
     }
 
+    /// <summary>Ligaphase: Zellen und Banner-Gegner liegen unter Records, die der Beobachter nicht erreicht. Jedes
+    /// Aufdecken muss trotzdem zeichnen. Was wann aufgedeckt wird, prüfen die Tests des Ablaufs.</summary>
+    [Fact]
+    public async Task Ligaphase_ZeichnetJedesAufdecken_InMatrixUndBanner()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var gegner = new GegnerMatrixZelle { Schluessel = "2", Name = "Zweiter FC", Kurzname = "ZFC", Seite = "Heim", IstAufgedeckt = false };
+        var zeile = new GegnerMatrixZeile { Team = new() { Schluessel = "1", Name = "Erster FC" }, Gegner = [gegner], IstGezogen = false };
+        var topf = new GegnerMatrixTopf("Topf 1", [new("Topf 2", "Heim", false)], [zeile], IstKompakt: false);
+        var ziehung = new ZiehungViewModel
+        {
+            AnimationLaeuft = true, AnimationMatrizen = [topf], AnimationFokusMatrix = topf, AnimationFokusKopf = "Topf 1 · 1 im Topf",
+        };
+        var ansicht = kontext.Render<TvZiehungAnsicht>(p => p.Add(a => a.ViewModel, ziehung));
+        ansicht.Find(".matrix-zelle").TextContent.Should().Contain("…");
+        ansicht.Find("tr.nicht-gezogen").Should().NotBeNull();
+
+        await ansicht.InvokeAsync(() =>
+        {
+            zeile.IstGezogen = true;
+            zeile.ZeigeGezogenHaken = true;
+            ziehung.AnimationBannerGegner = [new AnimationsBannerGegner("Topf 2 · Heim", gegner, IstNeu: true)];
+        });
+        ansicht.WaitForAssertion(() => ansicht.Find("[data-testid='Ziehung.BannerGegner']").TextContent.Should().Contain("…"), _frist);
+        ansicht.FindAll(".haken").Should().ContainSingle();
+        ansicht.FindAll("tr.nicht-gezogen").Should().BeEmpty();
+
+        // Erst nach dem Zeichnen des Banners, wie im Ablauf nach der Pause
+        await ansicht.InvokeAsync(() => gegner.IstAufgedeckt = true);
+        ansicht.WaitForAssertion(() => ansicht.Find("[data-testid='Ziehung.BannerGegner']").TextContent.Should().Contain("ZFC"), _frist);
+        ansicht.Find(".matrix-zelle").TextContent.Should().Contain("ZFC");
+
+        await ansicht.InvokeAsync(() => ziehung.AnimationZeigeUebersicht = true);
+        ansicht.WaitForAssertion(() => ansicht.FindAll("[data-testid='Ziehung.Zwischenstand'] [data-testid='Ziehung.Matrix']")
+            .Should().ContainSingle(), _frist);
+        ansicht.FindAll("[data-testid='Ziehung.FokusKopf']").Should().BeEmpty("der Zwischenstand ersetzt den Fokus");
+    }
+
     // ── Aufbau ──────────────────────────────────────────────────────────────────
 
     /// <summary>Was die Ansicht während der Ziehung mindestens einmal gezeigt hat.</summary>
