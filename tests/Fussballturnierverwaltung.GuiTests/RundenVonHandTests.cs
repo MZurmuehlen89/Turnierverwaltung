@@ -74,6 +74,7 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         runden.Auswaehlen(FINALE);
         runden.Meldungen.Anspringen(KETTE);
         runden.GezeigteRundeAbwarten(HALBFINALE).Should().Be(HALBFINALE, "die Rundenkette zeigt die Runde");
+        runden.Abbrechen(); // sonst fragt die App im nächsten Test nach den ungespeicherten Runden (#820)
     }
 
     /// <summary>Fehler in einer Übergangsregel (#601): die Zeile ist markiert; ein Klick in der Leiste wählt die
@@ -102,6 +103,7 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         runden.GezeigteRundeAbwarten(GRUPPENPHASE).Should().Be(GRUPPENPHASE);
         runden.RegelformularOffenAbwarten().Should().BeTrue("der Klick öffnet die Regel");
         Feldmarkierung.FokusAbwarten(runden.RegelFeld("PlatzBis", 0)).Should().BeTrue("und springt in die Zeile");
+        runden.Abbrechen(); // wie oben (#820)
     }
 
     /// <summary>Tabellenbereich und „Ein Gegner je Topf“ (#662, K5): nach Speichern und erneutem Öffnen unverändert.</summary>

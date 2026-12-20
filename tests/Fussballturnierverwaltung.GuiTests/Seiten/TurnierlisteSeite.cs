@@ -52,8 +52,9 @@ public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
         kopf.WertSetzen("Mannschaftsanzahl", mannschaften.ToString());
         kopf.Auswahl("StandardRegelwerk", standardRegelwerk);
         kopf.Speichern();
-        Wait.Until(() => kopf.Wert("Name") == name && fenster.FindByName("Runden", FlaUI.Core.Definitions.ControlType.TabItem).IsEnabled,
-            Wait.DefaultTimeout, $"'{name}' gespeichert und gewählt");
+        // Eine offene Rückfrage (#820: ungespeicherte Runden des vorigen Turniers) hält das Speichern auf
+        Wait.Until(() => hauptfenster.OffeneDialoge.Count == 0 && kopf.Wert("Name") == name && fenster.FindByName("Runden", FlaUI.Core.Definitions.ControlType.TabItem).IsEnabled,
+            Wait.DefaultTimeout, $"'{name}' gespeichert und gewählt, keine Rückfrage offen");
     }
 
     /// <summary>Legt über den Dialog „Aus Vorlage erstellen“ ein echtes Turnier an. Die Vorlage wird über Name und
