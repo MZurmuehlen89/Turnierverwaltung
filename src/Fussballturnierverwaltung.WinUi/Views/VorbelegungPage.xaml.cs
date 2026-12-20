@@ -41,9 +41,7 @@ public sealed partial class VorbelegungPage : UserControl
         var belegung = Belegung;
         if (belegung is null || sender is not ListView lv || lv.SelectedItem is not TeilnehmerAnzeige team) return;
 
-        if (belegung.NaechsterFreierPlatz() is not { } platz) return;
-        belegung.Platzieren(team, platz);
-        e.Handled = true;
+        if (belegung.AufNaechstenFreienPlatz(team)) e.Handled = true;
     }
 
     // ── Slot-Drop ─────────────────────────────────────────────────────────────
@@ -92,14 +90,14 @@ public sealed partial class VorbelegungPage : UserControl
         var belegung = Belegung;
         if (belegung is null || sender is not FrameworkElement fe) return;
 
-        if (fe.DataContext is VorbelegungsPlatz { IstLeer: false } platz)
-            ZeigeEntfernenFlyout(fe, platz.AnzeigeName, () => belegung.Entfernen(platz));
+        if (fe.DataContext is VorbelegungsPlatz platz && belegung.KannEntfernen(platz))
+            ZeigeEntfernenFlyout(fe, platz.EntfernenText, () => belegung.Entfernen(platz));
     }
 
-    private static void ZeigeEntfernenFlyout(FrameworkElement anker, string name, Action entfernen)
+    private static void ZeigeEntfernenFlyout(FrameworkElement anker, string text, Action entfernen)
     {
         var flyout = new MenuFlyout();
-        var item = new MenuFlyoutItem { Text = $"'{name}' entfernen" };
+        var item = new MenuFlyoutItem { Text = text };
         item.Click += (_, _) => entfernen();
         flyout.Items.Add(item);
         flyout.ShowAt(anker);

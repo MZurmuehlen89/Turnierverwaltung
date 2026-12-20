@@ -91,6 +91,16 @@ public class Platzbelegung : ObservableObject
 
     // ── Raster, Zähler und Vollständigkeit ───────────────────────────────────
 
+    private bool _istBearbeitbar = true;
+
+    /// <summary>Falsch nach dem Abschließen: Dann ändert weder <see cref="Platzieren"/> noch <see cref="Entfernen"/>
+    /// etwas, sonst wiche die Anzeige vom gespeicherten Stand ab.</summary>
+    public bool IstBearbeitbar
+    {
+        get => _istBearbeitbar;
+        private set => SetProperty(ref _istBearbeitbar, value);
+    }
+
     private IReadOnlyList<ManuelleGruppe> _gruppen = [];
     public IReadOnlyList<ManuelleGruppe> Gruppen
     {
@@ -161,6 +171,7 @@ public class Platzbelegung : ObservableObject
     public void LeerAufbauen(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, int teamsBenoetigt)
     {
         RasterAnlegen(teamsBenoetigt);
+        IstBearbeitbar = true;
         VerfuegbareTeilnehmerSetzen(InAnzeigeReihenfolge(teilnehmer));
         BelegungGeaendert();
     }
@@ -172,6 +183,7 @@ public class Platzbelegung : ObservableObject
         if (IstGruppenModus) GruppenAusErgebnissenBesetzen(ergebnisse);
         else PaarungenAusErgebnissenBesetzen(ergebnisse);
         VerfuegbareTeilnehmerSetzen([]);
+        IstBearbeitbar = false;
         BelegungGeaendert();
     }
 
@@ -231,7 +243,7 @@ public class Platzbelegung : ObservableObject
                 LandId: mannschaft?.LandId, Wappen: MannschaftsIcon.Fuer(mannschaft))
             : TeilnehmerAnzeige.AusPlatzhalter(platzhalterName ?? "?").MitPlatzhalterText(name => _platzhalterText(name));
 
-    // ── Platzieren und Entfernen (Ziehen, Doppeltipp und Rechtsklick im Code-Behind) ──────────────
+    // ── Platzieren und Entfernen (die Gesten liegen in der Oberfläche) ───────
 
     private string? _regelmeldung;
 
@@ -250,6 +262,7 @@ public class Platzbelegung : ObservableObject
     public void Platzieren(TeilnehmerAnzeige team, VorbelegungsPlatz platz)
     {
         Regelmeldung = null;
+        if (!IstPlatzAenderbar(platz)) return;
         if (!_verfuegbareTeilnehmer.Contains(team)) return; // bereits platziert — nie doppelt besetzen (#392)
 
         Regelmeldung = RegelVerletzungAuf(team, platz);
@@ -263,14 +276,27 @@ public class Platzbelegung : ObservableObject
         BelegungGeaendert();
     }
 
+    /// <summary>Doppelklick oder Eingabetaste auf einen Teilnehmer: in den ersten freien Platz.
+    /// <c>false</c>, wenn keiner frei ist.</summary>
+    public bool AufNaechstenFreienPlatz(TeilnehmerAnzeige team)
+    {
+        if (AllePlaetze.FirstOrDefault(p => p.IstLeer) is not { } platz) return false;
+        Platzieren(team, platz);
+        return true;
+    }
+
+    public bool KannEntfernen(VorbelegungsPlatz platz) => !platz.IstLeer && IstPlatzAenderbar(platz);
+
+    // Ein Ablegen, während sich das Raster neu aufbaut, träfe sonst einen Platz, den es nicht mehr gibt.
+    private bool IstPlatzAenderbar(VorbelegungsPlatz platz) => IstBearbeitbar && AllePlaetze.Contains(platz);
+
     public void Entfernen(VorbelegungsPlatz platz)
     {
+        if (!IstPlatzAenderbar(platz)) return;
         if (platz.Leeren() is { } team) ZurueckZuVerfuegbar(team);
         Regelmeldung = null;
         BelegungGeaendert();
     }
-
-    public VorbelegungsPlatz? NaechsterFreierPlatz() => AllePlaetze.FirstOrDefault(p => p.IstLeer);
 
     // ── Regelprüfung ─────────────────────────────────────────────────────────
 

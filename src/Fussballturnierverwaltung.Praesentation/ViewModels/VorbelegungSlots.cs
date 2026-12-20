@@ -19,11 +19,13 @@ public class VorbelegungsPlatz : ObservableObject
             {
                 OnPropertyChanged(nameof(IstLeer));
                 OnPropertyChanged(nameof(AnzeigeName));
+                OnPropertyChanged(nameof(EntfernenText));
             }
         }
     }
     public bool IstLeer => Team is null;
-    public string AnzeigeName => Team?.Name ?? "…";
+    public string AnzeigeName => Team?.AnzeigeName ?? "…";
+    public string EntfernenText => $"'{AnzeigeName}' entfernen";
 
     public void Besetzen(TeilnehmerAnzeige team) => Team = team;
     public TeilnehmerAnzeige? Leeren()

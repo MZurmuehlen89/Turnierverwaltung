@@ -1,4 +1,5 @@
-using FluentAssertions;
+﻿using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 
@@ -23,7 +24,7 @@ public class VorbelegungViewModelTests
         Verfuegbar(belegung).Should().BeEquivalentTo(KreuzPaarungen);
 
         foreach (var platzhalter in KreuzPaarungen)
-            belegung.Platzieren(belegung.VerfuegbarerTeilnehmer(platzhalter)!, belegung.NaechsterFreierPlatz()!);
+            belegung.AufNaechstenFreienPlatz(belegung.VerfuegbarerTeilnehmer(platzhalter)!);
 
         Plaetze(belegung).Should().Equal(KreuzPaarungen);
         Verfuegbar(belegung).Should().BeEmpty();
@@ -48,7 +49,7 @@ public class VorbelegungViewModelTests
         var belegung = workspace.Belegung;
         workspace.ZuruecksetzenCommand.CanExecute(null).Should().BeFalse("noch nicht abgeschlossen");
         foreach (var platzhalter in KreuzPaarungen)
-            belegung.Platzieren(belegung.VerfuegbarerTeilnehmer(platzhalter)!, belegung.NaechsterFreierPlatz()!);
+            belegung.AufNaechstenFreienPlatz(belegung.VerfuegbarerTeilnehmer(platzhalter)!);
 
         await workspace.AbschliessenCommand.ExecuteAsync(null);
 
@@ -64,6 +65,86 @@ public class VorbelegungViewModelTests
         workspace.IstAbgeschlossen.Should().BeFalse();
         Plaetze(belegung).Should().OnlyContain(name => name == null);
         Verfuegbar(belegung).Should().BeEquivalentTo(KreuzPaarungen);
+    }
+
+    [Fact]
+    public async Task Entfernen_NachDemAbschliessen_AendertNichts()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        await VorbelegungAbschliessenAsync(umgebung, instanz);
+        var vm = umgebung.Erzeugen<VorbelegungViewModel>();
+        await vm.InstanzSetzenAsync(instanz);
+        vm.AusgewaehlteRunde = vm.Runden.Single();
+        var belegung = vm.Workspace!.Belegung;
+
+        belegung.Entfernen(belegung.KoPaarungen[0].HeimSlot);
+
+        Plaetze(belegung).Should().Equal(KreuzPaarungen);
+        Verfuegbar(belegung).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void PlatzierenUndEntfernen_AufPlatzEinesAltenRasters_AendertNichts()
+    {
+        var belegung = LeereKoBelegung("A", "B");
+        var alterPlatz = belegung.KoPaarungen[0].HeimSlot;
+        belegung.LeerAufbauen([TeilnehmerAnzeige.AusPlatzhalter("A"), TeilnehmerAnzeige.AusPlatzhalter("B")], 2);
+
+        belegung.Platzieren(belegung.VerfuegbarerTeilnehmer("A")!, alterPlatz);
+
+        Verfuegbar(belegung).Should().Equal("A", "B");
+        alterPlatz.IstLeer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Platz_ZeigtDenselbenNamenWieDieListe()
+    {
+        var belegung = LeereKoBelegung("A", "B");
+        var team = TeilnehmerAnzeige.AusPlatzhalter("1. Gruppe A").MitPlatzhalterText(_ => "1. Gruppe 1");
+        belegung.LeerAufbauen([team, TeilnehmerAnzeige.AusPlatzhalter("B")], 2);
+
+        belegung.Platzieren(team, belegung.KoPaarungen[0].HeimSlot);
+
+        belegung.KoPaarungen[0].HeimSlot.AnzeigeName.Should().Be("1. Gruppe 1");
+    }
+
+    [Fact]
+    public void Entfernen_IstNurFuerBesetztePlaetzeEinerOffenenRundeAngeboten()
+    {
+        var belegung = LeereKoBelegung("A", "B");
+        var platz = belegung.KoPaarungen[0].HeimSlot;
+        belegung.IstBearbeitbar.Should().BeTrue();
+        belegung.KannEntfernen(platz).Should().BeFalse("der Platz ist frei");
+
+        belegung.AufNaechstenFreienPlatz(belegung.VerfuegbarerTeilnehmer("A")!).Should().BeTrue();
+
+        belegung.KannEntfernen(platz).Should().BeTrue();
+        platz.EntfernenText.Should().Be("'A' entfernen");
+        belegung.AbgeschlossenAufbauen([], 2);
+        belegung.IstBearbeitbar.Should().BeFalse();
+        belegung.KannEntfernen(belegung.KoPaarungen[0].HeimSlot).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Platzieren_AufBesetztenPlatzBeiAktivemFilter_LegtDenVerdraengtenAnSeineStelleZurueck()
+    {
+        var belegung = LeereKoBelegung("Alpha", "Beta", "Gamma", "Delta");
+        var platz = belegung.KoPaarungen[0].HeimSlot;
+        belegung.Platzieren(belegung.VerfuegbarerTeilnehmer("Beta")!, platz);
+        belegung.Filter.TeilnehmerFilter = "a";
+
+        belegung.Platzieren(belegung.VerfuegbarerTeilnehmer("Delta")!, platz);
+
+        platz.AnzeigeName.Should().Be("Delta");
+        Verfuegbar(belegung).Should().Equal("Alpha", "Beta", "Gamma");
+    }
+
+    private static Platzbelegung LeereKoBelegung(params string[] namen)
+    {
+        var belegung = new Platzbelegung(Rundenart.KoRunde, null, regelWirkt: _ => false);
+        belegung.LeerAufbauen([.. namen.Select(TeilnehmerAnzeige.AusPlatzhalter)], namen.Length);
+        return belegung;
     }
 
     private static List<string?> Plaetze(Platzbelegung belegung) =>
