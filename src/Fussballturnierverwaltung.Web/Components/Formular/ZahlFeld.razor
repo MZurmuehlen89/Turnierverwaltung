@@ -5,7 +5,7 @@
    gehen ins ViewModel; bleibt beim Verlassen etwas Unvollständiges stehen ("", "-"), zeigt das Feld wieder dessen
    Wert. Ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" value="@_text" disabled="@Gesperrt"
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text" disabled="@Gesperrt"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
            data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
@@ -18,6 +18,8 @@
     [Parameter] public string? ElementId { get; set; }
     [Parameter] public bool BezeichnungVerborgen { get; set; }
     [Parameter] public bool Gesperrt { get; set; }
+    /// <summary>Kleinere Zahlen gehen nicht ins ViewModel (wie <c>NumberBox.Minimum</c> der WinUI).</summary>
+    [Parameter] public int? Minimum { get; set; }
     [Parameter] public int Wert { get; set; }
     [Parameter] public EventCallback<int> WertChanged { get; set; }
     [Parameter] public string? Feld { get; set; }
@@ -39,14 +41,14 @@
     private Task EingabeAsync(ChangeEventArgs e)
     {
         _text = e.Value as string ?? "";
-        if (!int.TryParse(_text, out var zahl)) return Task.CompletedTask;
+        if (!int.TryParse(_text, out var zahl) || zahl < Minimum) return Task.CompletedTask;
         _angezeigterWert = zahl;
         return WertChanged.InvokeAsync(zahl);
     }
 
     private void Verlassen(ChangeEventArgs e)
     {
-        if (!int.TryParse(e.Value as string, out _)) TextAusWert();
+        if (!int.TryParse(e.Value as string, out var zahl) || zahl < Minimum) TextAusWert();
     }
 
     private void TextAusWert()

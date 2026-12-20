@@ -1,0 +1,30 @@
+@inherits VmKomponente<NeueAuslosungViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Application.Auslosungen
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Formular „Neue Auslosung“ (#801, K3); Speichern und Abbrechen liegen in der Befehlsleiste *@
+<h2 class="abschnitt">Neue Auslosung</h2>
+<div class="kopfdaten">
+    <AuswahlFeld T="TurnierRunde" Bezeichnung="Runde" Kennung="Auslosung.Runde" Optionen="ViewModel.RundenOptionen"
+                 Text="r => r.Name" Gewaehlt="ViewModel.Runde" GewaehltChanged="r => ViewModel.Runde = r" />
+    <TextFeld Bezeichnung="Name" Kennung="Auslosung.Name" Wert="@ViewModel.Name" WertChanged="w => ViewModel.Name = w" />
+    <div>
+        <AuswahlFeld T="AuslosungsartOption" Bezeichnung="Auslosungsart" Kennung="Auslosung.Art"
+                     Optionen="ViewModel.AuslosungsartOptionen" Text="o => o.Anzeige"
+                     Gewaehlt="ViewModel.AuslosungsartAusgewaehlt" GewaehltChanged="o => ViewModel.AuslosungsartAusgewaehlt = o" />
+        <AuslosungsartHinweise Hinweis="@ViewModel.AuslosungsartHinweis" Warnung="@ViewModel.AuslosungsartWarnung" />
+    </div>
+    <LostopfAnzahlFeld Bezeichnung="Anzahl Lostöpfe" Kennung="Auslosung.AnzahlLostoepfe"
+                       Bearbeitbar="ViewModel.AnzahlLostoepfeBearbeitbar" Wert="ViewModel.AnzahlLostoepfe"
+                       WertChanged="w => ViewModel.AnzahlLostoepfe = w" />
+</div>
+@if (ViewModel.RundenHinweis is { } hinweis)
+{
+    <p class="nebentext mehrzeilig" data-testid="Auslosung.RundenHinweis">@hinweis</p>
+}
+
+@code {
+    protected override int Beobachtungstiefe => 0;
+}

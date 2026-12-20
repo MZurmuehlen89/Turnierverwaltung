@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Seiten;
+using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
 
 namespace Fussballturnierverwaltung.Web.Components.Shell;
 
@@ -15,6 +16,7 @@ public static class SeitenZuordnung
         [typeof(LaenderUndVerbaendeViewModel)] = typeof(LaenderUndVerbaendeSeite),
         [typeof(RanglistenViewModel)] = typeof(RanglistenSeite),
         [typeof(TurnierlisteViewModel)] = typeof(TurniereSeite),
+        [typeof(TurnierdurchfuehrungViewModel)] = typeof(TurnierdurchfuehrungSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

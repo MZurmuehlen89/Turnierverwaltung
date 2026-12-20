@@ -327,6 +327,20 @@ textarea.feld-eingabe { resize: vertical; }
     .auswahlliste { max-height: 40vh; }
 }
 
+/* Turnierdurchführung (#801) */
+.turnierwahl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.auslosung-liste { flex: 1 1 200px; max-width: 280px; display: flex; flex-direction: column; gap: 8px; }
+.auslosung-bereich { flex: 8 1 520px; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.kopfdaten { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: start; gap: 12px; }
+.kopfdaten > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.warnung-text { margin: 0; font-size: 12px; font-weight: 500; }
+.mehrzeilig { white-space: pre-line; }
+.hinweis.mitte { padding: 40px 0; text-align: center; }
+@media (max-width: 760px) {
+    /* In der Spalte wäre flex-basis eine Höhe */
+    .auslosung-liste, .auslosung-bereich { flex: none; max-width: none; }
+}
+
 /* Bild (#797): Wappen, Flagge, Logo; ohne Bild das Ersatzsymbol */
 .bild { object-fit: contain; flex: none; }
 .bild-ersatz { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }

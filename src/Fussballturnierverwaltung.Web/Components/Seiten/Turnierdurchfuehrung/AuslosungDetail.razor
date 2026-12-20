@@ -1,0 +1,53 @@
+@inherits VmKomponente<AuslosungViewModel>
+@using Fussballturnierverwaltung.Application.Auslosungen
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Die gewählte Auslosung (#801): Kopfzeile und Kopfdaten in denselben Zuständen wie in WinUI *@
+<h2 class="abschnitt" data-testid="Auslosung.Kopfzeile">@ViewModel.AuslosungKopfzeile</h2>
+@if (ViewModel.DurchfuehrenSperrgrund is { } grund)
+{
+    <p class="hinweis-leiste" data-testid="Auslosung.Sperrgrund">@grund</p>
+}
+@if (ViewModel.ZeigeBasisdaten || ViewModel.ZeigeVorbereitung)
+{
+    <div class="kopfdaten">
+        @if (ViewModel.ZeigeBasisdaten)
+        {
+            var position = ViewModel.DetailGruppenposition;
+            <TextFeld Bezeichnung="Name" Kennung="Auslosung.DetailName" Wert="@ViewModel.DetailName"
+                      WertChanged="w => ViewModel.DetailName = w" />
+            <div>
+                <AuswahlFeld T="AuslosungsartOption" Bezeichnung="Auslosungsart" Kennung="Auslosung.DetailArt"
+                             Optionen="ViewModel.DetailAuslosungsartOptionen" Text="o => o.Anzeige"
+                             Gewaehlt="ViewModel.DetailAuslosungsartAusgewaehlt"
+                             GewaehltChanged="o => ViewModel.DetailAuslosungsartAusgewaehlt = o" />
+                <AuslosungsartHinweise Hinweis="@ViewModel.DetailAuslosungsartHinweis" Warnung="@ViewModel.DetailAuslosungsartWarnung" />
+            </div>
+            <LostopfAnzahlFeld Bezeichnung="Lostöpfe" Kennung="Auslosung.DetailLostoepfe"
+                               Bearbeitbar="ViewModel.DetailAnzahlLostoepfeBearbeitbar" Wert="ViewModel.DetailAnzahlLostoepfe"
+                               WertChanged="w => ViewModel.DetailAnzahlLostoepfe = w" />
+            <div>
+                <AuswahlFeld T="GruppenpositionOption" Bezeichnung="Position in der Gruppe" Kennung="Auslosung.Gruppenposition"
+                             Optionen="position.Optionen" Text="o => o.Anzeige" Gesperrt="!position.IstWaehlbar"
+                             Gewaehlt="position.Ausgewaehlt" GewaehltChanged="o => position.Ausgewaehlt = o" />
+                @if (position.SperrGrund is { } sperre)
+                {
+                    <p class="nebentext">@sperre</p>
+                }
+            </div>
+        }
+        @if (ViewModel.ZeigeVorbereitung)
+        {
+            var bereich = ViewModel.Arbeitsbereich;
+            <AuswahlFeld T="RanglisteOption" Bezeichnung="Rangliste (Automatik)" Kennung="Auslosung.Rangliste"
+                         Optionen="bereich.RanglisteOptionen" Text="o => o.Anzeige" Gesperrt="!ViewModel.IstBearbeitbar"
+                         Gewaehlt="bereich.AusgewaehlteRanglisteOption"
+                         GewaehltChanged="o => bereich.AusgewaehlteRanglisteOption = o!" />
+        }
+    </div>
+}
+
+@code {
+    protected override int Beobachtungstiefe => 2;
+}

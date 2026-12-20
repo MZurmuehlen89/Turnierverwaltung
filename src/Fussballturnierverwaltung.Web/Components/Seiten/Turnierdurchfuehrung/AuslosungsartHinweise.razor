@@ -1,0 +1,11 @@
+@* Hinweis und Warnung zur Auslosungsart als Text unter dem Feld; WinUI zeigt sie als Tooltip (#801) *@
+<p class="nebentext">@Hinweis</p>
+@if (Warnung is not null)
+{
+    <p class="warnung-text">⚠ @Warnung</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Hinweis { get; set; } = "";
+    [Parameter] public string? Warnung { get; set; }
+}

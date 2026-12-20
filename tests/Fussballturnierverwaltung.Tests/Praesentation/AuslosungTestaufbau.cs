@@ -16,30 +16,38 @@ internal static class AuslosungTestaufbau
     public static async Task<(TurnierInstanz Turnier, Auslosung Auslosung)> AnlegenAsync(
         ViewModelUmgebung umgebung, Auslosungsart art = Auslosungsart.NachToepfen, bool quote = false)
     {
-        umgebung.Vorbereiten(ctx =>
+        umgebung.Vorbereiten(ctx => Befuellen(ctx, quote));
+        return await AuslosungAnlegenAsync(umgebung.Kontext, umgebung.Erzeugen<AuslosungService>(), art);
+    }
+
+    /// <summary>Mannschaften und Turnier, noch ohne Auslosung und ohne zu speichern (auch für die Web-Tests).</summary>
+    public static void Befuellen(Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext ctx, bool quote)
+    {
+        var deutschland = new Land { Name = "Deutschland" };
+        var schottland = new Land { Name = "Schottland" };
+        List<Mannschaft> vereine =
+        [
+            .. Enumerable.Range(1, 8).Select(i => new Mannschaft { Name = $"Schottisch {i}", Land = schottland }),
+            .. Enumerable.Range(1, quote ? 4 : 0).Select(i => new Mannschaft { Name = $"Deutsch {i}", Land = deutschland }),
+        ];
+        ctx.Mannschaften.AddRange(vereine);
+
+        var turnier = ViewModelTestdaten.Turnier(ctx);
+        turnier.MannschaftsartFilter = MannschaftsartFilter.Verein;
+        turnier.Runden.Add(new TurnierRunde
         {
-            var deutschland = new Land { Name = "Deutschland" };
-            var schottland = new Land { Name = "Schottland" };
-            List<Mannschaft> vereine =
-            [
-                .. Enumerable.Range(1, 8).Select(i => new Mannschaft { Name = $"Schottisch {i}", Land = schottland }),
-                .. Enumerable.Range(1, quote ? 4 : 0).Select(i => new Mannschaft { Name = $"Deutsch {i}", Land = deutschland }),
-            ];
-            ctx.Mannschaften.AddRange(vereine);
-
-            var turnier = ViewModelTestdaten.Turnier(ctx);
-            turnier.MannschaftsartFilter = MannschaftsartFilter.Verein;
-            turnier.Runden.Add(new TurnierRunde
-            {
-                Name = "Gruppenphase", Reihenfolge = 1, Rundenart = Rundenart.Gruppenphase,
-                EingangsMannschaftsanzahl = 8, AusgangsMannschaftsanzahl = 4, GruppenAnzahl = 2,
-            });
-            if (quote) QuoteAnlegen(ctx, turnier, deutschland, vereine);
+            Name = "Gruppenphase", Reihenfolge = 1, Rundenart = Rundenart.Gruppenphase,
+            EingangsMannschaftsanzahl = 8, AusgangsMannschaftsanzahl = 4, GruppenAnzahl = 2,
         });
+        if (quote) QuoteAnlegen(ctx, turnier, deutschland, vereine);
+    }
 
-        var turnierInstanz = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == ViewModelTestdaten.TURNIERNAME);
-        var runde = umgebung.Kontext.TurnierRunden.Single(r => r.Name == "Gruppenphase");
-        var service = umgebung.Erzeugen<AuslosungService>();
+    public static async Task<(TurnierInstanz Turnier, Auslosung Auslosung)> AuslosungAnlegenAsync(
+        Fussballturnierverwaltung.Infrastructure.Persistenz.TurnierverwaltungDbContext ctx, AuslosungService service,
+        Auslosungsart art)
+    {
+        var turnierInstanz = ctx.TurnierInstanzen.Single(i => i.Name == ViewModelTestdaten.TURNIERNAME);
+        var runde = ctx.TurnierRunden.Single(r => r.Name == "Gruppenphase");
         var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
             turnierInstanz.Id, runde.Id, "Auslosung Gruppenphase", art, IstAutomatisch: false));
         await service.LostoepfeSynchronisierenAsync(auslosung.Id, 2);

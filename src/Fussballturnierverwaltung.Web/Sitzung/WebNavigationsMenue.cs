@@ -26,6 +26,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Eintraege =
             [
                 NavigationsEintrag.Erstellen<TurnierlisteViewModel>(navigation, "Turniere", "Turniere"),
+                NavigationsEintrag.Erstellen<TurnierdurchfuehrungViewModel>(navigation, "Turnierdurchführung", "Turnierdurchfuehrung"),
             ],
         },
     ];
