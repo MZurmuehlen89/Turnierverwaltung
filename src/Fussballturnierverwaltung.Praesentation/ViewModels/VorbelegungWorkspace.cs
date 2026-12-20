@@ -47,11 +47,16 @@ public partial class VorbelegungWorkspace : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstBearbeitbar))]
+    [NotifyPropertyChangedFor(nameof(HatUngespeicherteAenderungen))]
     [NotifyCanExecuteChangedFor(nameof(AbschliessenCommand))]
     [NotifyCanExecuteChangedFor(nameof(ZuruecksetzenCommand))]
     private bool _istAbgeschlossen;
 
     public bool IstBearbeitbar => !IstAbgeschlossen;
+
+    /// <summary>Bis die Runde zum ersten Mal geladen ist; ein Neuladen nach Abschließen oder Zurücksetzen lässt
+    /// das Raster stehen.</summary>
+    [ObservableProperty] private bool _istLadend = true;
 
     /// <summary>Meldet dem Host (<see cref="VorbelegungViewModel"/>) eine Änderung, die dessen
     /// Runden-Statusliste betrifft (Abschließen/Zurücksetzen).</summary>
@@ -85,7 +90,9 @@ public partial class VorbelegungWorkspace : ObservableObject
         Belegung = new Platzbelegung(runde.Rundenart, runde.GruppenAnzahl, regelWirkt: _ => false);
         Belegung.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(Platzbelegung.BelegungVollstaendig)) AbschliessenCommand.NotifyCanExecuteChanged();
+            if (e.PropertyName != nameof(Platzbelegung.BelegungVollstaendig)) return;
+            AbschliessenCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(HatUngespeicherteAenderungen)); // jeder Zug meldet die Vollständigkeit
         };
     }
 
@@ -95,7 +102,8 @@ public partial class VorbelegungWorkspace : ObservableObject
     public async Task GeschuetztLadenAsync()
     {
         using var schutz = await _dbContextSchutz.BetretenAsync();
-        await LadenAsync();
+        try { await LadenAsync(); }
+        finally { IstLadend = false; }
     }
 
     private async Task LadenAsync()
@@ -164,6 +172,10 @@ public partial class VorbelegungWorkspace : ObservableObject
         try
         {
             using var schutz = await _dbContextSchutz.BetretenAsync();
+            // Wie bei der Auslosung (#405): nachfragen nur, wenn Ergebnisse oder Folgerunden betroffen sind.
+            if (!await _spielplanRueckfrage.ZuruecksetzenBestaetigtAsync(
+                    _instanzId, Runde.Id, "Vorbelegung zurücksetzen", Runde.Name)) return;
+
             using var vorgang = _logger.Vorgang($"Vorbelegung: zurücksetzen (Runde {Runde.Id}, Auslosung {_auslosung.Id})", "Vorbelegung wird zurückgesetzt …");
             using (_logger.Vorgang($"Vorbelegung: Auslosung zurücksetzen (Auslosung {_auslosung.Id})"))
                 await _auslosungService.ZuruecksetzenAsync(_auslosung.Id);

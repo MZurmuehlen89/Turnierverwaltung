@@ -53,6 +53,11 @@ public partial class MainViewModel : ObservableObject
     public bool HatUngespeicherteAenderungen =>
         AktuellesViewModel is IHatUngespeicherteAenderungen { HatUngespeicherteAenderungen: true };
 
+    /// <summary>Soll das Web vor Neuladen und Schließen des Tabs warnen? Auch bei Eingaben, die nicht als ungespeichert
+    /// angezeigt werden (#800).</summary>
+    public bool WarntVorSchliessen =>
+        HatUngespeicherteAenderungen || AktuellesViewModel is IVerlierbareEingaben { HatVerlierbareEingaben: true };
+
     public ObservableCollection<NavigationsGruppe> NavigationsGruppen { get; } = [];
 
     public MainViewModel(INavigationService navigation, ThemeService themeService, INavigationsMenue menue)
@@ -92,6 +97,9 @@ public partial class MainViewModel : ObservableObject
 
     private void OnAktuellesViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(IVerlierbareEingaben.HatVerlierbareEingaben))
+            OnPropertyChanged(nameof(WarntVorSchliessen));
+
         if (e.PropertyName is nameof(IRibbonAware.RibbonTabTitel) or
                                nameof(IRibbonAware.NeuBefehl) or
                                nameof(IRibbonAware.SpeichernBefehl) or

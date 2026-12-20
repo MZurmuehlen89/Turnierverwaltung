@@ -18,7 +18,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 /// Status <c>Vorlage</c>, die je nach Status unterschiedliche Interaktionen freischaltet, statt zwei
 /// parallele View-Bäume zu pflegen.
 /// </summary>
-public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild
+public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild, IVerlierbareEingaben
 {
     private readonly ILogger<TurnierlisteViewModel> _logger;
     private readonly UngespeicherteReiter _ungespeichert;
@@ -71,6 +71,12 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         TurnierkopfVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
         RundenVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
         VorbelegungVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
+
+        VorbelegungVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(VorbelegungViewModel.IstBegonnen))
+                OnPropertyChanged(nameof(HatVerlierbareEingaben));
+        };
 
         TabKoordinator.PropertyChanged += (_, e) =>
         {
@@ -237,6 +243,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         OnPropertyChanged(nameof(HatLoeschenAktion));
         OnPropertyChanged(nameof(Bereichsbild));
         OnPropertyChanged(nameof(HatUngespeicherteAenderungen));
+        OnPropertyChanged(nameof(HatVerlierbareEingaben));
     }
 
     // ── IRibbonAware — Wert-Delegation an das aktive Tab-Kind (analog WPF-Original TurnierDefinitionViewModel) ──
@@ -260,6 +267,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
     /// <summary>Unabhängig vom aktiven Reiter (#820) — die Änderungen bleiben beim Reiterwechsel im Speicher.</summary>
     public bool HatUngespeicherteAenderungen => _ungespeichert.Vorhanden;
+
+    public bool HatVerlierbareEingaben => _ungespeichert.TurnierHalten;
 
     /// <summary>Klärt auch die ungespeicherten Änderungen: Die Rückfrage des <c>NavigationService</c> speichert nur den
     /// aktiven Reiter. Danach ist nichts mehr offen, er fragt also nicht noch einmal.</summary>

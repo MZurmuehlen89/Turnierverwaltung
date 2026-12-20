@@ -47,6 +47,12 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     private readonly IDialogService _dialogService;
     private readonly ILogger<VorbelegungViewModel> _logger;
 
+    /// <summary>Ein anderes Turnier wird gerade geladen; bis dahin gilt keiner der Hinweise (#800).</summary>
+    public bool IstLadend { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Teams sind platziert, die Paarung ist noch nicht abgeschlossen.</summary>
+    public bool IstBegonnen => Workspace is { HatUngespeicherteAenderungen: true };
+
     private TurnierInstanz? _instanz;
     private IReadOnlyList<TurnierRunde> _instanzRunden = [];
     private VorbelegungsTeilnehmerpool? _teilnehmerpool;
@@ -91,6 +97,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RibbonZusatzGruppen))]
+    [NotifyPropertyChangedFor(nameof(IstBegonnen))]
     private VorbelegungWorkspace? _workspace;
 
     /// <summary>Unterdrückt die Verwerfen-Rückfrage bzw. den Wechsel-Hook, während die Rundenauswahl vom Code
@@ -133,6 +140,8 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     public async Task InstanzSetzenAsync(TurnierInstanz? instanz)
     {
         using var vorgang = _logger.Vorgang($"Vorbelegung: Turnier setzen (Instanz {instanz?.Id})");
+        // Nur beim Wechsel: ein Neuladen desselben Turniers lässt die Anzeige stehen.
+        IstLadend = instanz is not null && instanz.Id != _instanz?.Id;
         KeinTurnierGewaehlt = instanz is null;
         _rundenAuswahlOhneRueckfrage = true;
         try { AusgewaehlteRunde = null; }
@@ -180,6 +189,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
                 sichtbareRunden.Select(r => EintragErstellen(r, auslosungNachRundeId.GetValueOrDefault(r.Id))));
         }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
+        finally { IstLadend = false; }
     }
 
     private static RundenVorbelegungsEintrag EintragErstellen(TurnierRunde runde, Auslosung? auslosung) => new()
@@ -259,6 +269,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     {
         if (sender is not VorbelegungWorkspace workspace) return;
         if (e.PropertyName == nameof(VorbelegungWorkspace.Fehlermeldung)) Fehlermeldung = workspace.Fehlermeldung;
+        if (e.PropertyName == nameof(VorbelegungWorkspace.HatUngespeicherteAenderungen)) OnPropertyChanged(nameof(IstBegonnen));
     }
 
     /// <summary>Nach Abschließen/Zurücksetzen im Workspace: nur den Status der aktuell ausgewählten

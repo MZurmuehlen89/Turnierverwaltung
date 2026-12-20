@@ -1,4 +1,7 @@
 ﻿using FluentAssertions;
+using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
@@ -138,6 +141,96 @@ public class VorbelegungViewModelTests
 
         platz.AnzeigeName.Should().Be("Delta");
         Verfuegbar(belegung).Should().Equal("Alpha", "Beta", "Gamma");
+    }
+
+    [Fact]
+    public async Task BegonneneVorbelegung_WarntVorDemSchliessen_AberNichtAlsUngespeichert()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        umgebung.Erzeugen<AusgewaehlteTurnierInstanzService>().TurnierInstanzId = instanz.Id;
+        var seite = umgebung.Erzeugen<TurnierlisteViewModel>();
+        await seite.AktivierenAsync();
+        var vm = seite.VorbelegungVm;
+        vm.AusgewaehlteRunde = vm.Runden.Single();
+        await seite.TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
+        seite.HatVerlierbareEingaben.Should().BeFalse("noch nichts platziert");
+        var gemeldet = 0;
+        seite.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(seite.HatVerlierbareEingaben)) gemeldet++; };
+        var belegung = vm.Workspace!.Belegung;
+
+        belegung.AufNaechstenFreienPlatz(belegung.VerfuegbarerTeilnehmer(KreuzPaarungen[0])!);
+
+        seite.HatVerlierbareEingaben.Should().BeTrue();
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("die Rückfrage dazu stellt die Vorbelegung selbst");
+        gemeldet.Should().BePositive();
+
+        belegung.Entfernen(belegung.KoPaarungen[0].HeimSlot);
+
+        seite.HatVerlierbareEingaben.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Laden_VonTurnierUndRunde_IstErkennbar()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        var vm = umgebung.Erzeugen<VorbelegungViewModel>();
+        List<bool> turnierLaden = [];
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IstLadend)) turnierLaden.Add(vm.IstLadend); };
+
+        await vm.InstanzSetzenAsync(instanz);
+
+        turnierLaden.Should().Equal(true, false);
+        using (await vm.DbContextSchutz.BetretenAsync())
+        {
+            vm.AusgewaehlteRunde = vm.Runden.Single();
+            vm.Workspace!.IstLadend.Should().BeTrue("das Laden wartet noch");
+        }
+        using (await vm.DbContextSchutz.BetretenAsync())
+            vm.Workspace!.IstLadend.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Zuruecksetzen_MitEingetragenemErgebnis_FragtNach(bool antwort)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        await VorbelegungAbschliessenAsync(umgebung, instanz);
+        umgebung.Vorbereiten(ctx => ctx.Spiele.First(s => s.TurnierRunde!.Name == HALBFINALE).Ergebnis =
+            new SpielErgebnis { HeimToreRegulaer = 1 });
+        umgebung.Dialog.BestaetigenAntwort = antwort;
+        var workspace = await RundeOeffnenAsync(umgebung, instanz);
+
+        await workspace.ZuruecksetzenCommand.ExecuteAsync(null);
+
+        umgebung.Dialog.Bestaetigungen.Should().ContainSingle().Which.Titel.Should().Be("Vorbelegung zurücksetzen");
+        workspace.IstAbgeschlossen.Should().Be(!antwort);
+    }
+
+    [Fact]
+    public async Task Zuruecksetzen_OhneBetroffeneDaten_FragtNicht()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        await VorbelegungAbschliessenAsync(umgebung, instanz);
+        var workspace = await RundeOeffnenAsync(umgebung, instanz);
+
+        await workspace.ZuruecksetzenCommand.ExecuteAsync(null);
+
+        umgebung.Dialog.Bestaetigungen.Should().BeEmpty();
+        workspace.IstAbgeschlossen.Should().BeFalse();
+    }
+
+    private static async Task<VorbelegungWorkspace> RundeOeffnenAsync(ViewModelUmgebung umgebung, TurnierInstanz instanz)
+    {
+        var vm = umgebung.Erzeugen<VorbelegungViewModel>();
+        await vm.InstanzSetzenAsync(instanz);
+        vm.AusgewaehlteRunde = vm.Runden.Single();
+        using (await vm.DbContextSchutz.BetretenAsync())
+            return vm.Workspace!;
     }
 
     private static Platzbelegung LeereKoBelegung(params string[] namen)

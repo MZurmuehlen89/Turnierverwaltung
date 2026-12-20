@@ -15,7 +15,7 @@ public sealed class UngespeicherteReiter(
     public bool Vorhanden => kopf.HatUngespeicherteAenderungen || runden.HatUngespeicherteAenderungen;
 
     /// <summary>Auch eine begonnene Vorbelegung: Wird die Auswahl leer, behalten die Reiter ihr Turnier.</summary>
-    public bool TurnierHalten => Vorhanden || vorbelegung.Workspace is { HatUngespeicherteAenderungen: true };
+    public bool TurnierHalten => Vorhanden || vorbelegung.IstBegonnen;
 
     /// <summary>Gerade wird gefragt, gespeichert oder verworfen: Die Reiter fragen nicht selbst noch einmal nach, und das
     /// Neuladen der Liste wartet auf das Ergebnis.</summary>

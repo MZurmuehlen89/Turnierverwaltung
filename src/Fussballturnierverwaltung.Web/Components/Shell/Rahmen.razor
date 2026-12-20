@@ -97,11 +97,12 @@
         _ausfuehrung.Geaendert += NeuZeichnen;
     }
 
-    /// <summary>Neuladen und Schließen des Tabs fragen nach, genau solange die Seite ungespeicherte Änderungen hat (K3).
+    /// <summary>Neuladen und Schließen des Tabs fragen nach, genau solange die Seite ungespeicherte Änderungen oder
+    /// verlierbare Eingaben hat (K3, #800).
     /// Der Browser zeigt dabei seinen eigenen Text, ein eigener ist nicht erlaubt.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var schuetzen = ViewModel.HatUngespeicherteAenderungen;
+        var schuetzen = ViewModel.WarntVorSchliessen;
         if (schuetzen == _verlassenGeschuetzt) return;
         _verlassenGeschuetzt = schuetzen;
         await Js.InvokeVoidAsync("turnierverwaltung.verlassenSchuetzen", schuetzen);
