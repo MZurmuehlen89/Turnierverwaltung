@@ -107,6 +107,63 @@ public class TurniereSeiteTests
 
     // ── Aufbau ────────────────────────────────────────────────────────────────
 
+    // ── Reiter (#816 K1) ──────────────────────────────────
+
+    private const string RUNDEN_REITER = "[data-testid='Turniere.Reiter.Runden']";
+
+    [Fact]
+    public async Task Reiter_OhneGespeichertesTurnier_IstRundenGesperrtMitGrund()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
+
+        seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeTrue();
+        seite.Find("[data-testid='Turniere.Reiter.RundenGrund']").TextContent
+            .Should().Be("Runden gibt es, sobald das Turnier gespeichert ist.");
+
+        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
+
+        await seite.InvokeAsync(() => vm.TurnierkopfVm.NeuCommand.Execute(null));
+
+        seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeTrue());
+    }
+
+    [Fact]
+    public async Task Reiter_Wechsel_BehaeltDieEingaben_UndDieBefehleFolgen()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
+        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal"));
+        seite.Find("[data-testid='Turnierkopf.Name']").Input("Stadtpokal neu");
+
+        seite.Find(RUNDEN_REITER).Click();
+
+        seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.Name']").Should().BeEmpty());
+        vm.NeuBefehl.Should().BeSameAs(vm.RundenVm.NeuBefehl);
+
+        seite.Find("[data-testid='Turniere.Reiter.Turnierkopf']").Click();
+
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal neu"));
+        vm.NeuBefehl.Should().BeSameAs(vm.TurnierkopfVm.NeuBefehl);
+    }
+
+    [Fact]
+    public async Task Reiter_AbwahlAufRunden_ZeigtDenHinweis()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
+        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
+        seite.Find(RUNDEN_REITER).Click();
+
+        await seite.InvokeAsync(() => vm.TabKoordinator.AusgewaehlteInstanz = null);
+
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Runden.Formular'] .hinweis").TextContent
+            .Should().Be("Bitte zuerst ein Turnier im Turnierkopf speichern."));
+    }
+
     private static TurnierInstanz Turnier(string name, TurnierStatus status = TurnierStatus.Geplant) =>
         new() { Name = name, Status = status, SaisonOderJahr = "2026" };
 

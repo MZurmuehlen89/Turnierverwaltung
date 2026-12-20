@@ -1,0 +1,8 @@
+@inherits VmKomponente<RundenViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+
+@* Reiter "Runden" der Turniere-Seite (#816). Die Logik liegt im RundenViewModel, das auch die WinUI-Seite nutzt. *@
+@if (!ViewModel.HatInstanz)
+{
+    <p class="hinweis">Bitte zuerst ein Turnier im Turnierkopf speichern.</p>
+}

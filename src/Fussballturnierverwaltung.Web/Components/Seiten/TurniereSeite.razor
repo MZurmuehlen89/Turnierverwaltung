@@ -6,13 +6,16 @@
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using Fussballturnierverwaltung.Web.Components.Formular
 
-@* Turniere (#799): Liste links, Turnierkopf rechts, schmal untereinander. Die Logik liegt im TurnierlisteViewModel und
-   im TurnierkopfViewModel, die auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. Runden und Vorbelegung
-   (weitere Reiter der WinUI) folgen mit #816 und #800. *@
+@* Turniere (#799): Liste links, rechts die Reiter Turnierkopf und Runden (#816), schmal untereinander. Die Logik liegt im
+   TurnierlisteViewModel und in den ViewModels der Reiter, die auch die WinUI-Seite nutzt; Kennungen wie deren
+   AutomationIds. Die Vorbelegung (dritter Reiter der WinUI) folgt mit #800. *@
 @{
     Ableiten();
     var koordinator = ViewModel.TabKoordinator;
     var kopf = ViewModel.TurnierkopfVm;
+    var aufRunden = koordinator.AktiverTabIndex == RUNDEN;
+    // Wie WinUI ohne Auswahl gesperrt, zusätzlich beim noch ungespeicherten neuen Turnier: Die Runden gehörten noch zum alten
+    var sperren = ViewModel.RundenTabAktiv && !kopf.IstNeuModus ? _frei : _rundenGesperrt;
 }
 <div class="zwei-spalten">
     <section class="karte regelwerke-liste turniere-liste" aria-label="Turniere">
@@ -49,12 +52,30 @@
         }
     </section>
 
-    <section class="karte regelwerke-formular" aria-label="Turnierkopf bearbeiten" data-testid="Turnierkopf.Formular">
-        <TurnierkopfFormular ViewModel="kopf" />
+    <section class="karte regelwerke-formular" aria-label="Turnier bearbeiten">
+        <Reiter Kennung="@REITER" Bezeichnung="Turnier" Titel="_reiterTitel" Sperrgruende="sperren"
+                AktiverIndex="koordinator.AktiverTabIndex" AktiverIndexChanged="i => koordinator.AktiverTabIndex = i" />
+        <div role="tabpanel" id="@Reiter.PanelId(REITER)" aria-labelledby="@Reiter.TabId(REITER, koordinator.AktiverTabIndex)"
+             class="reiterinhalt" data-testid="@(aufRunden ? "Runden.Formular" : "Turnierkopf.Formular")">
+            @if (aufRunden)
+            {
+                <RundenReiter ViewModel="ViewModel.RundenVm" />
+            }
+            else
+            {
+                <TurnierkopfFormular ViewModel="kopf" />
+            }
+        </div>
     </section>
 </div>
 
 @code {
+    private const string REITER = "Turniere.Reiter";
+    private const int RUNDEN = 1;
+
+    private static readonly IReadOnlyList<string> _reiterTitel = ["Turnierkopf", "Runden"];
+    private static readonly IReadOnlyList<string?> _frei = [null, null];
+    private static readonly IReadOnlyList<string?> _rundenGesperrt = [null, "Runden gibt es, sobald das Turnier gespeichert ist."];
     private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
     private static readonly IReadOnlyList<bool> _ansichten = [false, true];
 
