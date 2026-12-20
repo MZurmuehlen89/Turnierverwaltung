@@ -44,6 +44,10 @@
 {
     <AuslosungsartHinweise Hinweis="@ViewModel.DetailAuslosungsartHinweis" Warnung="@ViewModel.DetailAuslosungsartWarnung" />
 }
+@if (ViewModel.Ziehung.AnimationLaeuft)
+{
+    <TvZiehungAnsicht ViewModel="ViewModel.Ziehung" />
+}
 @if (ViewModel.HandZiehung.Laeuft)
 {
     <HandZiehungAnsicht ViewModel="ViewModel.HandZiehung" />

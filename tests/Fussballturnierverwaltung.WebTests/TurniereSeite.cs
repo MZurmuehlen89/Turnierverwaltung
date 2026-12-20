@@ -72,13 +72,16 @@ public sealed class TurniereSeite(IPage seite)
     public Task SpeichernAsync() => Befehlsleiste.SpeichernAsync(seite);
 
     /// <summary>Turnier von Hand mit einer Gruppenphase: 8 Teams in 2 Gruppen zu 4. Liefert den Namen.</summary>
-    public async Task<string> GruppenturnierAnlegenAsync()
+    public Task<string> GruppenturnierAnlegenAsync() => TurnierMitEinerRundeAnlegenAsync(GRUPPENPHASE, 8, 4, gruppen: 2);
+
+    /// <summary>Turnier von Hand mit einer Runde, die wie ihre Rundenart heißt. Liefert den Namen des Turniers.</summary>
+    public async Task<string> TurnierMitEinerRundeAnlegenAsync(string rundenart, int teams, int ausgang, int? gruppen = null)
     {
         await OeffnenAsync();
         var runden = new RundenReiter(seite);
         var name = EindeutigerName();
-        await runden.TurnierAnlegenAsync(name, 8);
-        await runden.AnlegenAsync(GRUPPENPHASE, GRUPPENPHASE, 8, 4, gruppen: 2);
+        await runden.TurnierAnlegenAsync(name, teams);
+        await runden.AnlegenAsync(rundenart, rundenart, teams, ausgang, gruppen);
         await SpeichernAsync();
         return name;
     }

@@ -74,6 +74,10 @@ body {
 
 /* ── Befehlsleiste ───────────────────────────────────────────────────────── */
 .befehlsleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Gesperrt behält der Knopf den Fokus (#802): aussehen wie MudBlazors disabled, ohne Hover */
+.befehlsleiste .befehl-gesperrt { opacity: .45; cursor: default; box-shadow: none; }
+.befehlsleiste .befehl-gesperrt:hover { background-color: transparent; }
+.befehlsleiste .befehl-gesperrt.mud-button-filled:hover { background-color: var(--mud-palette-primary); }
 .befehlsgruppe { display: inline-flex; flex-wrap: wrap; gap: 6px; padding-left: 8px; border-left: 1px solid var(--mud-palette-lines-default); }
 
 .umschalter-liste { display: flex; flex-direction: column; gap: 10px; padding: 8px 12px; max-width: min(560px, 90vw); }
@@ -655,3 +659,35 @@ textarea.feld-eingabe { resize: vertical; }
 .hand-flaeche:focus-visible { outline: 3px solid var(--mud-palette-primary); outline-offset: 1px; }
 .hand-flaeche.gruppen-kopf { font-size: 14px; font-weight: 500; color: var(--mud-palette-primary); }
 .paarung.offen { outline: 1px solid var(--mud-palette-primary); border-radius: 4px; }
+/* TV-Ziehung (#802): Pillen im Banner wie in WinUI, Ziel grün, Position blau; Schrift mindestens 12 px */
+.tvziehung { display: flex; flex-direction: column; gap: 12px; }
+.banner-pillen { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; min-height: 64px; }
+.pille { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; padding: 8px 14px; border-radius: 4px; background: #1e293b; }
+.pille.breit { min-width: 160px; }
+.pille-kopf { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
+.pille-wert { font-size: 17px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.pille-wert.ziel { color: #4ade80; }
+.pille-wert.position { color: #60a5fa; }
+.pille-zusatz { min-height: 1em; font-size: 12px; color: #94a3b8; }
+.pfeil { font-size: 20px; color: #cbd5e1; }
+.gruppen-leiste { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kachel { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 4px 6px; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
+.kachel.ziel { border: 2px solid var(--mud-palette-primary); padding: 3px 5px; background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); }
+.kachel-name { font-size: 15px; font-weight: 600; }
+.tv-fokus { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px; }
+.tv-raster { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.tv-karte { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; }
+.tv-fokus .tv-karte { flex: 0 1 300px; }
+.tv-karte h4 { margin: 0 0 4px; font-size: 13px; }
+.tv-karte.gross { flex-basis: 380px; padding: 14px; border-color: var(--mud-palette-primary); }
+.tv-karte.gross h4 { font-size: 18px; }
+.tv-karte.gross .tv-zeile { min-height: 36px; font-size: 16px; font-weight: 600; }
+.tv-karte.platzhalter { align-self: stretch; justify-content: center; align-items: center; min-height: 120px; color: var(--mud-palette-text-secondary); }
+.tv-zeile { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px; font-size: 13px; border-radius: 4px; }
+.tv-zeile .eintrag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tv-zeile .nummer { flex: 0 0 18px; color: var(--mud-palette-text-secondary); }
+.tv-zeile.leer { opacity: .4; }
+.tv-zeile.neu { background: color-mix(in srgb, var(--mud-palette-primary) 18%, transparent); }
+.tv-paarung { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; font-size: 20px; font-weight: 600; }
+.tv-paarung .team { font-size: inherit; }
+.tv-paarung .vs, .tv-paarung .freilos { font-size: 14px; font-weight: 400; color: var(--mud-palette-text-secondary); }

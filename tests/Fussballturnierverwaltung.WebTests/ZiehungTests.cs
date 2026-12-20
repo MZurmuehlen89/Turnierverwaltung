@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -33,12 +34,7 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
     public async Task VonHand_PerTastatur_ZuruecknehmenAbbrechenUndAbschliessen_MitVerlustschutz()
     {
         var turnier = await _turniere.GruppenturnierAnlegenAsync();
-        await _auslosung.OeffnenAsync();
-        await Expect(_auslosung.Turniername).ToHaveTextAsync(turnier);
-        await _auslosung.AnlegenAsync(TurniereSeite.GRUPPENPHASE, "Von Hand", "Manuell");
-        await _auslosung.RanglisteWaehlenAsync(RANGLISTE);
-        await _auslosung.AutomatischBefuellenAsync();
-        await Expect(_auslosung.Zuweisung).ToContainTextAsync($"Alle {TEAMS} Teams zugewiesen");
+        await AuslosungVorbereitenAsync(turnier, TurniereSeite.GRUPPENPHASE, "Manuell", TEAMS);
 
         // Vor dem ersten Zug geht nichts verloren (K7), der Fokus steht schon auf dem ersten Ziel (K6)
         await StartenAsync();
@@ -67,6 +63,63 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
         await Expect(_auslosung.ErgebnisTeams).ToHaveCountAsync(TEAMS);
         await _auslosung.VerlassenGeschuetztAsync(false);
         (await server.SpieleAsync(turnier)).Should().Be(12);
+    }
+
+    [Fact]
+    public async Task TvManuell_WeiterPerEingabetaste_BehaeltDenFokus_RestSofortZeigtDasErgebnis()
+    {
+        var turnier = await _turniere.GruppenturnierAnlegenAsync();
+        await AuslosungVorbereitenAsync(turnier, TurniereSeite.GRUPPENPHASE, "Nach Töpfen", TEAMS);
+        await _auslosung.TvModusStartenAsync(manuell: true);
+        var gesamt = (await _auslosung.TvFortschritt.InnerTextAsync()).Split(" / ")[1];
+
+        // K1: Einmal klicken, dann nur noch die Eingabetaste; „Weiter“ ist während jedes Schritts gesperrt und behält
+        // trotzdem den Fokus. Gedrückt wird erst, wenn er wieder frei ist: Ein Druck in der Sperre ginge ins Leere.
+        await _auslosung.Weiter.ClickAsync();
+        for (var druck = 0; druck < 12; druck++)
+        {
+            await Expect(_auslosung.Weiter).ToBeFocusedAsync();
+            await Expect(_auslosung.Weiter).ToBeEnabledAsync();
+            await Seite.Keyboard.PressAsync("Enter");
+        }
+        await Expect(_auslosung.Weiter).ToBeFocusedAsync();
+        await Expect(_auslosung.TvFortschritt).Not.ToHaveTextAsync($"0 / {gesamt}");
+        await Expect(_auslosung.TvFortschritt).Not.ToHaveTextAsync($"1 / {gesamt}");
+
+        // K3: Der Rest sofort; die Auslosung stand schon vor der Ziehung fest
+        await _auslosung.Befehl("ZiehungRestAnzeigen").ClickAsync();
+        await Expect(_auslosung.TvAnzeige).ToHaveCountAsync(0);
+        await Expect(_auslosung.ErgebnisTeams).ToHaveCountAsync(TEAMS);
+        (await server.SpieleAsync(turnier)).Should().Be(12);
+    }
+
+    /// <summary>K2: die automatische TV-Ziehung in echtem Tempo, mit vier Teams kurz genug für das Zeitbudget.</summary>
+    [Fact]
+    public async Task TvAutomatisch_KoRunde_LaeuftOhneZutunDurch_WeiterBleibtGesperrt()
+    {
+        const string KO_RUNDE = "K.o.-Runde";
+        var turnier = await _turniere.TurnierMitEinerRundeAnlegenAsync(KO_RUNDE, 4, 2);
+        await AuslosungVorbereitenAsync(turnier, KO_RUNDE, "Nach Töpfen", 4);
+
+        await _auslosung.TvModusStartenAsync(manuell: false);
+
+        await Expect(_auslosung.Weiter).ToBeDisabledAsync();
+        await Expect(_auslosung.TvFortschritt).ToHaveTextAsync(new Regex("^[1-9]"));
+        await Expect(_auslosung.Weiter).ToBeDisabledAsync();
+        await Expect(_auslosung.TvAnzeige).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 20_000 });
+        await Expect(Seite.GetByTestId("Auslosung.Paarung")).ToHaveCountAsync(2);
+        (await server.SpieleAsync(turnier)).Should().Be(2);
+    }
+
+    /// <summary>Neue Auslosung im eben angelegten Turnier (die Seite zeigt es von selbst), Töpfe automatisch befüllt.</summary>
+    private async Task AuslosungVorbereitenAsync(string turnier, string runde, string art, int teams)
+    {
+        await _auslosung.OeffnenAsync();
+        await Expect(_auslosung.Turniername).ToHaveTextAsync(turnier);
+        await _auslosung.AnlegenAsync(runde, "Ziehung", art);
+        await _auslosung.RanglisteWaehlenAsync(RANGLISTE);
+        await _auslosung.AutomatischBefuellenAsync();
+        await Expect(_auslosung.Zuweisung).ToContainTextAsync($"Alle {teams} Teams zugewiesen");
     }
 
     private async Task StartenAsync()

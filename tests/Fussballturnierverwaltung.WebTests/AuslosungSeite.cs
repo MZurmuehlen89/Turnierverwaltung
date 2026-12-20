@@ -33,6 +33,24 @@ public sealed class AuslosungSeite(IPage seite)
 
     public ILocator Befehl(string name) => seite.GetByTestId($"Befehlsleiste.{name}");
 
+    // ── TV-Ziehung (#802) ─────────────────────────────────────────────────────
+
+    public ILocator TvAnzeige => seite.GetByTestId("Ziehung.Anzeige");
+
+    public ILocator TvFortschritt => seite.GetByTestId("Ziehung.Fortschritt");
+
+    public ILocator Weiter => Befehl("ZiehungWeiter");
+
+    /// <summary>„TV-Modus“ → „Mit TV-Modus“ bzw. „Mit TV-Modus manuell“; wartet, bis das Banner steht.</summary>
+    public async Task TvModusStartenAsync(bool manuell)
+    {
+        await Befehl("TvModus").ClickAsync();
+        await (manuell
+            ? Befehl("TvModusManuell")
+            : seite.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Mit TV-Modus", Exact = true })).ClickAsync();
+        await Expect(TvAnzeige).ToBeVisibleAsync();
+    }
+
     // ── Ziehung von Hand (#802) ───────────────────────────────────────────────
 
     public const string WAEHLBAR = "wählbar";

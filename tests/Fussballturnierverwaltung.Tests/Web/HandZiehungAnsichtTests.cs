@@ -82,7 +82,7 @@ public class HandZiehungAnsichtTests
     public async Task KoRunde_MitFreilos_ZiehtBisZumEndeUndNenntDasFreilos()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, vm) = await GestartetAsync(kontext, KoRundeMitFreilos, sieben: true);
+        var (seite, vm) = await GestartetAsync(kontext, AuslosungWebAufbau.KoRundeMitFreilos, sieben: true);
         seite.FindAll(GRUPPE).Should().BeEmpty("K.-o. zieht Paarungen");
         seite.FindAll("[data-testid='HandZiehung.Paarung']").Should().HaveCount(4);
 
@@ -110,24 +110,11 @@ public class HandZiehungAnsichtTests
         await seite.InvokeAsync(async () =>
         {
             await AuslosungTestaufbau.ToepfeFuellenAsync(auslosung);
-            if (sieben)
-            {
-                var topf2 = auslosung.Arbeitsbereich.Lostoepfe.OrderBy(t => t.Reihenfolge).Last();
-                await auslosung.Arbeitsbereich.VerschiebenAsync([topf2.Teilnehmer[0]], topf2.Id, nachTopfId: null);
-            }
+            if (sieben) await AuslosungWebAufbau.EinTeamHerausnehmenAsync(auslosung);
         });
         await seite.InvokeAsync(() => auslosung.AuslosungAusfuehrenCommand.ExecuteAsync(null));
         seite.WaitForAssertion(() => seite.FindAll(ANSAGE).Should().ContainSingle(auslosung.Fehlermeldung), _frist);
         return (seite, vm);
-    }
-
-    private static void KoRundeMitFreilos(TurnierverwaltungDbContext daten, int auslosungId)
-    {
-        var runde = daten.TurnierRunden.Single(r => r.Name == "Gruppenphase");
-        runde.Rundenart = Rundenart.KoRunde;
-        runde.GruppenAnzahl = null;
-        runde.AusgangsMannschaftsanzahl = 4;
-        daten.Add(new AuslosungsRegel { AuslosungId = auslosungId, Regelart = AuslosungsRegelArt.FreilosMoeglich, IstAktiv = true });
     }
 
     /// <summary>Zieht Teams in ihre Gruppen, bis ein Gruppen-Schritt eine gesperrte Gruppe hat.</summary>

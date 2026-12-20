@@ -67,6 +67,37 @@ public class BefehlsMenueTests
         menue.Markup.Should().Contain("Erklärung B");
     }
 
+    /// <summary>#802 K1: Ein gesperrter Knopf der Befehlsleiste behält den Fokus (aria-disabled statt disabled), sonst
+    /// fiele er bei „Weiter“ während des Schritts auf die Seite und die nächste Eingabetaste ginge ins Leere.</summary>
+    [Fact]
+    public async Task GesperrterKnopf_BleibtFokussierbar_UndFuehrtNichtAus()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var frei = false;
+        var ausgefuehrt = 0;
+        var befehl = new RelayCommand(() => ausgefuehrt++, () => frei);
+        var leiste = Rendern(kontext, b =>
+        {
+            b.OpenComponent<BefehlsKnopf>(0);
+            b.AddAttribute(1, nameof(BefehlsKnopf.Titel), "Weiter");
+            b.AddAttribute(2, nameof(BefehlsKnopf.Kennung), "Befehlsleiste.ZiehungWeiter");
+            b.AddAttribute(3, nameof(BefehlsKnopf.Befehl), befehl);
+            b.CloseComponent();
+        });
+        const string KNOPF = "[data-testid='Befehlsleiste.ZiehungWeiter']";
+
+        leiste.Find(KNOPF).HasAttribute("disabled").Should().BeFalse();
+        leiste.Find(KNOPF).GetAttribute("aria-disabled").Should().Be("true");
+        await leiste.Find(KNOPF).ClickAsync(new());
+        ausgefuehrt.Should().Be(0);
+
+        frei = true;
+        await leiste.InvokeAsync(befehl.NotifyCanExecuteChanged);
+        leiste.WaitForAssertion(() => leiste.Find(KNOPF).GetAttribute("aria-disabled").Should().NotBe("true"));
+        await leiste.Find(KNOPF).ClickAsync(new());
+        ausgefuehrt.Should().Be(1);
+    }
+
     private static string Haken(string kennung) => $"[data-testid='{kennung}'] input, input[data-testid='{kennung}']";
 
     private static IRenderedComponent<ContainerFragment> Rendern(BunitContext kontext, RenderFragment inhalt) =>

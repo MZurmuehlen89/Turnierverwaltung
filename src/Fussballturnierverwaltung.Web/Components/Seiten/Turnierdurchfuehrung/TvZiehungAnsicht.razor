@@ -1,0 +1,191 @@
+@inherits VmKomponente<ZiehungViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* TV-Ziehung (#802) wie der Live-Bereich der WinUI-AuslosungPage: Banner mit Mannschaft, Ziel und Position, darunter
+   die Fokus-Ansicht (aktueller Topf und Zielgruppe bzw. aktuelle Paarung) oder der Zwischenstand (alle Töpfe und
+   Gruppen bzw. Paarungen). Reine Anzeige; gesteuert wird über die Befehlsleiste („Weiter“, „Rest sofort anzeigen“).
+   Das Banner ist eine Live-Region: Ein Bildschirmleser sagt jede Ziehung an. *@
+<section class="tvziehung" aria-label="Live-Ziehung" data-testid="Ziehung.Anzeige">
+    <div class="ziehungsbanner" data-testid="Ziehung.Banner">
+        <div class="banner-kopf">
+            <span class="banner-titel">Live-Ziehung</span>
+            <span data-testid="Ziehung.Fortschritt">@ViewModel.AnimationFortschrittText</span>
+        </div>
+        <div class="banner-pillen" aria-live="polite" aria-atomic="true">
+            <div class="pille breit">
+                <span class="pille-kopf">@ViewModel.AnimationBannerKopf</span>
+                <span class="pille-wert" data-testid="Ziehung.BannerMannschaft">@(ViewModel.AnimationBannerMannschaft ?? "…")</span>
+                <span class="pille-zusatz">@ViewModel.AnimationBannerTopf</span>
+            </div>
+            @if (ViewModel.AnimationBannerZiel is { } ziel)
+            {
+                <span class="pfeil" aria-hidden="true">→</span>
+                <div class="pille">
+                    <span class="pille-kopf">Ziel</span>
+                    <span class="pille-wert ziel" data-testid="Ziehung.BannerZiel">@ziel</span>
+                    <span class="pille-zusatz">@ViewModel.AnimationBannerSlot</span>
+                </div>
+            }
+            @if (ViewModel.AnimationBannerPosition is { } position)
+            {
+                <span class="pfeil" aria-hidden="true">→</span>
+                <div class="pille">
+                    <span class="pille-kopf">Position</span>
+                    <span class="pille-wert position" data-testid="Ziehung.BannerPosition">@position</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (ViewModel.AnimationZeigeListenFokus)
+    {
+        @if (ViewModel.AnimationIstGruppenmodus)
+        {
+            @if (ViewModel.AnimationZeigeGruppenLeiste)
+            {
+                <ol class="gruppen-leiste" aria-label="Gruppen">
+                    @foreach (var gruppe in ViewModel.AnimationGruppen)
+                    {
+                        <li class="@(gruppe.IstZiel ? "kachel ziel" : "kachel")" data-testid="Ziehung.GruppenKachel">
+                            <span class="kachel-name">@gruppe.Kurzname</span>
+                            <span class="nebentext">@gruppe.FuellstandText</span>
+                        </li>
+                    }
+                </ol>
+            }
+            <div class="tv-fokus">
+                @if (ViewModel.AnimationFokusTopf is { } topf)
+                {
+                    @TopfKarte(topf)
+                }
+                @if (ViewModel.AnimationFokusGruppe is { } fokus)
+                {
+                    <div class="tv-karte gross" data-testid="Ziehung.FokusGruppe">
+                        <h4>@fokus.GruppenName</h4>
+                        @foreach (var platz in fokus.Slots)
+                        {
+                            @Platz(platz)
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-karte platzhalter">Gruppe wird gezogen …</div>
+                }
+            </div>
+        }
+        @if (ViewModel.AnimationIstPaarungsmodus)
+        {
+            <div class="tv-fokus">
+                @if (ViewModel.AnimationFokusPaarung is { } paarung)
+                {
+                    <div class="tv-karte gross" data-testid="Ziehung.FokusPaarung">
+                        <h4>Paarung @paarung.PaarungsNr</h4>
+                        <div class="tv-paarung">
+                            <span class="@(paarung.HeimBefuellt ? "team" : "team leer")"><Bild Daten="paarung.HeimWappen" Groesse="28" /><span class="eintrag-name">@paarung.Heim</span></span>
+                            @if (paarung.IstFreilos)
+                            {
+                                <span class="freilos">Freilos</span>
+                            }
+                            else
+                            {
+                                <span class="vs">vs.</span>
+                                <span class="@(paarung.AuswaertsBefuellt ? "team" : "team leer")"><Bild Daten="paarung.AuswaertsWappen" Groesse="28" /><span class="eintrag-name">@paarung.Auswaerts</span></span>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-karte platzhalter">Paarung …</div>
+                }
+            </div>
+            <div class="tv-raster">
+                @foreach (var topf in ViewModel.AnimationToepfe)
+                {
+                    @TopfKarte(topf)
+                }
+            </div>
+        }
+    }
+
+    @if (ViewModel.AnimationZeigeListenUebersicht)
+    {
+        @if (ViewModel.AnimationIstGruppenmodus)
+        {
+            <h3 class="listentitel">Lostöpfe</h3>
+            <div class="tv-raster">
+                @foreach (var topf in ViewModel.AnimationToepfe)
+                {
+                    @TopfKarte(topf)
+                }
+            </div>
+            <h3 class="listentitel">Gruppen</h3>
+            <div class="tv-raster">
+                @foreach (var gruppe in ViewModel.AnimationGruppen)
+                {
+                    <div class="tv-karte" data-testid="Ziehung.Gruppe">
+                        <h4>@gruppe.GruppenName</h4>
+                        @foreach (var platz in gruppe.Slots)
+                        {
+                            @Platz(platz)
+                        }
+                    </div>
+                }
+            </div>
+        }
+        @if (ViewModel.AnimationIstPaarungsmodus)
+        {
+            <h3 class="listentitel">Paarungen</h3>
+            <ol class="paarungen">
+                @foreach (var paarung in ViewModel.AnimationPaarungen)
+                {
+                    <li class="paarung" data-testid="Ziehung.Paarung">
+                        <span class="nummer">@paarung.PaarungsNr</span>
+                        <span class="@(paarung.HeimBefuellt ? "team" : "team leer")"><Bild Daten="paarung.HeimWappen" Groesse="20" /><span class="eintrag-name">@paarung.Heim</span></span>
+                        @if (paarung.IstFreilos)
+                        {
+                            <span class="freilos">Freilos</span>
+                        }
+                        else
+                        {
+                            <span class="vs">vs.</span>
+                            <span class="@(paarung.AuswaertsBefuellt ? "team" : "team leer")"><Bild Daten="paarung.AuswaertsWappen" Groesse="20" /><span class="eintrag-name">@paarung.Auswaerts</span></span>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    }
+</section>
+
+@code {
+    // Plätze und Topf-Einträge ändern sich tief unten: Sammlung → Gruppe → Plätze → Platz
+    protected override int Beobachtungstiefe => 4;
+
+    private static RenderFragment TopfKarte(AnimationsTopf topf) =>
+        @<div class="tv-karte" data-testid="Ziehung.Topf">
+            <h4>@topf.Name</h4>
+            @foreach (var eintrag in topf.Slots)
+            {
+                <div class="@(eintrag.Gezogen ? "tv-zeile leer" : "tv-zeile")">
+                    @if (!eintrag.Gezogen)
+                    {
+                        <Bild Daten="eintrag.Wappen" Groesse="18" />
+                    }
+                    <span class="eintrag-name">@eintrag.Anzeige</span>
+                </div>
+            }
+        </div>;
+
+    private static RenderFragment Platz(AnimationsGruppenSlot platz) =>
+        @<div class="@Klasse(platz)">
+            <span class="nummer">@platz.Position.</span>
+            <Bild Daten="platz.Wappen" Groesse="20" />
+            <span class="eintrag-name">@platz.Anzeige</span>
+        </div>;
+
+    private static string Klasse(AnimationsGruppenSlot platz) =>
+        platz.IstNeu ? "tv-zeile neu" : platz.Befuellt ? "tv-zeile" : "tv-zeile leer";
+}

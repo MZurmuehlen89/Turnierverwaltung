@@ -3,12 +3,15 @@
 @implements IDisposable
 
 @* Ein Knopf der Befehlsleiste (#794). Gesperrt, solange der Befehl nicht ausführbar ist: Er folgt CanExecuteChanged
-   selbst, denn die Aktionen liegen tiefer im MainViewModel, als dessen Beobachter reicht. IstAktiv gesetzt = Umschalter
-   mit sichtbar gedrücktem Zustand (wie AppBarToggleButton in WinUI, #325). *@
+   selbst, denn die Aktionen liegen tiefer im MainViewModel, als dessen Beobachter reicht. Gesperrt heißt aria-disabled,
+   nicht disabled (#802): Ein Knopf, der während seines Vorgangs gesperrt ist („Weiter“ der TV-Ziehung), behielte sonst
+   nicht den Fokus, und die nächste Eingabetaste ginge ins Leere; einen Klick verwirft die Befehlsausführung. IstAktiv
+   gesetzt = Umschalter mit sichtbar gedrücktem Zustand (wie AppBarToggleButton in WinUI, #325). *@
 <MudButton Variant="@(Primaer || IstAktiv == true ? Variant.Filled : Variant.Outlined)"
            Color="@(Primaer ? Color.Primary : Color.Default)"
            StartIcon="@(Symbol is { } symbol ? SymbolSvg.FuerMud(symbol) : null)"
-           Disabled="@(!(Befehl?.CanExecute(null) ?? false))"
+           Class="@(Ausfuehrbar ? null : "befehl-gesperrt")" Ripple="Ausfuehrbar"
+           aria-disabled="@(Ausfuehrbar ? null : "true")"
            OnClick="() => Ausfuehrung.AusfuehrenAsync(Befehl, Titel)"
            aria-pressed="@(IstAktiv is { } aktiv ? (aktiv ? "true" : "false") : null)"
            data-testid="@Kennung">@Titel</MudButton>
@@ -24,6 +27,8 @@
     [Parameter] public bool? IstAktiv { get; set; }
 
     private ICommand? _abonniert;
+
+    private bool Ausfuehrbar => Befehl?.CanExecute(null) ?? false;
 
     protected override void OnParametersSet()
     {
