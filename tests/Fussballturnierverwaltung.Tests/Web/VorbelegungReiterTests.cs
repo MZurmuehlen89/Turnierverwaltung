@@ -47,24 +47,24 @@ public class VorbelegungReiterTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (reiter, _) = await RendernAsync(kontext, [Runde(true)]);
-        Oeffnen(reiter);
+        await OeffnenAsync(reiter);
         var namen = reiter.FindAll(VERFUEGBAR).Select(e => e.TextContent.Trim()).ToList();
         namen.Should().HaveCount(4);
 
-        reiter.FindAll(VERFUEGBAR)[1].Click();
-        reiter.FindAll(PLAETZE)[0].Click();
+        await reiter.InvokeAsync(() => reiter.FindAll(VERFUEGBAR)[1].Click());
+        await reiter.InvokeAsync(() => reiter.FindAll(PLAETZE)[0].Click());
 
         reiter.WaitForAssertion(() => Platznamen(reiter)[0].Should().Be(namen[1]));
         reiter.WaitForAssertion(() => reiter.FindAll(VERFUEGBAR).Should().HaveCount(3));
         reiter.Find(STATUS).TextContent.Should().Contain("1 / 4");
 
-        reiter.FindAll(VERFUEGBAR)[0].Click();
-        reiter.Find("[data-testid='Vorbelegung.Verfuegbar']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
-        reiter.Find("[data-testid='Vorbelegung.Verfuegbar']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await reiter.InvokeAsync(() => reiter.FindAll(VERFUEGBAR)[0].Click());
+        await reiter.InvokeAsync(() => reiter.Find("[data-testid='Vorbelegung.Verfuegbar']").KeyDown(new KeyboardEventArgs { Key = "Enter" }));
+        await reiter.InvokeAsync(() => reiter.Find("[data-testid='Vorbelegung.Verfuegbar']").KeyDown(new KeyboardEventArgs { Key = "Enter" }));
 
         reiter.WaitForAssertion(() => Platznamen(reiter).Should().Equal(namen[1], namen[0], namen[2], "…"));
 
-        reiter.FindAll("[data-testid='Vorbelegung.Entfernen']")[1].Click();
+        await reiter.InvokeAsync(() => reiter.FindAll("[data-testid='Vorbelegung.Entfernen']")[1].Click());
 
         reiter.WaitForAssertion(() => Platznamen(reiter)[1].Should().Be("…"));
         reiter.FindAll(VERFUEGBAR).Select(e => e.TextContent.Trim()).Should().Equal(namen[0], namen[3]);
@@ -75,14 +75,14 @@ public class VorbelegungReiterTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (reiter, _) = await RendernAsync(kontext, [Runde(true)]);
-        Oeffnen(reiter);
+        await OeffnenAsync(reiter);
         var namen = reiter.FindAll(VERFUEGBAR).Select(e => e.TextContent.Trim()).ToList();
 
-        reiter.FindAll(VERFUEGBAR)[0].DragStart();
-        reiter.FindAll(PLAETZE)[0].Drop();
+        await reiter.InvokeAsync(() => reiter.FindAll(VERFUEGBAR)[0].DragStart());
+        await reiter.InvokeAsync(() => reiter.FindAll(PLAETZE)[0].Drop());
         reiter.WaitForAssertion(() => Platznamen(reiter)[0].Should().Be(namen[0]));
-        reiter.FindAll(VERFUEGBAR)[2].DragStart();
-        reiter.FindAll(PLAETZE)[0].Drop();
+        await reiter.InvokeAsync(() => reiter.FindAll(VERFUEGBAR)[2].DragStart());
+        await reiter.InvokeAsync(() => reiter.FindAll(PLAETZE)[0].Drop());
 
         reiter.WaitForAssertion(() => Platznamen(reiter)[0].Should().Be(namen[3]));
         reiter.FindAll(VERFUEGBAR).Select(e => e.TextContent.Trim()).Should().Equal(namen[0], namen[1], namen[2]);
@@ -91,9 +91,11 @@ public class VorbelegungReiterTests
     private static List<string> Platznamen(IRenderedComponent<VorbelegungReiter> reiter) =>
         [.. reiter.FindAll(PLAETZE).Select(e => e.TextContent.Trim())];
 
-    private static void Oeffnen(IRenderedComponent<VorbelegungReiter> reiter)
+    // Suchen und Auslösen gemeinsam über InvokeAsync: Die Seite zeichnet nach ihren asynchronen Aufrufen selbst neu, ein
+    // vorher gefundenes Element trägt dann veraltete Handler (UnknownEventHandlerIdException, nur unter Last).
+    private static async Task OeffnenAsync(IRenderedComponent<VorbelegungReiter> reiter)
     {
-        reiter.Find("[data-testid='Vorbelegung.Runden'] [role='option']").Click();
+        await reiter.InvokeAsync(() => reiter.Find("[data-testid='Vorbelegung.Runden'] [role='option']").Click());
         reiter.WaitForAssertion(() => reiter.FindAll(PLAETZE).Should().HaveCount(4));
     }
 
