@@ -92,6 +92,7 @@
 
     private int Hoehe => Zeilenhoehe ?? ZEILENHOEHE;
 
+#pragma warning disable S138 // ein einziges Element Markup: gezählt wird der aus den Attributen erzeugte Code, keine Logik
     private RenderFragment ZeileAn(int i)
     {
         var eintrag = Eintraege[i];
@@ -111,6 +112,7 @@
             <div class="markierliste-zellen">@Zeile(eintrag)</div>
         </div>;
     }
+#pragma warning restore S138
 
     private string _id = "";
     private HashSet<T> _markiert = [];

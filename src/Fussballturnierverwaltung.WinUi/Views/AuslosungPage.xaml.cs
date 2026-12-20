@@ -108,7 +108,7 @@ public sealed partial class AuslosungPage : UserControl
         var viewModel = ViewModel;
         if (viewModel is null || sender is not ListView lv || lv.SelectedItem is not TeilnehmerAnzeige team) return;
 
-        await viewModel.Arbeitsbereich.InErstenTopfAsync([team]);
+        await viewModel.Arbeitsbereich.InErstenTopfAsync((TeilnehmerAnzeige[])[team]);
         e.Handled = true;
     }
 

@@ -68,7 +68,7 @@ public sealed partial class TeilnehmerpoolAnsicht : UserControl
     {
         if (ViewModel is not { } viewModel || sender is not ListView { SelectedItem: TeilnehmerpoolZeile zeile }) return;
         e.Handled = true;
-        await viewModel.TauschenAsync(IstPoolListe(sender), [zeile.Teilnehmer]);
+        await viewModel.TauschenAsync(IstPoolListe(sender), (TeilnehmerAnzeige[])[zeile.Teilnehmer]);
     }
 
     private void Liste_RightTapped(object sender, RightTappedRoutedEventArgs e)
