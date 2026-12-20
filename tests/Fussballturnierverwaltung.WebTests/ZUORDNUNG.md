@@ -70,7 +70,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `TurnierkopfVonHandTests` | `TurnierkopfTests` | Playwright | Pflichtfelder und Speichern, Feldfehler mit Sprung, Titelverteidiger, Löschen mit Rückfrage, je mit Datenbankprüfung; die Regeln prüft `TurnierkopfViewModelTests`, die Zustände `TurniereSeiteTests` als bUnit-Test |
 | `UebergangsVorschlagTests` | `UebergangsVorschlagTests` | Playwright | dieselben vier Abläufe; Texte und Optionen prüft `UebergangsVorschlagViewModelTests` |
 | `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
-| `VorbelegungVonHandTests` | — | Bereich #800 | Vorbelegung einer Runde mit fester Paarung |
+| `VorbelegungVonHandTests` | `VorbelegungTests` | Playwright | Setzen per Ziehen, Doppelklick und Klick, Entfernen, Abschließen mit Datenbankprüfung, Zurücksetzen; die Regeln des Platzierens prüft `VorbelegungViewModelTests` |
 | `WiederholungsspielTests` | — | Bereich #803 | Wiederholungsspiel von Hand eingeben |
 
 ## Nur im Web (ohne FlaUI-Gegenstück)
