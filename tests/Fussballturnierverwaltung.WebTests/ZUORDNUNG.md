@@ -23,28 +23,28 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | FlaUI-Klasse | Web-Gegenstück | Art | Begründung |
 |---|---|---|---|
 | `AuslosungsAnzeigeTests` | — | Bereich #802 | TV-Ziehung und Ziehung von Hand |
-| `AuslosungsNebenwegeTests` | — | Bereich #801 | Zurücksetzen, neu losen, Auslosungs-Regel; der Zug zurück und der Abbruch der Handziehung gehören zu #802 |
+| `AuslosungsNebenwegeTests` | `AuslosungTests.Gruppenphase_TurnierWaehlen_ToepfeFuellen_LosenZuruecksetzenNeuLosen` | Playwright | Zurücksetzen und neu losen ohne doppelte Spiele, Regel-Schalter und ihre Sperre nach dem Abschluss; die Konföderationsverteilung prüft `KonfoederationsverteilungTests`, Handziehung und „Rest sofort anzeigen“ gehören zu #802 |
 | `AuswaertstorUndElfmeterTests` | — | Bereich #803 | Ergebnisse von Hand eintragen; die Regel selbst prüft `HinRueckspielAblaufTests` als Unit-Test |
 | `DatenbankSicherungTests` | — | WinUI-only | Datenbankwartung gibt es nur in WinUI (#611 E1): Der Web-Server liest seine Verbindung aus der Konfiguration, eine Sicherung ist Sache des Betriebs |
 | `DatenbankwartungTests` | — | WinUI-only | wie `DatenbankSicherungTests`: Datenbankwartung nur in WinUI (#611 E1) |
-| `DfbPokalTests` | — | Bereich #801 | Auslosung mit Profi- und Amateurtopf; die Vorlage selbst legt #799 an |
+| `DfbPokalTests` | `VorlagenAuslosungTests` | Unit | Profi- und Amateurtopf, Heimrecht und 2. Runde sind Regeln der Auslosung; die Seite führt sie über denselben Weg aus wie die Szenarien in `AuslosungTests` |
 | `EinzelspielSimulationsTests` | — | Bereich #805 | freie Einzelspiel-Simulation |
 | `EinzelspielWiederholungsspielTests` | — | Bereich #805 | Wiederholungsspiel der Einzelspiel-Simulation |
 | `ErgebnisleisteTests` | — | Bereich #803 | Ergebnis-Leiste unter der Spielliste |
 | `GruppenBlaetternTests` | — | Bereich #803 | Gruppen im Spielplan durchblättern |
 | `GruppenbezeichnungTests` | — | Bereich #803 | Gruppenbezeichnungen in Tabellen und Spielplan |
-| `GruppensiegerGegenZweiteTests` | — | Bereich #801 | Auslosungsart „Gruppensieger vs. Zweite“ |
+| `GruppensiegerGegenZweiteTests` | `NationsLeagueAuslosungTests` | Unit | Wer gegen wen spielt, prüft der Unit-Test; das Füllen der Töpfe aus den Gruppentabellen macht das gemeinsame ViewModel |
 | `ImportExportTests` | — | Bereich #807 | Hoch- und Herunterladen statt Windows-Dateidialoge |
-| `KlubWmTests` | — | Bereich #801 | Teilnehmerpool aus den Vereinsranglisten der Verbände |
+| `KlubWmTests` | `AuslosungTests.Teilnehmerpool_KlubWm_TauschSperrtDieAutomatik_FragtBeimVerlassen_UndLost` | Playwright | Pool aus der Vorlage, Verbandsquoten, automatisches Befüllen und Losen; die Verteilung je Verband prüft `VorlagenAuslosungTests` |
 | `KoRegelwerkAuswahlTests` | `RundenFelderTests.KoRunde_RundenartwechselSetztEinRegelwerkOhneVerfahrenZurueck` | Playwright | Wechsel auf K.-o. setzt ein Regelwerk ohne Entscheidungsverfahren zurück; die Logik prüft `RundenViewModelTests` |
 | `KontingenteTests` | `KontingenteTests` | Playwright | Speichern und erneutes Öffnen der Landes-Quoten, Sprung in den zugeklappten Bereich; Angebot und Rechnung der Zeilen prüft `TurnierQuotenViewModelTests` |
 | `LaenderUndVerbaendeTests` | `LaenderUndVerbaendeTests` | Playwright | alle neun Abläufe (Verband anlegen, bearbeiten, Vereinsrangliste, ohne Namen, löschen, mit Land; Land anlegen, bearbeiten, löschen) mit Datenbankprüfung; Zustände und Reiter prüft `LaenderUndVerbaendeSeiteTests` als bUnit-Test |
 | `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
 | `MannschaftsPflegeTests` | `MannschaftenTests` | Playwright | alle fünf Abläufe (anlegen, bearbeiten, Feldmarkierung, löschen mit Rückfrage, Spielweise übernehmen und wählen) mit Datenbankprüfung, dazu das Wappen per Dateiauswahl; Zustände, Filter und Regler prüft `MannschaftenSeiteTests` als bUnit-Test |
 | `MenueAuswahlTests` | `StartUndMenueTests` | Playwright | `JederMenueEintrag_ZeigtSeiteOderHinweis_NieDieFehleranzeige` prüft, dass der geklickte Eintrag aktiv wird; weitere Einträge kommen mit den Bereichs-Issues ins Menü und damit in diesen Test |
-| `NachSetzlisteTests` | — | Bereich #801 | Auslosungsart „Nach Setzliste“ |
+| `NachSetzlisteTests` | `NationsLeagueAuslosungTests` | Unit | Die Setzregel prüft der Unit-Test; die Reihenfolge der Gruppen in der TV-Ziehung gehört zu #802 |
 | `NavigationSmokeTests` | `StartUndMenueTests` | Playwright | jeder Menüeintrag öffnet seine Seite oder zeigt den Hinweis, nie die Fehleranzeige |
-| `PaarungenBlaetternTests` | — | Bereich #801 | Paarungen im Auslosungsergebnis blättern |
+| `PaarungenBlaetternTests` | — | Lücke | Das Web blättert nicht: Es zeigt alle Paarungen in umbrechenden Spalten und die Seite rollt (#801); die Anzeige prüft `AuslosungErgebnisTests` als bUnit-Test |
 | `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |
 | `PunkteuebernahmeFormularTests` | `RundenFelderTests.Punkteuebernahme_AusDerVorlage_WirdUmgestelltGespeichertUndBleibtNachDemNeuLaden` | Playwright | Auswahl „Punkteübernahme“ im Rundenformular umstellen, speichern, neu laden |
 | `PunktevortragTabelleTests` | — | Bereich #803 | Spalte „Vortrag“ der Tabelle |
@@ -60,9 +60,9 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `SpielstandTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
 | `StartfensterTests` | `WebStartProzessTests` | Unit | Das Startfenster mit Verbindungsformular gibt es im Web nicht (#795): Bei fehlender oder falscher Verbindung beendet sich der Server mit Meldung und Exit-Code 1, das prüft der Prozess-Test |
 | `StatistikAuswertungenTests` | — | Bereich #806 | Auswertungen der Statistik |
-| `TeilnehmerauswahlTests` | — | Bereich #801 | Datei der Klasse `KontingentBefuellenTests`: Teilnehmerauswahl mit Landesquote; die Quote im Turnierkopf legt #799 an |
-| `TeilnehmerpoolTests` | — | Bereich #801 | Teilnehmerpool |
-| `TopfLigaTests` | — | Bereich #801 | Auslosung der Topf-Liga |
+| `TeilnehmerauswahlTests` | `VorlagenAuslosungTests` | Unit | Datei der Klasse `KontingentBefuellenTests`: welche Vereine das Kontingent in die Töpfe bringt; das automatische Befüllen im Browser zeigt `AuslosungTests` |
+| `TeilnehmerpoolTests` | `AuslosungTests.Teilnehmerpool_KlubWm_TauschSperrtDieAutomatik_FragtBeimVerlassen_UndLost` | Playwright | Tausch per Doppelklick und Zielzeile, Sperre der Automatik, Rückfrage beim Verlassen; Quoten-Filter und „Neu vorbelegen“ prüft `TeilnehmerpoolViewModelTests` |
+| `TopfLigaTests` | `AuslosungTests.Ligaphase_ConferenceLeague_ZeigtGegnerMatrixMitTeamFokus` | Playwright | Ligaphase auslosen mit Gegnermatrix und Team-Fokus (Conference League, ohne eigene Rangliste lösbar); die Regeln auch der Champions League prüft `VorlagenAuslosungTests` |
 | `TopfregelTests` | `RundenFelderTests.Topfregel_GesperrtOhneRangliste_DritteRegelBrauchtLaenderRangliste` | Playwright | Sperre ohne Standard-Rangliste und Zusatzfelder der Meister-Regel |
 | `TurnierAblaufTests` | — | Bereich #808 | Kernablauf am Stück: anlegen, auslosen, simulieren, Spielplan und Turnierbaum |
 | `TurnierVonHandAblaufTests` | — | Bereich #808 | Turnier von Hand aufbauen, auslosen und spielen, am Stück |

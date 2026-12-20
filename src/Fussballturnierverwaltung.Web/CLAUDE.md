@@ -58,6 +58,12 @@ nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, 
 
 **Vorbelegung (#800):** Gezogen wird ein Objekt in der Komponente, der Browser trägt keine Daten. `AuswahlListe` bietet wahlweise `Aktiviert` (Doppelklick/Eingabetaste) und `ZiehenBeginnt`/`ZiehenEndet` (Zeilen dann `data-ziehbar`); ein Ablageziel trägt `data-ablage`, das JS setzt beim Überfahren `data-ablage-aktiv` ohne Weg zum Server (kein Klassenwechsel, Klassen verwaltet Blazor). Vor Neuladen/Schließen warnt `MainViewModel.WarntVorSchliessen` = ungespeichert **oder** `IVerlierbareEingaben` (Eingaben mit eigener Rückfrage, die nicht als „Ungespeichert“ angezeigt werden). Listen wie `Gruppen`/`KoPaarungen` beobachtet der `VmBeobachter` nicht; neu gezeichnet wird, weil jeder Zug `BelegungVollstaendig` meldet.
 
+**Auslosung (#801):** Seite `Seiten/Turnierdurchfuehrung/` (vorerst nur die Auslosung; TV-Ziehung und Ziehung von Hand mit
+#802). `MarkierListe` mit `Aktiviert`, `ZiehenBeginnt`/`AufListeGelegt`; mit `Zeilenhoehe` baut sie ab 100 Einträgen nur die
+sichtbaren Zeilen (nur ohne Trennband). Gemessen mit 384 Vereinen: Verschieben 210 → 140 ms (K10, `AuslosungMessungTests`;
+`@key` und `content-visibility` brachten nichts). Markiert ist immer nur in einer von mehreren Listen (die Ansicht hält
+Liste und Markierung), verschoben wird auch über die `ZielLeiste`, also ohne Maus.
+
 ## CSS
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist

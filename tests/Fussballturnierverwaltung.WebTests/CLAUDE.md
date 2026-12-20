@@ -53,3 +53,6 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
   `DialogType.BeforeUnload` abfangen und ausdrücklich `DismissAsync`/`AcceptAsync` aufrufen.
 - Die Sitzungsnummer steht in `.menue-sitzung` („Sitzung <Kennung>“, kurze Hex-Zeichenfolge): der direkteste Nachweis getrennter Sitzungen.
 - Zeitbudget je Szenario 30 s (wie bei den GUI-Tests).
+- Lange Teamlisten der Auslosung bauen nur die sichtbaren Zeilen: erst über das Filterfeld eingrenzen, Anzahlen über
+  `aria-rowcount` lesen (`AuslosungMessungTests`). Die Champions-League-Vorlage des Seeds ist mit dem Test-Seed und der
+  UEFA-Rangliste nicht auslosbar („Keine gültige Topf-Zuordnung“); Ligaphasen-Szenarien nehmen die Conference League.
