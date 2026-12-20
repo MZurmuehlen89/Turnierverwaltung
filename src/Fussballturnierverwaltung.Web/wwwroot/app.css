@@ -702,3 +702,25 @@ textarea.feld-eingabe { resize: vertical; }
 .matrix-zelle.verdeckt { opacity: .4; }
 .matrix-team .haken { color: var(--mud-palette-success); font-weight: 700; }
 span.matrix-team, span.matrix-zelle { cursor: default; }
+/* Vollbild der Ziehung (#802, VollbildKnopf): ohne Menü, Turnier- und Auslosungswahl, Schrift für Beamer und
+   Fernseher größer, Raster enger, damit zwölf Gruppen ohne Rollen Platz finden (1920×1080). Die Befehlsleiste bleibt. */
+.banner-rechts { display: flex; align-items: center; gap: 10px; }
+.banner-knopf { padding: 3px 10px; font: inherit; font-size: 12px; color: #e2e8f0; background: transparent; cursor: pointer;
+    border: 1px solid #475569; border-radius: 4px; }
+.banner-knopf:hover, .banner-knopf:focus-visible { background: #1e293b; }
+.banner-knopf[aria-pressed="true"] { border-color: #fbbf24; color: #fbbf24; }
+html.vollbild .menue, html.vollbild .turnierwahl, html.vollbild .auslosung-liste, html.vollbild .seitentitel,
+html.vollbild .auslosung-bereich > .abschnitt, html.vollbild .auslosung-bereich > .kopfdaten { display: none; }
+html.vollbild .seite { padding: 8px 16px; }
+html.vollbild .kopf { padding: 6px 16px; }
+html.vollbild .auslosung-bereich { padding: 8px; border: 0; }
+html.vollbild .ziehungsbanner { padding: 10px 16px; }
+html.vollbild .banner-ansage { font-size: 26px; }
+html.vollbild .pille-wert { font-size: 24px; }
+html.vollbild .pille-kopf, html.vollbild .pille-zusatz { font-size: 14px; }
+html.vollbild .tv-raster, html.vollbild .hand-raster { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+html.vollbild .tv-karte { padding: 6px 8px; }
+html.vollbild .tv-zeile, html.vollbild .hand-flaeche { min-height: 24px; font-size: 14px; }
+html.vollbild .tv-karte.gross .tv-zeile { min-height: 40px; font-size: 22px; }
+html.vollbild .tv-karte.gross h4 { font-size: 24px; }
+html.vollbild .tv-paarung { font-size: 28px; }

@@ -34,6 +34,23 @@
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),
 
+        // Vollbild der Ziehung (#802, VollbildKnopf.razor). Lehnt der Browser den Vollbildmodus ab, bleibt die
+        // vergrößerte Ansicht ohne Menü; Escape beendet sie dann.
+        vollbildEin: async (knopf) => {
+            vollbildKnopf = knopf;
+            document.documentElement.classList.add("vollbild");
+            try {
+                if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+            } catch { /* ohne Vollbild des Browsers */ }
+        },
+        vollbildAus: async () => {
+            const knopf = vollbildKnopf;
+            vollbildKnopf = null;
+            document.documentElement.classList.remove("vollbild");
+            if (document.fullscreenElement) await document.exitFullscreen().catch(() => { });
+            await knopf?.invokeMethodAsync("VollbildBeendet").catch(() => { });
+        },
+
         // Ziehung (#802): das erste passende Element, das bedienbar ist. Ein Knopf der Befehlsleiste wird erst nach dem
         // nächsten Zeichnen frei; darum wiederholen (höchstens rund eine Sekunde).
         fokusSuchen: (selektoren, versuche = 60) => {
@@ -56,6 +73,14 @@
             if (versuche > 0) requestAnimationFrame(() => window.turnierverwaltung.fokussierenWennSichtbar(id, versuche - 1));
         },
     };
+
+    // Vollbild der Ziehung: Escape und das Verlassen des Browser-Vollbilds (das Escape dort selbst auslöst) beenden es
+    let vollbildKnopf = null;
+    const vollbildBeenden = () => {
+        if (document.documentElement.classList.contains("vollbild")) window.turnierverwaltung.vollbildAus();
+    };
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) vollbildBeenden(); });
+    document.addEventListener("keydown", (ereignis) => { if (ereignis.key === "Escape") vollbildBeenden(); });
 
     // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das
     // Ereignis trotzdem; welche Taste es auswertet, entscheidet die Komponente.

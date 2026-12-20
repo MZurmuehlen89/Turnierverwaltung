@@ -12,7 +12,10 @@
     <div class="ziehungsbanner">
         <div class="banner-kopf">
             <span class="banner-titel">Ziehung von Hand</span>
-            <span data-testid="HandZiehung.Fortschritt">@ViewModel.FortschrittText</span>
+            <span class="banner-rechts">
+                <span data-testid="HandZiehung.Fortschritt">@ViewModel.FortschrittText</span>
+                <VollbildKnopf />
+            </span>
         </div>
         <p class="banner-ansage" aria-live="polite" data-testid="HandZiehung.Ansage">@ViewModel.Ansage</p>
         @if (Hinweis is { } hinweis)

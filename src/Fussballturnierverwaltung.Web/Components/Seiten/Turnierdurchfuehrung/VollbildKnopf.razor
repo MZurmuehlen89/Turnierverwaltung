@@ -1,0 +1,41 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* Vollbild für Beamer und Fernseher (#802, nur im Web): blendet Menü, Auslosungsliste und Kopfdaten aus, vergrößert
+   die Ziehung und bittet den Browser um den Vollbildmodus. Die Befehlsleiste bleibt, denn dort liegt „Weiter“.
+   Escape, das Verlassen des Browser-Vollbilds oder das Ende der Ziehung beenden es. Den Zustand trägt <html>: Die
+   Klassen des Rahmens verwaltet Blazor. *@
+<button type="button" class="banner-knopf" aria-pressed="@(_aktiv ? "true" : "false")" data-testid="Ziehung.Vollbild"
+        @onclick="UmschaltenAsync">@(_aktiv ? "Vollbild beenden" : "Vollbild")</button>
+
+@code {
+    private bool _aktiv;
+    private DotNetObjectReference<VollbildKnopf>? _selbst;
+
+    private async Task UmschaltenAsync()
+    {
+        _selbst ??= DotNetObjectReference.Create(this);
+        _aktiv = !_aktiv;
+        await Js.InvokeVoidAsync(_aktiv ? "turnierverwaltung.vollbildEin" : "turnierverwaltung.vollbildAus", _selbst);
+    }
+
+    /// <summary>Escape oder das Verlassen des Browser-Vollbilds.</summary>
+    [JSInvokable]
+    public void VollbildBeendet()
+    {
+        if (!_aktiv) return;
+        _aktiv = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_aktiv) await Js.InvokeVoidAsync("turnierverwaltung.vollbildAus", _selbst);
+        }
+        // Die Sitzung kann schon getrennt sein, dann gibt es nichts mehr zu beenden
+        catch (JSDisconnectedException) { }
+        _selbst?.Dispose();
+    }
+}

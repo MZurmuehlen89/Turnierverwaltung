@@ -10,7 +10,10 @@
     <div class="ziehungsbanner" data-testid="Ziehung.Banner">
         <div class="banner-kopf">
             <span class="banner-titel">Live-Ziehung</span>
-            <span data-testid="Ziehung.Fortschritt">@ViewModel.AnimationFortschrittText</span>
+            <span class="banner-rechts">
+                <span data-testid="Ziehung.Fortschritt">@ViewModel.AnimationFortschrittText</span>
+                <VollbildKnopf />
+            </span>
         </div>
         <div class="banner-pillen" aria-live="polite" aria-atomic="true">
             <div class="pille breit">

@@ -73,6 +73,17 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
         await _auslosung.TvModusStartenAsync(manuell: true);
         var gesamt = (await _auslosung.TvFortschritt.InnerTextAsync()).Split(" / ")[1];
 
+        // Vollbild: ohne Menü, „Weiter“ bleibt; Escape beendet es
+        await _auslosung.Vollbild.ClickAsync();
+        await Expect(_auslosung.Menue).ToBeHiddenAsync();
+        await Expect(_auslosung.Weiter).ToBeVisibleAsync();
+        await Expect(_auslosung.Vollbild).ToHaveAttributeAsync("aria-pressed", "true");
+        await Seite.Keyboard.PressAsync("Escape");
+        await Expect(_auslosung.Menue).ToBeVisibleAsync();
+        await Expect(_auslosung.Vollbild).ToHaveAttributeAsync("aria-pressed", "false");
+        await _auslosung.Vollbild.ClickAsync();
+        await Expect(_auslosung.Menue).ToBeHiddenAsync();
+
         // K1: Einmal klicken, dann nur noch die Eingabetaste; „Weiter“ ist während jedes Schritts gesperrt und behält
         // trotzdem den Fokus. Gedrückt wird erst, wenn er wieder frei ist: Ein Druck in der Sperre ginge ins Leere.
         await _auslosung.Weiter.ClickAsync();
@@ -86,10 +97,11 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
         await Expect(_auslosung.TvFortschritt).Not.ToHaveTextAsync($"0 / {gesamt}");
         await Expect(_auslosung.TvFortschritt).Not.ToHaveTextAsync($"1 / {gesamt}");
 
-        // K3: Der Rest sofort; die Auslosung stand schon vor der Ziehung fest
+        // K3: Der Rest sofort; die Auslosung stand schon vor der Ziehung fest. Mit der Ziehung endet das Vollbild.
         await _auslosung.Befehl("ZiehungRestAnzeigen").ClickAsync();
         await Expect(_auslosung.TvAnzeige).ToHaveCountAsync(0);
         await Expect(_auslosung.ErgebnisTeams).ToHaveCountAsync(TEAMS);
+        await Expect(_auslosung.Menue).ToBeVisibleAsync();
         (await server.SpieleAsync(turnier)).Should().Be(12);
     }
 

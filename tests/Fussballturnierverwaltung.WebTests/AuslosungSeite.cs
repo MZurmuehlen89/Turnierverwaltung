@@ -41,6 +41,11 @@ public sealed class AuslosungSeite(IPage seite)
 
     public ILocator Weiter => Befehl("ZiehungWeiter");
 
+    /// <summary>Vollbild der Ziehung, im TV-Banner wie bei der Ziehung von Hand.</summary>
+    public ILocator Vollbild => seite.GetByTestId("Ziehung.Vollbild");
+
+    public ILocator Menue => seite.GetByTestId("Hauptfenster.Menue");
+
     /// <summary>„TV-Modus“ → „Mit TV-Modus“ bzw. „Mit TV-Modus manuell“; wartet, bis das Banner steht.</summary>
     public async Task TvModusStartenAsync(bool manuell)
     {
