@@ -73,6 +73,10 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     public bool HatInstanz => AktuelleInstanz is not null;
 
+    /// <summary>Die Runden eines anderen Turniers werden gerade geladen (die Web-Seite zeigt solange keine alten). Beim
+    /// Neuladen desselben Turniers nach Speichern oder Abbrechen bleibt die Liste stehen.</summary>
+    public bool IstLadend { get; private set => SetProperty(ref field, value); }
+
     /// <summary>Status-Gating (Issue #297): Rundenstruktur/Übergänge sind nur bearbeitbar, solange das Turnier
     /// noch keine echten Teilnehmer/Ergebnisse hat (Status Geplant oder Vorlage) — analog WPF-Original
     /// <c>TurnierDefinitionViewModel.RundenTabAktiv</c>, um erweitert um den Vorlage-Status.</summary>
@@ -246,6 +250,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         using var vorgang = _logger.Vorgang($"Runden: Turnier setzen (Instanz {instanz?.Id})");
         var auswahl = AuswahlMerken();
 
+        IstLadend = instanz is not null && instanz.Id != AktuelleInstanz?.Id;
         AktuelleInstanz = instanz;
         SperreMelden();
         var meineId = instanz?.Id ?? -1;
@@ -276,6 +281,10 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         catch (Exception ex)
         {
             Fehlermeldung = ex.Message;
+        }
+        finally
+        {
+            if (_ladevorgangLaufendFuer == meineId) IstLadend = false;
         }
     }
 

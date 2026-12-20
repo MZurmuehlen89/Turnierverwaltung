@@ -105,8 +105,6 @@ public class TurniereSeiteTests
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.GastgeberAuswahl']").Should().BeEmpty());
     }
 
-    // ── Aufbau ────────────────────────────────────────────────────────────────
-
     // ── Reiter (#816 K1) ──────────────────────────────────
 
     private const string RUNDEN_REITER = "[data-testid='Turniere.Reiter.Runden']";
@@ -163,6 +161,8 @@ public class TurniereSeiteTests
         seite.WaitForAssertion(() => seite.Find("[data-testid='Runden.Formular'] .hinweis").TextContent
             .Should().Be("Bitte zuerst ein Turnier im Turnierkopf speichern."));
     }
+
+    // ── Aufbau ────────────────────────────────────────────────────────────────
 
     private static TurnierInstanz Turnier(string name, TurnierStatus status = TurnierStatus.Geplant) =>
         new() { Name = name, Status = status, SaisonOderJahr = "2026" };

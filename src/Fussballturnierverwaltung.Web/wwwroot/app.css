@@ -439,6 +439,18 @@ textarea.feld-eingabe { resize: vertical; }
 .haken { display: flex; gap: 8px; align-items: center; }
 .klappbereich-inhalt .feldreihe > .zeilenliste { flex: 1 1 220px; }
 
+/* Runden (#816) */
+.runden-bereich { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.runden-liste { flex: 1 1 200px; max-width: 260px; min-width: 0; }
+.runden-liste .auswahlliste { max-height: none; border: 0; padding: 0; }
+.runden-formular { flex: 999 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.runde-kopf { display: flex; gap: 8px; }
+.runde-kopf .listenzeile-name { flex: 1; min-width: 0; }
+.runde-fehler { color: var(--mud-palette-error); font-weight: 600; font-size: 12px; }
+.warnzeichen { color: var(--mud-palette-warning); }
+.sperrhinweis { margin: 0; padding: 8px 12px; border: 1px solid var(--mud-palette-lines-inputs); border-left: 4px solid var(--mud-palette-warning); border-radius: 6px; font-size: 13px; }
+@media (max-width: 760px) { .runden-liste { max-width: none; } }
+
 .klappbereich-fehler { margin-left: auto; font-size: 12px; color: var(--mud-palette-error); }
 
 /* Landes-Quoten (#799): sechs Spalten; schmal wird die Tabelle seitlich gerollt */

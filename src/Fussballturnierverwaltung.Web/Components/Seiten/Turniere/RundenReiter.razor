@@ -1,8 +1,74 @@
 @inherits VmKomponente<RundenViewModel>
+@using Fussballturnierverwaltung.Praesentation.Anzeige
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
 
-@* Reiter "Runden" der Turniere-Seite (#816). Die Logik liegt im RundenViewModel, das auch die WinUI-Seite nutzt. *@
+@* Reiter "Runden" der Turniere-Seite (#816): Meldungen oben, darunter Rundenliste und Formular nebeneinander, schmal
+   untereinander. Die Logik liegt im RundenViewModel, das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
 @if (!ViewModel.HatInstanz)
 {
     <p class="hinweis">Bitte zuerst ein Turnier im Turnierkopf speichern.</p>
+}
+else
+{
+    @if (!ViewModel.RundenBearbeitbar)
+    {
+        <p class="sperrhinweis" data-testid="Runden.Sperrhinweis">Nur für Turniere mit Status „Geplant“ oder „Vorlage“ bearbeitbar.</p>
+    }
+    <CascadingValue Value="_sprung" IsFixed="true">
+        <MeldungsLeiste Kennung="Runden" Fehlermeldung="@ViewModel.Fehlermeldung" Fehler="ViewModel.RundenFehler"
+                        SprungVorbereiten="ViewModel.SprungVorbereitenCommand" />
+
+        @if (ViewModel.IstLadend)
+        {
+            @foreach (var breite in _platzhalterBreiten)
+            {
+                <div class="platzhalter-zeile" style="width: @breite" aria-hidden="true"></div>
+            }
+        }
+        else
+        {
+            <div class="runden-bereich">
+                <div class="runden-liste">
+                    <AuswahlListe T="RundeZeile" Kennung="Runden.Liste" Bezeichnung="Runden" Eintraege="ViewModel.Runden"
+                                  Ausgewaehlt="ViewModel.AusgewaehlteRunde" AusgewaehltChanged="r => ViewModel.AusgewaehlteRunde = r"
+                                  LeerText="@(ViewModel.RundenBearbeitbar ? "Noch keine Runden. „Neu“ legt die erste an." : "Noch keine Runden.")">
+                        <EintragVorlage Context="runde">
+                            <div class="runde-kopf">
+                                <span class="listenzeile-name" data-testid="Runden.ListeName">@runde.Name</span>
+                                @if (runde.HatFehler)
+                                {
+                                    <span class="runde-fehler" title="Fehler in dieser Runde – Einzelheiten in der Meldungsleiste">
+                                        <span aria-hidden="true">⚠</span> <span data-testid="Runden.ListeFehler">@runde.FehlerAnzahl</span>
+                                        <span class="nur-vorlesen">Fehler</span>
+                                    </span>
+                                }
+                            </div>
+                            <div class="nebentext">@RundenTexte.Rundenart(runde.Rundenart) · @runde.EingangsMannschaftsanzahl→@runde.AusgangsMannschaftsanzahl</div>
+                            @if (runde.HatMarke)
+                            {
+                                <div class="nebentext" data-testid="Runden.ListeMarke">@runde.Marke</div>
+                            }
+                            @if (runde.HatUnstimmigkeit)
+                            {
+                                <div class="nebentext"><span class="warnzeichen" aria-hidden="true">⚠</span> @runde.UnstimmigkeitText</div>
+                            }
+                        </EintragVorlage>
+                    </AuswahlListe>
+                </div>
+                <div class="runden-formular">
+                    @if (!ViewModel.FormularSichtbar)
+                    {
+                        <p class="hinweis" data-testid="Runden.Formular.Hinweis">Runde auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+                    }
+                </div>
+            </div>
+        }
+    </CascadingValue>
+}
+
+@code {
+    private static readonly string[] _platzhalterBreiten = ["70%", "55%", "80%", "60%"];
+
+    private readonly SprungKontext _sprung = new();
 }
