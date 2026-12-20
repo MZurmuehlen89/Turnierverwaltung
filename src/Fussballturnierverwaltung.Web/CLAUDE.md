@@ -56,6 +56,8 @@ nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, 
 
 **Runden (#816):** Gesperrt (Turnier läuft) wird **je Bereich** per `<fieldset disabled>`, nicht je Feld und nicht ums ganze Formular: Klappbereiche und Regelauswahl bleiben bedienbar. Zeigt ein Formular nur einen Teil der gemeldeten Felder (gewählte Runde, offene Regel), bekommt `MeldungsLeiste` `SprungVorbereiten`: Es wählt zuerst, die Leiste gibt dann das Zeichnen frei (`Task.Yield`) und sucht die Meldung neu (die Prüfung legt neue Instanzen an). Ein Feld nimmt mehrere Meldungsschlüssel mit Komma (`Feld="PlatzierungVon,PlatzierungBis"`). `HakenFeld` bindet mit `@bind:get/@bind:set`, damit ein vom ViewModel abgelehnter Haken zurückspringt. Zeilen mit eigenem ViewModel (`RegelZeile`) sind eigene `VmKomponente`n.
 
+**Vorbelegung (#800):** Gezogen wird ein Objekt in der Komponente, der Browser trägt keine Daten. `AuswahlListe` bietet wahlweise `Aktiviert` (Doppelklick/Eingabetaste) und `ZiehenBeginnt`/`ZiehenEndet` (Zeilen dann `data-ziehbar`); ein Ablageziel trägt `data-ablage`, das JS setzt beim Überfahren `data-ablage-aktiv` ohne Weg zum Server (kein Klassenwechsel, Klassen verwaltet Blazor). Vor Neuladen/Schließen warnt `MainViewModel.WarntVorSchliessen` = ungespeichert **oder** `IVerlierbareEingaben` (Eingaben mit eigener Rückfrage, die nicht als „Ungespeichert“ angezeigt werden). Listen wie `Gruppen`/`KoPaarungen` beobachtet der `VmBeobachter` nicht; neu gezeichnet wird, weil jeder Zug `BelegungVollstaendig` meldet.
+
 ## CSS
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist

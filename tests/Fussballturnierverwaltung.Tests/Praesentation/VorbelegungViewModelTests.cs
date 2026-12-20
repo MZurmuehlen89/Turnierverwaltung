@@ -188,7 +188,7 @@ public class VorbelegungViewModelTests
             vm.Workspace!.IstLadend.Should().BeTrue("das Laden wartet noch");
         }
         using (await vm.DbContextSchutz.BetretenAsync())
-            vm.Workspace!.IstLadend.Should().BeFalse();
+            vm.Workspace.IstLadend.Should().BeFalse();
     }
 
     [Theory]

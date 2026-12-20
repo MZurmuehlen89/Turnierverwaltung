@@ -69,11 +69,11 @@
     });
     // Das Ziel unter dem Zeiger trägt data-ablage-aktiv, ohne Weg zum Server (CSS hebt es hervor). Kein Klassenwechsel:
     // Die Klassen verwaltet Blazor.
-    let abgelegtAuf = null;
+    let markiertesZiel = null;
     const ablageMarkieren = (ziel) => {
-        if (abgelegtAuf === ziel) return;
-        abgelegtAuf?.removeAttribute("data-ablage-aktiv");
-        abgelegtAuf = ziel;
+        if (markiertesZiel === ziel) return;
+        markiertesZiel?.removeAttribute("data-ablage-aktiv");
+        markiertesZiel = ziel;
         ziel?.setAttribute("data-ablage-aktiv", "");
     };
     const ablageZiel = (element) => element instanceof Element ? element.closest("[data-ablage]") : null;
@@ -84,7 +84,7 @@
         if (ziel) ereignis.preventDefault();
     });
     document.addEventListener("dragleave", (ereignis) => {
-        if (abgelegtAuf && !abgelegtAuf.contains(ereignis.relatedTarget)) ablageMarkieren(null);
+        if (markiertesZiel && !markiertesZiel.contains(ereignis.relatedTarget)) ablageMarkieren(null);
     });
     document.addEventListener("drop", (ereignis) => {
         ablageMarkieren(null);
