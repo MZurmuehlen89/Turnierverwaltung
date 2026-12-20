@@ -52,23 +52,23 @@ public sealed partial class TeilnehmerpoolAnsicht : UserControl
     {
         var drag = _pendingDrag;
         _pendingDrag = null;
-        if (ViewModel is { } viewModel && drag is { AusPool: true })
-            await viewModel.HerausnehmenAsync(drag.Value.Teilnehmer);
+        if (ViewModel is { } viewModel && drag is { } gezogen)
+            await viewModel.VerschiebenAsync(gezogen.Teilnehmer, gezogen.AusPool, nachPool: false);
     }
 
     private async void PoolListView_Drop(object sender, DragEventArgs e)
     {
         var drag = _pendingDrag;
         _pendingDrag = null;
-        if (ViewModel is { } viewModel && drag is { AusPool: false })
-            await viewModel.AufnehmenAsync(drag.Value.Teilnehmer);
+        if (ViewModel is { } viewModel && drag is { } gezogen)
+            await viewModel.VerschiebenAsync(gezogen.Teilnehmer, gezogen.AusPool, nachPool: true);
     }
 
     private async void Liste_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         if (ViewModel is not { } viewModel || sender is not ListView { SelectedItem: TeilnehmerpoolZeile zeile }) return;
         e.Handled = true;
-        await TauschenAsync(viewModel, IstPoolListe(sender), [zeile.Teilnehmer]);
+        await viewModel.TauschenAsync(IstPoolListe(sender), [zeile.Teilnehmer]);
     }
 
     private void Liste_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -82,12 +82,9 @@ public sealed partial class TeilnehmerpoolAnsicht : UserControl
         {
             Text = ausPool ? "Aus dem Teilnehmerpool nehmen" : "In den Teilnehmerpool aufnehmen",
         };
-        eintrag.Click += async (_, _) => await TauschenAsync(viewModel, ausPool, ausgewaehlt);
+        eintrag.Click += async (_, _) => await viewModel.TauschenAsync(ausPool, ausgewaehlt);
         var menue = new MenuFlyout();
         menue.Items.Add(eintrag);
         menue.ShowAt(ziel);
     }
-
-    private static Task TauschenAsync(TeilnehmerpoolViewModel viewModel, bool ausPool, IReadOnlyList<TeilnehmerAnzeige> teilnehmer) =>
-        ausPool ? viewModel.HerausnehmenAsync(teilnehmer) : viewModel.AufnehmenAsync(teilnehmer);
 }

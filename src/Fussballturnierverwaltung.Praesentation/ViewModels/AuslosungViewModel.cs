@@ -11,6 +11,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -45,6 +46,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly AuslosungsTeilnehmerpool _teilnehmerpool;
     private readonly IDialogService _dialogService;
     private readonly Zufallsquelle _zufallsquelle;
+    private readonly ZiehungsFaehigkeit _ziehungsanzeige;
+    private readonly Ladezaehler _laden;
     private readonly ILogger<AuslosungViewModel> _logger;
 
     private TurnierInstanz? _instanz;
@@ -122,16 +125,17 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // ── Auslosung-Detail ──────────────────────────────────────────────────────
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ZeigtHinweis))]
-    [NotifyCanExecuteChangedFor(nameof(AuslosungAusfuehrenCommand))]
     [NotifyCanExecuteChangedFor(nameof(AuslosungZuruecksetzenCommand))]
     private bool _detailAktiv;
 
+    /// <summary>Ein Turnier, eine Auslosung oder ihr Detail werden geladen (#801).</summary>
+    public bool IstLadend => _laden.Laeuft;
+
     /// <summary>Platzhalter-Hinweistext ("Turnier und Runde wählen …") — nur solange weder Neu-Formular
-    /// noch Detail-Workspace aktiv sind, damit sich nichts überlappt.</summary>
-    public bool ZeigtHinweis => !NeuFormAktiv && !DetailAktiv;
+    /// noch Detail-Workspace aktiv sind und nichts geladen wird, damit sich nichts überlappt.</summary>
+    public bool ZeigtHinweis => !NeuFormAktiv && !DetailAktiv && !IstLadend;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AuslosungAusfuehrenCommand))]
     [NotifyPropertyChangedFor(nameof(ZeigeBasisdaten))]
     private bool _istBearbeitbar;
 
@@ -140,7 +144,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     [NotifyPropertyChangedFor(nameof(DetailAuslosungsartWarnung))]
     [NotifyPropertyChangedFor(nameof(DetailAnzahlLostoepfeBearbeitbar))]
     [NotifyPropertyChangedFor(nameof(DetailAuslosungsartAusgewaehlt))]
-    [NotifyCanExecuteChangedFor(nameof(AuslosungAusfuehrenCommand))]
     private Auslosungsart _detailAuslosungsart;
 
     /// <summary>Gecacht, siehe <see cref="NeueAuslosungViewModel.AuslosungsartOptionen"/> — aktualisiert in <see cref="LadeDetailAsync"/>.</summary>
@@ -287,7 +290,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             Aktionen =
             [
                 new RibbonAktion { Header = "Auslosung durchführen", AutomationId = "Befehlsleiste.AuslosungDurchfuehren", Befehl = AuslosungAusfuehrenCommand, Symbol = Symbol.Starten },
-                .. (IstHandZiehungsart ? Array.Empty<RibbonAktion>() : [TvModusAktion()]),
+                .. (TvModusAnbieten ? [TvModusAktion()] : Array.Empty<RibbonAktion>()),
                 // Bewusst am Gruppenende statt direkt neben "Auslosung durchführen" — beide sind zwar nie zugleich
                 // aktiv (bearbeitbar vs. abgeschlossen), sollen aber auch optisch nicht nebeneinander liegen.
                 new RibbonAktion { Header = "Zurücksetzen", AutomationId = "Befehlsleiste.AuslosungZuruecksetzen", Befehl = AuslosungZuruecksetzenCommand, Symbol = Symbol.Erneuern },
@@ -360,6 +363,16 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private bool IstHandZiehungsart => _auslosungDetail?.Auslosungsart == Auslosungsart.Manuell;
 
+    // Die Ziehung von Hand ist selbst die Ziehung, darum bei „Manuell“ kein TV-Modus (#482).
+    private bool TvModusAnbieten => _ziehungsanzeige.Vorhanden && !IstHandZiehungsart;
+
+    /// <summary>Warum „Auslosung durchführen“ hier nicht geht: Die Oberfläche hat keine Ziehungsanzeige, bei „Manuell“ ist
+    /// sie aber der einzige Weg (#801). <c>null</c>, wenn nichts dagegen spricht.</summary>
+    public string? DurchfuehrenSperrgrund =>
+        DetailAktiv && IstBearbeitbar && IstHandZiehungsart && !_ziehungsanzeige.Vorhanden
+            ? "Die Ziehung von Hand gibt es hier noch nicht. Bitte in der Desktop-App durchführen."
+            : null;
+
     /// <summary>Direkte Buttons statt Flyout (#364): während der Live-Ziehung ständig gebraucht. Beide stehen in
     /// beiden TV-Modi da, damit die Leiste gleich bleibt — "Weiter" ist in der automatischen Ziehung lediglich
     /// deaktiviert (wartet nie auf einen Klick).</summary>
@@ -386,6 +399,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         TeilnehmerpoolVorbelegung poolVorbelegung,
         IDialogService dialogService,
         Zufallsquelle zufallsquelle,
+        ZiehungsFaehigkeit ziehungsanzeige,
         ILogger<AuslosungViewModel> logger)
 #pragma warning restore S107
     {
@@ -397,6 +411,12 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         _teilnehmerpool = teilnehmerpool;
         _dialogService = dialogService;
         _zufallsquelle = zufallsquelle;
+        _ziehungsanzeige = ziehungsanzeige;
+        _laden = new Ladezaehler(() =>
+        {
+            OnPropertyChanged(nameof(IstLadend));
+            OnPropertyChanged(nameof(ZeigtHinweis));
+        });
         _logger = logger;
         Arbeitsbereich = new LostopfArbeitsbereichViewModel(this, auslosungService, ranglisteService, befuellung, dialogService);
         _regeln = new AuslosungsRegelnViewModel(auslosungService, () => DbContextSchutz, meldung => Fehlermeldung = meldung);
@@ -443,6 +463,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         Ziehung.Beenden();
         HandZiehung.Beenden();
+        // Dasselbe Turnier erneut (Reiterwechsel) zeigt keinen Platzhalter
+        using var laden = instanz is not null && instanz.Id != _instanz?.Id ? _laden.Beginnen() : null;
         _instanz = instanz;
         _teilnehmerpool.Zuruecksetzen();
         Teilnehmerpool.Leeren();
@@ -521,6 +543,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             // meldete die Seite schon nach dem ersten Laden „Bereit“, und eine Pool-Änderung in dieser Zeit verwarf das
             // abschließende Neuladen (#631, Wackler TeilnehmerpoolTests)
             using var vorgang = _logger.Vorgang($"Auslosung anlegen (Runde {runde.Id})", "Auslosung wird angelegt …");
+            using var laden = _laden.Beginnen();
             try
             {
                 var neu = await _auslosungService.ErstellenAsync(NeuFormular.Eingabe(_instanz.Id, runde));
@@ -615,7 +638,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     /// <summary>Ribbon-Unteraktion (Flyout "TV-Modus"): führt wie der Hauptbutton sofort aus, aber mit
     /// TV-Modus-Ziehungsanimation (automatischer Schrittablauf).</summary>
-    [RelayCommand(CanExecute = nameof(KannAuslosungAusfuehren))]
+    [RelayCommand(CanExecute = nameof(KannMitTvModus))]
     private async Task AuslosungMitTvModusAusfuehren()
     {
         await AuslosungDurchfuehrenAsync(ZiehungsArt.Automatisch);
@@ -623,7 +646,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     /// <summary>Ribbon-Unteraktion (Flyout "TV-Modus"): führt wie der Hauptbutton sofort aus, aber mit
     /// TV-Modus-Ziehungsanimation im manuellen Schrittmodus (Klick je Schritt).</summary>
-    [RelayCommand(CanExecute = nameof(KannAuslosungAusfuehren))]
+    [RelayCommand(CanExecute = nameof(KannMitTvModus))]
     private async Task AuslosungMitTvModusManuellAusfuehren()
     {
         await AuslosungDurchfuehrenAsync(ZiehungsArt.Manuell);
@@ -811,7 +834,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         OnPropertyChanged(nameof(ZeigeBasisdaten));
         OnPropertyChanged(nameof(RibbonZusatzGruppen));
         HandZiehungAbbrechenCommand.NotifyCanExecuteChanged();
-        AuslosungAusfuehrenCommand.NotifyCanExecuteChanged();
+        AusfuehrbarkeitMelden();
     }
 
     private Task<bool> ErgebnisVerlustBestaetigtAsync(int rundeId) =>
@@ -929,6 +952,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     /// Aktion selbst geladen sein.</summary>
     private async Task AusgewaehltesDetailLadenAsync(int auslosungId)
     {
+        // Schon während des Wartens auf eine laufende Aktion gilt „lädt“, solange nichts anderes zu sehen ist
+        using var laden = DetailAktiv ? null : _laden.Beginnen();
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (AusgewaehlteAuslosung?.Id != auslosungId) return;
         if (DetailAktiv && _auslosungDetail?.Id == auslosungId) return;
@@ -990,6 +1015,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         DetailAnzahlLostoepfe = Math.Max(1, detail.Lostoepfe.Count);
 
         // Bei „Manuell“ ohne TV-Modus (#482).
+        AusfuehrbarkeitMelden();
         OnPropertyChanged(nameof(RibbonZusatzGruppen));
 
         AuslosungKopfzeile = $"{detail.Name}  ·  {detail.TurnierRunde.Name}  ·  " +
@@ -1037,11 +1063,27 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public bool HatUngespeicherteAenderungen => NeuFormAktiv || IstDetailDirty;
     private bool KannLoeschen()  => AusgewaehlteAuslosung is not null && !NeuFormAktiv;
 
-    private bool KannAuslosungAusfuehren()             => DetailAktiv && IstBearbeitbar && !HandZiehung.Laeuft;
+    private bool KannAuslosungAusfuehren()             =>
+        DetailAktiv && IstBearbeitbar && !HandZiehung.Laeuft && DurchfuehrenSperrgrund is null;
+    private bool KannMitTvModus()                      => KannAuslosungAusfuehren() && TvModusAnbieten;
     private bool KannAuslosungZuruecksetzen()           => DetailAktiv && IstAbgeschlossen && !Ziehung.AnimationLaeuft;
 
-    partial void OnDetailAktivChanged(bool value)    => BearbeitbarWeitergeben();
-    partial void OnIstBearbeitbarChanged(bool value) => BearbeitbarWeitergeben();
+    partial void OnDetailAktivChanged(bool value)    => BearbeitenUndAusfuehrenNachziehen();
+    partial void OnIstBearbeitbarChanged(bool value) => BearbeitenUndAusfuehrenNachziehen();
+
+    private void BearbeitenUndAusfuehrenNachziehen()
+    {
+        BearbeitbarWeitergeben();
+        AusfuehrbarkeitMelden();
+    }
+
+    private void AusfuehrbarkeitMelden()
+    {
+        OnPropertyChanged(nameof(DurchfuehrenSperrgrund));
+        AuslosungAusfuehrenCommand.NotifyCanExecuteChanged();
+        AuslosungMitTvModusAusfuehrenCommand.NotifyCanExecuteChanged();
+        AuslosungMitTvModusManuellAusfuehrenCommand.NotifyCanExecuteChanged();
+    }
 
     private void BearbeitbarWeitergeben()
     {

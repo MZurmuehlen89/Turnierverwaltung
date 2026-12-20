@@ -108,10 +108,7 @@ public sealed partial class AuslosungPage : UserControl
         var viewModel = ViewModel;
         if (viewModel is null || sender is not ListView lv || lv.SelectedItem is not TeilnehmerAnzeige team) return;
 
-        var ersterTopf = viewModel.Arbeitsbereich.Lostoepfe.OrderBy(l => l.Reihenfolge).FirstOrDefault();
-        if (ersterTopf is null) return;
-
-        await viewModel.Arbeitsbereich.TeilnehmerZuTopfHinzufuegenAsync(ersterTopf.Id, team);
+        await viewModel.Arbeitsbereich.InErstenTopfAsync([team]);
         e.Handled = true;
     }
 
@@ -157,7 +154,7 @@ public sealed partial class AuslosungPage : UserControl
 
         var drag = _pendingDrag;
         _pendingDrag = null;
-        if (drag is null || drag.Value.QuellTopfId == topf.Id) return;
+        if (drag is null) return;
 
         await viewModel.Arbeitsbereich.TeilnehmerZuTopfVerschiebenAsync(drag.Value.Teilnehmer, drag.Value.QuellTopfId, topf.Id);
     }

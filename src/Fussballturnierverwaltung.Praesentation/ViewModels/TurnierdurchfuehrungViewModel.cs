@@ -24,7 +24,8 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 ///
 /// Vier Fach-Tabs: #300 (Auslosung), #301 (Spielplan &amp; Baum), #302 (Simulation), #327 (Statistik).
 /// </summary>
-public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild
+public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild,
+    IVerlierbareEingaben
 {
     private readonly IDialogService _dialogService;
     private readonly ILogger<TurnierdurchfuehrungViewModel> _logger;
@@ -35,6 +36,9 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
     public StatistikViewModel StatistikTab { get; }
 
     public TurnierTabKoordinator TabKoordinator { get; }
+
+    /// <summary>Bis das erste Turnier geladen ist: Vorher wäre „Kein Turnier gewählt“ falsch (#801).</summary>
+    public bool IstLadend { get; private set => SetProperty(ref field, value); } = true;
 
 #pragma warning disable S107 // setzt die vier Reiter der Turnierdurchführung unter einer Turnierauswahl zusammen (#513)
     public TurnierdurchfuehrungViewModel(
@@ -56,6 +60,12 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         StatistikTab = statistikTab;
 
         TabKoordinator = new TurnierTabKoordinator(service, [AuslosungTab, SpielplanUndBaumTab, SimulationTab, StatistikTab], turnierAuswahlService);
+
+        AuslosungTab.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AuslosungViewModel.ZeigeUngespeichertenPool))
+                OnPropertyChanged(nameof(HatVerlierbareEingaben));
+        };
 
         // Aktionen aller Reiter reihen sich hinter Turnier-/Reiterwechsel ein und umgekehrt (#413, #415).
         AuslosungTab.DbContextSchutz = TabKoordinator.DbContextSchutz;
@@ -136,6 +146,12 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
     public override async Task AktivierenAsync()
     {
+        try { await ErstmalsLadenAsync(); }
+        finally { IstLadend = false; }
+    }
+
+    private async Task ErstmalsLadenAsync()
+    {
         await AuslosungTab.RanglistenLadenAsync();
         await TabKoordinator.AktivierenAsync();
 
@@ -210,6 +226,10 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
     public bool HatUngespeicherteAenderungen
         => (TabKoordinator.AktivesTab as IHatUngespeicherteAenderungen)?.HatUngespeicherteAenderungen ?? false;
+
+    /// <summary>Ein geänderter Teilnehmerpool zählt nicht als „ungespeichert“ (die Seite fragt selbst), ginge aber beim
+    /// Schließen des Browsers verloren (#801).</summary>
+    public bool HatVerlierbareEingaben => AuslosungTab.ZeigeUngespeichertenPool;
 
     public Task<bool> VerlassenBestaetigenAsync() => AuslosungTab.VerlassenBestaetigtAsync();
 }

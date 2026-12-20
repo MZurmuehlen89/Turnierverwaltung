@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ internal sealed class ViewModelUmgebung : IDisposable
         // Die Dienste, die in der App DienstRegistrierung (WinUi) beisteuert.
         dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
         dienste.AddSingleton(TestZufall.Folge());
+        dienste.AddSingleton(new ZiehungsFaehigkeit(Vorhanden: true));
         dienste.AddSingleton<IDialogService>(Dialog);
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

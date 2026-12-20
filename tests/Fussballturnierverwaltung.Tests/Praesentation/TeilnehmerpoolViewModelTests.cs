@@ -98,6 +98,35 @@ public class TeilnehmerpoolViewModelTests
     }
 
     [Fact]
+    public async Task Verschieben_InDieselbeListe_AendertNichts_InDieAndereTauscht()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (pool, _) = await PoolZeigenAsync(umgebung);
+        var deutscher = ImPool(pool, DEUTSCHLAND)[0];
+
+        await pool.VerschiebenAsync([deutscher], vonPool: true, nachPool: true);
+        pool.PoolAnzahl.Should().Be(4);
+
+        await pool.VerschiebenAsync([deutscher], vonPool: true, nachPool: false);
+        pool.PoolAnzahl.Should().Be(3);
+
+        await pool.TauschenAsync(ausPool: false, [deutscher]);
+        pool.PoolAnzahl.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Bearbeitbar_ZeigtDenStandDesElternViewModels()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (pool, _) = await PoolZeigenAsync(umgebung);
+        pool.Bearbeitbar.Should().BeTrue();
+
+        pool.BearbeitbarSetzen(false);
+
+        pool.Bearbeitbar.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task QuoteAnklicken_FiltertBeideListenAufDasLand_ZweiterKlickHebtAuf()
     {
         using var umgebung = new ViewModelUmgebung();

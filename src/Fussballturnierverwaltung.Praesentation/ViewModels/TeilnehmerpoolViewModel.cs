@@ -57,7 +57,6 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
     private Dictionary<int, string> _topfJeMannschaft = [];
     private int? _auslosungId;
     private int? _ranglisteId;
-    private bool _bearbeitbar;
 
     public TeilnehmerpoolViewModel(ITeilnehmerpoolKontext kontext, TeilnehmerpoolVorbelegung vorbelegung)
     {
@@ -152,9 +151,11 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
         Aktualisieren();
     }
 
+    public bool Bearbeitbar { get; private set => SetProperty(ref field, value); }
+
     public void BearbeitbarSetzen(bool bearbeitbar)
     {
-        _bearbeitbar = bearbeitbar;
+        Bearbeitbar = bearbeitbar;
         NeuVorbelegenCommand.NotifyCanExecuteChanged();
     }
 
@@ -171,7 +172,15 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
         Aktualisieren();
     }
 
-    // ── Tausch (aus dem Code-Behind: Doppelklick, Ziehen, Rechtsklick) ──────────
+    // ── Tausch (Doppelklick, Ziehen, Rechtsklick bzw. Zielzeile) ──────────────
+
+    /// <summary>Aus der Pool-Liste heraus oder aus „Weitere verfügbar“ hinein.</summary>
+    public Task TauschenAsync(bool ausPool, IReadOnlyList<TeilnehmerAnzeige> teilnehmer) =>
+        ausPool ? HerausnehmenAsync(teilnehmer) : AufnehmenAsync(teilnehmer);
+
+    /// <summary>Ziehen zwischen den Listen: in dieselbe Liste geschieht nichts.</summary>
+    public Task VerschiebenAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, bool vonPool, bool nachPool) =>
+        vonPool == nachPool ? Task.CompletedTask : TauschenAsync(vonPool, teilnehmer);
 
     public Task AufnehmenAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer) =>
         Aendern(teilnehmer, (pool, id) => pool.Add(id));
@@ -189,11 +198,11 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
         return _kontext.PoolGeaendertAsync([.. _topfJeMannschaft.Keys.Where(id => !_pool.Contains(id))]);
     }
 
-    private bool KannNeuVorbelegen() => _bearbeitbar && Aktiv;
+    private bool KannNeuVorbelegen() => Bearbeitbar && Aktiv;
 
     private Task Aendern(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, Func<HashSet<int>, int, bool> aenderung)
     {
-        if (!_bearbeitbar || !Aktiv) return Task.CompletedTask;
+        if (!Bearbeitbar || !Aktiv) return Task.CompletedTask;
         var geaendert = teilnehmer.Select(t => t.MannschaftId).OfType<int>().Where(id => aenderung(_pool, id)).ToList();
         if (geaendert.Count == 0) return Task.CompletedTask;
         Aktualisieren();

@@ -54,6 +54,7 @@ public static class DienstRegistrierung
         // disposed und ein Scoped-Service die Auswahl beim Menüwechsel sofort verlieren würde.
         services.AddSingleton<AusgewaehlteTurnierInstanzService>();
         services.AddSingleton(zufallsquelle);
+        services.AddSingleton(new ZiehungsFaehigkeit(Vorhanden: true));
         services.AddSingleton<IThemeSpeicher, EinstellungenThemeSpeicher>();
         services.AddSingleton<ThemeService>();
         // MainWindow braucht die konkrete Klasse (XamlRoot, Fenster); die ViewModels dieselbe Instanz als Schnittstelle (#610).

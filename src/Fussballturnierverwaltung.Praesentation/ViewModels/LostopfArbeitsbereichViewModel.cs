@@ -41,7 +41,6 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
     private readonly RanglisteService _ranglisteService;
     private readonly LostopfBefuellung _befuellung;
     private readonly IDialogService _dialogService;
-    private bool _bearbeitbar;
     private bool _befuellenGesperrt;
 
     public LostopfArbeitsbereichViewModel(
@@ -172,10 +171,14 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
         AlleRanglisten = new ObservableCollection<Rangliste>(ranglisten);
     }
 
-    /// <summary>Ob die Töpfe der offenen Auslosung verändert werden dürfen (Detail offen und nicht abgeschlossen).</summary>
+    /// <summary>Ob die Töpfe der offenen Auslosung verändert werden dürfen (Detail offen, weder abgeschlossen noch
+    /// abgebrochen).</summary>
+    public bool Bearbeitbar { get; private set => SetProperty(ref field, value); }
+
     public void BearbeitbarSetzen(bool bearbeitbar)
     {
-        _bearbeitbar = bearbeitbar;
+        Bearbeitbar = bearbeitbar;
+        TopfLeerenCommand.NotifyCanExecuteChanged();
         LostoepfeAutomatischBefuellenCommand.NotifyCanExecuteChanged();
         AlleToepfeZuruecksetzenCommand.NotifyCanExecuteChanged();
     }
@@ -325,12 +328,18 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
                     await _auslosungService.EintragAusLostopfEntfernenAsync(detail.Id, topfId, eintragId);
             });
 
+    /// <summary>Doppelklick in „Verfügbar“: in den ersten Lostopf.</summary>
+    public Task InErstenTopfAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer) =>
+        Lostoepfe.OrderBy(l => l.Reihenfolge).FirstOrDefault() is { } topf
+            ? TeilnehmerZuTopfHinzufuegenAsync(topf.Id, teilnehmer)
+            : Task.CompletedTask;
+
     /// <summary>Drag&amp;Drop aus einem Lostopf in einen anderen (Codebehind) —
     /// <see cref="TeilnehmerZuTopfHinzufuegenAsync(int, IReadOnlyList{TeilnehmerAnzeige})"/> allein reicht nicht:
     /// <c>MannschaftZuLostopfHinzufuegenAsync</c> lehnt eine bereits einem Lostopf zugeordnete Mannschaft ab, der
     /// Quell-Lostopf muss also zuerst geleert werden.</summary>
     public Task TeilnehmerZuTopfVerschiebenAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, int? vonTopfId, int nachTopfId) =>
-        teilnehmer.Count == 0
+        teilnehmer.Count == 0 || vonTopfId == nachTopfId
             ? Task.CompletedTask
             : ToepfeAendernAsync(async detail =>
             {
@@ -342,7 +351,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
                 }
             });
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(KannTopfLeeren))]
     private Task TopfLeeren(LostopfViewModel topf) =>
         ToepfeAendernAsync(detail => _auslosungService.LostopfLeerenAsync(detail.Id, topf.Id));
 
@@ -413,6 +422,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
         finally { _kontext.BefuellungLaeuft(false); }
     }
 
-    private bool KannLostoepfeAutomatischBefuellen() => _bearbeitbar && !_befuellenGesperrt;
-    private bool KannAlleToepfeZuruecksetzen()       => _bearbeitbar && Lostoepfe.Any(l => l.Teilnehmer.Count > 0);
+    private bool KannTopfLeeren()                    => Bearbeitbar;
+    private bool KannLostoepfeAutomatischBefuellen() => Bearbeitbar && !_befuellenGesperrt;
+    private bool KannAlleToepfeZuruecksetzen()       => Bearbeitbar && Lostoepfe.Any(l => l.Teilnehmer.Count > 0);
 }
