@@ -528,8 +528,13 @@ textarea.feld-eingabe { resize: vertical; }
 .fehler-meldung { margin: 0; color: var(--mud-palette-error); font-size: 13px; }
 .vorbelegung-raster { display: flex; gap: 16px; align-items: flex-start; }
 .vorbelegung-verfuegbar { flex: 0 0 220px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.vorbelegung-paarungen { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vorbelegung-paarungen { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
 .vorbelegung-paarung { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+/* Zu schmal für zwei Plätze nebeneinander: Heim, "vs", Auswärts untereinander, sonst bricht der Name im Wort um */
+@container (max-width: 340px) {
+    .vorbelegung-paarung { grid-template-columns: 24px minmax(0, 1fr); gap: 2px 8px; margin-bottom: 8px; }
+    .vorbelegung-paarung > :first-child { grid-row: span 3; }
+}
 .vorbelegung-gruppen { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .vorbelegung-gruppe { flex: 0 1 190px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
 .vorbelegung-platz { display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 36px; padding: 4px 8px; border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
