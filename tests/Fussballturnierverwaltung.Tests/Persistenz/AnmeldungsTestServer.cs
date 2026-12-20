@@ -55,11 +55,18 @@ internal sealed class AnmeldungsTestServer : IAsyncDisposable
                 await BeantwortenAsync(verbindung, _antworten[Math.Min(nummer, _antworten.Length) - 1]);
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (IstEndeDesTests(ex, _ende.IsCancellationRequested))
         {
             // Der Test ist zu Ende.
         }
     }
+
+    /// <summary>Bricht <see cref="DisposeAsync"/> ab, während gerade das nächste Annehmen startet, meldet .NET das
+    /// selten als <see cref="SocketException"/> statt als <see cref="OperationCanceledException"/> (#819). Ohne
+    /// angefordertes Ende bleibt derselbe Fehler ein Fehler.</summary>
+    internal static bool IstEndeDesTests(Exception ex, bool endeAngefordert) =>
+        ex is OperationCanceledException
+        || (endeAngefordert && ex is SocketException { SocketErrorCode: SocketError.OperationAborted });
 
     private async Task BeantwortenAsync(Socket verbindung, string antwort)
     {

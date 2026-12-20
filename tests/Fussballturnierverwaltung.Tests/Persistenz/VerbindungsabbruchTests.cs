@@ -44,6 +44,50 @@ public class VerbindungsabbruchTests
         await verbindung.OpenAsync();
     }
 
+    // #819: Bricht DisposeAsync ab, während der Server das nächste Annehmen startet, meldet .NET das selten als
+    // SocketException statt als OperationCanceledException.
+    [Fact]
+    public void TestServer_AnnahmeBeimAbbauAbgebrochen_GiltAlsEnde()
+    {
+        var fehler = Socketfehler(windows: 995, linux: 125);
+
+        fehler.SocketErrorCode.Should().Be(SocketError.OperationAborted);
+        IstEndeDesTests(fehler, endeAngefordert: true).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TestServer_AbbruchOhneAngefordertesEnde_BleibtFehler()
+        => IstEndeDesTests(Socketfehler(windows: 995, linux: 125), endeAngefordert: false).Should().BeFalse();
+
+    [Fact]
+    public void TestServer_AndererSocketfehlerBeimAbbau_BleibtFehler()
+    {
+        var fehler = Socketfehler(windows: 10054, linux: 104);
+
+        fehler.SocketErrorCode.Should().Be(SocketError.ConnectionReset);
+        IstEndeDesTests(fehler, endeAngefordert: true).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TestServer_EigenerFehler_SchlaegtBeimAbbauDurch()
+    {
+        var server = new AnmeldungsTestServer(ABBRUCH);
+        using (var client = new TcpClient())
+        {
+            await client.ConnectAsync(server.Ziel.Host!, server.Ziel.Port);
+            var strom = client.GetStream(); // nach dem Shutdown gibt es ihn nicht mehr
+            client.Client.Shutdown(SocketShutdown.Send); // keine Startnachricht
+            // Der Server schließt die Verbindung erst, wenn er gescheitert ist.
+            (await strom.ReadAsync(new byte[1])).Should().Be(0);
+        }
+
+        await FluentActions.Awaiting(() => server.DisposeAsync().AsTask()).Should().ThrowAsync<EndOfStreamException>();
+    }
+
+    /// <summary>Der Konstruktor erwartet den Fehlercode des Betriebssystems (CI: Linux).</summary>
+    private static SocketException Socketfehler(int windows, int linux)
+        => new(OperatingSystem.IsWindows() ? windows : linux);
+
     // ── Verbindungsprüfung ────────────────────────
 
     // K2
