@@ -359,7 +359,7 @@ textarea.feld-eingabe { resize: vertical; }
 .matrix thead th span { display: block; font-weight: 400; color: var(--mud-palette-text-secondary); }
 .matrix .luecke { padding-right: 14px; }
 .matrix tr.hervorgehoben { background: color-mix(in srgb, var(--mud-palette-primary) 15%, transparent); }
-.matrix-team, .matrix-zelle { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px; font: inherit;
+.matrix-team, .matrix-zelle { display: flex; align-items: center; justify-content: flex-start; gap: 6px; height: 30px; padding: 0 4px; font: inherit;
     text-align: left; white-space: nowrap; color: inherit; background: transparent; cursor: pointer;
     border: 1px solid transparent; border-radius: 3px; }
 .matrix-team { width: 200px; font-weight: 600; }

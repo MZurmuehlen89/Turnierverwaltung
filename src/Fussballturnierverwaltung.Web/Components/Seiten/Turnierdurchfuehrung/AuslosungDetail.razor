@@ -17,13 +17,10 @@
             var position = ViewModel.DetailGruppenposition;
             <TextFeld Bezeichnung="Name" Kennung="Auslosung.DetailName" Wert="@ViewModel.DetailName"
                       WertChanged="w => ViewModel.DetailName = w" />
-            <div>
-                <AuswahlFeld T="AuslosungsartOption" Bezeichnung="Auslosungsart" Kennung="Auslosung.DetailArt"
-                             Optionen="ViewModel.DetailAuslosungsartOptionen" Text="o => o.Anzeige"
-                             Gewaehlt="ViewModel.DetailAuslosungsartAusgewaehlt"
-                             GewaehltChanged="o => ViewModel.DetailAuslosungsartAusgewaehlt = o" />
-                <AuslosungsartHinweise Hinweis="@ViewModel.DetailAuslosungsartHinweis" Warnung="@ViewModel.DetailAuslosungsartWarnung" />
-            </div>
+            <AuswahlFeld T="AuslosungsartOption" Bezeichnung="Auslosungsart" Kennung="Auslosung.DetailArt"
+                         Optionen="ViewModel.DetailAuslosungsartOptionen" Text="o => o.Anzeige"
+                         Gewaehlt="ViewModel.DetailAuslosungsartAusgewaehlt"
+                         GewaehltChanged="o => ViewModel.DetailAuslosungsartAusgewaehlt = o" />
             <LostopfAnzahlFeld Bezeichnung="Lostöpfe" Kennung="Auslosung.DetailLostoepfe"
                                Bearbeitbar="ViewModel.DetailAnzahlLostoepfeBearbeitbar" Wert="ViewModel.DetailAnzahlLostoepfe"
                                WertChanged="w => ViewModel.DetailAnzahlLostoepfe = w" />
@@ -46,6 +43,10 @@
                          GewaehltChanged="o => bereich.AusgewaehlteRanglisteOption = o!" />
         }
     </div>
+}
+@if (ViewModel.ZeigeBasisdaten)
+{
+    <AuslosungsartHinweise Hinweis="@ViewModel.DetailAuslosungsartHinweis" Warnung="@ViewModel.DetailAuslosungsartWarnung" />
 }
 @if (ViewModel.ZeigeVorbereitung)
 {
