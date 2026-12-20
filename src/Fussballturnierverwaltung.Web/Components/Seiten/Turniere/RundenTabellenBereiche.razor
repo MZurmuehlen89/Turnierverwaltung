@@ -1,0 +1,24 @@
+@inherits VmKomponente<TabellenBereicheViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Klappbereich "Tabellenbereiche" des Rundenformulars (#816, WinUI: RundenPage, #420): Plätze ohne Folgerunde. *@
+@{
+    var kopf = ViewModel.Kopf;
+}
+<Klappbereich Kennung="Runden.BereicheBereich" Titel="@kopf.Titel" Zusammenfassung="@kopf.Zusammenfassung" ImDom="true"
+              Offen="ViewModel.Offen" OffenChanged="o => ViewModel.Offen = o" Fehleranzahl="ViewModel.Zeilen.Sum(z => z.Meldungen.Count)">
+    <p class="nebentext">Plätze ohne Folgerunde in diesem Turnier, z. B. Europapokal, Relegation, Abstieg – als farbige Zonen in der Tabelle. Plätze mit Übergangsregel zeigen deren Zone.</p>
+    <fieldset class="formular-bereich" disabled="@Gesperrt">
+        @for (var i = 0; i < ViewModel.Zeilen.Count; i++)
+        {
+            var zeile = ViewModel.Zeilen[i];
+            <RundenBereichZeile @key="zeile" ViewModel="zeile" Index="i" Entfernen="() => ViewModel.EntfernenCommand.Execute(zeile)" />
+        }
+        <button type="button" class="knopf-schlicht" data-testid="Runden.BereichNeu" @onclick="() => ViewModel.HinzufuegenCommand.Execute(null)">Bereich hinzufügen</button>
+    </fieldset>
+</Klappbereich>
+
+@code {
+    [Parameter] public bool Gesperrt { get; set; }
+}

@@ -1,5 +1,6 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -7,6 +8,7 @@ using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Formular;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turniere;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -100,6 +102,154 @@ public class RundenReiterTests
         liste.Render(p => p.Add(l => l.Eintraege, []));
 
         gemeldet.Should().BeEmpty();
+    }
+
+    // ── Formular (K4, K5) ─────────────────────────────────────────────────────
+
+    private const string GRUPPEN = "Runden.Gruppen";
+    private const string SPIELTAGE = "Runden.AnzahlSpieltage";
+    private const string AUSWAERTSTOR = "Runden.AuswaertstorRegel";
+    private const string BEREICHE = "Runden.BereicheBereich";
+    private const string JE_TOPF = "Runden.EinGegnerJeTopf";
+    private const string GASTGEBER = "Runden.GastgeberGruppen";
+
+    [Theory]
+    [InlineData(Rundenart.Liga, new[] { BEREICHE })]
+    [InlineData(Rundenart.Gruppenphase, new[] { GRUPPEN, BEREICHE, GASTGEBER })]
+    [InlineData(Rundenart.TopfLiga, new[] { BEREICHE, JE_TOPF })]
+    [InlineData(Rundenart.SchweizerSystem, new[] { SPIELTAGE, BEREICHE })]
+    [InlineData(Rundenart.KoRunde, new[] { AUSWAERTSTOR })]
+    [InlineData(Rundenart.Finale, new[] { AUSWAERTSTOR })]
+    public async Task Formular_ZeigtDieFelderDerRundenart(Rundenart art, string[] erwartet)
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (reiter, _) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Runde", 1, art, 16, 8)));
+
+        reiter.Find(EINTRAEGE).Click();
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Runde"));
+        string[] alle = [GRUPPEN, SPIELTAGE, AUSWAERTSTOR, BEREICHE, JE_TOPF, GASTGEBER];
+        alle.Where(k => reiter.FindAll($"[data-testid='{k}']").Count > 0).Should().BeEquivalentTo(erwartet);
+    }
+
+    [Fact]
+    public async Task Gruppenanzahl_AusDemVorschlag_SetztDenWert()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var popover = kontext.Render<MudPopoverProvider>();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Gruppenphase", 1, Rundenart.Gruppenphase, 16, 8)));
+        reiter.Find(EINTRAEGE).Click();
+
+        reiter.WaitForAssertion(() => reiter.Find(".gruppen-feld button").Click());
+        popover.WaitForAssertion(() => popover.FindAll(".mud-menu-item").Should().NotBeEmpty());
+        popover.FindAll(".mud-menu-item").First(e => e.TextContent.Trim() == "4 × 4").Click();
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Gruppen']").GetAttribute("value").Should().Be("4"));
+        vm.AusgewaehlteRunde!.GruppenAnzahl.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Ansehen_AendertNichts_UndJedesAuswahlfeldZeigtDenWert()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant,
+            Runde("Gruppenphase", 1, Rundenart.Gruppenphase, 16, 8), Runde("Viertelfinale", 2, Rundenart.KoRunde, 8, 4)));
+
+        foreach (var eintrag in new[] { 0, 1, 0 })
+            await reiter.InvokeAsync(() => reiter.FindAll(EINTRAEGE)[eintrag].Click());
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Gruppenphase"));
+        reiter.FindAll("select").Should().NotBeEmpty().And.OnlyContain(s => s.GetAttribute("value") != "-1");
+        vm.IsDirty.Should().BeFalse();
+        vm.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WechselAufKo_SetztEinRegelwerkOhneVerfahrenSichtbarZurueck()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var ohneVerfahren = new Regelwerk { Name = "Nur Punkte" };
+        var mitVerfahren = new Regelwerk
+        {
+            Name = "Pokal", Entscheidungsverfahren = [new() { Reihenfolge = 1, VerfahrenArt = VerfahrenArt.Elfmeterschiessen }],
+        };
+        var runde = Runde("Runde", 1, Rundenart.Liga, 8, 4);
+        runde.Regelwerk = ohneVerfahren;
+        var turnier = Turnier(TurnierStatus.Geplant, runde);
+        turnier.StandardRegelwerk = mitVerfahren;
+        var (reiter, _) = await RendernAsync(kontext, turnier);
+        reiter.Find(EINTRAEGE).Click();
+        reiter.WaitForAssertion(() => Angezeigt(reiter, "Runden.Regelwerk").Should().Be("Nur Punkte"));
+
+        Waehlen(reiter, "Runden.Rundenart", "K.o.-Runde");
+
+        reiter.WaitForAssertion(() => Angezeigt(reiter, "Runden.Regelwerk").Should().Be("— Turnierstandard —"));
+    }
+
+    [Fact]
+    public async Task NachDemSpeichern_ZeigtDasFormularDieGespeichertenWerte()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Liga", 1, Rundenart.Liga, 8, 1)));
+        reiter.Find(EINTRAEGE).Click();
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Liga"));
+
+        reiter.Find("[data-testid='Runden.Name']").Input("Ligaphase");
+        Waehlen(reiter, "Runden.Rundenart", "Topf-Liga (Swiss-Modell)");
+        reiter.WaitForAssertion(() => reiter.Find($"[data-testid='{JE_TOPF}']").Change(true));
+        await reiter.InvokeAsync(() => vm.SpeichernCommand.ExecuteAsync(null));
+
+        reiter.WaitForAssertion(() => vm.IsDirty.Should().BeFalse());
+        reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Ligaphase");
+        Angezeigt(reiter, "Runden.Rundenart").Should().Be("Topf-Liga (Swiss-Modell)");
+        reiter.Find($"[data-testid='{JE_TOPF}']").HasAttribute("checked").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(Rundenart.Gruppenphase)]
+    [InlineData(Rundenart.KoRunde)]
+    public async Task GesperrtesTurnier_JedesFeldDesFormularsIstGesperrt(Rundenart art)
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        kontext.Render<MudPopoverProvider>();
+        var (reiter, _) = await RendernAsync(kontext, Turnier(TurnierStatus.Laufend, Runde("Runde", 1, art, 16, 8)));
+
+        reiter.Find(EINTRAEGE).Click();
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Name']").GetAttribute("value").Should().Be("Runde"));
+        var bedienbar = reiter.FindAll(".runden-formular input, .runden-formular select, .runden-formular button:not(.klappbereich-kopf)");
+        bedienbar.Should().NotBeEmpty().And.OnlyContain(e => e.Closest("fieldset[disabled]") != null);
+    }
+
+    [Fact]
+    public async Task Tabellenbereich_LaesstSichAnlegenUndEntfernen()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Liga", 1, Rundenart.Liga, 8, 1)));
+        reiter.Find(EINTRAEGE).Click();
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereichNeu']").Click());
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereichBezeichnung']").Input("Europapokal"));
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.BereicheBereichZusammenfassung']").TextContent
+            .Should().Be("1 Europapokal"));
+        vm.AusgewaehlteRunde!.TabellenBereiche.Should().ContainSingle().Which.Bezeichnung.Should().Be("Europapokal");
+
+        reiter.Find("[aria-label='Bereich entfernen']").Click();
+
+        reiter.WaitForAssertion(() => vm.AusgewaehlteRunde!.TabellenBereiche.Should().BeEmpty());
+    }
+
+    private static string Angezeigt(IRenderedComponent<RundenReiter> reiter, string kennung)
+    {
+        var feld = reiter.Find($"[data-testid='{kennung}']");
+        return feld.QuerySelector($"option[value='{feld.GetAttribute("value")}']")?.TextContent ?? "";
+    }
+
+    private static void Waehlen(IRenderedComponent<RundenReiter> reiter, string kennung, string text)
+    {
+        var feld = reiter.Find($"[data-testid='{kennung}']");
+        feld.Change(feld.QuerySelectorAll("option").Single(o => o.TextContent == text).GetAttribute("value"));
     }
 
     // ── Aufbau ────────────────────────────────────────────────────────────────

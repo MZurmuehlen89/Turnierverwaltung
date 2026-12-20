@@ -1,0 +1,22 @@
+@inherits VmKomponente<TabellenBereichZeile>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Eine Zeile der Tabellenbereiche (#816); Kennungen wie in WinUI, mit der Zeilennummer in den Element-Ids. *@
+<div class="bereich-zeile">
+    <ZahlFeld Bezeichnung="Platz von" Kennung="Runden.BereichVon" ElementId="@($"Runden-BereichVon-{Index}")" Wert="ViewModel.PlatzVon"
+              WertChanged="w => ViewModel.PlatzVon = w" Feld="PlatzVon" Fehler="ViewModel.Meldungen" />
+    <ZahlFeld Bezeichnung="Platz bis" Kennung="Runden.BereichBis" ElementId="@($"Runden-BereichBis-{Index}")" Wert="ViewModel.PlatzBis"
+              WertChanged="w => ViewModel.PlatzBis = w" Feld="PlatzBis" Fehler="ViewModel.Meldungen" />
+    <AuswahlFeld T="TabellenBereichArtOption" Bezeichnung="Art" Kennung="Runden.BereichArt" ElementId="@($"Runden-BereichArt-{Index}")"
+                 Optionen="ViewModel.ArtOptionen" Text="o => o.Anzeige" Gewaehlt="ViewModel.Art" GewaehltChanged="w => ViewModel.Art = w" />
+    <TextFeld Bezeichnung="Bezeichnung" Kennung="Runden.BereichBezeichnung" ElementId="@($"Runden-BereichBezeichnung-{Index}")"
+              Platzhalter="Bezeichnung, z. B. Champions League" Wert="@ViewModel.Bezeichnung" WertChanged="w => ViewModel.Bezeichnung = w"
+              Feld="Bezeichnung" Fehler="ViewModel.Meldungen" />
+    <button type="button" class="knopf-schlicht" aria-label="Bereich entfernen" title="Bereich entfernen" @onclick="Entfernen">✕</button>
+</div>
+
+@code {
+    [Parameter] public int Index { get; set; }
+    [Parameter] public EventCallback Entfernen { get; set; }
+}

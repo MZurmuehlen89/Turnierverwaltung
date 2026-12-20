@@ -1,0 +1,94 @@
+@inherits VmKomponente<RundenViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Klappbereich "Auslosung" des Rundenformulars (#816, WinUI: RundenPage, #476). ImDom, damit die Meldungsleiste auch
+   in den zugeklappten Bereich springt. *@
+@{
+    var f = ViewModel.Formular;
+    var meldungen = ViewModel.AusgewaehlteRunde?.Meldungen ?? [];
+    var kopf = f.AuslosungKopf;
+}
+<Klappbereich Kennung="Runden.AuslosungBereich" Titel="@kopf.Titel" Zusammenfassung="@kopf.Zusammenfassung" ImDom="true"
+              Offen="f.AuslosungOffen" OffenChanged="o => f.AuslosungOffen = o"
+              Fehleranzahl="meldungen.Count(m => m.Feld is not null && _felder.Contains(m.Feld))">
+    <fieldset class="formular-bereich" disabled="@(!ViewModel.RundenBearbeitbar)">
+        @* Steht oben, weil es die Auslosung ersetzt (Vorbelegung, #277/#297) *@
+        <HakenFeld Bezeichnung="Paarung fest vorgegeben" Kennung="Runden.PaarungFestVorgegeben" Wert="f.PaarungFestVorgegeben"
+                   WertChanged="w => f.PaarungFestVorgegeben = w" Gesperrt="!ViewModel.PaarungFestVorgegebenVerfuegbar" />
+        @if (!ViewModel.PaarungFestVorgegebenVerfuegbar)
+        {
+            <p class="nebentext">@ViewModel.PaarungFestVorgegebenHinweis</p>
+        }
+        <AuswahlFeld T="VorgegebeneAuslosungsartOption" Bezeichnung="Auslosungsart (Vorgabe)" Kennung="Runden.Auslosungsart"
+                     Optionen="f.VorgegebeneAuslosungsartOptionen" Text="o => o.Anzeige"
+                     Gewaehlt="f.VorgegebeneAuslosungsart" GewaehltChanged="w => f.VorgegebeneAuslosungsart = w!" />
+        <p class="nebentext">Wird beim Anlegen der Auslosung vorausgewählt und bleibt dort änderbar.</p>
+        @if (f.IstGruppenphase)
+        {
+            var position = f.VorgegebeneGruppenposition;
+            <AuswahlFeld T="GruppenpositionOption" Bezeichnung="Position in der Gruppe (Vorgabe)" Kennung="Runden.Gruppenposition"
+                         Optionen="position.Optionen" Text="o => o.Anzeige" Gesperrt="!position.IstWaehlbar"
+                         Gewaehlt="position.Ausgewaehlt" GewaehltChanged="w => position.Ausgewaehlt = w" />
+            @if (position.SperrGrund is not null)
+            {
+                <p class="nebentext">@position.SperrGrund</p>
+            }
+        }
+        @if (f.IstTopfLiga)
+        {
+            <HakenFeld Bezeichnung="Ein Gegner je Topf (Töpfe paarweise)" Kennung="Runden.EinGegnerJeTopf" Wert="f.EinGegnerJeTopf"
+                       WertChanged="w => f.EinGegnerJeTopf = w" />
+            <p class="nebentext">Wie in der Conference League: Die Töpfe 1/2, 3/4, … bilden Paare, aus jedem Paar ein Heim- und ein Auswärtsgegner. Ohne Haken je Topf ein Heim- und ein Auswärtsgegner (Champions/Europa League).</p>
+        }
+        <AuswahlFeld T="StandardRanglisteOption" Bezeichnung="Standard-Rangliste (Lostöpfe, Koeffizient, Spielklasse)"
+                     Kennung="Runden.StandardRangliste" Optionen="f.StandardRanglistenOptionen" Text="o => o.Anzeige"
+                     Gewaehlt="f.StandardRangliste" GewaehltChanged="w => f.StandardRangliste = w!" />
+        <p class="nebentext">Beim Anlegen der Auslosung werden die Lostöpfe nach dieser Rangliste befüllt. Nach derselben Rangliste entscheiden das Rangfolge-Kriterium „Koeffizient (Rangliste)“ und – über ihre Abschnitte – „Heimrecht für Unterklassige“.</p>
+        <AuswahlFeld T="TopfregelOption" Bezeichnung="Topfregel" Kennung="Runden.Topfregel" Optionen="f.TopfregelOptionen" Text="o => o.Anzeige"
+                     Gesperrt="!f.TopfregelAktivierbar" Gewaehlt="f.TopfregelAuswahl" GewaehltChanged="w => f.TopfregelAuswahl = w" />
+        <p class="nebentext">Wer vorab in Topf 1 kommt, unabhängig vom Ranglistenplatz (Titelverteidiger im Turnierkopf hinterlegen). Ohne Standard-Rangliste gesperrt.</p>
+        @if (f.MitMeisterRegel)
+        {
+            <AuswahlFeld T="LaenderRanglisteOption" Bezeichnung="Länder-Rangliste" Kennung="Runden.LaenderRangliste"
+                         Optionen="f.LaenderRanglistenOptionen" Text="o => o.Anzeige" Feld="LaenderRanglisteId" Fehler="meldungen"
+                         Gewaehlt="f.LaenderRangliste" GewaehltChanged="w => f.LaenderRangliste = w!" />
+            <OptionalesZahlFeld Bezeichnung="Meister der Top-Länder (Anzahl)" Kennung="Runden.MeisterTopLaenderAnzahl" Platzhalter="z. B. 6"
+                                Wert="f.MeisterTopLaenderAnzahl" WertChanged="w => f.MeisterTopLaenderAnzahl = w"
+                                Feld="MeisterTopLaenderAnzahl" Fehler="meldungen" />
+            <p class="nebentext">Der Meister jedes dieser Länder (Platz 1 seiner Liga-Rangliste) kommt neben den Titelverteidigern in Topf 1; ist er schon Titelverteidiger oder nimmt er nicht teil, rückt das nächste Land nach.</p>
+        }
+        @if (f.IstGruppenphase)
+        {
+            var koepfe = f.Gruppenkoepfe;
+            <div class="feldreihe">
+                <TextFeld Bezeichnung="Gastgeber als Gruppenköpfe (Gruppen)" Kennung="Runden.GastgeberGruppen" Platzhalter="@koepfe.BeispielGastgeber"
+                          Wert="@koepfe.GastgeberText" WertChanged="w => koepfe.GastgeberText = w" />
+                <TextFeld Bezeichnung="Titelverteidiger als Gruppenkopf (Gruppe)" Kennung="Runden.TitelverteidigerGruppe"
+                          Platzhalter="@koepfe.BeispielTitelverteidiger" Wert="@koepfe.TitelverteidigerText" WertChanged="w => koepfe.TitelverteidigerText = w" />
+            </div>
+            <p class="nebentext">Führen diese Gruppen auf Position 1 an und kommen beim automatischen Befüllen in Topf 1. Mehrere Gastgeber in der Reihenfolge der Gastgeberliste des Turniers. Leer = kein fester Gruppenkopf.</p>
+            @if (koepfe.Fehler is not null)
+            {
+                <p class="feld-fehler" role="alert">@koepfe.Fehler</p>
+            }
+        }
+        @if (f.HatRegelVorgabeOptionen)
+        {
+            <h3 class="unterabschnitt">Auslosungsregeln (Vorgabe)</h3>
+            @foreach (var regel in f.RegelVorgabeOptionen.Where(o => o.IstVerfuegbar))
+            {
+                <div title="@regel.Beschreibung">
+                    <HakenFeld @key="regel" Bezeichnung="@regel.Anzeige" Kennung="@($"Runden.Regel.{regel.Regelart}")" Wert="regel.IstAktiv"
+                               WertChanged="w => regel.IstAktiv = w" />
+                </div>
+            }
+            <p class="nebentext">Sind beim Anlegen der Auslosung bereits aktiv und bleiben dort abwählbar.</p>
+        }
+    </fieldset>
+</Klappbereich>
+
+@code {
+    // Felder dieses Bereichs, an denen die Prüfung Fehler melden kann: sie zählen in der Kopfzeile
+    private static readonly string[] _felder = ["LaenderRanglisteId", "MeisterTopLaenderAnzahl"];
+}

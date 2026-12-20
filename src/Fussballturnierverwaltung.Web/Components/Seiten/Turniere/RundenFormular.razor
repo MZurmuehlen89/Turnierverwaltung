@@ -1,0 +1,83 @@
+@inherits VmKomponente<RundenViewModel>
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Rundenformular (#816, WinUI: RundenPage): Grunddaten und Spielmodus offen, Auslosung und Tabellenbereiche als
+   Klappbereiche. Die Logik liegt im RundenFormularViewModel. Gesperrt wird je Bereich per fieldset, damit sich die
+   Klappbereiche eines laufenden Turniers weiter öffnen lassen. Die Runden-Seite baut es je Runde neu auf (@@key). *@
+@{
+    var f = ViewModel.Formular;
+    var runde = ViewModel.AusgewaehlteRunde;
+    var meldungen = runde?.Meldungen ?? [];
+}
+<fieldset class="formular-bereich" disabled="@(!ViewModel.RundenBearbeitbar)">
+    <h2 class="abschnitt">Grunddaten</h2>
+    <div class="feldreihe">
+        <TextFeld Bezeichnung="Name" Kennung="Runden.Name" Wert="@f.Name" WertChanged="w => f.Name = w" Feld="Name" Fehler="meldungen" />
+        <AuswahlFeld T="Rundenart" Bezeichnung="Rundenart" Kennung="Runden.Rundenart" Optionen="_rundenarten" Text="RundenTexte.Rundenart"
+                     Gewaehlt="f.Rundenart" GewaehltChanged="w => f.RundenartAuswahl = w" />
+    </div>
+    <div class="feldreihe">
+        <ZahlFeld Bezeichnung="Eingang (Mannschaften)" Kennung="Runden.Eingang" Wert="f.EingangsMannschaftsanzahl"
+                  WertChanged="w => f.EingangsMannschaftsanzahl = w" Feld="EingangsMannschaftsanzahl" Fehler="meldungen" />
+        <ZahlFeld Bezeichnung="Ausgang (Mannschaften)" Kennung="Runden.Ausgang" Wert="f.AusgangsMannschaftsanzahl"
+                  WertChanged="w => f.AusgangsMannschaftsanzahl = w" Feld="AusgangsMannschaftsanzahl" Fehler="meldungen" />
+        @if (f.IstGruppenphase)
+        {
+            <div class="gruppen-feld">
+                <OptionalesZahlFeld Bezeichnung="Gruppenanzahl" Kennung="Runden.Gruppen" Wert="f.GruppenAnzahl"
+                                    WertChanged="w => f.GruppenAnzahl = w" Feld="GruppenAnzahl" Fehler="meldungen" />
+                <MudMenu Label="Vorschläge" Variant="Variant.Outlined" Disabled="@(!ViewModel.RundenBearbeitbar || !f.HatGruppenAnzahlVorschlaege)">
+                    @foreach (var vorschlag in f.GruppenAnzahlVorschlaege)
+                    {
+                        <MudMenuItem OnClick="() => f.GruppenAnzahlVorschlagWaehlenCommand.Execute(vorschlag)">@vorschlag.Anzeige</MudMenuItem>
+                    }
+                </MudMenu>
+            </div>
+        }
+        @if (f.IstSchweizerSystem)
+        {
+            <OptionalesZahlFeld Bezeichnung="Anzahl Spieltage" Kennung="Runden.AnzahlSpieltage" Wert="f.AnzahlSpieltage"
+                                WertChanged="w => f.AnzahlSpieltage = w" Platzhalter="@f.AnzahlSpieltagePlatzhalter" />
+        }
+    </div>
+
+    <h2 class="abschnitt">Spielmodus</h2>
+    <AuswahlFeld T="RegelwerkOption" Bezeichnung="Regelwerk" Kennung="Runden.Regelwerk" Optionen="f.RegelwerkOptionen" Text="o => o.Anzeige"
+                 Gewaehlt="f.Regelwerk" GewaehltChanged="w => f.Regelwerk = w!" Feld="Regelwerk" Fehler="meldungen" />
+    <Regler Bezeichnung="Überraschungsfaktor" Kennung="Runden.Ueberraschungsfaktor" Wert="f.Ueberraschungsfaktor" Max="100" Schritt="5"
+            Einheit="%" WertChanged="w => f.Ueberraschungsfaktor = w" />
+    <p class="nebentext">Dämpft in der Simulation den Einfluss der Stärkeunterschiede – „Pokal hat eigene Gesetze“. 0 % = normal, 100 % = Stärke egal.</p>
+    <AuswahlFeld T="SpielbedeutungOption" Bezeichnung="Spielbedeutung" Kennung="Runden.Spielbedeutung" Optionen="f.SpielbedeutungOptionen"
+                 Text="o => o.Anzeige" Gewaehlt="f.SpielbedeutungAuswahl" GewaehltChanged="w => f.SpielbedeutungAuswahl = w" />
+    <p class="nebentext">Wie riskant beide Teams in der Simulation ins Spiel gehen. Vorbelegt nach der Rundenart: Finale hoch, Spiel um Platz 3 gering.</p>
+    @if (f.PunkteuebernahmeMoeglich)
+    {
+        <AuswahlFeld T="PunktevortragOption" Bezeichnung="Punkteübernahme" Kennung="Runden.Punkteuebernahme" Optionen="f.PunktevortragOptionen"
+                     Text="o => o.Anzeige" Gewaehlt="f.PunktevortragAuswahl" GewaehltChanged="w => f.PunktevortragAuswahl = w" />
+        <p class="nebentext">Wie viele Punkte die Tabelle dieser Runde aus der Tabelle der Quellrunde mitnimmt – etwa die Meister- oder Qualifikationsgruppe nach dem Grunddurchgang.</p>
+    }
+    <HakenFeld Bezeichnung="Mit Rückspiel" Kennung="Runden.MitRueckspiel" Wert="f.MitRueckspiel" WertChanged="w => f.MitRueckspiel = w"
+               Feld="MitRueckspiel" Fehler="meldungen" />
+    @if (f.IstKoRundenart)
+    {
+        <HakenFeld Bezeichnung="Auswärtstorregel aktiv" Kennung="Runden.AuswaertstorRegel" Wert="f.AuswaertstorRegelAktiv"
+                   WertChanged="w => f.AuswaertstorRegelAktiv = w" Gesperrt="!f.AuswaertstorAktivierbar" />
+    }
+    <HakenFeld Bezeichnung="Neutraler Spielort" Kennung="Runden.NeutralerSpielort" Wert="f.NeutralerSpielort" WertChanged="w => f.NeutralerSpielort = w" />
+    <p class="nebentext">Kein Heimvorteil in der Simulation, außer für Gastgeber des Turniers (im Turnierkopf hinterlegen).</p>
+</fieldset>
+
+<RundenAuslosung ViewModel="ViewModel" />
+
+@if (f.HatTabelle)
+{
+    <RundenTabellenBereiche ViewModel="f.TabellenBereiche" Gesperrt="!ViewModel.RundenBearbeitbar" />
+}
+
+@code {
+    private static readonly IReadOnlyList<Rundenart> _rundenarten = Enum.GetValues<Rundenart>();
+}

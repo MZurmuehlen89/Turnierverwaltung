@@ -57,7 +57,12 @@ else
                     </AuswahlListe>
                 </div>
                 <div class="runden-formular">
-                    @if (!ViewModel.FormularSichtbar)
+                    @if (ViewModel.AusgewaehlteRunde is { } gewaehlt)
+                    {
+                        @* Je Runde neu aufgebaut: Zahlfelder halten sonst den getippten Text der vorigen Runde *@
+                        <RundenFormular @key="gewaehlt" ViewModel="ViewModel" />
+                    }
+                    else
                     {
                         <p class="hinweis" data-testid="Runden.Formular.Hinweis">Runde auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
                     }

@@ -448,6 +448,19 @@ textarea.feld-eingabe { resize: vertical; }
 .runde-kopf .listenzeile-name { flex: 1; min-width: 0; }
 .runde-fehler { color: var(--mud-palette-error); font-weight: 600; font-size: 12px; }
 .warnzeichen { color: var(--mud-palette-warning); }
+.formular-bereich { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.formular-bereich:disabled { opacity: .65; }
+.gruppen-feld { display: flex; align-items: flex-end; gap: 6px; flex: 1 1 180px; }
+.gruppen-feld > .feld { flex: 1; min-width: 0; }
+.unterabschnitt { margin: 4px 0 0; font-size: 13px; font-weight: 500; }
+.bereich-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.bereich-zeile > .feld { flex: 0 1 72px; }
+.bereich-zeile > .feld:nth-child(3) { flex: 0 1 150px; }
+.bereich-zeile > .feld:nth-child(4) { flex: 1 1 160px; }
+.knopf-schlicht { align-self: flex-start; padding: 6px 12px; min-height: 36px; border: 1px solid var(--mud-palette-lines-inputs); border-radius: 6px; background: transparent; color: var(--mud-palette-text-primary); font: inherit; cursor: pointer; }
+.knopf-schlicht:hover { background: var(--mud-palette-action-default-hover); }
+.knopf-schlicht:disabled { opacity: .6; cursor: default; }
+.bereich-zeile > .knopf-schlicht { align-self: flex-end; }
 .sperrhinweis { margin: 0; padding: 8px 12px; border: 1px solid var(--mud-palette-lines-inputs); border-left: 4px solid var(--mud-palette-warning); border-radius: 6px; font-size: 13px; }
 @media (max-width: 760px) { .runden-liste { max-width: none; } }
 
