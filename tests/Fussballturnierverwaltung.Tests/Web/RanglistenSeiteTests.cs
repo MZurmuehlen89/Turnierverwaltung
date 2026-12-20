@@ -199,8 +199,9 @@ public class RanglistenSeiteTests
         await seite.InvokeAsync(() => vm.NeuCommand.Execute(null));
         seite.WaitForElement(HINZUFUEGEN);
 
-        seite.Find(HINZUFUEGEN).Focus();
-        Vorschlaege(seite).Should().Equal("Bayern", "Santos");
+        await seite.InvokeAsync(() => seite.Find(HINZUFUEGEN).Focus());
+        // Die Vorschläge lädt das ViewModel nach dem Anlegen: unter Last erst etwas später
+        seite.WaitForAssertion(() => Vorschlaege(seite).Should().Equal("Bayern", "Santos"));
         seite.Find(HINZUFUEGEN).KeyDown("ArrowDown");
         seite.Find(HINZUFUEGEN).KeyDown("Enter");
 

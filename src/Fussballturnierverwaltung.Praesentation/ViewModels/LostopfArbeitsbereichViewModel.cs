@@ -334,10 +334,6 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
             ? TeilnehmerZuTopfHinzufuegenAsync(topf.Id, teilnehmer)
             : Task.CompletedTask;
 
-    /// <summary>Drag&amp;Drop aus einem Lostopf in einen anderen (Codebehind) —
-    /// <see cref="TeilnehmerZuTopfHinzufuegenAsync(int, IReadOnlyList{TeilnehmerAnzeige})"/> allein reicht nicht:
-    /// <c>MannschaftZuLostopfHinzufuegenAsync</c> lehnt eine bereits einem Lostopf zugeordnete Mannschaft ab, der
-    /// Quell-Lostopf muss also zuerst geleert werden.</summary>
     /// <summary>Verschiebt zwischen der Verfügbar-Liste (<c>null</c>) und den Töpfen: Ziehen, Zielzeile und „×“ der
     /// Web-Oberfläche (#801).</summary>
     public Task VerschiebenAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, int? vonTopfId, int? nachTopfId)
@@ -349,6 +345,10 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
             : Task.CompletedTask;
     }
 
+    /// <summary>Drag&amp;Drop aus einem Lostopf in einen anderen (Codebehind) —
+    /// <see cref="TeilnehmerZuTopfHinzufuegenAsync(int, IReadOnlyList{TeilnehmerAnzeige})"/> allein reicht nicht:
+    /// <c>MannschaftZuLostopfHinzufuegenAsync</c> lehnt eine bereits einem Lostopf zugeordnete Mannschaft ab, der
+    /// Quell-Lostopf muss also zuerst geleert werden.</summary>
     public Task TeilnehmerZuTopfVerschiebenAsync(IReadOnlyList<TeilnehmerAnzeige> teilnehmer, int? vonTopfId, int nachTopfId) =>
         teilnehmer.Count == 0 || vonTopfId == nachTopfId
             ? Task.CompletedTask

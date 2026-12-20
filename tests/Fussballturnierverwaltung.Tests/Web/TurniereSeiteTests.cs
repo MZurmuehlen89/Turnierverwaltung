@@ -42,7 +42,7 @@ public class TurniereSeiteTests
         seite.Find(".turniere-liste .hinweis").TextContent.Should().Contain("Noch keine Turniere");
         seite.Find(FORMULAR_HINWEIS).TextContent.Should().Be("Turnier auswählen oder „Neu“ in der Befehlsleiste klicken.");
 
-        seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click());
 
         seite.WaitForAssertion(() => seite.Find(".turniere-liste .hinweis").TextContent.Should().Contain("Noch keine Vorlagen"));
     }
@@ -56,10 +56,10 @@ public class TurniereSeiteTests
 
         seite.FindAll(EINTRAEGE).Select(e => e.TextContent).Should().Equal("Hallencup", "Stadtpokal");
 
-        seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click());
         seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Select(e => e.TextContent).Should().Equal("Muster-Liga"));
 
-        seite.Find("[data-testid='Turniere.Suche']").Input("gibt es nicht");
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Suche']").Input("gibt es nicht"));
         seite.WaitForAssertion(() => seite.Find(".auswahlliste-leer").TextContent.Should().Be("Kein Turnier passt zur Suche."));
     }
 
@@ -69,7 +69,7 @@ public class TurniereSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext, Turnier("Stadtpokal"));
 
-        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal"));
         seite.FindAll(FORMULAR_HINWEIS).Should().BeEmpty();
@@ -81,7 +81,7 @@ public class TurniereSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
-        seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.AnsichtVorlagen']").Click());
 
         await seite.InvokeAsync(() => { vm.TurnierkopfVm.NeuCommand.Execute(null); });
 
@@ -96,12 +96,14 @@ public class TurniereSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext);
         await seite.InvokeAsync(() => { vm.TurnierkopfVm.NeuCommand.Execute(null); });
-        seite.WaitForElement("[data-testid='Turnierkopf.TitelGastgeberKopf']").Click();
+        seite.WaitForElement("[data-testid='Turnierkopf.TitelGastgeberKopf']");
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turnierkopf.TitelGastgeberKopf']").Click());
 
-        seite.WaitForElement("[data-testid='Turnierkopf.GastgeberHinzufuegen']").Click();
+        seite.WaitForElement("[data-testid='Turnierkopf.GastgeberHinzufuegen']");
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turnierkopf.GastgeberHinzufuegen']").Click());
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.GastgeberAuswahl']").Should().ContainSingle());
 
-        seite.Find("[data-testid='Turnierkopf.GastgeberEntfernen']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turnierkopf.GastgeberEntfernen']").Click());
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.GastgeberAuswahl']").Should().BeEmpty());
     }
 
@@ -119,7 +121,7 @@ public class TurniereSeiteTests
         seite.Find("[data-testid='Turniere.Reiter.RundenGrund']").TextContent
             .Should().Be("Runden und Vorbelegung gibt es, sobald das Turnier gespeichert ist.");
 
-        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
         seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
 
         await seite.InvokeAsync(() => vm.TurnierkopfVm.NeuCommand.Execute(null));
@@ -132,16 +134,16 @@ public class TurniereSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
-        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
         seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal"));
-        seite.Find("[data-testid='Turnierkopf.Name']").Input("Stadtpokal neu");
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turnierkopf.Name']").Input("Stadtpokal neu"));
 
-        seite.Find(RUNDEN_REITER).Click();
+        await seite.InvokeAsync(() => seite.Find(RUNDEN_REITER).Click());
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.Name']").Should().BeEmpty());
         vm.NeuBefehl.Should().BeSameAs(vm.RundenVm.NeuBefehl);
 
-        seite.Find("[data-testid='Turniere.Reiter.Turnierkopf']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Reiter.Turnierkopf']").Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal neu"));
         vm.NeuBefehl.Should().BeSameAs(vm.TurnierkopfVm.NeuBefehl);
@@ -152,9 +154,9 @@ public class TurniereSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
-        seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click();
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
         seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
-        seite.Find(RUNDEN_REITER).Click();
+        await seite.InvokeAsync(() => seite.Find(RUNDEN_REITER).Click());
 
         await seite.InvokeAsync(() => vm.TabKoordinator.AusgewaehlteInstanz = null);
 
