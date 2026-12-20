@@ -302,6 +302,23 @@ public class MarkierListeTests
         liste.FindAll("[data-testid='Test.Band']").Should().HaveCount(1);
     }
 
+    // ── Lange Listen (#801 K10) ────────────────────────────
+
+    [Fact]
+    public void LangeListeMitZeilenhoehe_BautZeilenFesterHoehe_DieIhrenEintragTreffen()
+    {
+        using var kontext = new BunitContext();
+        var viele = Enumerable.Range(0, 150).Select(i => new Eintrag($"E{i}")).ToArray();
+        var (liste, gemeldet, _) = Rendern(kontext, p => p.Add(c => c.Zeilenhoehe, 34), viele, mitTrennband: false);
+
+        liste.Find(GRID).GetAttribute("aria-rowcount").Should().Be("150");
+        var zeile = liste.WaitForElement("[role='row'][aria-rowindex='3']");
+        zeile.GetAttribute("style").Should().Be("height:34px");
+        zeile.Click();
+
+        Namen(gemeldet[^1]).Should().Equal("E2");
+    }
+
     // ── Hilfen ─────────────────────────────────────────────
 
     private static AngleSharp.Dom.IElement Zeile(IRenderedComponent<MarkierListe<Eintrag>> liste, string name) =>
@@ -320,7 +337,7 @@ public class MarkierListeTests
 
     private static (IRenderedComponent<MarkierListe<Eintrag>> Liste, List<IReadOnlyList<Eintrag>> Gemeldet, List<string> Gelegt) Rendern(
         BunitContext kontext, Action<ComponentParameterCollectionBuilder<MarkierListe<Eintrag>>> weitere,
-        IReadOnlyList<Eintrag>? eintraege = null)
+        IReadOnlyList<Eintrag>? eintraege = null, bool mitTrennband = true)
     {
         kontext.JSInterop.Mode = JSRuntimeMode.Loose;
         var gemeldet = new List<IReadOnlyList<Eintrag>>();
@@ -330,10 +347,10 @@ public class MarkierListeTests
             p.Add(c => c.Kennung, "Test.Liste").Add(c => c.Bezeichnung, "Einträge")
             .Add(c => c.Eintraege, eintraege ?? _fuenf)
             .Add(c => c.Zeile, e => $"<span class='name'>{e.Name}</span><span hidden>«{e.Name}»</span>")
-            .Add(c => c.Trennband, e => e.Name == "C" ? "Abschnitt ab C" : null)
             .Add(c => c.TrennbandKennung, "Test.Band")
             .Add(c => c.MarkierteChanged, (IReadOnlyList<Eintrag> m) => gemeldet.Add(m))
             .Add(c => c.AufZeileGelegt, (Eintrag e) => gelegt.Add(e.Name));
+            if (mitTrennband) p.Add(c => c.Trennband, e => e.Name == "C" ? "Abschnitt ab C" : null);
             weitere(p);
         });
         return (liste, gemeldet, gelegt);

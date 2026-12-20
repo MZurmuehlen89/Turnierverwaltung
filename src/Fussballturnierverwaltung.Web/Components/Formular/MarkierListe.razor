@@ -1,4 +1,5 @@
 @using Fussballturnierverwaltung.Praesentation.Helpers
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @typeparam T where T : class
 @inject IJSRuntime Js
 
@@ -17,7 +18,7 @@
    Wahlweise (#801): Doppelklick und Eingabetaste lösen „Aktiviert“ aus, und die Zeilen lassen sich in eine andere Liste
    ziehen („ZiehenBeginnt“ meldet die markierten, „AufListeGelegt“ das Ablegen auf der Zielliste; was gezogen ist, merkt
    sich die Seite). Ohne diese Parameter verhält sich die Liste wie bisher. Schaltflächen in einer Zeile stoppen
-   ebenfalls Klick, Doppelklick und Taste. *@
+   ebenfalls Klick, Doppelklick und Taste. Mit „Zeilenhoehe“ baut eine lange Liste nur die sichtbaren Zeilen. *@
 @if (Kopf is not null)
 {
     <div class="markierliste-kopf" aria-hidden="true">@Kopf</div>
@@ -26,23 +27,24 @@
      aria-rowcount="@Eintraege.Count" aria-activedescendant="@(_fokus >= 0 && _fokus < Eintraege.Count ? ZeilenId(_fokus) : null)"
      data-testid="@Kennung" data-ablage="@(AufListeGelegt.HasDelegate ? "true" : null)"
      @onkeydown="TasteAsync" @ondrop="AufListeAsync">
-    @for (var i = 0; i < Eintraege.Count; i++)
+    @if (Virtuell)
     {
-        var eintrag = Eintraege[i];
-        var markiert = _markiert.Contains(eintrag);
-        var band = Trennband?.Invoke(eintrag);
-        <div role="row" id="@ZeilenId(i)" class="@(markiert ? "markierliste-zeile markiert" : "markierliste-zeile")"
-             aria-selected="@(markiert ? "true" : "false")" aria-rowindex="@(i + 1)"
-             draggable="@(Ziehbar ? "true" : "false")" data-ziehbar="@(Ziehbar ? "true" : null)"
-             data-ablage="@(AufZeileGelegt.HasDelegate ? "true" : null)"
-             @onclick="KlickFuer(i)" @ondblclick="DoppelklickFuer(i)" @ondragstart="ZiehenFuer(i)" @ondragend="ZiehenEndeAsync"
-             @ondrop="AblegenFuer(i)">
-            @if (band is not null)
-            {
-                <div role="gridcell" class="trennband" data-testid="@TrennbandKennung">@band</div>
-            }
-            <div class="markierliste-zellen">@Zeile(eintrag)</div>
-        </div>
+        @* Hunderte Zeilen (#801 K10): über die Positionen, damit die Liste ihre Zeilen weiter über den Index anspricht *@
+        <Virtualize TItem="int" Items="_positionen" ItemSize="Hoehe" OverscanCount="10">
+            <ItemContent Context="i">
+                @if (i < Eintraege.Count)
+                {
+                    @ZeileAn(i)
+                }
+            </ItemContent>
+        </Virtualize>
+    }
+    else
+    {
+        @for (var i = 0; i < Eintraege.Count; i++)
+        {
+            @ZeileAn(i)
+        }
     }
 </div>
 
@@ -77,7 +79,38 @@
     [Parameter] public Func<T, string?>? Trennband { get; set; }
     [Parameter] public string? TrennbandKennung { get; set; }
 
+    /// <summary>Feste Höhe einer Zeile in Pixeln. Gesetzt baut eine lange Liste nur die sichtbaren Zeilen; das geht nur
+    /// ohne Trennband, weil alle Zeilen gleich hoch sein müssen.</summary>
+    [Parameter] public int? Zeilenhoehe { get; set; }
+
     private const int ZEILENHOEHE = 38;
+    private const int VIRTUELL_AB = 100;
+
+    private List<int> _positionen = [];
+
+    private bool Virtuell => Zeilenhoehe is not null && Trennband is null && Eintraege.Count >= VIRTUELL_AB;
+
+    private int Hoehe => Zeilenhoehe ?? ZEILENHOEHE;
+
+    private RenderFragment ZeileAn(int i)
+    {
+        var eintrag = Eintraege[i];
+        var markiert = _markiert.Contains(eintrag);
+        var band = Trennband?.Invoke(eintrag);
+        var klasse = (markiert ? "markierliste-zeile markiert" : "markierliste-zeile") + (Virtuell ? " fest" : "");
+        return @<div role="row" id="@ZeilenId(i)" class="@klasse" style="@(Virtuell ? $"height:{Hoehe}px" : null)"
+                    aria-selected="@(markiert ? "true" : "false")" aria-rowindex="@(i + 1)"
+                    draggable="@(Ziehbar ? "true" : "false")" data-ziehbar="@(Ziehbar ? "true" : null)"
+                    data-ablage="@(AufZeileGelegt.HasDelegate ? "true" : null)"
+                    @onclick="KlickFuer(i)" @ondblclick="DoppelklickFuer(i)" @ondragstart="ZiehenFuer(i)" @ondragend="ZiehenEndeAsync"
+                    @ondrop="AblegenFuer(i)">
+            @if (band is not null)
+            {
+                <div role="gridcell" class="trennband" data-testid="@TrennbandKennung">@band</div>
+            }
+            <div class="markierliste-zellen">@Zeile(eintrag)</div>
+        </div>;
+    }
 
     private string _id = "";
     private HashSet<T> _markiert = [];
@@ -90,6 +123,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _id = FeldRahmen.IdAus(Kennung);
+        if (Virtuell && _positionen.Count != Eintraege.Count) _positionen = [.. Enumerable.Range(0, Eintraege.Count)];
         if (!ReferenceEquals(Markierte, _uebernommen))
         {
             _uebernommen = Markierte;
@@ -259,6 +293,6 @@
         if (!_sichtbarMachen) return;
         _sichtbarMachen = false;
         if (_fokus >= 0 && _fokus < Eintraege.Count)
-            await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", ZeilenId(_fokus), _id, _fokus, ZEILENHOEHE);
+            await Js.InvokeVoidAsync("turnierverwaltung.sichtbarMachen", ZeilenId(_fokus), _id, _fokus, Hoehe);
     }
 }

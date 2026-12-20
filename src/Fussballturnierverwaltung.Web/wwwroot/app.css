@@ -304,6 +304,7 @@ textarea.feld-eingabe { resize: vertical; }
 .markierliste[data-ablage] { min-height: 120px; }
 .markierliste[data-ablage-aktiv] { border-color: var(--mud-palette-primary); }
 .markierliste-zeile { padding: 3px 12px; cursor: default; user-select: none; }
+.markierliste-zeile.fest { box-sizing: border-box; overflow: hidden; } /* die Höhe setzt MarkierListe je Zeile */
 .markierliste-zeile:hover { background: var(--mud-palette-action-default-hover); }
 .markierliste-zeile.markiert { background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface)); }
 .markierliste-zeile .eintrag-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
