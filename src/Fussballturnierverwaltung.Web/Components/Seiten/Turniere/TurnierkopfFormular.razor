@@ -10,8 +10,11 @@
 
 @* Reiter "Turnierkopf" der Turniere-Seite (#799, eigene Komponente seit #816). Die Logik liegt im TurnierkopfViewModel. *@
 @{
-    Ableiten();
     var kopf = ViewModel;
+    // Je Zeichnen einmal gelesen: Diese Listen des ViewModels entstehen bei jedem Zugriff neu
+    var regelwerke = kopf.StandardRegelwerkOptionen;
+    var teamfilter = kopf.Filter.TeamfilterOptionen;
+    var logoFehler = FeldRahmen.FehlertextAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo));
 }
 <CascadingValue Value="_sprung" IsFixed="true">
     <MeldungsLeiste Kennung="Turnierkopf" Fehlermeldung="@kopf.Fehlermeldung" Fehler="kopf.FormularFehler" />
@@ -23,14 +26,14 @@
     else
     {
         <h2 class="abschnitt">Basisdaten</h2>
-        <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@_logoFehler"
+        <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@logoFehler"
                     Meldungen="FeldRahmen.MeldungenAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo))">
             <div class="bildfeld">
                 <div class="bildfeld-rahmen"><Bild Daten="kopf.LogoDaten" Ersatz="🏆" Groesse="56" Alt="Logo" /></div>
                 <div class="bildfeld-knoepfe">
                     @* aria-label: sonst hieße der Knopf für Vorleser wie das Feld („Logo“) *@
                     <MudButton Variant="Variant.Outlined" id="@LOGO_ID" aria-label="Logo wählen…"
-                               aria-describedby="@(_logoFehler is null ? null : FeldRahmen.FehlerId(LOGO_ID))"
+                               aria-describedby="@(logoFehler is null ? null : FeldRahmen.FehlerId(LOGO_ID))"
                                data-testid="Turnierkopf.LogoWaehlen"
                                OnClick="() => AusfuehrenAsync(kopf.LogoWaehlenCommand)">Logo wählen…</MudButton>
                     <MudButton Variant="Variant.Outlined" data-testid="Turnierkopf.LogoEntfernen"
@@ -66,7 +69,7 @@
                       Feld="@nameof(TurnierInstanz.Enddatum)" Fehler="kopf.FormularFehler" />
         </div>
         <AuswahlFeld T="RegelwerkOption" Bezeichnung="Regelwerk-Standard" Kennung="Turnierkopf.StandardRegelwerk"
-                     Optionen="_regelwerke" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.StandardRegelwerk" />
+                     Optionen="regelwerke" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.StandardRegelwerk" />
         <p class="nebentext">Wird für neue Runden vorbelegt.</p>
         <label class="haken">
             <input type="checkbox" data-testid="Turnierkopf.DynamischeTeamstaerke" @bind="kopf.DynamischeTeamstaerke" />
@@ -83,7 +86,7 @@
                          Optionen="kopf.Filter.LandOptionenGefiltert" Text="o => o.Anzeige"
                          @bind-Gewaehlt="kopf.Filter.LandFilter" />
             <AuswahlFeld T="TeamfilterOption" Bezeichnung="Mannschaftsart" Kennung="Turnierkopf.Mannschaftsart"
-                         Optionen="_teamfilter" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Filter.TeamFilter" />
+                         Optionen="teamfilter" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Filter.TeamFilter" />
         </div>
 
         var titel = kopf.TitelGastgeber;
@@ -114,15 +117,4 @@
     private static readonly IReadOnlyList<TurnierKategorie> _kategorien = Enum.GetValues<TurnierKategorie>();
 
     private readonly SprungKontext _sprung = new();
-    private IReadOnlyList<RegelwerkOption> _regelwerke = [];
-    private IReadOnlyList<TeamfilterOption> _teamfilter = [];
-    private string? _logoFehler;
-
-    // Je Zeichnen einmal gelesen: Diese Listen des ViewModels entstehen bei jedem Zugriff neu
-    private void Ableiten()
-    {
-        _regelwerke = ViewModel.StandardRegelwerkOptionen;
-        _teamfilter = ViewModel.Filter.TeamfilterOptionen;
-        _logoFehler = FeldRahmen.FehlertextAus(ViewModel.FormularFehler, nameof(TurnierInstanz.Logo));
-    }
 }
