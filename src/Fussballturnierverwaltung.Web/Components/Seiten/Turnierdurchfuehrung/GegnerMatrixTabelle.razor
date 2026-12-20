@@ -1,0 +1,55 @@
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Eine Gegnermatrix der Ligaphase (#801), aus GegnerMatrixAnsicht gelöst (#802): je Topf eine Tabelle. *@
+<div class="matrix" data-testid="Ziehung.Matrix">
+    <h4>@Topf.Name</h4>
+    <table aria-label="@($"Gegner der Teams aus {Topf.Name}")">
+        <thead>
+            <tr>
+                <th scope="col">Team</th>
+                @foreach (var spalte in Topf.Spalten)
+                {
+                    <th scope="col" class="@(spalte.LueckeNachTopfPaar ? "luecke" : null)">@spalte.TopfName<span>@spalte.Seite</span></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var zeile in Topf.Zeilen)
+            {
+                <tr class="@(zeile.IstHervorgehoben ? "hervorgehoben" : null)">
+                    <th scope="row">
+                        <button type="button" class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam"
+                                aria-pressed="@(zeile.IstHervorgehoben ? "true" : "false")" @onclick="KlickAuf(zeile.Team)">
+                            <Bild Daten="zeile.Team.Wappen" Groesse="20" />
+                            <span class="eintrag-name">@zeile.Team.Name</span>
+                        </button>
+                    </th>
+                    @foreach (var zelle in zeile.Gegner)
+                    {
+                        <td class="@(zelle.LueckeNachTopfPaar ? "luecke" : null)">
+                            <button type="button" class="@(zelle.IstHervorgehoben ? "matrix-zelle hervorgehoben" : "matrix-zelle")"
+                                    tabindex="-1" title="@zelle.Name" disabled="@(zelle.Schluessel is null)" @onclick="KlickAuf(zelle)">
+                                @if (zelle.SeiteKurz is { } seite)
+                                {
+                                    <span class="seite">@seite</span>
+                                }
+                                @if (zelle.Schluessel is not null)
+                                {
+                                    <Bild Daten="zelle.Wappen" Groesse="18" />
+                                }
+                                <span class="eintrag-name">@zelle.Anzeige</span>
+                            </button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GegnerMatrixTopf Topf { get; set; } = null!;
+    /// <summary>Der Klick auf ein Team oder eine Zelle, je Zelle derselbe Delegat (sonst Handler-Updates für hunderte Zellen).</summary>
+    [Parameter, EditorRequired] public Func<GegnerMatrixZelle, Action> KlickAuf { get; set; } = null!;
+}

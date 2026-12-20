@@ -46,51 +46,7 @@
 
     @foreach (var topf in ViewModel.Matrizen)
     {
-        <div class="matrix" data-testid="Ziehung.Matrix">
-            <h4>@topf.Name</h4>
-            <table aria-label="@($"Gegner der Teams aus {topf.Name}")">
-                <thead>
-                    <tr>
-                        <th scope="col">Team</th>
-                        @foreach (var spalte in topf.Spalten)
-                        {
-                            <th scope="col" class="@(spalte.LueckeNachTopfPaar ? "luecke" : null)">@spalte.TopfName<span>@spalte.Seite</span></th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var zeile in topf.Zeilen)
-                    {
-                        <tr class="@(zeile.IstHervorgehoben ? "hervorgehoben" : null)">
-                            <th scope="row">
-                                <button type="button" class="matrix-team" title="@zeile.Team.Land" data-testid="Ziehung.MatrixTeam"
-                                        aria-pressed="@(zeile.IstHervorgehoben ? "true" : "false")" @onclick="KlickAuf(zeile.Team)">
-                                    <Bild Daten="zeile.Team.Wappen" Groesse="20" />
-                                    <span class="eintrag-name">@zeile.Team.Name</span>
-                                </button>
-                            </th>
-                            @foreach (var zelle in zeile.Gegner)
-                            {
-                                <td class="@(zelle.LueckeNachTopfPaar ? "luecke" : null)">
-                                    <button type="button" class="@(zelle.IstHervorgehoben ? "matrix-zelle hervorgehoben" : "matrix-zelle")"
-                                            tabindex="-1" title="@zelle.Name" disabled="@(zelle.Schluessel is null)" @onclick="KlickAuf(zelle)">
-                                        @if (zelle.SeiteKurz is { } seite)
-                                        {
-                                            <span class="seite">@seite</span>
-                                        }
-                                        @if (zelle.Schluessel is not null)
-                                        {
-                                            <Bild Daten="zelle.Wappen" Groesse="18" />
-                                        }
-                                        <span class="eintrag-name">@zelle.Anzeige</span>
-                                    </button>
-                                </td>
-                            }
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <GegnerMatrixTabelle Topf="topf" KlickAuf="KlickAuf" />
     }
 </div>
 
