@@ -18,6 +18,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
     <!-- Konfiguration im Arbeitsspeicher für die Vorgabe der Datenbankverbindung (#49) -->
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <!-- Nicht direkt benutzt: hebt das über bunit und MudBlazor hereingezogene 10.0.13 an (GHSA-rqwp-67g9-2w53, #821).
+         Kann entfallen, sobald beide selbst mindestens 10.0.16 verlangen. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <!-- Code Coverage unter MTP (coverlet läuft dort nicht), Aufruf siehe tests/…/CLAUDE.md (#497) -->
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- Microsoft.NET.Test.Sdk und xunit.runner.visualstudio laut xunit-Doku vorerst behalten: sie halten den
