@@ -49,7 +49,7 @@
     <AuswahlFeld T="RegelwerkOption" Bezeichnung="Regelwerk" Kennung="Runden.Regelwerk" Optionen="f.RegelwerkOptionen" Text="o => o.Anzeige"
                  Gewaehlt="f.Regelwerk" GewaehltChanged="w => f.Regelwerk = w!" Feld="Regelwerk" Fehler="meldungen" />
     <Regler Bezeichnung="Überraschungsfaktor" Kennung="Runden.Ueberraschungsfaktor" Wert="f.Ueberraschungsfaktor" Max="100" Schritt="5"
-            Einheit="%" WertChanged="w => f.Ueberraschungsfaktor = w" />
+            Einheit="%" WertChanged="w => f.Ueberraschungsfaktor = w" Feld="Ueberraschungsfaktor" Fehler="meldungen" />
     <p class="nebentext">Dämpft in der Simulation den Einfluss der Stärkeunterschiede – „Pokal hat eigene Gesetze“. 0 % = normal, 100 % = Stärke egal.</p>
     <AuswahlFeld T="SpielbedeutungOption" Bezeichnung="Spielbedeutung" Kennung="Runden.Spielbedeutung" Optionen="f.SpielbedeutungOptionen"
                  Text="o => o.Anzeige" Gewaehlt="f.SpielbedeutungAuswahl" GewaehltChanged="w => f.SpielbedeutungAuswahl = w" />
@@ -57,7 +57,7 @@
     @if (f.PunkteuebernahmeMoeglich)
     {
         <AuswahlFeld T="PunktevortragOption" Bezeichnung="Punkteübernahme" Kennung="Runden.Punkteuebernahme" Optionen="f.PunktevortragOptionen"
-                     Text="o => o.Anzeige" Gewaehlt="f.PunktevortragAuswahl" GewaehltChanged="w => f.PunktevortragAuswahl = w" />
+                     Text="o => o.Anzeige" Gewaehlt="f.PunktevortragAuswahl" GewaehltChanged="w => f.PunktevortragAuswahl = w" Feld="Punktevortrag" Fehler="meldungen" />
         <p class="nebentext">Wie viele Punkte die Tabelle dieser Runde aus der Tabelle der Quellrunde mitnimmt – etwa die Meister- oder Qualifikationsgruppe nach dem Grunddurchgang.</p>
     }
     <HakenFeld Bezeichnung="Mit Rückspiel" Kennung="Runden.MitRueckspiel" Wert="f.MitRueckspiel" WertChanged="w => f.MitRueckspiel = w"

@@ -237,7 +237,7 @@ public class RundenReiterTests
 
         reiter.Find("[aria-label='Bereich entfernen']").Click();
 
-        reiter.WaitForAssertion(() => vm.AusgewaehlteRunde!.TabellenBereiche.Should().BeEmpty());
+        reiter.WaitForAssertion(() => vm.AusgewaehlteRunde.TabellenBereiche.Should().BeEmpty());
     }
 
     internal static string Angezeigt(IRenderedComponent<RundenReiter> reiter, string kennung)

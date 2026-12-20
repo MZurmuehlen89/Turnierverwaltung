@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turniere;
@@ -109,6 +110,41 @@ public class RundenSprungTests
         // Drei Gruppenzeilen (0–2), die gruppenübergreifende ist die vierte
         reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
             .Which.Arguments[0].Should().Be("Runden-RegelPlatzierung-3"));
+    }
+
+    [Fact]
+    public async Task FehlerDerPunkteuebernahme_MarkiertDieAuswahl()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant,
+            Runde("Liga", 1, Rundenart.Liga, 8, 4), Runde("Endrunde", 2, Rundenart.Liga, 4, 1)));
+        await KlickenAsync(reiter, EINTRAEGE, 0);
+        await KlickenAsync(reiter, "[data-testid='Runden.NeueAusgehendeRegel']");
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.RegelZiel']"));
+        await WaehlenAsync(reiter, "Runden.RegelZiel", "Endrunde");
+        await KlickenAsync(reiter, EINTRAEGE, 1);
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Punkteuebernahme']"));
+        await WaehlenAsync(reiter, "Runden.Punkteuebernahme", "alle Punkte");
+        // Die Meldung entsteht über die Oberfläche nicht (das ViewModel setzt den Modus sonst zurück): hier direkt gesetzt
+        await reiter.InvokeAsync(() => vm.AusgewaehlteRunde!.Meldungen = [new Feldfehler("Testmeldung", "Punktevortrag", Zeile: 1)]);
+
+        reiter.WaitForAssertion(() => reiter.Find("[data-testid='Runden.Punkteuebernahme']").GetAttribute("aria-invalid").Should().Be("true"));
+    }
+
+    [Fact]
+    public async Task FehlerDesUeberraschungsfaktors_FokussiertDenRegler()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var aufruf = kontext.JSInterop.SetupVoid(SPRUNG, _ => true).SetVoidResult();
+        var (reiter, vm) = await RendernAsync(kontext, Turnier(TurnierStatus.Geplant, Runde("Liga", 1, Rundenart.Liga, 8, 1)));
+        await KlickenAsync(reiter, EINTRAEGE, 0);
+        // Der Regler selbst lässt nur 0–100 zu; der Wert steht für Altdaten
+        await reiter.InvokeAsync(() => vm.Formular.Ueberraschungsfaktor = 150);
+
+        await SpringenAsync(reiter, "berraschungsfaktor");
+
+        reiter.WaitForAssertion(() => aufruf.Invocations[SPRUNG].Should().ContainSingle()
+            .Which.Arguments[0].Should().Be("Runden-Ueberraschungsfaktor"));
     }
 
     // ── Aufbau ────────────────────────────────────────────────────────────────
