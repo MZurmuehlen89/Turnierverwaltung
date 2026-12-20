@@ -48,7 +48,7 @@ public class NavigationServiceTests
     {
         public int Rueckfragen { get; private set; }
 
-        public Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync()
+        public Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null)
         {
             Rueckfragen++;
             return Task.FromResult(antwort);

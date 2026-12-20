@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
@@ -53,6 +54,267 @@ public class TurnierlisteViewModelTests
         await HintergrundAbwartenAsync(turnierliste);
 
         runden.RundenFehler.Should().BeEmpty();
+    }
+
+    // ── Ungespeicherte Änderungen (#820) ──────────────────────────────────────
+
+    private const int REITER_KOPF = 0;
+    private const int REITER_RUNDEN = 1;
+
+    private const string NEUE_RUNDE = "Neue Gruppenphase";
+    private const string ANDERES = "Anderes Turnier";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KopfSpeichern_BehaeltUngespeicherteRunde(bool listeLeertAuswahl)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        var (kopf, runden) = (turnierliste.TurnierkopfVm, turnierliste.RundenVm);
+        if (listeLeertAuswahl) WieListView(turnierliste.TabKoordinator);
+        turnierliste.TabKoordinator.AktiverTabIndex = REITER_KOPF;
+
+        kopf.Variante = "geändert";
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(0);
+        kopf.HatUngespeicherteAenderungen.Should().BeFalse();
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Variante.Should().Be("geändert");
+        runden.Runden.Should().ContainSingle(r => r.Name == NEUE_RUNDE);
+        runden.HatUngespeicherteAenderungen.Should().BeTrue();
+
+        await runden.SpeichernCommand.ExecuteAsync(null);
+        GespeicherteRunden(umgebung).Should().Equal(NEUE_RUNDE);
+    }
+
+    [Fact]
+    public async Task KopfSpeichern_StandardRegelwerkErreichtDieUngespeicherteKoRunde()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ctx => { RegelwerkMitVerfahren(ctx, "Mit Verfahren"); Turnier(ctx); });
+        var (kopf, runden) = (turnierliste.TurnierkopfVm, turnierliste.RundenVm);
+        RundeAnlegen(runden, "Finale", Rundenart.KoRunde, 2, 1);
+        runden.RundenFehler.Should().Contain(f => f.Text.Contains("benötigt ein Regelwerk", StringComparison.Ordinal));
+
+        kopf.StandardRegelwerk = kopf.StandardRegelwerkOptionen.Single(o => o.Anzeige == "Mit Verfahren");
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        runden.RundenFehler.Should().BeEmpty();
+        runden.SpeichernCommand.CanExecute(null).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, false, 0)]
+    [InlineData(UngespeichertAntwort.Verwerfen, true, 0)]
+    [InlineData(UngespeichertAntwort.Speichern, true, 1)]
+    public async Task SeiteVerlassenVomKopfAus_FragtNachDerRunde(UngespeichertAntwort antwort, bool darfWeg, int gespeichert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        turnierliste.TabKoordinator.AktiverTabIndex = REITER_KOPF;
+        turnierliste.HatUngespeicherteAenderungen.Should().BeTrue("die Seite meldet auch den nicht offenen Reiter");
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+
+        (await turnierliste.VerlassenBestaetigenAsync()).Should().Be(darfWeg);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        umgebung.Dialog.LetzterBereich.Should().Be("im Reiter „Runden“");
+        turnierliste.HatUngespeicherteAenderungen.Should().Be(!darfWeg);
+        GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
+    }
+
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, TURNIERNAME, 0)]
+    [InlineData(UngespeichertAntwort.Verwerfen, ANDERES, 0)]
+    [InlineData(UngespeichertAntwort.Speichern, ANDERES, 1)]
+    public async Task Turnierwechsel_FragtNachKopfUndRunden(UngespeichertAntwort antwort, string danach, int gespeichert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        turnierliste.TurnierkopfVm.Variante = "geändert";
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+        var meldungen = 0;
+        turnierliste.TabKoordinator.AusgewaehlteInstanzGesetzt += _ => meldungen++;
+
+        await WaehlenAsync(turnierliste, ANDERES);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        umgebung.Dialog.LetzterBereich.Should().Be("in den Reitern „Turnierkopf“ und „Runden“");
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(danach);
+        turnierliste.TurnierkopfVm.Name.Should().Be(danach);
+        turnierliste.RundenVm.AktuelleInstanz!.Name.Should().Be(danach);
+        umgebung.Erzeugen<AusgewaehlteTurnierInstanzService>().TurnierInstanzId
+            .Should().Be(turnierliste.TabKoordinator.AusgewaehlteInstanz.Id);
+        var abgebrochen = antwort == UngespeichertAntwort.Abbrechen;
+        turnierliste.HatUngespeicherteAenderungen.Should().Be(abgebrochen);
+        meldungen.Should().Be(abgebrochen ? 0 : 1, "#336: je Wechsel ein Neuladen");
+        GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
+        GespeicherteVariante(umgebung).Should().Be(gespeichert == 1 ? "geändert" : "");
+    }
+
+    [Fact]
+    public async Task Turnierwechsel_SpeichernScheitert_BleibtUndZeigtDieRunden()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        turnierliste.RundenVm.Formular.Name = "";
+        turnierliste.RundenVm.HatRundenFehler.Should().BeTrue();
+        turnierliste.TurnierkopfVm.Variante = "geändert";
+        turnierliste.TabKoordinator.AktiverTabIndex = REITER_KOPF;
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        await WaehlenAsync(turnierliste, ANDERES);
+
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(TURNIERNAME);
+        turnierliste.TabKoordinator.AktiverTabIndex.Should().Be(REITER_RUNDEN);
+        turnierliste.RundenVm.Runden.Should().ContainSingle();
+        turnierliste.RundenVm.HatUngespeicherteAenderungen.Should().BeTrue();
+        GespeicherteVariante(umgebung).Should().Be("geändert", "der Kopf ließ sich speichern");
+    }
+
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, TurnierStatus.Geplant, 0)]
+    [InlineData(UngespeichertAntwort.Verwerfen, TurnierStatus.Auslosung, 0)]
+    [InlineData(UngespeichertAntwort.Speichern, TurnierStatus.Auslosung, 1)]
+    public async Task Statuswechsel_FragtNachKopfUndRunden(UngespeichertAntwort antwort, TurnierStatus danach, int gespeichert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        turnierliste.TurnierkopfVm.Variante = "geändert";
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+        var status = turnierliste.TurnierkopfVm.Status;
+
+        status.Auswahl = status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+        // Speichern, Neuladen und Statuswechsel folgen aufeinander, ohne dass der Test einen Task dafür bekommt.
+        for (var versuch = 0; versuch < 200 && (status.Wert != danach || turnierliste.RundenVm.AktuelleInstanz!.Status != danach); versuch++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        turnierliste.TurnierkopfVm.Fehlermeldung.Should().BeNull();
+        status.Wert.Should().Be(danach);
+        turnierliste.RundenVm.AktuelleInstanz!.Status.Should().Be(danach);
+        turnierliste.HatUngespeicherteAenderungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen);
+        GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
+        GespeicherteVariante(umgebung).Should().Be(gespeichert == 1 ? "geändert" : "");
+    }
+
+    [Fact]
+    public async Task AusVorlage_Abgebrochen_BehaeltDieRunde()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+
+        await turnierliste.TurnierkopfVm.AusVorlageErstellenCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        turnierliste.RundenVm.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AusgeblendetesTurnier_BehaeltDieRunde_DerNaechsteWechselFragt()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        var koordinator = turnierliste.TabKoordinator;
+
+        koordinator.AusgewaehlteInstanz = null; // wie die ListView, wenn die Suche das Turnier ausblendet
+        await HintergrundAbwartenAsync(turnierliste);
+        turnierliste.RundenVm.HatUngespeicherteAenderungen.Should().BeTrue();
+        turnierliste.RundenTabAktiv.Should().BeTrue();
+
+        await WaehlenAsync(turnierliste, TURNIERNAME);
+        umgebung.Dialog.Rueckfragen.Should().Be(0, "dasselbe Turnier");
+        turnierliste.RundenVm.Runden.Should().ContainSingle(r => r.Name == NEUE_RUNDE);
+
+        koordinator.AusgewaehlteInstanz = null;
+        await WaehlenAsync(turnierliste, ANDERES);
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        turnierliste.RundenVm.Runden.Should().ContainSingle(r => r.Name == NEUE_RUNDE, "abgebrochen");
+    }
+
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, true, 0)]
+    [InlineData(UngespeichertAntwort.Speichern, false, 1)]
+    public async Task NeuesTurnierSpeichern_FragtNachDerRundeDesAlten(UngespeichertAntwort antwort, bool nochNeu, int gespeichert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        var kopf = turnierliste.TurnierkopfVm;
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+        kopf.NeuCommand.Execute(null);
+        (kopf.Name, kopf.SaisonOderJahr) = ("Neues Turnier", "2028");
+
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        umgebung.Dialog.LetzterBereich.Should().Be("im Reiter „Runden“");
+        kopf.Name.Should().Be("Neues Turnier");
+        kopf.IstNeuModus.Should().Be(nochNeu);
+        turnierliste.RundenVm.AktuelleInstanz!.Name.Should().Be(nochNeu ? TURNIERNAME : "Neues Turnier");
+        GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
+    }
+
+    [Fact]
+    public async Task OhneAenderungen_KeineRueckfrage()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ZweiTurniere);
+
+        await WaehlenAsync(turnierliste, ANDERES);
+        (await turnierliste.VerlassenBestaetigenAsync()).Should().BeTrue();
+
+        umgebung.Dialog.Rueckfragen.Should().Be(0);
+        turnierliste.TurnierkopfVm.Name.Should().Be(ANDERES);
+    }
+
+    private static void ZweiTurniere(TurnierverwaltungDbContext ctx)
+    {
+        var regelwerk = RegelwerkMitVerfahren(ctx, "Standard");
+        Turnier(ctx, regelwerk);
+        Turnier(ctx, regelwerk, ANDERES);
+    }
+
+    private static async Task<TurnierlisteViewModel> MitUngespeicherterRundeAsync(ViewModelUmgebung umgebung)
+    {
+        var turnierliste = await OeffnenAsync(umgebung, ZweiTurniere);
+        turnierliste.TabKoordinator.AktiverTabIndex = REITER_RUNDEN;
+        RundeAnlegen(turnierliste.RundenVm, NEUE_RUNDE, Rundenart.Gruppenphase, 8, 4, 2);
+        turnierliste.RundenVm.HatRundenFehler.Should().BeFalse("davor: speicherbar");
+        return turnierliste;
+    }
+
+    private static async Task WaehlenAsync(TurnierlisteViewModel turnierliste, string name)
+    {
+        var koordinator = turnierliste.TabKoordinator;
+        koordinator.AusgewaehlteInstanz = koordinator.Instanzen.Single(i => i.Name == name);
+        await HintergrundAbwartenAsync(turnierliste);
+    }
+
+    // Die ListView der WinUI leert die Auswahl, sobald ihr Eintrag aus der Liste verschwindet.
+    private static void WieListView(TurnierTabKoordinator koordinator) =>
+        koordinator.Instanzen.CollectionChanged += (_, _) =>
+        {
+            if (koordinator.Instanzen.Count == 0) koordinator.AusgewaehlteInstanz = null;
+        };
+
+    private static List<string> GespeicherteRunden(ViewModelUmgebung umgebung)
+    {
+        List<string> namen = [];
+        umgebung.Vorbereiten(ctx => namen = [.. ctx.TurnierRunden.Select(r => r.Name)]);
+        return namen;
+    }
+
+    private static string GespeicherteVariante(ViewModelUmgebung umgebung)
+    {
+        var variante = "";
+        umgebung.Vorbereiten(ctx => variante = ctx.TurnierInstanzen.Single(i => i.Name == TURNIERNAME).Variante);
+        return variante;
     }
 
     // ── Bausteine ─────────────────────────────────────────────────────────────

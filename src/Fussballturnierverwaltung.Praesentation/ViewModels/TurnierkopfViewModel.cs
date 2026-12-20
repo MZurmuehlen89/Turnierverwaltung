@@ -155,11 +155,15 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         }
     }
 
-    /// <summary>Vom Composite gesetzte Rückfrage vor jeder Aktion, die <see cref="InstanzGeaendert"/> auslöst —
-    /// der folgende Reload aller Reiter verwirft eine begonnene, noch nicht abgeschlossene Vorbelegung, und
-    /// nach der Aktion lässt sich das nicht mehr ablehnen. "Löschen" fragt nicht zusätzlich: seine eigene
+    /// <summary>Vom Composite gesetzte Rückfrage vor Statuswechsel und "Aus Vorlage erstellen" — der folgende Reload
+    /// aller Reiter verwirft eine begonnene Vorbelegung und ungespeicherte Änderungen in Kopf und Runden (#820), und
+    /// nach der Aktion lässt sich das nicht mehr ablehnen. "Speichern" fragt über <see cref="VorSpeichernBestaetigen"/>. "Löschen" fragt nicht zusätzlich: seine eigene
     /// Rückfrage nennt bereits, dass alles zum Turnier Gehörende verloren geht.</summary>
     public Func<Task<bool>>? VorAenderungBestaetigen { get; set; }
+
+    /// <summary>Vom Composite gesetzte Rückfrage vor "Speichern": Die Runden des Turniers bleiben dabei stehen, verloren
+    /// geht nur eine begonnene Vorbelegung (#820).</summary>
+    public Func<Task<bool>>? VorSpeichernBestaetigen { get; set; }
 
     private Task<bool> AenderungBestaetigtAsync() => VorAenderungBestaetigen?.Invoke() ?? Task.FromResult(true);
 
@@ -454,7 +458,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     [RelayCommand(CanExecute = nameof(KannSpeichern))]
     private async Task Speichern()
     {
-        if (!await AenderungBestaetigtAsync()) return;
+        if (VorSpeichernBestaetigen is { } bestaetigen && !await bestaetigen()) return;
 
         using var schutz = await DbContextSchutz.BetretenAsync();
         // Hat ein Turnierwechsel das Formular während des Wartens neu befüllt, gibt es nichts mehr zu speichern.

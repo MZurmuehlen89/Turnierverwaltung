@@ -19,12 +19,12 @@ public class DialogService : IDialogService
     /// Desktop ein Fenster-Handle (HWND) braucht.</summary>
     public void FensterSetzen(Window fenster) => _fenster = fenster;
 
-    public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync()
+    public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null)
     {
         var dialog = new ContentDialog
         {
             Title = "Ungespeicherte Änderungen",
-            Content = "Es gibt ungespeicherte Änderungen. Speichern, Verwerfen oder Abbrechen?",
+            Content = IDialogService.UngespeichertText(bereich),
             PrimaryButtonText = "Speichern",
             SecondaryButtonText = "Verwerfen",
             CloseButtonText = "Abbrechen",

@@ -43,6 +43,14 @@ public sealed class Hauptfenster(Window fenster)
         WarteBisRuhig();
     }
 
+    /// <summary>Wartet auf die Rückfrage „Ungespeicherte Änderungen“ und beantwortet sie mit „Abbrechen“.</summary>
+    public void UngespeichertAbbrechen()
+    {
+        Dialog.WaitFor(fenster, "Ungespeicherte Änderungen").Close();
+        Wait.Until(() => OffeneDialoge.Count == 0, Wait.DefaultTimeout, "Rückfrage geschlossen");
+        WarteBisRuhig();
+    }
+
     public void Oeffnen(Bereich bereich)
     {
         fenster.ActivateById(bereich.AutomationId);

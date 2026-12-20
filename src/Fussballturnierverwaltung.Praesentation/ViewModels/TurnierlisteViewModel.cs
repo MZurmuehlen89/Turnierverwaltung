@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild
 {
     private readonly ILogger<TurnierlisteViewModel> _logger;
+    private readonly UngespeicherteReiter _ungespeichert;
 
     public TurnierkopfViewModel TurnierkopfVm { get; }
     public RundenViewModel RundenVm { get; }
@@ -34,7 +36,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// gespeichert ist (eine neu angelegte, noch nicht gespeicherte Instanz hat keine Id, Runden können ihr
     /// noch nicht zugeordnet werden). Das feinere Status-Gating (Geplant/Vorlage vs. Auslosung/Laufend/…)
     /// sitzt auf Formular-Ebene in <see cref="RundenViewModel.RundenBearbeitbar"/>.</summary>
-    public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null;
+    public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null || RundenVm.HatUngespeicherteAenderungen;
 
 #pragma warning disable S107 // setzt die drei Reiter unter einer gemeinsamen Turnierliste zusammen (#513)
     public TurnierlisteViewModel(
@@ -43,6 +45,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         RundenViewModel rundenVm,
         VorbelegungViewModel vorbelegungVm,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
+        IDialogService dialogService,
         ILogger<TurnierlisteViewModel> logger)
 #pragma warning restore S107
     {
@@ -54,6 +57,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         // Geteilter Kontext-Service (#299) — hält die Auswahl über den Wechsel zu "Turnierdurchführung"
         // hinweg, da beide ViewModels per Transient-Scope bei jeder Navigation neu erzeugt werden.
         TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm], turnierAuswahlService, vorlagenUmschaltbar: true);
+        _ungespeichert = new UngespeicherteReiter(TurnierkopfVm, RundenVm, VorbelegungVm, dialogService,
+            reiter => TabKoordinator.AktiverTabIndex = Array.IndexOf(TabKoordinator.Tabs, reiter));
 
         ReiterVerbinden();
         NeuLadenNachAenderungenVerbinden();
@@ -88,12 +93,62 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
         TabKoordinator.AktivesTabZustandGeaendert += (_, _) => RibbonEigenschaftenGeaendertMelden();
 
-        // Eine begonnene Vorbelegung überlebt den Reiterwechsel (kein Reload), nicht aber den Wechsel des
-        // Turniers — davor nachfragen. Dasselbe gilt für Speichern/Statuswechsel/"Aus Vorlage erstellen" in
-        // den beiden anderen Reitern: sie laden das Turnier in allen Reitern neu (siehe unten).
-        TabKoordinator.InstanzVerlassenBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
-        TurnierkopfVm.VorAenderungBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
-        RundenVm.VorAenderungBestaetigen = VorbelegungVm.VerwerfenBestaetigtAsync;
+        // Änderungen in Kopf und Runden und eine begonnene Vorbelegung überleben den Reiterwechsel (kein Reload), nicht
+        // aber Turnierwechsel, Statuswechsel und "Aus Vorlage erstellen" — davor nachfragen (#820). Speichern lässt die
+        // Änderungen des anderen Reiters stehen und verwirft nur die Vorbelegung.
+        TabKoordinator.BeiLeererAuswahlHalten = () => _ungespeichert.Vorhanden;
+        TabKoordinator.InstanzVerlassenBestaetigen = TurnierwechselKlaerenAsync;
+        TurnierkopfVm.VorAenderungBestaetigen = KlaerenUndListeNachziehenAsync;
+        TurnierkopfVm.VorSpeichernBestaetigen = _ungespeichert.VorKopfSpeichernKlaerenAsync;
+        RundenVm.VorAenderungBestaetigen = _ungespeichert.VorbelegungKlaerenAsync;
+    }
+
+    // ── Ungespeicherte Änderungen (#820) ──────────────────────────────────────
+
+    // Die Liste lädt der Koordinator selbst neu: Er weiß, welches Turnier danach gewählt ist.
+    private async Task<bool> TurnierwechselKlaerenAsync()
+    {
+        bool geklaert = await _ungespeichert.KlaerenAsync();
+        if (_ungespeichert.ImKopfGespeichert is not null) TabKoordinator.ListeNachWechselNeuLaden = ListeNeuLadenAsync;
+        return geklaert;
+    }
+
+    private async Task<bool> KlaerenUndListeNachziehenAsync()
+    {
+        bool geklaert = await _ungespeichert.KlaerenAsync();
+        if (_ungespeichert.ImKopfGespeichert is { } gespeichert) await ListeNeuLadenAsync(gespeichert.Id);
+        // Schon eingereihte Ladevorgänge der Reiter abwarten: Beim Verlassen der Seite endet danach ihr DbContext.
+        await TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
+        return geklaert;
+    }
+
+    private Task ListeNeuLadenAsync(int? instanzId) => TabKoordinator.SequenziellMitDbContextSchutzAsync(
+        async () =>
+        {
+            using var vorgang = _logger.Vorgang($"Turniere: Turnierliste neu laden (Instanz {instanzId}, nach Änderung im Turnierkopf)", "Turnierliste wird aktualisiert …");
+            await TabKoordinator.InstanzenNeuLadenAsync(instanzId);
+        },
+        ex =>
+        {
+            _logger.LogError(ex, "Turnierliste neu laden fehlgeschlagen (Instanz {InstanzId}).", instanzId);
+            TurnierkopfVm.Fehlermeldung = ex.Message;
+        });
+
+    /// <summary>Offene Änderungen am selben Turnier bleiben beim Neuladen stehen (#820), ebenso ein neues, noch nicht
+    /// gespeichertes Turnier.</summary>
+    private async Task KopfSetzenAsync(TurnierInstanz? instanz)
+    {
+        bool behalten = instanz is not null && TurnierkopfVm.HatUngespeicherteAenderungen
+            && (TurnierkopfVm.IstNeuModus || TurnierkopfVm.AktuelleInstanz?.Id == instanz.Id);
+        if (!behalten) await TurnierkopfVm.InstanzSetzenAsync(instanz);
+    }
+
+    private async Task RundenSetzenAsync(TurnierInstanz? instanz)
+    {
+        if (instanz is not null && RundenVm.HatUngespeicherteAenderungen && RundenVm.AktuelleInstanz?.Id == instanz.Id)
+            RundenVm.KopfstandUebernehmen(instanz);
+        else
+            await RundenVm.InstanzSetzenAsync(instanz);
     }
 
     /// <summary>Was ein Reiter speichert, laden die anderen neu; nur einmal, aus dem Konstruktor.</summary>
@@ -104,17 +159,12 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         // der übrigen Tabs mit aus. Über denselben TabKoordinator-Lock wie die Weiterreichung selbst (#338)
         // — sonst könnte dieser direkte DB-Zugriff einen parallel laufenden, gesperrten Reload treffen
         // (z.B. Speichern im Turnierkopf während gleichzeitig per Pfeiltaste die Instanz gewechselt wird).
-        TurnierkopfVm.InstanzGeaendert += instanz => _ = TabKoordinator.SequenziellMitDbContextSchutzAsync(
-            async () =>
-            {
-                using var vorgang = _logger.Vorgang($"Turniere: Turnierliste neu laden (Instanz {instanz?.Id}, nach Änderung im Turnierkopf)", "Turnierliste wird aktualisiert …");
-                await TabKoordinator.InstanzenNeuLadenAsync(instanz?.Id);
-            },
-            ex =>
-            {
-                _logger.LogError(ex, "Turnierliste neu laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
-                TurnierkopfVm.Fehlermeldung = ex.Message;
-            });
+        // Speichert die Rückfrage (#820), lädt erst deren Aufrufer neu – er weiß, welches Turnier danach gewählt ist.
+        TurnierkopfVm.InstanzGeaendert += instanz =>
+        {
+            if (_ungespeichert.KlaerungLaeuft) _ungespeichert.KopfGespeichertMerken(instanz);
+            else _ = ListeNeuLadenAsync(instanz?.Id);
+        };
 
         // Nach Speichern im Runden-Tab liest VorbelegungVm (PaarungFestVorgegeben, Rundenstruktur für
         // "RUNDEN MIT FESTER PAARUNG") unabhängig frisch aus der DB — ohne diesen Reload blieb der
@@ -139,8 +189,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             async () =>
             {
                 using var vorgang = _logger.Vorgang($"Turniere: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
-                await TurnierkopfVm.InstanzSetzenAsync(instanz);
-                await RundenVm.InstanzSetzenAsync(instanz);
+                await KopfSetzenAsync(instanz);
+                await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
             },
             ex =>
@@ -212,9 +262,10 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     public bool HatStandardAktionen => (TabKoordinator.AktivesTab as IRibbonAware)?.HatStandardAktionen ?? false;
     public bool HatLoeschenAktion   => (TabKoordinator.AktivesTab as IRibbonAware)?.HatLoeschenAktion ?? false;
 
-    public bool HatUngespeicherteAenderungen
-        => (TabKoordinator.AktivesTab as IHatUngespeicherteAenderungen)?.HatUngespeicherteAenderungen ?? false;
+    /// <summary>Unabhängig vom aktiven Reiter (#820) — die Änderungen bleiben beim Reiterwechsel im Speicher.</summary>
+    public bool HatUngespeicherteAenderungen => _ungespeichert.Vorhanden;
 
-    /// <summary>Unabhängig vom aktiven Reiter — die Vorbelegung bleibt beim Reiterwechsel im Speicher.</summary>
-    public Task<bool> VerlassenBestaetigenAsync() => VorbelegungVm.VerwerfenBestaetigtAsync();
+    /// <summary>Klärt auch die ungespeicherten Änderungen: Die Rückfrage des <c>NavigationService</c> speichert nur den
+    /// aktiven Reiter. Danach ist nichts mehr offen, er fragt also nicht noch einmal.</summary>
+    public Task<bool> VerlassenBestaetigenAsync() => KlaerenUndListeNachziehenAsync();
 }

@@ -81,4 +81,5 @@ Diese Szenarien gibt es nur im Browser; die Tabelle oben wertet sie nicht aus.
 |---|---|
 | `ZweiSitzungenTests` | zwei Browser-Kontexte sind getrennte Sitzungen (#611 K2) |
 | `UngespeichertTests` | Rückfrage beim Menüwechsel, `beforeunload` bei Neuladen und Zurück (#611 K3) |
+| `UngespeicherteRundenTests` | Speichern im Turnierkopf lässt ungespeicherte Runden stehen, Turnier- und Menüwechsel fragen nach (#820); die WinUI prüft `RundenVonHandTests` |
 | `VerbindungsabbruchTests` | Anzeige „Verbindung“ bei Abbruch des WebSockets, Eingabe bleibt erhalten (#611 K3) |

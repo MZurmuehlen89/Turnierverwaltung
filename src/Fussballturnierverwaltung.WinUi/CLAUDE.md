@@ -19,7 +19,9 @@ navigates without error, but the content area silently stays blank.
 
 **`IDialogService`** replaces WPF's `MessageBox.Show` (not available in WinUI 3). It holds the `XamlRoot` set
 by `MainWindow` at startup and shows a `ContentDialog` — `NavigationService.DarfWegnavigierenAsync` depends on
-it instead of calling a static dialog API directly.
+it instead of calling a static dialog API directly. Page „Turniere“ (#820): `UngespeicherteReiter` asks for all tabs at
+once, `NavigationService` only saves the active one; add every new form tab there. A ListView empties its selection on reload
+and filtering – `TurnierTabKoordinator` handles that (#336, #816).
 
 **`[ObservableProperty]` stays on `_camelCase` private fields, not partial properties**, even though
 CommunityToolkit.Mvvm 8.4 recommends partial properties for WinRT/AOT scenarios (warning `MVVMTK0045`): in this

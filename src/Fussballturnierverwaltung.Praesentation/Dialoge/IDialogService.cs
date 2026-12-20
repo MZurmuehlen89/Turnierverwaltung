@@ -17,7 +17,13 @@ public enum UngespeichertAntwort
 /// </summary>
 public interface IDialogService
 {
-    Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync();
+    /// <param name="bereich">Wo die Änderungen liegen, z. B. „im Reiter ‚Runden‘“ – nötig, wenn der Nutzer sie gerade
+    /// nicht sieht (#820).</param>
+    Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null);
+
+    /// <summary>Text der Rückfrage, für alle Oberflächen gleich.</summary>
+    static string UngespeichertText(string? bereich) =>
+        $"Es gibt ungespeicherte Änderungen{(bereich is null ? "" : $" {bereich}")}. Speichern, Verwerfen oder Abbrechen?";
 
     Task<bool> BestaetigenAsync(string titel, string nachricht);
 

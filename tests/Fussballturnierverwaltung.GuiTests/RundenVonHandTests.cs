@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
+using GuiTest.Framework;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
 
 namespace Fussballturnierverwaltung.GuiTests;
@@ -165,6 +166,35 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         gespeichert.RegelPlaetze(2).Should().Equal([("2", "3"), ("2", "3")]);
         gespeichert.Auswaehlen(HALBFINALE);
         gespeichert.SpielbedeutungAbwarten(GERING).Should().Be(GERING, "gespeichert");
+    }
+
+    /// <summary>Ungespeicherte Runde (#820) mit der echten ListView, die ihre Auswahl beim Neuladen und beim Filtern leert:
+    /// Speichern im Turnierkopf lässt die Runde stehen, die Wahl eines anderen Turniers fragt nach. Die übrigen Anlässe und
+    /// Antworten prüft <c>TurnierlisteViewModelTests</c>.</summary>
+    [Fact]
+    public void UngespeicherteRunde_BleibtBeimSpeichernDesKopfs_TurnierwechselFragt()
+    {
+        string anderes = EindeutigerName(), name = EindeutigerName();
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Anlegen(anderes, "2027", TEAMS, REGELWERK);
+        turniere.Anlegen(name, "2027", TEAMS, REGELWERK);
+        turniere.Runden().Anlegen(GRUPPENPHASE, "Gruppenphase", TEAMS, 4, gruppen: 2);
+
+        var kopf = turniere.Kopf();
+        kopf.WertSetzen("Variante", "geändert");
+        kopf.Speichern();
+        var runden = turniere.Runden();
+        runden.Rundennamen.Should().Equal(GRUPPENPHASE);
+        runden.SpeichernFreigegeben.Should().BeTrue("die Runde ist noch nicht gespeichert");
+
+        kopf = turniere.Kopf();
+        kopf.Eintrag(anderes, e => e).Activate(); // die Suche blendet das gezeigte Turnier aus
+        app.Hauptfenster.UngespeichertAbbrechen();
+        kopf.Wert("Name").Should().Be(name);
+        runden = turniere.Runden();
+        runden.Rundennamen.Should().Equal(GRUPPENPHASE);
+        runden.Speichern();
+        runden.Rundennamen.Should().Equal(GRUPPENPHASE);
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

@@ -16,11 +16,15 @@ internal sealed class DialogAttrappe : IDialogService
 
     public int Rueckfragen { get; private set; }
 
+    /// <summary>Wo die Änderungen der letzten Rückfrage laut Aufrufer liegen.</summary>
+    public string? LetzterBereich { get; private set; }
+
     public List<(string Titel, string Nachricht)> Bestaetigungen { get; } = [];
 
-    public Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync()
+    public Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null)
     {
         Rueckfragen++;
+        LetzterBereich = bereich;
         return Task.FromResult(UngespeichertAntwort);
     }
 

@@ -16,8 +16,8 @@ namespace Fussballturnierverwaltung.Web.Sitzung;
 /// <para>Bewusst nicht <c>IDisposable</c>, siehe <see cref="SitzungsDienste"/>.</para></summary>
 public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblauf sitzung) : IDialogService
 {
-    public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync() =>
-        await FragenAsync("Ungespeicherte Änderungen", "Es gibt ungespeicherte Änderungen. Speichern, Verwerfen oder Abbrechen?",
+    public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null) =>
+        await FragenAsync("Ungespeicherte Änderungen", IDialogService.UngespeichertText(bereich),
                 new DialogKnopf("Speichern", DialogKnopfRolle.Primaer),
                 new DialogKnopf("Verwerfen", DialogKnopfRolle.Sekundaer)) switch
         {

@@ -126,7 +126,6 @@ public partial class TurnierTabKoordinator : ObservableObject
     {
         var liste = await _service.AlleAbrufenAsync();
         _instanzenWerdenNeuGeladen = true;
-        _auswahlGemeldet = false;
         try
         {
             Instanzen.Clear();
@@ -140,53 +139,78 @@ public partial class TurnierTabKoordinator : ObservableObject
                 else instanz = null;
             }
             AusgewaehlteInstanz = instanz;
-            DieselbeAuswahlNeuMelden(instanz);
+            // Blendet die Suche das Turnier aus, hat die ListView die Auswahl gleich wieder geleert.
+            NeuGeladeneAuswahlMelden(AusgewaehlteInstanz ?? (BeiLeererAuswahlHalten?.Invoke() == true ? instanz : null));
         }
         finally { _instanzenWerdenNeuGeladen = false; }
     }
 
-    /// <summary>EF liefert nach dem Speichern dieselbe Instanz; ohne ListView, die beim Neuladen die Auswahl leert, bliebe
-    /// der Wechsel stumm und die Reiter auf dem alten Stand (#816). Nur, wenn noch nichts gemeldet wurde – ein zweiter
-    /// Reload ließe die Vorbelegung leer (#336).</summary>
-    private void DieselbeAuswahlNeuMelden(TurnierInstanz? instanz)
+    /// <summary>Meldet die Auswahl nach dem Neuladen genau einmal. Auch dieselbe Instanz: EF liefert sie nach dem Speichern
+    /// wieder, der Wechsel bliebe sonst stumm und die Reiter auf dem alten Stand (#816). Nicht öfter: Ein zweiter Reload ließe
+    /// die Vorbelegung leer (#336), und der Null-Durchlauf der ListView würde ungespeicherte Runden leeren (#820).</summary>
+    private void NeuGeladeneAuswahlMelden(TurnierInstanz? instanz)
     {
-        if (!_initialisierungAktiv && !_auswahlGemeldet && instanz is not null)
-            AusgewaehlteInstanzGesetzt?.Invoke(instanz);
+        if (instanz is null && (_initialisierungAktiv || _gemeldeteInstanz is null)) return;
+        AuswahlMelden(instanz);
+    }
+
+    private void AuswahlMelden(TurnierInstanz? instanz)
+    {
+        _gemeldeteInstanz = instanz;
+        if (_turnierAuswahlService is not null) _turnierAuswahlService.TurnierInstanzId = instanz?.Id;
+        if (!_initialisierungAktiv) AusgewaehlteInstanzGesetzt?.Invoke(instanz);
     }
 
     /// <summary>Optionale Rückfrage, bevor der Nutzer ein anderes Turnier auswählt (z.B. begonnene Vorbelegung
     /// verwerfen). <c>false</c> stellt die bisherige Auswahl wieder her, die Kind-ViewModels erfahren von dem
-    /// Wechsel dann nichts. Gefragt wird nur beim Wechsel von einem Turnier auf ein anderes — nicht beim
-    /// Neuladen der Liste (<see cref="InstanzenNeuLadenAsync"/>) und nicht bei einem Null-Durchlauf der
-    /// Auswahl, wie ihn die ListView beim Tausch ihrer ItemsSource auslöst. Liefert der Aufruf einen bereits
+    /// Wechsel dann nichts. Gefragt wird nur beim Wechsel vom gezeigten Turnier auf ein anderes — nicht beim
+    /// Neuladen der Liste (<see cref="InstanzenNeuLadenAsync"/>) und nicht, wenn die Auswahl leer wird
+    /// (<see cref="BeiLeererAuswahlHalten"/>). Liefert der Aufruf einen bereits
     /// abgeschlossenen Task, läuft der Wechsel wie ohne Rückfrage synchron durch.</summary>
     public Func<Task<bool>>? InstanzVerlassenBestaetigen { get; set; }
 
+    /// <summary>Ob die Reiter ihr Turnier behalten, wenn die Auswahl leer wird (#820): Die ListView leert sie, sobald Suche
+    /// oder Ansicht das Turnier ausblenden – ungespeicherte Änderungen gingen dabei still verloren. Der nächste Wechsel fragt
+    /// dann über <see cref="InstanzVerlassenBestaetigen"/>.</summary>
+    public Func<bool>? BeiLeererAuswahlHalten { get; set; }
+
+    /// <summary>Gesetzt, wenn die Rückfrage das bisherige Turnier gespeichert hat und die Liste veraltet ist (#820): Statt den
+    /// Wechsel zu melden, lädt der Koordinator sie damit einmal neu (Parameter: Id des Turniers, das gewählt bleibt) – das
+    /// meldet die Auswahl mit.</summary>
+    public Func<int?, Task>? ListeNachWechselNeuLaden { get; set; }
+
+    /// <summary>Das Turnier, das die Reiter zeigen.</summary>
+    private TurnierInstanz? _gemeldeteInstanz;
+
     private bool _instanzRuecksprungAktiv;
     private bool _instanzenWerdenNeuGeladen;
-    private bool _auswahlGemeldet;
 
     partial void OnAusgewaehlteInstanzChanged(TurnierInstanz? oldValue, TurnierInstanz? newValue)
     {
-        if (_instanzRuecksprungAktiv) return;
+        if (_instanzRuecksprungAktiv || _instanzenWerdenNeuGeladen) return;
         _ = InstanzWechselAbschliessenAsync(oldValue, newValue);
     }
 
     private async Task InstanzWechselAbschliessenAsync(TurnierInstanz? vorherige, TurnierInstanz? neue)
     {
-        bool nutzerWechsel = !_initialisierungAktiv && !_instanzenWerdenNeuGeladen && vorherige is not null && neue is not null;
-        if (nutzerWechsel && InstanzVerlassenBestaetigen is { } bestaetigen && !await bestaetigen())
+        if (neue is null && BeiLeererAuswahlHalten?.Invoke() == true) return;
+
+        var gezeigt = _gemeldeteInstanz;
+        bool anderesTurnier = gezeigt is not null && neue is not null && gezeigt.Id != neue.Id;
+        bool bestaetigt = !anderesTurnier || InstanzVerlassenBestaetigen is not { } bestaetigen || await bestaetigen();
+        if (!bestaetigt)
         {
             _instanzRuecksprungAktiv = true;
             try { AusgewaehlteInstanz = vorherige; }
             finally { _instanzRuecksprungAktiv = false; }
-            return;
         }
 
-        if (_turnierAuswahlService is not null) _turnierAuswahlService.TurnierInstanzId = neue?.Id;
-        if (_initialisierungAktiv) return;
-        _auswahlGemeldet = true;
-        AusgewaehlteInstanzGesetzt?.Invoke(neue);
+        if (ListeNachWechselNeuLaden is { } neuLaden)
+        {
+            ListeNachWechselNeuLaden = null;
+            await neuLaden((bestaetigt ? neue : gezeigt)?.Id);
+        }
+        else if (bestaetigt) AuswahlMelden(neue);
     }
 
     /// <summary>Optionale Rückfrage, bevor ein Reiter verlassen wird (Parameter: der bisherige Reiter) — z.B. bei

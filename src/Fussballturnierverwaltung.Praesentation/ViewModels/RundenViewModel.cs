@@ -288,6 +288,16 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         }
     }
 
+    /// <summary>Der Turnierkopf wurde gespeichert, während hier Änderungen offen sind (#820): Die Runden bleiben stehen, nur was
+    /// aus dem Kopf kommt, zieht nach – Standard-Regelwerk und Sperre (#816).</summary>
+    public void KopfstandUebernehmen(TurnierInstanz instanz)
+    {
+        AktuelleInstanz = instanz;
+        Formular.StandardRegelwerk = Formular.Regelwerke.FirstOrDefault(r => r.Id == instanz.StandardRegelwerkId);
+        PruefenUndMelden();
+        SperreMelden();
+    }
+
     private (int? Id, int Index) AuswahlMerken() =>
         (AusgewaehlteRunde?.Id, AusgewaehlteRunde is not null ? Runden.IndexOf(AusgewaehlteRunde) : -1);
 
