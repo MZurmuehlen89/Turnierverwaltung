@@ -334,6 +334,36 @@ textarea.feld-eingabe { resize: vertical; }
 .kopfdaten { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: start; gap: 12px; }
 .kopfdaten > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .warnung-text { margin: 0; font-size: 12px; font-weight: 500; }
+.vorbereitung-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.vorbereitung-kopf .zuweisung { margin-left: auto; }
+.vorbereitung-inhalt { display: flex; flex-direction: column; gap: 8px; }
+.pool-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px;
+    border: 1px solid var(--mud-palette-error); border-radius: 6px; }
+.ziel-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; }
+.filter-leiste { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-leiste > * { flex: 1 1 140px; }
+/* Listen nebeneinander, bei wenig Platz untereinander */
+.teamlisten { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.teamliste { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.teamliste.breit { flex: 2 1 240px; }
+.teamliste.schmal { flex: 1 1 170px; }
+.teamliste .markierliste { max-height: 420px; min-height: 120px; }
+.listentitel { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--mud-palette-text-secondary); }
+.listenkopf { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.team { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; font-size: 13px; }
+.team .eintrag-name { flex: 1; }
+.team .rang { flex: 0 0 28px; text-align: right; color: var(--mud-palette-text-secondary); }
+.team .zusatz { flex: none; }
+.zeilen-knopf { flex: none; width: 28px; height: 28px; padding: 0; font: inherit; font-size: 17px; cursor: pointer;
+    background: transparent; color: inherit; border: 0; border-radius: 4px; }
+.zeilen-knopf:hover, .zeilen-knopf:focus-visible { background: var(--mud-palette-action-default-hover); }
+.quote { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+    font: inherit; font-size: 13px; text-align: left; color: inherit; background: transparent; cursor: pointer;
+    border: 1px solid transparent; border-radius: 4px; }
+.quote:disabled { cursor: default; }
+.quote.verletzt { border-color: var(--mud-palette-error); }
+.quote[aria-pressed="true"] { border: 2px solid var(--mud-palette-primary); }
 .mehrzeilig { white-space: pre-line; }
 .hinweis.mitte { padding: 40px 0; text-align: center; }
 @media (max-width: 760px) {

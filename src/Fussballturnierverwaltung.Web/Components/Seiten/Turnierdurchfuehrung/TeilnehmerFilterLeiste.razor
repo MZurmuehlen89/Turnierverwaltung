@@ -1,0 +1,25 @@
+@inherits VmKomponente<TeilnehmerFilterViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Suche, Verbands- und Länderfilter der Teamlisten (#801), für Teilnehmerpool und Lostöpfe *@
+<div class="filter-leiste">
+    <TextFeld Bezeichnung="Filtern" BezeichnungVerborgen="true" Kennung="@($"{Kennung}.Filter")" Platzhalter="Filtern …"
+              Wert="@ViewModel.TeilnehmerFilter" WertChanged="w => ViewModel.TeilnehmerFilter = w" />
+    @if (ViewModel.ZeigeVerbandFilter)
+    {
+        <AuswahlFeld T="TeilnehmerVerbandOption" Bezeichnung="Verband" BezeichnungVerborgen="true"
+                     Kennung="@($"{Kennung}.VerbandFilter")" Optionen="ViewModel.VerbandFilterOptionen" Text="o => o.Anzeige"
+                     Gewaehlt="ViewModel.VerbandFilter" GewaehltChanged="o => ViewModel.VerbandFilter = o" />
+    }
+    @if (ViewModel.ZeigeLandFilter)
+    {
+        <AuswahlFeld T="TeilnehmerLandOption" Bezeichnung="Land" BezeichnungVerborgen="true"
+                     Kennung="@($"{Kennung}.LandFilter")" Optionen="ViewModel.LandFilterOptionen" Text="o => o.Anzeige"
+                     Gewaehlt="ViewModel.LandFilter" GewaehltChanged="o => ViewModel.LandFilter = o" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+}

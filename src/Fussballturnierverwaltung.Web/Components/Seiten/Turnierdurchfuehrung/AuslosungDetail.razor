@@ -47,6 +47,10 @@
         }
     </div>
 }
+@if (ViewModel.ZeigeVorbereitung)
+{
+    <AuslosungVorbereitung ViewModel="ViewModel" />
+}
 
 @code {
     protected override int Beobachtungstiefe => 2;

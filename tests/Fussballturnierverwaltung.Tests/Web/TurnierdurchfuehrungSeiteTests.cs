@@ -1,10 +1,7 @@
 using Bunit;
 using FluentAssertions;
-using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
-using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
 using Fussballturnierverwaltung.Web.Components.Shell;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,11 +13,11 @@ namespace Fussballturnierverwaltung.Tests.Web;
 /// prüfen die ViewModel-Tests, die Wege im Browser Playwright.</summary>
 public class TurnierdurchfuehrungSeiteTests
 {
-    private const string PLATZHALTER = ".platzhalter-zeile";
+    private const string PLATZHALTER = AuslosungWebAufbau.PLATZHALTER;
     private const string HINWEIS = "[data-testid='Auslosung.Hinweis']";
     private const string FEHLER = "[data-testid='Auslosung.Fehler'][role='alert']";
-    private const string EINTRAEGE = "[data-testid='Auslosung.Liste'] [role='option']";
-    private const string KOPFZEILE = "[data-testid='Auslosung.Kopfzeile']";
+    private const string EINTRAEGE = AuslosungWebAufbau.EINTRAEGE;
+    private const string KOPFZEILE = AuslosungWebAufbau.KOPFZEILE;
 
     [Fact]
     public void SeiteUndMenue_KennenDieTurnierdurchfuehrung() =>
@@ -58,7 +55,7 @@ public class TurnierdurchfuehrungSeiteTests
     public async Task OhneAuslosung_NenntDenNaechstenSchritt_NeuZeigtDasFormular()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, vm) = await SeiteMitTurnierAsync(kontext, art: null);
+        var (seite, vm) = await AuslosungWebAufbau.SeiteAsync(kontext, art: null);
 
         seite.Find(HINWEIS).TextContent.Should().Contain("Noch keine Auslosung");
 
@@ -78,9 +75,9 @@ public class TurnierdurchfuehrungSeiteTests
     public async Task Anklicken_ZeigtKopfdaten_AenderungMachtSpeicherbar()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, vm) = await SeiteMitTurnierAsync(kontext, Auslosungsart.NachToepfen);
+        var (seite, vm) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.NachToepfen);
 
-        await OeffnenAsync(seite);
+        await AuslosungWebAufbau.OeffnenAsync(seite);
 
         seite.Find("[data-testid='Auslosung.DetailName']").GetAttribute("value").Should().Be("Auslosung Gruppenphase");
         seite.Find("[data-testid='Auslosung.DetailLostoepfe']").GetAttribute("value").Should().Be("2");
@@ -94,9 +91,9 @@ public class TurnierdurchfuehrungSeiteTests
     public async Task Manuell_NenntDenSperrgrund()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, _) = await SeiteMitTurnierAsync(kontext, Auslosungsart.Manuell);
+        var (seite, _) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.Manuell);
 
-        await OeffnenAsync(seite);
+        await AuslosungWebAufbau.OeffnenAsync(seite);
 
         seite.Find("[data-testid='Auslosung.Sperrgrund']").TextContent.Should().Contain("Desktop-App");
     }
@@ -105,12 +102,12 @@ public class TurnierdurchfuehrungSeiteTests
     public async Task Fehlermeldung_IstInJedemZustandSichtbar()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, vm) = await SeiteMitTurnierAsync(kontext, Auslosungsart.NachToepfen);
+        var (seite, vm) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.NachToepfen);
 
         await seite.InvokeAsync(() => vm.AuslosungTab.Fehlermeldung = "Ohne Auswahl");
         seite.WaitForAssertion(() => seite.Find(FEHLER).TextContent.Should().Be("Ohne Auswahl"));
 
-        await OeffnenAsync(seite);
+        await AuslosungWebAufbau.OeffnenAsync(seite);
         await seite.InvokeAsync(() => vm.AuslosungTab.Fehlermeldung = "Mit Detail");
         seite.WaitForAssertion(() => seite.Find(FEHLER).TextContent.Should().Be("Mit Detail"));
     }
@@ -118,34 +115,4 @@ public class TurnierdurchfuehrungSeiteTests
     private static IRenderedComponent<TurnierdurchfuehrungSeite> Rendern(
         BunitContext kontext, TurnierdurchfuehrungViewModel vm) =>
         kontext.Render<TurnierdurchfuehrungSeite>(p => p.Add(s => s.ViewModel, vm));
-
-    private static async Task OeffnenAsync(IRenderedComponent<TurnierdurchfuehrungSeite> seite)
-    {
-        await seite.InvokeAsync(() => seite.Find(EINTRAEGE).Click());
-        seite.WaitForAssertion(() => seite.FindAll(KOPFZEILE).Should().ContainSingle(), TimeSpan.FromSeconds(10));
-    }
-
-    // Die Daten entstehen in einem eigenen Scope, damit das ViewModel sie laden muss
-    private static async Task<(IRenderedComponent<TurnierdurchfuehrungSeite>, TurnierdurchfuehrungViewModel)> SeiteMitTurnierAsync(
-        BunitContext kontext, Auslosungsart? art)
-    {
-        using (var scope = kontext.Services.CreateScope())
-        {
-            var daten = scope.ServiceProvider.GetRequiredService<TurnierverwaltungDbContext>();
-            AuslosungTestaufbau.Befuellen(daten, quote: false);
-            await daten.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
-            if (art is { } auslosungsart)
-                await AuslosungTestaufbau.AuslosungAnlegenAsync(
-                    daten, scope.ServiceProvider.GetRequiredService<AuslosungService>(), auslosungsart);
-        }
-
-        var vm = kontext.Services.GetRequiredService<TurnierdurchfuehrungViewModel>();
-        await vm.AktivierenAsync();
-        if (vm.TabKoordinator.AusgewaehlteInstanz is null)
-            vm.TabKoordinator.AusgewaehlteInstanz = vm.TabKoordinator.InstanzenGefiltert.First();
-        var seite = Rendern(kontext, vm);
-        seite.WaitForAssertion(() => vm.AuslosungTab.KeinTurnierGewaehlt.Should().BeFalse(), TimeSpan.FromSeconds(10));
-        seite.WaitForAssertion(() => seite.FindAll(PLATZHALTER).Should().BeEmpty(), TimeSpan.FromSeconds(10));
-        return (seite, vm);
-    }
 }

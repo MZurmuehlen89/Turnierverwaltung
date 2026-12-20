@@ -1,0 +1,54 @@
+@inherits VmKomponente<AuslosungViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Vorbereitung der Auslosung (#801): Reiter Teilnehmerpool | Lostöpfe mit Zuweisungsstand und Hinweisen wie in WinUI *@
+<div class="vorbereitung-kopf">
+    @if (ViewModel.ZeigeReiterleiste)
+    {
+        <Reiter Kennung="Auslosung" Bezeichnung="Vorbereitung" Titel="@([ViewModel.Teilnehmerpool.ReiterText, "Lostöpfe"])"
+                Kennungen="_reiterKennungen" AktiverIndex="ViewModel.Teilnehmerpool.PoolReiterAktiv ? 0 : 1"
+                AktiverIndexChanged="i => ViewModel.Teilnehmerpool.PoolReiterAktiv = i == 0" />
+    }
+    <span class="nebentext zuweisung" data-testid="Auslosung.Zuweisung">@ViewModel.Arbeitsbereich.TeamsStatusText</span>
+</div>
+@if (ViewModel.ZeigeUngespeichertenPool)
+{
+    <p class="nebentext">● Änderungen am Teilnehmerpool sind erst gespeichert, wenn seine Teams in den Töpfen liegen.</p>
+}
+@if (ViewModel.ZeigePoolHinweis)
+{
+    <div class="pool-hinweis">
+        <strong data-testid="Auslosung.PoolHinweis">Pool erfüllt die Quoten nicht – „Automatisch befüllen“ gesperrt:</strong>
+        <span data-testid="Teilnehmerpool.Maengel">@ViewModel.Teilnehmerpool.MaengelText</span>
+        @if (ViewModel.ZeigeLostopfArbeitsbereich)
+        {
+            <MudButton Variant="Variant.Text" data-testid="Auslosung.ZumTeilnehmerpool"
+                       OnClick="() => ViewModel.Teilnehmerpool.PoolReiterAktiv = true">Im Teilnehmerpool korrigieren</MudButton>
+        }
+    </div>
+}
+
+@{
+    var panel = ViewModel.ZeigeReiterleiste;
+    var reiter = ViewModel.Teilnehmerpool.PoolReiterAktiv ? 0 : 1;
+}
+<div class="vorbereitung-inhalt" role="@(panel ? "tabpanel" : null)" id="@(panel ? Reiter.PanelId("Auslosung") : null)"
+     aria-labelledby="@(panel ? Reiter.TabId("Auslosung", reiter) : null)">
+    @if (ViewModel.ZeigeTeilnehmerpool)
+    {
+        <TeilnehmerpoolAnsicht ViewModel="ViewModel.Teilnehmerpool" />
+    }
+    else
+    {
+        <LostopfAnsicht ViewModel="ViewModel.Arbeitsbereich" Ueberschrift="@ViewModel.VerfuegbarUeberschrift" />
+    }
+</div>
+
+@code {
+    private static readonly IReadOnlyList<string> _reiterKennungen = ["ReiterTeilnehmerpool", "ReiterLostoepfe"];
+
+    // Eigene Angaben und die der Kind-ViewModels (Zuweisungsstand, Pool); die Listen beobachten die Ansichten selbst
+    protected override int Beobachtungstiefe => 1;
+}

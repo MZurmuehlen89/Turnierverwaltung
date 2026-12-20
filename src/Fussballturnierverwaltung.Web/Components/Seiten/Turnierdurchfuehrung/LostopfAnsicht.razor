@@ -1,0 +1,103 @@
+@inherits VmKomponente<LostopfArbeitsbereichViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Verfügbar-Liste und Lostöpfe (#801, K5): Doppelklick/Eingabetaste (in den ersten Topf), Ziehen, Zielzeile und „×“.
+   Markiert ist immer nur in einer Liste; gezogen wird das Objekt in dieser Komponente, der Browser trägt keine Daten. *@
+@{
+    var bearbeitbar = ViewModel.Bearbeitbar;
+}
+@if (bearbeitbar)
+{
+    <ZielLeiste Markiert="@([.. _markiert.Select(t => t.AnzeigeName)])" Ziele="Ziele()"
+                Hinweis="Ziehen oder Doppelklick (in Topf 1). Oder Teams markieren und hier verschieben." />
+}
+<div class="teamlisten">
+    <div class="teamliste breit">
+        <h3 class="listentitel">@Ueberschrift</h3>
+        <TeilnehmerFilterLeiste ViewModel="ViewModel.Filter" Kennung="Auslosung" />
+        <MarkierListe T="TeilnehmerAnzeige" Kennung="Auslosung.Verfuegbar" Bezeichnung="Verfügbare Teams"
+                      Eintraege="ViewModel.VerfuegbareTeilnehmerGefiltert" Markierte="MarkierteIn(null)"
+                      MarkierteChanged="m => Markieren(null, m)" Aktiviert="InErstenTopfAsync" Ziehbar="bearbeitbar"
+                      ZiehenBeginnt="m => _zug = (null, m)" ZiehenEndet="() => _zug = null"
+                      AufListeGelegt="() => AblegenAsync(null)">
+            <Zeile Context="team">
+                <span class="team">
+                    <Bild Daten="team.Wappen" Groesse="20" />
+                    <span class="eintrag-name" data-testid="Auslosung.TeilnehmerName">@team.AnzeigeName@team.HerkunftZusatz</span>
+                </span>
+            </Zeile>
+        </MarkierListe>
+    </div>
+
+    @foreach (var topf in ViewModel.Lostoepfe)
+    {
+        <div class="teamliste" @key="topf.Id" data-testid="Auslosung.Lostopf">
+            <div class="listenkopf">
+                <h3 class="listentitel">@topf.Name · @topf.Teilnehmer.Count</h3>
+                <MudButton Variant="Variant.Text" data-testid="Auslosung.TopfLeeren"
+                           Disabled="@(!ViewModel.TopfLeerenCommand.CanExecute(topf))"
+                           OnClick="() => AusfuehrenAsync(ViewModel.TopfLeerenCommand, topf)">Leeren</MudButton>
+            </div>
+            <MarkierListe T="TeilnehmerAnzeige" Kennung="@($"Auslosung.Topf{topf.Reihenfolge}")" Bezeichnung="@topf.Name"
+                          Eintraege="topf.Teilnehmer" Markierte="MarkierteIn(topf.Id)"
+                          MarkierteChanged="m => Markieren(topf.Id, m)" Ziehbar="bearbeitbar"
+                          ZiehenBeginnt="m => _zug = (topf.Id, m)" ZiehenEndet="() => _zug = null"
+                          AufListeGelegt="() => AblegenAsync(topf.Id)">
+                <Zeile Context="team">
+                    <span class="team">
+                        <Bild Daten="team.Wappen" Groesse="20" />
+                        <span class="eintrag-name" data-testid="Auslosung.TeilnehmerName">@team.AnzeigeName@team.HerkunftZusatz</span>
+                        @if (bearbeitbar)
+                        {
+                            <button type="button" class="zeilen-knopf" aria-label="@($"{team.AnzeigeName} aus dem Topf nehmen")"
+                                    data-testid="Auslosung.AusTopfZeile" @onclick:stopPropagation="true"
+                                    @ondblclick:stopPropagation="true" @onkeydown:stopPropagation="true"
+                                    @onclick="() => ViewModel.VerschiebenAsync([team], topf.Id, null)">×</button>
+                        }
+                    </span>
+                </Zeile>
+            </MarkierListe>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Ueberschrift { get; set; } = "";
+
+    private static readonly IReadOnlyList<TeilnehmerAnzeige> _keine = [];
+
+    private IReadOnlyList<TeilnehmerAnzeige> _markiert = _keine;
+    private int? _markiertIn; // Topf-Id; null = Verfügbar-Liste
+    private (int? Von, IReadOnlyList<TeilnehmerAnzeige> Teams)? _zug;
+
+    private IReadOnlyList<TeilnehmerAnzeige> MarkierteIn(int? topfId) => _markiertIn == topfId ? _markiert : _keine;
+
+    private void Markieren(int? topfId, IReadOnlyList<TeilnehmerAnzeige> teams) => (_markiertIn, _markiert) = (topfId, teams);
+
+    private IReadOnlyList<ZielLeiste.Ziel> Ziele()
+    {
+        var teams = _markiert;
+        var von = _markiertIn;
+        List<ZielLeiste.Ziel> ziele =
+        [
+            .. ViewModel.Lostoepfe.Where(t => t.Id != von).Select(t =>
+                new ZielLeiste.Ziel($"→ {t.Name}", "Auslosung.ZuTopf", () => ViewModel.VerschiebenAsync(teams, von, t.Id))),
+        ];
+        if (von is not null)
+            ziele.Add(new("Aus dem Topf nehmen", "Auslosung.AusTopf", () => ViewModel.VerschiebenAsync(teams, von, null)));
+        return ziele;
+    }
+
+    private Task InErstenTopfAsync(IReadOnlyList<TeilnehmerAnzeige> teams) =>
+        ViewModel.Bearbeitbar ? ViewModel.InErstenTopfAsync(teams) : Task.CompletedTask;
+
+    private Task AblegenAsync(int? nach)
+    {
+        if (_zug is not { } zug) return Task.CompletedTask;
+        _zug = null;
+        return ViewModel.VerschiebenAsync(zug.Teams, zug.Von, nach);
+    }
+}

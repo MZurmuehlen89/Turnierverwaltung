@@ -1,0 +1,100 @@
+@inherits VmKomponente<TeilnehmerpoolViewModel>
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Reiter „Teilnehmerpool“ (#801, K4): Quoten, „Weitere verfügbar“ und der nach Land bzw. Verband gruppierte Pool.
+   Tausch per Doppelklick/Eingabetaste, Ziehen oder Zielzeile, markiert ist immer nur in einer Liste. *@
+@{
+    var bearbeitbar = ViewModel.Bearbeitbar;
+    var pool = ViewModel.Gruppen.SelectMany(g => g).ToList();
+}
+@if (bearbeitbar)
+{
+    <ZielLeiste Markiert="@([.. _markiert.Select(z => z.Teilnehmer.AnzeigeName)])" Ziele="Ziele()"
+                Hinweis="Ziehen oder Doppelklick tauscht. Oder Teams markieren und hier verschieben." />
+}
+<TeilnehmerFilterLeiste ViewModel="ViewModel.Filter" Kennung="Teilnehmerpool" />
+<div class="teamlisten">
+    <div class="teamliste schmal">
+        <h3 class="listentitel">Quoten</h3>
+        @foreach (var quote in ViewModel.Quoten.Eintraege)
+        {
+            <button type="button" class="@(quote.Verletzt ? "quote verletzt" : "quote")" title="@quote.Hinweis"
+                    aria-pressed="@(quote.IstKlickbar ? (quote.IstAktiv ? "true" : "false") : null)" disabled="@(!quote.IstKlickbar)"
+                    data-testid="Auslosung.Quote" @onclick="() => AusfuehrenAsync(quote.Umschalten)">
+                <span>@quote.Name</span>
+                <strong data-testid="Teilnehmerpool.KachelWert">@quote.AnzeigeText</strong>
+            </button>
+        }
+    </div>
+    <div class="teamliste breit">
+        <h3 class="listentitel">Weitere verfügbar</h3>
+        <MarkierListe T="TeilnehmerpoolZeile" Kennung="Teilnehmerpool.Weitere" Bezeichnung="Weitere verfügbare Teams"
+                      Eintraege="ViewModel.WeitereVerfuegbar" Markierte="MarkierteIn(false)"
+                      MarkierteChanged="m => Markieren(false, m)" Aktiviert="z => TauschenAsync(false, z)" Ziehbar="bearbeitbar"
+                      ZiehenBeginnt="z => _zug = (false, z)" ZiehenEndet="() => _zug = null"
+                      AufListeGelegt="() => AblegenAsync(false)">
+            <Zeile Context="zeile">@Zeilenbild(zeile)</Zeile>
+        </MarkierListe>
+    </div>
+    <div class="teamliste breit">
+        <h3 class="listentitel">Teilnehmerpool · @ViewModel.PoolAnzahl</h3>
+        <MarkierListe T="TeilnehmerpoolZeile" Kennung="Teilnehmerpool.Pool" Bezeichnung="Teilnehmerpool"
+                      Eintraege="pool" Markierte="MarkierteIn(true)" Trennband="Gruppenkopf" TrennbandKennung="Teilnehmerpool.Gruppe"
+                      MarkierteChanged="m => Markieren(true, m)" Aktiviert="z => TauschenAsync(true, z)" Ziehbar="bearbeitbar"
+                      ZiehenBeginnt="z => _zug = (true, z)" ZiehenEndet="() => _zug = null"
+                      AufListeGelegt="() => AblegenAsync(true)">
+            <Zeile Context="zeile">@Zeilenbild(zeile)</Zeile>
+        </MarkierListe>
+    </div>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<TeilnehmerpoolZeile> _keine = [];
+
+    private IReadOnlyList<TeilnehmerpoolZeile> _markiert = _keine;
+    private bool _markiertImPool;
+    private (bool AusPool, IReadOnlyList<TeilnehmerpoolZeile> Zeilen)? _zug;
+
+    private IReadOnlyList<TeilnehmerpoolZeile> MarkierteIn(bool pool) => _markiertImPool == pool ? _markiert : _keine;
+
+    private void Markieren(bool pool, IReadOnlyList<TeilnehmerpoolZeile> zeilen) => (_markiertImPool, _markiert) = (pool, zeilen);
+
+    private static IReadOnlyList<TeilnehmerAnzeige> Teams(IReadOnlyList<TeilnehmerpoolZeile> zeilen) =>
+        [.. zeilen.Select(z => z.Teilnehmer)];
+
+    private Task TauschenAsync(bool ausPool, IReadOnlyList<TeilnehmerpoolZeile> zeilen) =>
+        ViewModel.TauschenAsync(ausPool, Teams(zeilen));
+
+    private IReadOnlyList<ZielLeiste.Ziel> Ziele()
+    {
+        var zeilen = _markiert;
+        var ausPool = _markiertImPool;
+        return
+        [
+            ausPool
+                ? new("Aus dem Teilnehmerpool nehmen", "Teilnehmerpool.Herausnehmen", () => TauschenAsync(true, zeilen))
+                : new("In den Teilnehmerpool aufnehmen", "Teilnehmerpool.Aufnehmen", () => TauschenAsync(false, zeilen)),
+        ];
+    }
+
+    private Task AblegenAsync(bool nachPool)
+    {
+        if (_zug is not { } zug) return Task.CompletedTask;
+        _zug = null;
+        return ViewModel.VerschiebenAsync(Teams(zug.Zeilen), zug.AusPool, nachPool);
+    }
+
+    // Kopf der Gruppe über ihrer ersten Zeile
+    private string? Gruppenkopf(TeilnehmerpoolZeile zeile) =>
+        ViewModel.Gruppen.FirstOrDefault(g => g.Count > 0 && ReferenceEquals(g[0], zeile))?.Kopf;
+
+    private static RenderFragment Zeilenbild(TeilnehmerpoolZeile zeile) =>
+        @<span class="team">
+            <span class="rang">@zeile.Rang</span>
+            <Bild Daten="zeile.Teilnehmer.Wappen" Groesse="20" />
+            <span class="eintrag-name" data-testid="Teilnehmerpool.TeilnehmerName">@zeile.Teilnehmer.AnzeigeName</span>
+            <span class="nebentext zusatz">@zeile.Zusatz</span>
+        </span>;
+}

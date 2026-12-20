@@ -1,0 +1,28 @@
+@using MudBlazor
+
+@* Zielzeile über den Teamlisten (#801): was mit den markierten Teams geschehen kann. Sie ersetzt das Kontextmenü der
+   WinUI und ist mit Tastatur und Fingern erreichbar; ohne Markierung nennt sie die anderen Wege. *@
+<div class="ziel-leiste" role="toolbar" aria-label="Markierte Teams">
+    <span class="nebentext">@(Markiert.Count switch
+    {
+        0 => Hinweis,
+        1 => $"{Markiert[0]} markiert:",
+        var anzahl => $"{anzahl} Teams markiert:",
+    })</span>
+    @if (Markiert.Count > 0)
+    {
+        @foreach (var ziel in Ziele)
+        {
+            <MudButton Variant="Variant.Outlined" data-testid="@ziel.Kennung" OnClick="ziel.Ausfuehren">@ziel.Titel</MudButton>
+        }
+    }
+</div>
+
+@code {
+    public sealed record Ziel(string Titel, string Kennung, Func<Task> Ausfuehren);
+
+    /// <summary>Namen der markierten Teams.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Markiert { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<Ziel> Ziele { get; set; } = [];
+    [Parameter, EditorRequired] public string Hinweis { get; set; } = "";
+}

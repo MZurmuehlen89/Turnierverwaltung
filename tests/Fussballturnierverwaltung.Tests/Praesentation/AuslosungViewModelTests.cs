@@ -68,6 +68,30 @@ public class AuslosungViewModelTests
         viewModel.DurchfuehrenSperrgrund.Should().BeNull();
     }
 
+    // ── K5: Verschieben zwischen Verfügbar-Liste und Töpfen ─────────────────────
+
+    [Fact]
+    public async Task Verschieben_LegtInDenTopf_WechseltIhnUndNimmtHeraus()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
+        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
+        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
+        var bereich = viewModel.Arbeitsbereich;
+        var (topf1, topf2) = (bereich.Lostoepfe[0], bereich.Lostoepfe[1]);
+        var team = bereich.VerfuegbareTeilnehmer[0];
+
+        await bereich.VerschiebenAsync([team], vonTopfId: null, topf1.Id);
+        topf1.Teilnehmer.Should().ContainSingle(t => t.MannschaftId == team.MannschaftId);
+
+        await bereich.VerschiebenAsync([.. topf1.Teilnehmer], topf1.Id, topf2.Id);
+        topf1.Teilnehmer.Should().BeEmpty();
+
+        await bereich.VerschiebenAsync([.. topf2.Teilnehmer], topf2.Id, nachTopfId: null);
+        topf2.Teilnehmer.Should().BeEmpty();
+        bereich.VerfuegbareTeilnehmer.Should().Contain(t => t.MannschaftId == team.MannschaftId);
+    }
+
     // ── K2: Laden ───────────────────────────────────────────────────────────────
 
     [Fact]
