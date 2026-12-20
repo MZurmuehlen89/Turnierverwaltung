@@ -16,6 +16,9 @@ internal sealed class DialogAttrappe : IDialogService
 
     public int Rueckfragen { get; private set; }
 
+    /// <summary>Gesetzt bleibt die Rückfrage offen, bis der Test sie beantwortet.</summary>
+    public TaskCompletionSource<UngespeichertAntwort>? OffeneRueckfrage { get; set; }
+
     /// <summary>Wo die Änderungen der letzten Rückfrage laut Aufrufer liegen.</summary>
     public string? LetzterBereich { get; private set; }
 
@@ -25,7 +28,7 @@ internal sealed class DialogAttrappe : IDialogService
     {
         Rueckfragen++;
         LetzterBereich = bereich;
-        return Task.FromResult(UngespeichertAntwort);
+        return OffeneRueckfrage?.Task ?? Task.FromResult(UngespeichertAntwort);
     }
 
     public Task<bool> BestaetigenAsync(string titel, string nachricht)

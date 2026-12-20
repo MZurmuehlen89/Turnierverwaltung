@@ -63,6 +63,7 @@ public class TurnierlisteViewModelTests
 
     private const string NEUE_RUNDE = "Neue Gruppenphase";
     private const string ANDERES = "Anderes Turnier";
+    private const string DRITTES = "Drittes Turnier";
 
     [Theory]
     [InlineData(false)]
@@ -153,6 +154,40 @@ public class TurnierlisteViewModelTests
         meldungen.Should().Be(abgebrochen ? 0 : 1, "#336: je Wechsel ein Neuladen");
         GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
         GespeicherteVariante(umgebung).Should().Be(gespeichert == 1 ? "geändert" : "");
+    }
+
+    [Fact]
+    public async Task ZweiterWechsel_WaehrendDerRueckfrage_VerwirftNichts()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        var rueckfrage = umgebung.Dialog.OffeneRueckfrage = new TaskCompletionSource<UngespeichertAntwort>();
+
+        await WaehlenAsync(turnierliste, ANDERES);
+        await WaehlenAsync(turnierliste, DRITTES);
+
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(ANDERES, "der erste Wechsel ist noch offen");
+        turnierliste.RundenVm.Runden.Should().ContainSingle(r => r.Name == NEUE_RUNDE);
+
+        rueckfrage.SetResult(UngespeichertAntwort.Speichern);
+        await HintergrundAbwartenAsync(turnierliste);
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        turnierliste.RundenVm.AktuelleInstanz!.Name.Should().Be(ANDERES);
+        GespeicherteRunden(umgebung).Should().Equal(NEUE_RUNDE);
+    }
+
+    [Fact]
+    public async Task AusgeblendetesTurnier_BehaeltDasNeueTurnierImKopf()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, MehrereTurniere);
+        turnierliste.TurnierkopfVm.NeuCommand.Execute(null);
+        turnierliste.TurnierkopfVm.Name = "Neues Turnier";
+
+        turnierliste.TabKoordinator.AusgewaehlteInstanz = null;
+        await WaehlenAsync(turnierliste, TURNIERNAME);
+
+        turnierliste.TurnierkopfVm.Name.Should().Be("Neues Turnier");
     }
 
     [Fact]
@@ -261,10 +296,30 @@ public class TurnierlisteViewModelTests
     }
 
     [Fact]
+    public async Task SeiteVerlassen_NeuesTurnierGespeichert_RundenScheitern_BleibtBeimTurnierDerRunden()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        turnierliste.RundenVm.Formular.Name = "";
+        var kopf = turnierliste.TurnierkopfVm;
+        kopf.NeuCommand.Execute(null);
+        (kopf.Name, kopf.SaisonOderJahr) = ("Neues Turnier", "2028");
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        (await turnierliste.VerlassenBestaetigenAsync()).Should().BeFalse();
+        await HintergrundAbwartenAsync(turnierliste);
+
+        turnierliste.TabKoordinator.Instanzen.Should().Contain(i => i.Name == "Neues Turnier", "der Kopf ließ sich speichern");
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(TURNIERNAME);
+        turnierliste.RundenVm.Runden.Should().ContainSingle();
+        turnierliste.RundenVm.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task OhneAenderungen_KeineRueckfrage()
     {
         using var umgebung = new ViewModelUmgebung();
-        var turnierliste = await OeffnenAsync(umgebung, ZweiTurniere);
+        var turnierliste = await OeffnenAsync(umgebung, MehrereTurniere);
 
         await WaehlenAsync(turnierliste, ANDERES);
         (await turnierliste.VerlassenBestaetigenAsync()).Should().BeTrue();
@@ -273,16 +328,17 @@ public class TurnierlisteViewModelTests
         turnierliste.TurnierkopfVm.Name.Should().Be(ANDERES);
     }
 
-    private static void ZweiTurniere(TurnierverwaltungDbContext ctx)
+    private static void MehrereTurniere(TurnierverwaltungDbContext ctx)
     {
         var regelwerk = RegelwerkMitVerfahren(ctx, "Standard");
         Turnier(ctx, regelwerk);
         Turnier(ctx, regelwerk, ANDERES);
+        Turnier(ctx, regelwerk, DRITTES);
     }
 
     private static async Task<TurnierlisteViewModel> MitUngespeicherterRundeAsync(ViewModelUmgebung umgebung)
     {
-        var turnierliste = await OeffnenAsync(umgebung, ZweiTurniere);
+        var turnierliste = await OeffnenAsync(umgebung, MehrereTurniere);
         turnierliste.TabKoordinator.AktiverTabIndex = REITER_RUNDEN;
         RundeAnlegen(turnierliste.RundenVm, NEUE_RUNDE, Rundenart.Gruppenphase, 8, 4, 2);
         turnierliste.RundenVm.HatRundenFehler.Should().BeFalse("davor: speicherbar");

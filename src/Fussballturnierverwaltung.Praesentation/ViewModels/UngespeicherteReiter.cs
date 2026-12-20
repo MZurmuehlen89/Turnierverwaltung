@@ -14,6 +14,9 @@ public sealed class UngespeicherteReiter(
 {
     public bool Vorhanden => kopf.HatUngespeicherteAenderungen || runden.HatUngespeicherteAenderungen;
 
+    /// <summary>Auch eine begonnene Vorbelegung: Wird die Auswahl leer, behalten die Reiter ihr Turnier.</summary>
+    public bool TurnierHalten => Vorhanden || vorbelegung.Workspace is { HatUngespeicherteAenderungen: true };
+
     /// <summary>Gerade wird gefragt, gespeichert oder verworfen: Die Reiter fragen nicht selbst noch einmal nach, und das
     /// Neuladen der Liste wartet auf das Ergebnis.</summary>
     public bool KlaerungLaeuft { get; private set; }
@@ -24,8 +27,9 @@ public sealed class UngespeicherteReiter(
     public void KopfGespeichertMerken(TurnierInstanz? instanz) => ImKopfGespeichert = instanz;
 
     /// <summary>Vor Turnierwechsel, Statuswechsel, „Aus Vorlage erstellen“ und Verlassen der Seite. <c>false</c> = der Nutzer
-    /// will bleiben, oder das Speichern ist gescheitert.</summary>
-    public Task<bool> KlaerenAsync() => EinmalFragenAsync(mitKopf: true);
+    /// will bleiben, das Speichern ist gescheitert, oder es wird schon für einen anderen Anlass geklärt (ein zweiter Klick,
+    /// während noch gespeichert wird).</summary>
+    public async Task<bool> KlaerenAsync() => !KlaerungLaeuft && await EinmalFragenAsync(mitKopf: true);
 
     /// <summary>Vor dem Speichern des Turnierkopfs: Die Runden bleiben dabei stehen. Nur ein neues Turnier löst das bisherige
     /// ab – dann gingen dessen Runden verloren.</summary>

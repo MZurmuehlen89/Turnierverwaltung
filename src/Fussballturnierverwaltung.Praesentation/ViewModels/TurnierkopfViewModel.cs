@@ -157,8 +157,9 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
 
     /// <summary>Vom Composite gesetzte Rückfrage vor Statuswechsel und "Aus Vorlage erstellen" — der folgende Reload
     /// aller Reiter verwirft eine begonnene Vorbelegung und ungespeicherte Änderungen in Kopf und Runden (#820), und
-    /// nach der Aktion lässt sich das nicht mehr ablehnen. "Speichern" fragt über <see cref="VorSpeichernBestaetigen"/>. "Löschen" fragt nicht zusätzlich: seine eigene
-    /// Rückfrage nennt bereits, dass alles zum Turnier Gehörende verloren geht.</summary>
+    /// nach der Aktion lässt sich das nicht mehr ablehnen. "Speichern" fragt über <see cref="VorSpeichernBestaetigen"/>.
+    /// "Löschen" fragt nicht zusätzlich: seine eigene Rückfrage nennt bereits, dass alles zum Turnier Gehörende
+    /// verloren geht.</summary>
     public Func<Task<bool>>? VorAenderungBestaetigen { get; set; }
 
     /// <summary>Vom Composite gesetzte Rückfrage vor "Speichern": Die Runden des Turniers bleiben dabei stehen, verloren

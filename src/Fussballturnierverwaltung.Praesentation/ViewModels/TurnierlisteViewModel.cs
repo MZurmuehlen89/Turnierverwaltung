@@ -36,7 +36,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// gespeichert ist (eine neu angelegte, noch nicht gespeicherte Instanz hat keine Id, Runden können ihr
     /// noch nicht zugeordnet werden). Das feinere Status-Gating (Geplant/Vorlage vs. Auslosung/Laufend/…)
     /// sitzt auf Formular-Ebene in <see cref="RundenViewModel.RundenBearbeitbar"/>.</summary>
-    public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null || RundenVm.HatUngespeicherteAenderungen;
+    public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null || _ungespeichert.TurnierHalten;
 
 #pragma warning disable S107 // setzt die drei Reiter unter einer gemeinsamen Turnierliste zusammen (#513)
     public TurnierlisteViewModel(
@@ -96,7 +96,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         // Änderungen in Kopf und Runden und eine begonnene Vorbelegung überleben den Reiterwechsel (kein Reload), nicht
         // aber Turnierwechsel, Statuswechsel und "Aus Vorlage erstellen" — davor nachfragen (#820). Speichern lässt die
         // Änderungen des anderen Reiters stehen und verwirft nur die Vorbelegung.
-        TabKoordinator.BeiLeererAuswahlHalten = () => _ungespeichert.Vorhanden;
+        TabKoordinator.BeiLeererAuswahlHalten = () => _ungespeichert.TurnierHalten;
         TabKoordinator.InstanzVerlassenBestaetigen = TurnierwechselKlaerenAsync;
         TurnierkopfVm.VorAenderungBestaetigen = KlaerenUndListeNachziehenAsync;
         TurnierkopfVm.VorSpeichernBestaetigen = _ungespeichert.VorKopfSpeichernKlaerenAsync;
@@ -108,6 +108,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     // Die Liste lädt der Koordinator selbst neu: Er weiß, welches Turnier danach gewählt ist.
     private async Task<bool> TurnierwechselKlaerenAsync()
     {
+        if (_ungespeichert.KlaerungLaeuft) return false;
         bool geklaert = await _ungespeichert.KlaerenAsync();
         if (_ungespeichert.ImKopfGespeichert is not null) TabKoordinator.ListeNachWechselNeuLaden = ListeNeuLadenAsync;
         return geklaert;
@@ -115,8 +116,11 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
     private async Task<bool> KlaerenUndListeNachziehenAsync()
     {
+        if (_ungespeichert.KlaerungLaeuft) return false;
         bool geklaert = await _ungespeichert.KlaerenAsync();
-        if (_ungespeichert.ImKopfGespeichert is { } gespeichert) await ListeNeuLadenAsync(gespeichert.Id);
+        // Scheitern danach die Runden, bleibt ihr Turnier gewählt: Der Kopf kann ein neues angelegt haben.
+        if (_ungespeichert.ImKopfGespeichert is { } gespeichert)
+            await ListeNeuLadenAsync(geklaert ? gespeichert.Id : RundenVm.AktuelleInstanz?.Id);
         // Schon eingereihte Ladevorgänge der Reiter abwarten: Beim Verlassen der Seite endet danach ihr DbContext.
         await TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
         return geklaert;
@@ -134,15 +138,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             TurnierkopfVm.Fehlermeldung = ex.Message;
         });
 
-    /// <summary>Offene Änderungen am selben Turnier bleiben beim Neuladen stehen (#820), ebenso ein neues, noch nicht
-    /// gespeichertes Turnier.</summary>
-    private async Task KopfSetzenAsync(TurnierInstanz? instanz)
-    {
-        bool behalten = instanz is not null && TurnierkopfVm.HatUngespeicherteAenderungen
-            && (TurnierkopfVm.IstNeuModus || TurnierkopfVm.AktuelleInstanz?.Id == instanz.Id);
-        if (!behalten) await TurnierkopfVm.InstanzSetzenAsync(instanz);
-    }
-
+    /// <summary>Offene Rundenänderungen am selben Turnier bleiben beim Neuladen stehen (#820).</summary>
     private async Task RundenSetzenAsync(TurnierInstanz? instanz)
     {
         if (instanz is not null && RundenVm.HatUngespeicherteAenderungen && RundenVm.AktuelleInstanz?.Id == instanz.Id)
@@ -189,7 +185,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             async () =>
             {
                 using var vorgang = _logger.Vorgang($"Turniere: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
-                await KopfSetzenAsync(instanz);
+                await TurnierkopfVm.InstanzSetzenAsync(instanz);
                 await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
             },

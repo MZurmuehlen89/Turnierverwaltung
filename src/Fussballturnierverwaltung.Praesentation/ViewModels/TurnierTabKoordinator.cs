@@ -196,7 +196,9 @@ public partial class TurnierTabKoordinator : ObservableObject
         if (neue is null && BeiLeererAuswahlHalten?.Invoke() == true) return;
 
         var gezeigt = _gemeldeteInstanz;
-        bool anderesTurnier = gezeigt is not null && neue is not null && gezeigt.Id != neue.Id;
+        // Wieder gewählt, nachdem die Auswahl leer war: Die Reiter zeigen es noch, ein Neuladen verwürfe ihre Änderungen.
+        if (neue is not null && gezeigt?.Id == neue.Id) return;
+        bool anderesTurnier = gezeigt is not null && neue is not null;
         bool bestaetigt = !anderesTurnier || InstanzVerlassenBestaetigen is not { } bestaetigen || await bestaetigen();
         if (!bestaetigt)
         {
