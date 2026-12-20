@@ -1,0 +1,128 @@
+@inherits VmKomponente<TurnierkopfViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Reiter "Turnierkopf" der Turniere-Seite (#799, eigene Komponente seit #816). Die Logik liegt im TurnierkopfViewModel. *@
+@{
+    Ableiten();
+    var kopf = ViewModel;
+}
+<CascadingValue Value="_sprung" IsFixed="true">
+    <MeldungsLeiste Kennung="Turnierkopf" Fehlermeldung="@kopf.Fehlermeldung" Fehler="kopf.FormularFehler" />
+
+    @if (!kopf.FormularAktiv)
+    {
+        <p class="hinweis">Turnier auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+    }
+    else
+    {
+        <h2 class="abschnitt">Basisdaten</h2>
+        <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@_logoFehler"
+                    Meldungen="FeldRahmen.MeldungenAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo))">
+            <div class="bildfeld">
+                <div class="bildfeld-rahmen"><Bild Daten="kopf.LogoDaten" Ersatz="🏆" Groesse="56" Alt="Logo" /></div>
+                <div class="bildfeld-knoepfe">
+                    @* aria-label: sonst hieße der Knopf für Vorleser wie das Feld („Logo“) *@
+                    <MudButton Variant="Variant.Outlined" id="@LOGO_ID" aria-label="Logo wählen…"
+                               aria-describedby="@(_logoFehler is null ? null : FeldRahmen.FehlerId(LOGO_ID))"
+                               data-testid="Turnierkopf.LogoWaehlen"
+                               OnClick="() => AusfuehrenAsync(kopf.LogoWaehlenCommand)">Logo wählen…</MudButton>
+                    <MudButton Variant="Variant.Outlined" data-testid="Turnierkopf.LogoEntfernen"
+                               Disabled="@(kopf.LogoDaten is null)"
+                               OnClick="() => AusfuehrenAsync(kopf.LogoEntfernenCommand)">Entfernen</MudButton>
+                </div>
+            </div>
+        </FeldRahmen>
+        <div class="feldreihe">
+            <TextFeld Bezeichnung="Name" Kennung="Turnierkopf.Name" @bind-Wert="kopf.Name"
+                      Feld="@nameof(TurnierInstanz.Name)" Fehler="kopf.FormularFehler" />
+            <TextFeld Bezeichnung="Variante" Kennung="Turnierkopf.Variante" MaxLaenge="100"
+                      Platzhalter="z. B. 32 Teams · 1998–2022" @bind-Wert="kopf.Variante" />
+        </div>
+        <TextFeld Bezeichnung="Beschreibung" Kennung="Turnierkopf.Beschreibung" Zeilen="3" @bind-Wert="kopf.Beschreibung" />
+
+        <h2 class="abschnitt">Turniereinstellungen</h2>
+        <div class="feldreihe">
+            <AuswahlFeld T="TurnierKategorie" Bezeichnung="Kategorie" Kennung="Turnierkopf.Kategorie"
+                         Optionen="_kategorien" Text="TurnierTexte.Kategorie" @bind-Gewaehlt="kopf.Kategorie" />
+            <TextFeld Bezeichnung="Mannschaftsanzahl" Kennung="Turnierkopf.Mannschaftsanzahl" InputMode="numeric"
+                      @bind-Wert="kopf.ZielMannschaftsanzahl"
+                      Feld="@nameof(TurnierInstanz.ZielMannschaftsanzahl)" Fehler="kopf.FormularFehler" />
+            <AuswahlFeld T="TurnierStatusOption" Bezeichnung="Status" Kennung="Turnierkopf.Status"
+                         Optionen="kopf.Status.Optionen" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Status.Auswahl" />
+        </div>
+        <div class="feldreihe">
+            <TextFeld Bezeichnung="Saison/Jahr" Kennung="Turnierkopf.Saison" @bind-Wert="kopf.SaisonOderJahr"
+                      Feld="@nameof(TurnierInstanz.SaisonOderJahr)" Fehler="kopf.FormularFehler" />
+            <TextFeld Bezeichnung="Startjahr" Kennung="Turnierkopf.Startjahr" InputMode="numeric" @bind-Wert="kopf.Startdatum"
+                      Feld="@nameof(TurnierInstanz.Startdatum)" Fehler="kopf.FormularFehler" />
+            <TextFeld Bezeichnung="Endjahr" Kennung="Turnierkopf.Endjahr" InputMode="numeric" @bind-Wert="kopf.Enddatum"
+                      Feld="@nameof(TurnierInstanz.Enddatum)" Fehler="kopf.FormularFehler" />
+        </div>
+        <AuswahlFeld T="RegelwerkOption" Bezeichnung="Regelwerk-Standard" Kennung="Turnierkopf.StandardRegelwerk"
+                     Optionen="_regelwerke" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.StandardRegelwerk" />
+        <p class="nebentext">Wird für neue Runden vorbelegt.</p>
+        <label class="haken">
+            <input type="checkbox" data-testid="Turnierkopf.DynamischeTeamstaerke" @bind="kopf.DynamischeTeamstaerke" />
+            Dynamische Teamstärke
+        </label>
+        <p class="nebentext">Erfolge und Überraschungen verändern die Stärke der Teams im Turnierverlauf.</p>
+
+        <h2 class="abschnitt">Teilnehmer &amp; Auslosung</h2>
+        <div class="feldreihe">
+            <AuswahlFeld T="VerbandOption" Bezeichnung="Verband" Kennung="Turnierkopf.Verband"
+                         Optionen="kopf.Filter.VerbandOptionenGefiltert" Text="o => o.Anzeige"
+                         @bind-Gewaehlt="kopf.Filter.VerbandFilter" />
+            <AuswahlFeld T="LandOption" Bezeichnung="Land" Kennung="Turnierkopf.Land"
+                         Optionen="kopf.Filter.LandOptionenGefiltert" Text="o => o.Anzeige"
+                         @bind-Gewaehlt="kopf.Filter.LandFilter" />
+            <AuswahlFeld T="TeamfilterOption" Bezeichnung="Mannschaftsart" Kennung="Turnierkopf.Mannschaftsart"
+                         Optionen="_teamfilter" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Filter.TeamFilter" />
+        </div>
+
+        var titel = kopf.TitelGastgeber;
+        <Klappbereich Kennung="Turnierkopf.TitelGastgeber" Titel="@titel.Kopf.Titel"
+                      Zusammenfassung="@titel.Kopf.Zusammenfassung" @bind-Offen="titel.Offen">
+            <div class="feldreihe">
+                <MannschaftsZeilen Bezeichnung="Titelverteidiger" Zeilen="titel.TitelverteidigerZeilen"
+                                   Kandidaten="titel.TitelverteidigerKandidaten"
+                                   Hinzufuegen="titel.TitelverteidigerHinzufuegenCommand"
+                                   Entfernen="titel.TitelverteidigerEntfernenCommand"
+                                   Erklaerung="Optional, vorgefiltert nach dem Auslosungsfilter. Kommen bei Runden mit einer Topfregel mit Titelverteidiger unabhängig vom Ranglistenplatz in Topf 1." />
+                <MannschaftsZeilen Bezeichnung="Gastgeber" Zeilen="titel.GastgeberZeilen" Kandidaten="titel.GastgeberKandidaten"
+                                   Hinzufuegen="titel.GastgeberHinzufuegenCommand" Entfernen="titel.GastgeberEntfernenCommand"
+                                   Erklaerung="Optional. Gastgeber behalten in Runden mit neutralem Spielort ihren Heimvorteil." />
+            </div>
+        </Klappbereich>
+
+        @if (kopf.Quoten.Sichtbar)
+        {
+            <TurnierQuoten ViewModel="kopf.Quoten" />
+        }
+    }
+</CascadingValue>
+
+@code {
+    private const string LOGO_ID = "Turnierkopf-Logo";
+
+    private static readonly IReadOnlyList<TurnierKategorie> _kategorien = Enum.GetValues<TurnierKategorie>();
+
+    private readonly SprungKontext _sprung = new();
+    private IReadOnlyList<RegelwerkOption> _regelwerke = [];
+    private IReadOnlyList<TeamfilterOption> _teamfilter = [];
+    private string? _logoFehler;
+
+    // Je Zeichnen einmal gelesen: Diese Listen des ViewModels entstehen bei jedem Zugriff neu
+    private void Ableiten()
+    {
+        _regelwerke = ViewModel.StandardRegelwerkOptionen;
+        _teamfilter = ViewModel.Filter.TeamfilterOptionen;
+        _logoFehler = FeldRahmen.FehlertextAus(ViewModel.FormularFehler, nameof(TurnierInstanz.Logo));
+    }
+}
