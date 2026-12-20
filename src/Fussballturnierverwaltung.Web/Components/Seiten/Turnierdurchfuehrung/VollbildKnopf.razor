@@ -34,8 +34,10 @@
         {
             if (_aktiv) await Js.InvokeVoidAsync("turnierverwaltung.vollbildAus", _selbst);
         }
-        // Die Sitzung kann schon getrennt sein, dann gibt es nichts mehr zu beenden
-        catch (JSDisconnectedException) { }
+        catch (JSDisconnectedException)
+        {
+            // Die Sitzung ist schon getrennt: Es gibt kein Vollbild mehr zu beenden
+        }
         _selbst?.Dispose();
     }
 }
