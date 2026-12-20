@@ -5,7 +5,8 @@
 @* Liste mit Einfachauswahl nach dem ARIA-Muster "listbox" (#794, K10): ein Tabstopp für die ganze Liste, Pfeil
    hoch/runter, Pos1 und Ende wählen um; die Auswahl folgt dem Fokus wie in der WinUI-ListView. Der aktive Eintrag
    steht in aria-activedescendant. Dass die Pfeiltasten nicht zugleich die Seite rollen und der neue Eintrag sichtbar
-   wird, erledigt turnierverwaltung.js. *@
+   wird, erledigt turnierverwaltung.js. Wahlweise (#800): Doppelklick und Eingabetaste lösen "Aktiviert" aus, und mit
+   "ZiehenBeginnt" lassen sich die Zeilen ziehen. Ohne diese Parameter bleibt das Markup gleich. *@
 @if (Kopf is not null)
 {
     @* Spaltenköpfe über der Liste (#797): rein optisch, die Liste selbst bleibt eine Listbox aus Optionen *@
@@ -45,6 +46,14 @@
     [Parameter] public T? Ausgewaehlt { get; set; }
     [Parameter] public EventCallback<T> AusgewaehltChanged { get; set; }
     [Parameter] public string? LeerText { get; set; }
+    /// <summary>Doppelklick oder Eingabetaste auf den gewählten Eintrag.</summary>
+    [Parameter] public EventCallback<T> Aktiviert { get; set; }
+
+    /// <summary>Gesetzt sind die Zeilen ziehbar; das Ziel merkt sich den Eintrag selbst, der Browser trägt keine Daten.</summary>
+    [Parameter] public EventCallback<T> ZiehenBeginnt { get; set; }
+
+    [Parameter] public EventCallback ZiehenEndet { get; set; }
+
     /// <summary>Spaltenköpfe über der Liste; die Einträge richten ihre Spalten selbst danach aus (gleiche CSS-Spalten).</summary>
     [Parameter] public RenderFragment? Kopf { get; set; }
 
@@ -102,6 +111,14 @@
             builder.AddAttribute(6, "aria-posinset", i + 1);
         }
         builder.AddAttribute(7, "onclick", KlickFuer(i));
+        if (Aktiviert.HasDelegate) builder.AddAttribute(10, "ondblclick", DoppelklickFuer(i));
+        if (ZiehenBeginnt.HasDelegate)
+        {
+            builder.AddAttribute(11, "draggable", "true");
+            builder.AddAttribute(12, "data-ziehbar", true);
+            builder.AddAttribute(13, "ondragstart", ZugFuer(i));
+            builder.AddAttribute(14, "ondragend", _zugEnde ??= () => ZiehenEndet.InvokeAsync());
+        }
         builder.AddContent(8, EintragVorlage(eintrag));
         builder.CloseElement();
     };
@@ -117,20 +134,31 @@
     // und Blazor schickte bei 1000 Zeilen mit jeder Auswahl rund 60 KB Handler-Updates (#797 K5).
     private readonly List<Func<Task>> _klicks = [];
 
-    private Func<Task> KlickFuer(int index)
+    private readonly List<Func<Task>> _doppelklicks = [];
+    private readonly List<Func<Task>> _zuege = [];
+    private Func<Task>? _zugEnde;
+
+    private Func<Task> KlickFuer(int index) => JeZeile(_klicks, index, WaehlenAsync);
+
+    private Func<Task> DoppelklickFuer(int index) => JeZeile(_doppelklicks, index, e => Aktiviert.InvokeAsync(e));
+
+    private Func<Task> ZugFuer(int index) => JeZeile(_zuege, index, e => ZiehenBeginnt.InvokeAsync(e));
+
+    private Func<Task> JeZeile(List<Func<Task>> delegaten, int index, Func<T, Task> aktion)
     {
-        while (_klicks.Count <= index)
+        while (delegaten.Count <= index)
         {
-            var zeile = _klicks.Count;
-            _klicks.Add(() => WaehlenAsync(Eintraege[zeile]));
+            var zeile = delegaten.Count;
+            delegaten.Add(() => aktion(Eintraege[zeile]));
         }
-        return _klicks[index];
+        return delegaten[index];
     }
 
     private string EintragId(int index) => $"{_id}-{index}";
 
     private async Task TasteAsync(KeyboardEventArgs e)
     {
+        if (e.Key == "Enter" && _index >= 0) await Aktiviert.InvokeAsync(Eintraege[_index]);
         if (Eintraege.Count == 0 || Zielindex(e.Key) is not { } ziel || ziel == _index) return;
         _perTaste = true;
         await WaehlenAsync(Eintraege[ziel]);

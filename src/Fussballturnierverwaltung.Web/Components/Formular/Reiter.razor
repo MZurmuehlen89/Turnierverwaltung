@@ -4,7 +4,8 @@
    Ende wählen um und setzen den Fokus mit; die Auswahl folgt dem Fokus wie im WinUI-TabView. Den Inhalt zeichnet die Seite
    als role="tabpanel" mit aria-labelledby auf <see cref="TabId"/>.
    Ein gesperrter Reiter (#816) ist deaktiviert, die Pfeiltasten überspringen ihn, und sein Grund steht daneben. Der aktive
-   Reiter bleibt bedienbar, auch wenn er inzwischen gesperrt ist – sonst hätte die Leiste keinen Tabstopp mehr. *@
+   Reiter bleibt bedienbar, auch wenn er inzwischen gesperrt ist – sonst hätte die Leiste keinen Tabstopp mehr. Teilen sich
+   mehrere Reiter denselben Grund, steht er einmal da, und alle verweisen darauf (#800). *@
 <div class="reiter-zeile">
     <div role="tablist" class="reiter" aria-label="@Bezeichnung" data-testid="@Kennung">
         @for (var i = 0; i < Titel.Count; i++)
@@ -13,13 +14,13 @@
             var aktiv = i == AktiverIndex;
             <button type="button" role="tab" id="@TabId(Kennung, i)" class="reiter-tab @(aktiv ? "aktiv" : null)"
                     aria-selected="@(aktiv ? "true" : "false")" aria-controls="@PanelId(Kennung)" tabindex="@(aktiv ? 0 : -1)"
-                    disabled="@ZeigtSperre(i)" aria-describedby="@(ZeigtSperre(i) ? GrundId(i) : null)"
+                    disabled="@ZeigtSperre(i)" aria-describedby="@(ZeigtSperre(i) ? GrundId(ErsterMitGrund(i)) : null)"
                     data-testid="@TestKennung(i)" @onclick="() => WaehlenAsync(index)" @onkeydown="e => TasteAsync(e, index)">@Titel[i]</button>
         }
     </div>
     @for (var i = 0; i < Titel.Count; i++)
     {
-        if (ZeigtSperre(i))
+        if (ZeigtSperre(i) && ErsterMitGrund(i) == i)
         {
             <span id="@GrundId(i)" class="nebentext" data-testid="@(TestKennung(i) + "Grund")">@Sperrgruende![i]</span>
         }
@@ -47,6 +48,9 @@
     private bool IstGesperrt(int index) => Sperrgruende is { } gruende && index < gruende.Count && gruende[index] is not null;
 
     private bool ZeigtSperre(int index) => index != AktiverIndex && IstGesperrt(index);
+
+    private int ErsterMitGrund(int index) =>
+        Enumerable.Range(0, Titel.Count).First(j => ZeigtSperre(j) && Sperrgruende![j] == Sperrgruende[index]);
 
     private string GrundId(int index) => $"{TabId(Kennung, index)}-grund";
 

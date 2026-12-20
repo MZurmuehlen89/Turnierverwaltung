@@ -60,19 +60,37 @@
             || (inGruppe && pfeile.includes(ereignis.key))) ereignis.preventDefault();
     });
 
-    // Ziehen in der Markierliste (MarkierListe.razor): Der Browser braucht für den Zug Daten (Firefox) und ein Ziel, das das
+    // Ziehen in der Markierliste (MarkierListe.razor) und aus einer Auswahlliste (data-ziehbar, #800): Der Browser braucht für den Zug Daten (Firefox) und ein Ziel, das das
     // Ablegen erlaubt. Beides muss sofort entschieden werden, nicht erst nach dem Weg zum Server.
     document.addEventListener("dragstart", (ereignis) => {
-        if (!(ereignis.target instanceof Element) || !ereignis.target.matches("[data-ablage]")) return;
+        if (!(ereignis.target instanceof Element) || !ereignis.target.matches("[data-ablage], [data-ziehbar]")) return;
         ereignis.dataTransfer.setData("text/plain", "");
         ereignis.dataTransfer.effectAllowed = "move";
     });
+    // Das Ziel unter dem Zeiger trägt data-ablage-aktiv, ohne Weg zum Server (CSS hebt es hervor). Kein Klassenwechsel:
+    // Die Klassen verwaltet Blazor.
+    let abgelegtAuf = null;
+    const ablageMarkieren = (ziel) => {
+        if (abgelegtAuf === ziel) return;
+        abgelegtAuf?.removeAttribute("data-ablage-aktiv");
+        abgelegtAuf = ziel;
+        ziel?.setAttribute("data-ablage-aktiv", "");
+    };
+    const ablageZiel = (element) => element instanceof Element ? element.closest("[data-ablage]") : null;
+
     document.addEventListener("dragover", (ereignis) => {
-        if (ereignis.target instanceof Element && ereignis.target.closest("[data-ablage]")) ereignis.preventDefault();
+        const ziel = ablageZiel(ereignis.target);
+        ablageMarkieren(ziel);
+        if (ziel) ereignis.preventDefault();
+    });
+    document.addEventListener("dragleave", (ereignis) => {
+        if (abgelegtAuf && !abgelegtAuf.contains(ereignis.relatedTarget)) ablageMarkieren(null);
     });
     document.addEventListener("drop", (ereignis) => {
-        if (ereignis.target instanceof Element && ereignis.target.closest("[data-ablage]")) ereignis.preventDefault();
+        ablageMarkieren(null);
+        if (ablageZiel(ereignis.target)) ereignis.preventDefault();
     });
+    document.addEventListener("dragend", () => ablageMarkieren(null));
 
     // ── Verbindungsabbruch (Verbindungsanzeige.razor, K3) ────────────────────────
     // Nach der Vorlage von Blazor (ReconnectModal.razor.js, .NET 10)
