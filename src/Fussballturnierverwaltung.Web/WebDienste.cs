@@ -2,7 +2,6 @@ using Fussballturnierverwaltung.Application;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Navigation;
-using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Bilder;
 using Fussballturnierverwaltung.Web.Sitzung;
 using MudBlazor.Services;
@@ -19,8 +18,6 @@ public static class WebDienste
         services.AddFachdienste();
         services.AddPraesentation();
         services.AddSingleton(zufallsquelle);
-        // TV-Modus und Ziehung von Hand folgen mit #802
-        services.AddSingleton(new ZiehungsFaehigkeit(Vorhanden: false));
         // Für den ganzen Server: /bild/{schlüssel} wird außerhalb der Circuits abgerufen (#797)
         services.AddSingleton<BildAblage>();
         services.AddSingleton<INavigationsMenue, WebNavigationsMenue>();

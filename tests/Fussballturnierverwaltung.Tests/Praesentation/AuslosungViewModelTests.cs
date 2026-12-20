@@ -4,49 +4,19 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
-/// <summary>Was die Auslosung für das Web braucht (#801): Ziehungsanzeige, Ladezustand, Verlustschutz, Bearbeitbarkeit
+/// <summary>Was die Auslosung für das Web braucht (#801, #802): TV-Modus, Ladezustand, Verlustschutz, Bearbeitbarkeit
 /// und die Regeln, die vorher im WinUI-Code-Behind standen.</summary>
 public class AuslosungViewModelTests
 {
     private const string TV_MODUS = "Befehlsleiste.TvModus";
 
-    // ── K8: TV-Modus und Ziehung von Hand nicht anbieten ────────────────────────
+    // ── TV-Modus und Ziehung von Hand anbieten ──────────────────────────────────
 
     [Fact]
-    public async Task OhneZiehungsanzeige_FehltDerTvModus()
-    {
-        using var umgebung = OhneZiehungsanzeige();
-        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
-        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
-
-        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
-
-        RibbonKennungen(viewModel).Should().NotContain(TV_MODUS);
-        viewModel.AuslosungMitTvModusAusfuehrenCommand.CanExecute(null).Should().BeFalse();
-        viewModel.AuslosungMitTvModusManuellAusfuehrenCommand.CanExecute(null).Should().BeFalse();
-        viewModel.AuslosungAusfuehrenCommand.CanExecute(null).Should().BeTrue("nur die Ziehungsanzeige fehlt");
-        viewModel.DurchfuehrenSperrgrund.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task OhneZiehungsanzeige_IstDurchfuehrenBeiManuellGesperrt_MitGrund()
-    {
-        using var umgebung = OhneZiehungsanzeige();
-        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung, Auslosungsart.Manuell);
-        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
-
-        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
-
-        viewModel.AuslosungAusfuehrenCommand.CanExecute(null).Should().BeFalse();
-        viewModel.DurchfuehrenSperrgrund.Should().Contain("von Hand");
-    }
-
-    [Fact]
-    public async Task MitZiehungsanzeige_BietetTvModusUndHandziehungWieBisher()
+    public async Task NachToepfen_BietetDenTvModus()
     {
         using var umgebung = new ViewModelUmgebung();
         var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
@@ -59,7 +29,7 @@ public class AuslosungViewModelTests
     }
 
     [Fact]
-    public async Task MitZiehungsanzeige_IstDurchfuehrenBeiManuellErlaubt()
+    public async Task Manuell_IstDurchfuehrbar_OhneTvModus()
     {
         using var umgebung = new ViewModelUmgebung();
         var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung, Auslosungsart.Manuell);
@@ -68,7 +38,9 @@ public class AuslosungViewModelTests
         await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
 
         viewModel.AuslosungAusfuehrenCommand.CanExecute(null).Should().BeTrue();
-        viewModel.DurchfuehrenSperrgrund.Should().BeNull();
+        RibbonKennungen(viewModel).Should().NotContain(TV_MODUS, "die Ziehung von Hand ist selbst die Ziehung");
+        viewModel.AuslosungMitTvModusAusfuehrenCommand.CanExecute(null).Should().BeFalse();
+        viewModel.AuslosungMitTvModusManuellAusfuehrenCommand.CanExecute(null).Should().BeFalse();
     }
 
     // ── K5: Verschieben zwischen Verfügbar-Liste und Töpfen ─────────────────────
@@ -220,6 +192,41 @@ public class AuslosungViewModelTests
         gemeldet.Should().Contain(nameof(TurnierdurchfuehrungViewModel.HatVerlierbareEingaben));
     }
 
+    [Fact]
+    public async Task BegonneneHandziehung_IstVerlierbar_BisSieZurueckgenommenOderAbgebrochenIst()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung, Auslosungsart.Manuell);
+        var durchfuehrung = umgebung.Erzeugen<TurnierdurchfuehrungViewModel>();
+        var viewModel = durchfuehrung.AuslosungTab;
+        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
+        await AuslosungTestaufbau.ToepfeFuellenAsync(viewModel);
+        await viewModel.AuslosungAusfuehrenCommand.ExecuteAsync(null);
+        viewModel.HandZiehung.Laeuft.Should().BeTrue(viewModel.Fehlermeldung);
+        var gemeldet = new List<bool>();
+        durchfuehrung.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TurnierdurchfuehrungViewModel.HatVerlierbareEingaben))
+                gemeldet.Add(durchfuehrung.HatVerlierbareEingaben);
+        };
+        durchfuehrung.HatVerlierbareEingaben.Should().BeFalse("vor dem ersten Zug geht nichts verloren");
+
+        ErstesTeamZiehen(viewModel);
+        durchfuehrung.HatVerlierbareEingaben.Should().BeTrue();
+        gemeldet.Should().EndWith(true);
+
+        viewModel.HandZiehung.ZuruecknehmenCommand.Execute(null);
+        durchfuehrung.HatVerlierbareEingaben.Should().BeFalse();
+        gemeldet.Should().EndWith(false);
+
+        ErstesTeamZiehen(viewModel);
+        umgebung.Dialog.BestaetigenAntwort = true;
+        await viewModel.HandZiehungAbbrechenCommand.ExecuteAsync(null);
+        viewModel.HandZiehung.Laeuft.Should().BeFalse("die Rückfrage ist bejaht");
+        durchfuehrung.HatVerlierbareEingaben.Should().BeFalse();
+        gemeldet.Should().EndWith(false);
+    }
+
     // ── Regeln aus dem Code-Behind ──────────────────────────────────────────────
 
     [Fact]
@@ -253,8 +260,8 @@ public class AuslosungViewModelTests
         topf.Teilnehmer.Single().EintragId.Should().Be(vorher.EintragId, "der Eintrag wird nicht neu angelegt");
     }
 
-    private static ViewModelUmgebung OhneZiehungsanzeige() =>
-        new(dienste => dienste.AddSingleton(new ZiehungsFaehigkeit(Vorhanden: false)));
+    private static void ErstesTeamZiehen(AuslosungViewModel viewModel) =>
+        viewModel.HandZiehung.Toepfe.SelectMany(t => t.Teams).First(t => t.Wahl.IstWaehlbar).Wahl.Waehlen();
 
     private static IEnumerable<string?> RibbonKennungen(AuslosungViewModel viewModel) =>
         viewModel.RibbonZusatzGruppen.SelectMany(g => g.Aktionen).Select(a => a.AutomationId);

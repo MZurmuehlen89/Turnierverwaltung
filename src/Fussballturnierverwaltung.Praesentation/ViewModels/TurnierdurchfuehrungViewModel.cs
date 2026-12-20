@@ -63,7 +63,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
         AuslosungTab.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(AuslosungViewModel.ZeigeUngespeichertenPool))
+            if (e.PropertyName == nameof(AuslosungViewModel.HatVerlierbareEingaben))
                 OnPropertyChanged(nameof(HatVerlierbareEingaben));
         };
 
@@ -227,9 +227,9 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
     public bool HatUngespeicherteAenderungen
         => (TabKoordinator.AktivesTab as IHatUngespeicherteAenderungen)?.HatUngespeicherteAenderungen ?? false;
 
-    /// <summary>Ein geänderter Teilnehmerpool zählt nicht als „ungespeichert“ (die Seite fragt selbst), ginge aber beim
-    /// Schließen des Browsers verloren (#801).</summary>
-    public bool HatVerlierbareEingaben => AuslosungTab.ZeigeUngespeichertenPool;
+    /// <summary>Geänderter Teilnehmerpool oder begonnene Ziehung von Hand zählen nicht als „ungespeichert“ (die Seite fragt
+    /// selbst), gingen aber beim Schließen des Browsers verloren (#801, #802).</summary>
+    public bool HatVerlierbareEingaben => AuslosungTab.HatVerlierbareEingaben;
 
     public Task<bool> VerlassenBestaetigenAsync() => AuslosungTab.VerlassenBestaetigtAsync();
 }

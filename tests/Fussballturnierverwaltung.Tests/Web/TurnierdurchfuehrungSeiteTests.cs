@@ -87,15 +87,21 @@ public class TurnierdurchfuehrungSeiteTests
         vm.AuslosungTab.SpeichernCommand.CanExecute(null).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Manuell_NenntDenSperrgrund()
+    /// <summary>#802 K8: im Web dieselben Wege wie in WinUI, nichts ist gesperrt.</summary>
+    [Theory]
+    [InlineData(Auslosungsart.NachToepfen, true)]
+    [InlineData(Auslosungsart.Manuell, false)]
+    public async Task Durchfuehren_IstFrei_MitTvModusAusserBeiManuell(Auslosungsart art, bool mitTvModus)
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, _) = await AuslosungWebAufbau.SeiteAsync(kontext, Auslosungsart.Manuell);
+        var (seite, vm) = await AuslosungWebAufbau.SeiteAsync(kontext, art);
 
         await AuslosungWebAufbau.OeffnenAsync(seite);
 
-        seite.Find("[data-testid='Auslosung.Sperrgrund']").TextContent.Should().Contain("Desktop-App");
+        vm.AuslosungTab.AuslosungAusfuehrenCommand.CanExecute(null).Should().BeTrue();
+        vm.AuslosungTab.AuslosungMitTvModusAusfuehrenCommand.CanExecute(null).Should().Be(mitTvModus);
+        vm.RibbonZusatzGruppen.SelectMany(g => g.Aktionen).Any(a => a.AutomationId == "Befehlsleiste.TvModus")
+            .Should().Be(mitTvModus);
     }
 
     [Fact]

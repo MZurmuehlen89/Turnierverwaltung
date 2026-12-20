@@ -5,10 +5,6 @@
 
 @* Die gewählte Auslosung (#801): Kopfzeile und Kopfdaten in denselben Zuständen wie in WinUI *@
 <h2 class="abschnitt" data-testid="Auslosung.Kopfzeile">@ViewModel.AuslosungKopfzeile</h2>
-@if (ViewModel.DurchfuehrenSperrgrund is { } grund)
-{
-    <p class="hinweis-leiste" data-testid="Auslosung.Sperrgrund">@grund</p>
-}
 @if (ViewModel.ZeigeBasisdaten || ViewModel.ZeigeVorbereitung)
 {
     <div class="kopfdaten">

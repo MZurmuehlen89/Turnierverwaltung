@@ -73,6 +73,17 @@ internal static class AuslosungTestaufbau
         await AbwartenAsync(viewModel);
     }
 
+    /// <summary>Verteilt alle verfügbaren Teams gleichmäßig auf die Lostöpfe der geöffneten Auslosung.</summary>
+    public static async Task ToepfeFuellenAsync(AuslosungViewModel viewModel)
+    {
+        var bereich = viewModel.Arbeitsbereich;
+        var toepfe = bereich.Lostoepfe.OrderBy(t => t.Reihenfolge).Select(t => t.Id).ToList();
+        var teams = bereich.VerfuegbareTeilnehmer.ToList();
+        int jeTopf = teams.Count / toepfe.Count;
+        for (int i = 0; i < toepfe.Count; i++)
+            await bereich.VerschiebenAsync([.. teams.Skip(i * jeTopf).Take(jeTopf)], vonTopfId: null, toepfe[i]);
+    }
+
     /// <summary>Wartet, bis die laufenden Ladevorgänge des ViewModels durch sind (sie halten den DbContext-Schutz).</summary>
     public static async Task AbwartenAsync(AuslosungViewModel viewModel)
     {

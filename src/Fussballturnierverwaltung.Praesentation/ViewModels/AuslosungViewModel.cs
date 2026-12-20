@@ -46,7 +46,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly AuslosungsTeilnehmerpool _teilnehmerpool;
     private readonly IDialogService _dialogService;
     private readonly Zufallsquelle _zufallsquelle;
-    private readonly ZiehungsFaehigkeit _ziehungsanzeige;
     private readonly Ladezaehler _laden;
     private readonly ILogger<AuslosungViewModel> _logger;
 
@@ -200,6 +199,10 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     public bool ZeigeUngespeichertenPool => ZeigeReiterleiste && Teilnehmerpool.HatUngespeicherteAenderungen;
 
+    /// <summary>Was beim Schließen verloren ginge, ohne als „ungespeichert“ zu gelten: ein geänderter Teilnehmerpool (#801)
+    /// oder eine begonnene Ziehung von Hand (#802). Beim Wechseln fragt <see cref="VerlassenBestaetigtAsync"/>.</summary>
+    public bool HatVerlierbareEingaben => ZeigeUngespeichertenPool || HandZiehung.IstBegonnen;
+
     public string VerfuegbarUeberschrift => Teilnehmerpool.Aktiv ? "TEILNEHMERPOOL – OHNE TOPF" : "VERFÜGBAR";
 
     private void ReiterAnzeigeMelden()
@@ -209,6 +212,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         OnPropertyChanged(nameof(ZeigeLostopfArbeitsbereich));
         OnPropertyChanged(nameof(ZeigePoolHinweis));
         OnPropertyChanged(nameof(ZeigeUngespeichertenPool));
+        OnPropertyChanged(nameof(HatVerlierbareEingaben));
         OnPropertyChanged(nameof(VerfuegbarUeberschrift));
     }
 
@@ -364,14 +368,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private bool IstHandZiehungsart => _auslosungDetail?.Auslosungsart == Auslosungsart.Manuell;
 
     // Die Ziehung von Hand ist selbst die Ziehung, darum bei „Manuell“ kein TV-Modus (#482).
-    private bool TvModusAnbieten => _ziehungsanzeige.Vorhanden && !IstHandZiehungsart;
-
-    /// <summary>Warum „Auslosung durchführen“ hier nicht geht: Die Oberfläche hat keine Ziehungsanzeige, bei „Manuell“ ist
-    /// sie aber der einzige Weg (#801). <c>null</c>, wenn nichts dagegen spricht.</summary>
-    public string? DurchfuehrenSperrgrund =>
-        DetailAktiv && IstBearbeitbar && IstHandZiehungsart && !_ziehungsanzeige.Vorhanden
-            ? "Die Ziehung von Hand gibt es hier noch nicht. Bitte in der Desktop-App durchführen."
-            : null;
+    private bool TvModusAnbieten => !IstHandZiehungsart;
 
     /// <summary>Direkte Buttons statt Flyout (#364): während der Live-Ziehung ständig gebraucht. Beide stehen in
     /// beiden TV-Modi da, damit die Leiste gleich bleibt — "Weiter" ist in der automatischen Ziehung lediglich
@@ -399,7 +396,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         TeilnehmerpoolVorbelegung poolVorbelegung,
         IDialogService dialogService,
         Zufallsquelle zufallsquelle,
-        ZiehungsFaehigkeit ziehungsanzeige,
         ILogger<AuslosungViewModel> logger)
 #pragma warning restore S107
     {
@@ -411,7 +407,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         _teilnehmerpool = teilnehmerpool;
         _dialogService = dialogService;
         _zufallsquelle = zufallsquelle;
-        _ziehungsanzeige = ziehungsanzeige;
         _laden = new Ladezaehler(() =>
         {
             OnPropertyChanged(nameof(IstLadend));
@@ -828,6 +823,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         if (e.PropertyName == nameof(HandZiehungViewModel.IstFertig))
             HandZiehungAbschliessenCommand.NotifyCanExecuteChanged();
+        if (e.PropertyName == nameof(HandZiehungViewModel.IstBegonnen))
+            OnPropertyChanged(nameof(HatVerlierbareEingaben));
         if (e.PropertyName != nameof(HandZiehungViewModel.Laeuft)) return;
 
         OnPropertyChanged(nameof(ZeigeVorbereitung));
@@ -1064,7 +1061,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private bool KannLoeschen()  => AusgewaehlteAuslosung is not null && !NeuFormAktiv;
 
     private bool KannAuslosungAusfuehren()             =>
-        DetailAktiv && IstBearbeitbar && !HandZiehung.Laeuft && DurchfuehrenSperrgrund is null;
+        DetailAktiv && IstBearbeitbar && !HandZiehung.Laeuft;
     private bool KannMitTvModus()                      => KannAuslosungAusfuehren() && TvModusAnbieten;
     private bool KannAuslosungZuruecksetzen()           => DetailAktiv && IstAbgeschlossen && !Ziehung.AnimationLaeuft;
 
@@ -1079,7 +1076,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private void AusfuehrbarkeitMelden()
     {
-        OnPropertyChanged(nameof(DurchfuehrenSperrgrund));
         AuslosungAusfuehrenCommand.NotifyCanExecuteChanged();
         AuslosungMitTvModusAusfuehrenCommand.NotifyCanExecuteChanged();
         AuslosungMitTvModusManuellAusfuehrenCommand.NotifyCanExecuteChanged();

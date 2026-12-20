@@ -66,7 +66,7 @@ public partial class HandZiehungViewModel : ObservableObject
         Paarungen   = [];
         IstFertig   = false;
         Laeuft      = false;
-        ZuruecknehmenCommand.NotifyCanExecuteChanged();
+        BegonnenMelden();
     }
 
     public IReadOnlyList<ManuellePaarungEingabe> Ergebnis() =>
@@ -114,6 +114,12 @@ public partial class HandZiehungViewModel : ObservableObject
         IstFertig       = ziehung.IstFertig;
         int gezogen     = _teams.Count(t => t.IstGezogen);
         FortschrittText = $"{gezogen} von {_teams.Count} Teams gezogen";
+        BegonnenMelden();
+    }
+
+    private void BegonnenMelden()
+    {
+        OnPropertyChanged(nameof(IstBegonnen));
         ZuruecknehmenCommand.NotifyCanExecuteChanged();
     }
 
