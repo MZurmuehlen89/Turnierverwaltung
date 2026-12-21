@@ -43,13 +43,14 @@
         fokussieren: (id) => document.getElementById(id)?.focus(),
 
         // Kontextmenü (KontextMenue.razor, #803): an den Mauszeiger oder, ohne Maus, unter den Anker setzen, im Fenster
-        // halten und den ersten Eintrag fokussieren.
+        // halten und den ersten Eintrag fokussieren. Fehlt auch der Anker (Zeile der langen Liste nicht gebaut): mittig.
         menueOeffnen: (id, x, y, ankerId, eintragId) => {
             const menue = document.getElementById(id);
             if (!menue) return;
-            const anker = !x && !y && ankerId ? document.getElementById(ankerId)?.getBoundingClientRect() : null;
-            const links = anker ? anker.left + 48 : x;
-            const oben = anker ? anker.bottom : y;
+            const ohneMaus = !x && !y;
+            const anker = ohneMaus && ankerId ? document.getElementById(ankerId)?.getBoundingClientRect() : null;
+            const links = anker ? anker.left + 48 : ohneMaus ? (window.innerWidth - menue.offsetWidth) / 2 : x;
+            const oben = anker ? anker.bottom : ohneMaus ? (window.innerHeight - menue.offsetHeight) / 2 : y;
             menue.style.left = `${Math.max(4, Math.min(links, window.innerWidth - menue.offsetWidth - 4))}px`;
             menue.style.top = `${Math.max(4, Math.min(oben, window.innerHeight - menue.offsetHeight - 4))}px`;
             menue.style.visibility = "visible";

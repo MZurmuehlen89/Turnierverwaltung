@@ -70,6 +70,19 @@ public sealed class GleichzeitigeEingabePostgresTests(PostgresDatenbank datenban
         await ToreSollenSeinAsync((X, 4), (Y, 2));
     }
 
+    // Npgsql lässt die Id vorgemerkter Spiele bis zum Speichern auf 0 – InMemory vergibt sie sofort.
+    [Fact]
+    public async Task Laden_mit_mehreren_vorgemerkten_neuen_Spielen_wirft_nicht()
+    {
+        await NeuAnlegenAsync();
+        await using var b = datenbank.NeuerContext();
+        b.Spiele.AddRange(new Spiel { TurnierRundeId = RUNDE }, new Spiel { TurnierRundeId = RUNDE });
+
+        var laden = () => new SpielRepository(b).AlleNachRundeAsync(RUNDE, Ct);
+
+        await laden.Should().NotThrowAsync();
+    }
+
     [Fact]
     public async Task Runde_zuruecksetzen_nach_fremder_Aenderung_gelingt()
     {

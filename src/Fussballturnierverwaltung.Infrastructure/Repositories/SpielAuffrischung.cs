@@ -18,8 +18,9 @@ internal static class SpielAuffrischung
         this TurnierverwaltungDbContext context, Expression<Func<Spiel, bool>> betroffen,
         bool mitEreignissen = false, CancellationToken ct = default)
     {
-        var verfolgt = OhneAenderungssuche(context, () =>
-            context.ChangeTracker.Entries<Spiel>().Select(e => e.Entity).ToDictionary(s => s.Id));
+        // Vorgemerkte neue Spiele haben in PostgreSQL noch die Id 0 und nichts aufzufrischen.
+        var verfolgt = OhneAenderungssuche(context, () => context.ChangeTracker.Entries<Spiel>()
+            .Where(e => e.State != EntityState.Added).Select(e => e.Entity).ToDictionary(s => s.Id));
         if (verfolgt.Count == 0) return;
 
         var gespeichert = await context.Spiele.AsNoTracking().Where(betroffen).ToListAsync(ct);

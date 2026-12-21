@@ -39,7 +39,7 @@
                         {
                             <Bild Daten="wappen" Groesse="16" />
                         }
-                        <button type="button" class="pt-name" aria-haspopup="menu" data-testid="Tabelle.Mannschaft"
+                        <button type="button" class="pt-name" id="@KnopfId(eintrag)" aria-haspopup="menu" data-testid="Tabelle.Mannschaft"
                                 @oncontextmenu="e => MenueAsync(eintrag, e)" @oncontextmenu:preventDefault>@eintrag.Mannschaft.Name</button>
                     </span>
                 </td>
@@ -81,6 +81,9 @@
 </table>
 
 @code {
+    // Je Tabelle eigene Ids: Dieselbe Mannschaft steht auch in der gruppenübergreifenden Rangfolge
+    private readonly string _id = $"tabelle-{Guid.NewGuid():N}";
+
     [Parameter, EditorRequired] public IReadOnlyList<TabellenEintrag> Eintraege { get; set; } = [];
     [Parameter] public IReadOnlyList<string> OffenePlaetze { get; set; } = [];
     [Parameter] public bool ZeigtBuchholz { get; set; }
@@ -90,7 +93,9 @@
     [Parameter] public EventCallback<MenueAnfrage<int>> MenueAngefordert { get; set; }
 
     private Task MenueAsync(TabellenEintrag eintrag, MouseEventArgs e) => MenueAngefordert.InvokeAsync(
-        new MenueAnfrage<int>(eintrag.Mannschaft.Id, [], e.ClientX, e.ClientY, ""));
+        new MenueAnfrage<int>(eintrag.Mannschaft.Id, [], e.ClientX, e.ClientY, KnopfId(eintrag)));
+
+    private string KnopfId(TabellenEintrag eintrag) => $"{_id}-{eintrag.Mannschaft.Id}";
 
     private static string Zone(ZonenFarbe? farbe) => farbe is { } zone ? $"zone-{zone.ToString().ToLowerInvariant()}" : "";
 }

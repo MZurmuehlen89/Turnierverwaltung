@@ -75,7 +75,7 @@ else if (ViewModel.ZeigtLigaTabelle)
 @if (_menue is not null)
 {
     <KontextMenue @key="_menueNummer" Kennung="Tabelle.Menue" Bezeichnung="Mannschaft" Ort="_menue"
-                  Gewaehlt="MenueGewaehltAsync" Geschlossen="() => _menue = null" />
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="MenueSchliessenAsync" />
 }
 
 @code {
@@ -90,15 +90,23 @@ else if (ViewModel.ZeigtLigaTabelle)
     private void MenueOeffnen(MenueAnfrage<int> anfrage)
     {
         _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => anfrage.Zeile, () => MannschaftsZiel, Angebot),
-            anfrage.X, anfrage.Y);
+            anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;
     }
 
     private async Task MenueGewaehltAsync(MenueEintrag eintrag)
     {
-        _menue = null;
+        await MenueSchliessenAsync();
         Ablaufprotokoll.Bedienung(eintrag.Text);
         await AusfuehrenAsync(eintrag.Befehl);
+    }
+
+    // Der Fokus geht zurück auf den Mannschaftsnamen, sonst begänne die Tastatur wieder am Seitenanfang
+    private async Task MenueSchliessenAsync()
+    {
+        var anker = _menue?.AnkerId;
+        _menue = null;
+        if (anker is not null) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", anker);
     }
 
     private IReadOnlyList<TabellenAnsicht> Ansichten => ViewModel.ZeigtHinRueckrundenTabs

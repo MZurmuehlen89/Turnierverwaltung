@@ -178,9 +178,9 @@ else if (_eintraege.Count == 0)
 
     private void MenueOeffnen(MenueAnfrage<SpielZeile> anfrage)
     {
-        // Mit ungespeicherter Eingabe zu einem anderen Spiel gehört der Schirm der Rückfrage; die Einträge arbeiteten
-        // sonst auf der alten Auswahl, wenn sie mit „Abbrechen“ stehen bleibt.
-        if (ViewModel.Formular.IsDirty && ViewModel.Formular.SpielId != anfrage.Zeile.Id) return;
+        // Gehört die ungespeicherte Eingabe zu keinem Spiel der Auswahl, gehört der Schirm der Rückfrage; die Einträge
+        // arbeiteten sonst auf der alten Auswahl, wenn sie mit „Abbrechen“ stehen bleibt.
+        if (ViewModel.Formular.IsDirty && anfrage.Auswahl.All(s => s.Id != ViewModel.Formular.SpielId)) return;
         _menue = new KontextMenueOrt(SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl, Angebot),
             anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;

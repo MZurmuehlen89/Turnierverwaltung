@@ -123,6 +123,36 @@ public class SpielplanMenueTests
     }
 
     [Fact]
+    public async Task UngespeicherteEingabe_MarkiertesZweitesSpiel_ZeigtDasMenueDerAuswahl()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, _) = await GruppenphaseAsync(kontext);
+        await seite.AusloesenAsync(() => Zeile(seite, 0), e => e.Click());
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Ergebnis.HeimTore']"), TimeSpan.FromSeconds(10));
+        await seite.AusloesenAsync("[data-testid='Ergebnis.HeimTore']", e => e.Input("2"));
+        await seite.AusloesenAsync(() => Zeile(seite, 1), e => e.Click(new MouseEventArgs { CtrlKey = true }));
+
+        await seite.AusloesenAsync(() => Zeile(seite, 1), e => e.ContextMenu());
+
+        Eintraege(seite).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Tabellenmenue_Geschlossen_GibtDenFokusAnDieMannschaftZurueck()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, _) = await GruppenphaseAsync(kontext);
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Tabelle.Mannschaft']"), TimeSpan.FromSeconds(10));
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='Tabelle.Mannschaft']")[0], e => e.ContextMenu());
+
+        await seite.AusloesenAsync("[data-testid='Tabelle.Menue']", e => e.KeyDown("Escape"));
+
+        var knopf = seite.FindAll("[data-testid='Tabelle.Mannschaft']")[0].Id;
+        knopf.Should().NotBeNullOrEmpty();
+        kontext.JSInterop.Invocations["turnierverwaltung.fokussieren"].Last().Arguments[0].Should().Be(knopf);
+    }
+
+    [Fact]
     public async Task Tabelle_RechtsklickAufMannschaft_BietetAlleSpieleOhneStatistik()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
