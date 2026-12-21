@@ -106,6 +106,13 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(_auslosung.Dialog).ToHaveCountAsync(0);
         await Expect(rueckspiel).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(_spielplan.Feld("HeimTore")).ToHaveValueAsync("1");
+        // Anderer Reiter: dieselbe Rückfrage; „Abbrechen“ bleibt beim Spielplan
+        await Seite.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = "Auslosung" }).ClickAsync();
+        await Seite.GetByTestId("Dialog.Schliessen").ClickAsync();
+        await Expect(_auslosung.Dialog).ToHaveCountAsync(0);
+        await Expect(Seite.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = "Spielplan" }))
+            .ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(_spielplan.Feld("HeimTore")).ToHaveValueAsync("1");
         await _spielplan.StandAsync("ToreVerlaengerung", 1, 0);
         await _spielplan.StandAsync("Elfmetertore", 4, 3);
         await _spielplan.SpeichernAsync();
