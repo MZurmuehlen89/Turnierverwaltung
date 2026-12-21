@@ -24,37 +24,37 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 |---|---|---|---|
 | `AuslosungsAnzeigeTests` | `ZiehungTests` | Playwright | Ziehung von Hand nur mit der Tastatur bis zum Abschluss, TV-Ziehung per Eingabetaste mit „Rest sofort“ und Vollbild, automatische TV-Ziehung einer K.-o.-Runde; jeweils die Spiele in der Datenbank. Alle Rundenformen (Gruppen, Liga, Paarungen mit Freilos, Ligaphase mit Gegnermatrix) prüfen `TvZiehungAnsichtTests` und `HandZiehungAnsichtTests` (bUnit) |
 | `AuslosungsNebenwegeTests` | `AuslosungTests.Gruppenphase_TurnierWaehlen_ToepfeFuellen_LosenZuruecksetzenNeuLosen` | Playwright | Zurücksetzen und neu losen ohne doppelte Spiele, Regel-Schalter und ihre Sperre nach dem Abschluss; die Konföderationsverteilung prüft `KonfoederationsverteilungTests`, Handziehung und „Rest sofort anzeigen“ prüft `ZiehungTests` |
-| `AuswaertstorUndElfmeterTests` | — | Bereich #803 | Ergebnisse von Hand eintragen; die Regel selbst prüft `HinRueckspielAblaufTests` als Unit-Test |
+| `AuswaertstorUndElfmeterTests` | `SpielplanTests.Rueckspiel_VerlaengerungUndElfmeter_NurMitDerTastatur` | Playwright | Rückspiel mit Verlängerung und Elfmeterschießen nur mit der Tastatur, mit Datenbankprüfung; die Regel selbst prüft `HinRueckspielAblaufTests` |
 | `DatenbankSicherungTests` | — | WinUI-only | Datenbankwartung gibt es nur in WinUI (#611 E1): Der Web-Server liest seine Verbindung aus der Konfiguration, eine Sicherung ist Sache des Betriebs |
 | `DatenbankwartungTests` | — | WinUI-only | wie `DatenbankSicherungTests`: Datenbankwartung nur in WinUI (#611 E1) |
 | `DfbPokalTests` | `VorlagenAuslosungTests` | Unit | Profi- und Amateurtopf, Heimrecht und 2. Runde sind Regeln der Auslosung; die Seite führt sie über denselben Weg aus wie die Szenarien in `AuslosungTests` |
 | `EinzelspielSimulationsTests` | — | Bereich #805 | freie Einzelspiel-Simulation |
 | `EinzelspielWiederholungsspielTests` | — | Bereich #805 | Wiederholungsspiel der Einzelspiel-Simulation |
-| `ErgebnisleisteTests` | — | Bereich #803 | Ergebnis-Leiste unter der Spielliste |
-| `GruppenBlaetternTests` | — | Bereich #803 | Gruppen im Spielplan durchblättern |
-| `GruppenbezeichnungTests` | — | Bereich #803 | Gruppenbezeichnungen in Tabellen und Spielplan |
+| `ErgebnisleisteTests` | `SpielplanTests.SilverGoal_Wiederholungsspiel_UndLos` | Playwright | Silver-Goal-Haken und Losentscheid mit Datenbankprüfung und erneutem Öffnen; welche Zeilen die Leiste wann zeigt, prüft `ErgebnisLeisteTests` (bUnit) |
+| `GruppenBlaetternTests` | `SpielplanReiterTests` | Unit | Gruppenleiste mit Buchstaben, „Nächste Gruppe“ an der letzten gesperrt, Filter aufheben (bUnit); die Zustände an beiden Enden prüft `SpielplanViewModelTests` |
+| `GruppenbezeichnungTests` | `GruppenbezeichnungenTests` | Unit | Nummern bzw. Buchstaben entscheidet die gemeinsame Regel, das Web zeigt die Texte der ViewModels; Gruppenköpfe im Browser prüft `SpielplanTests` |
 | `GruppensiegerGegenZweiteTests` | `NationsLeagueAuslosungTests` | Unit | Wer gegen wen spielt, prüft der Unit-Test; das Füllen der Töpfe aus den Gruppentabellen macht das gemeinsame ViewModel |
 | `ImportExportTests` | — | Bereich #807 | Hoch- und Herunterladen statt Windows-Dateidialoge |
 | `KlubWmTests` | `AuslosungTests.Teilnehmerpool_KlubWm_TauschSperrtDieAutomatik_FragtBeimVerlassen_UndLost` | Playwright | Pool aus der Vorlage, Verbandsquoten, automatisches Befüllen und Losen; die Verteilung je Verband prüft `VorlagenAuslosungTests` |
 | `KoRegelwerkAuswahlTests` | `RundenFelderTests.KoRunde_RundenartwechselSetztEinRegelwerkOhneVerfahrenZurueck` | Playwright | Wechsel auf K.-o. setzt ein Regelwerk ohne Entscheidungsverfahren zurück; die Logik prüft `RundenViewModelTests` |
 | `KontingenteTests` | `KontingenteTests` | Playwright | Speichern und erneutes Öffnen der Landes-Quoten, Sprung in den zugeklappten Bereich; Angebot und Rechnung der Zeilen prüft `TurnierQuotenViewModelTests` |
 | `LaenderUndVerbaendeTests` | `LaenderUndVerbaendeTests` | Playwright | alle neun Abläufe (Verband anlegen, bearbeiten, Vereinsrangliste, ohne Namen, löschen, mit Land; Land anlegen, bearbeiten, löschen) mit Datenbankprüfung; Zustände und Reiter prüft `LaenderUndVerbaendeSeiteTests` als bUnit-Test |
-| `LigaTests` | — | Bereich #803 | Rundenart Liga mit Hin- und Rückrunde im Spielplan |
+| `LigaTests` | `SpielplanTests.ZweiSitzungen_SpeichernGleichzeitig_NeuladenZeigtFremdeAenderungen` | Playwright | Liga-Runde wiederholt geladen, „Alle Spieltage“ zeigt jedes Spiel; 380 Spiele misst `SpielplanMessungTests`, die Saison selbst prüft `LigaSaisonTests` |
 | `MannschaftsPflegeTests` | `MannschaftenTests` | Playwright | alle fünf Abläufe (anlegen, bearbeiten, Feldmarkierung, löschen mit Rückfrage, Spielweise übernehmen und wählen) mit Datenbankprüfung, dazu das Wappen per Dateiauswahl; Zustände, Filter und Regler prüft `MannschaftenSeiteTests` als bUnit-Test |
 | `MenueAuswahlTests` | `StartUndMenueTests` | Playwright | `JederMenueEintrag_ZeigtSeiteOderHinweis_NieDieFehleranzeige` prüft, dass der geklickte Eintrag aktiv wird; weitere Einträge kommen mit den Bereichs-Issues ins Menü und damit in diesen Test |
 | `NachSetzlisteTests` | `NationsLeagueAuslosungTests` | Unit | Die Setzregel prüft der Unit-Test; die TV-Ziehung zeigt die Gruppen in der Reihenfolge des ViewModels (`TvZiehungAnsichtTests`) |
 | `NavigationSmokeTests` | `StartUndMenueTests` | Playwright | jeder Menüeintrag öffnet seine Seite oder zeigt den Hinweis, nie die Fehleranzeige |
 | `PaarungenBlaetternTests` | — | Lücke | Das Web blättert nicht: Es zeigt alle Paarungen in umbrechenden Spalten und die Seite rollt (#801); die Anzeige prüft `AuslosungErgebnisTests` als bUnit-Test |
-| `PlatzhalterVorschauTests` | — | Bereich #803 | Platzhalter-Vorschau im Spielplan |
+| `PlatzhalterVorschauTests` | `SpielplanTests.PlatzhalterVorschau_ZeigtDenTabellenersten_OhneEingabefelder` | Playwright | Vorschau ein und aus, das Platzhalter-Spiel hat keine Eingabefelder |
 | `PunkteuebernahmeFormularTests` | `RundenFelderTests.Punkteuebernahme_AusDerVorlage_WirdUmgestelltGespeichertUndBleibtNachDemNeuLaden` | Playwright | Auswahl „Punkteübernahme“ im Rundenformular umstellen, speichern, neu laden |
-| `PunktevortragTabelleTests` | — | Bereich #803 | Spalte „Vortrag“ der Tabelle |
+| `PunktevortragTabelleTests` | `SpielplanTests.Punktevortrag_StehtNachDerVorrundeInDerTabelleDerEndrunde` | Playwright | Spalte „Vortrag“ nach gespielter Vorrunde |
 | `RanglistenPflegeTests` | `RanglistenTests` | Playwright | alle acht Abläufe (anlegen über die Suchbox, umsortieren und entfernen, Punkte, in der Liste suchen, Abschnitte, Pokalsieger, Länder-Rangliste, löschen) mit Datenbankprüfung, dazu das Ziehen mit der Maus; Regeln prüfen `RanglistenViewModelTests` und `RanglistenEintraegeViewModelTests`, Zustände und Tastatur die bUnit-Tests der Seite und ihrer Bausteine |
 | `RegelwerkePflegeTests` | `RegelwerkeTests` | Playwright | Anlegen, Speichern, Neuladen, Löschen mit Datenbankprüfung; Hinweistexte und Live-Prüfung des Punktesystems prüft `RegelwerkeViewModelTests` als ViewModel-Test |
 | `RundenVonHandTests` | `RundenTests` | Playwright | Runden anlegen, entfernen, speichern; Sprünge aus der Meldungsleiste; Tabellenbereich und Übergangsregel bleiben erhalten |
-| `SchweizerSystemTests` | — | Bereich #803 | Schweizer System im Spielplan |
-| `SimulierenVariantenTests` | — | Bereich #805 | Menüs „Simulieren“ und „Zurücksetzen“ im Spielplan; die Mengen prüft `LigaSaisonTests` |
-| `SpielKontextmenueLoeschenTests` | — | Bereich #803 | „Ergebnis löschen“ im Spielmenü |
-| `SpielKontextmenueTests` | — | Bereich #803 | Rechtsklick auf ein Spiel der Spielliste |
+| `SchweizerSystemTests` | `SpielplanTests.SchweizerSystem_NaechsterSpieltagErstWennAllesGespielt` | Playwright | Nächster Spieltag erst nach allen Ergebnissen, bis zur letzten Runde |
+| `SimulierenVariantenTests` | `SpielplanTests.Kontextmenue_EingebenSimulierenLoeschenMitRueckfrageZurFolgerunde` | Playwright | Runde über die Befehlsleiste, einzelnes Spiel über das Menü. Welche Spiele Spieltag, Gruppe und Auswahl treffen, prüft `LigaSaisonTests`; die Einträge der Befehlsleiste sind dieselben wie in WinUI |
+| `SpielKontextmenueLoeschenTests` | `SpielplanTests.Kontextmenue_EingebenSimulierenLoeschenMitRueckfrageZurFolgerunde` | Playwright | Rückfrage mit Hinweis auf die Folgerunde, abgelehnt und bestätigt |
+| `SpielKontextmenueTests` | `SpielplanTests.Kontextmenue_EingebenSimulierenLoeschenMitRueckfrageZurFolgerunde` | Playwright | Rechtsklick, „⋮“ und Menütaste, „Ergebnis eingeben“ setzt den Cursor; Einträge und Sperrgründe prüft `SpielplanMenueTests` (bUnit). „Spielverlauf ansehen“ und „Statistik von …“ fehlen im Web bis #805/#806 |
 | `SpielKopfAnzeigeTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
 | `SpielberichtTests` | — | Bereich #805 | Spielbericht und Spielverlauf |
 | `SpielstandTests` | — | WinUI-only | liest Anzeigetexte aus dem FlaUI-Seitenobjekt, ohne laufende App; ein Web-Gegenstück gibt es nicht |
@@ -71,7 +71,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `UebergangsVorschlagTests` | `UebergangsVorschlagTests` | Playwright | dieselben vier Abläufe; Texte und Optionen prüft `UebergangsVorschlagViewModelTests` |
 | `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
 | `VorbelegungVonHandTests` | `VorbelegungTests` | Playwright | Setzen per Ziehen, Doppelklick und Klick, Entfernen, Abschließen mit Datenbankprüfung, Zurücksetzen; die Regeln des Platzierens prüft `VorbelegungViewModelTests` |
-| `WiederholungsspielTests` | — | Bereich #803 | Wiederholungsspiel von Hand eingeben |
+| `WiederholungsspielTests` | `SpielplanTests.SilverGoal_Wiederholungsspiel_UndLos` | Playwright | torgleiches Wiederholungsspiel, dann Los; die Eingabezeilen prüft `ErgebnisLeisteTests` (bUnit) |
 
 ## Nur im Web (ohne FlaUI-Gegenstück)
 

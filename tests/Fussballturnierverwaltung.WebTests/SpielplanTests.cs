@@ -168,6 +168,32 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
     }
 
     [Fact]
+    public async Task PlatzhalterVorschau_ZeigtDenTabellenersten_OhneEingabefelder()
+    {
+        var turnier = await VorUndEndrundeAnlegenAsync();
+        await _auslosung.OeffnenAsync();
+        await _auslosung.TurnierWaehlenAsync(turnier);
+        await AuslosenAsync(VORRUNDE, 4, art: null);
+        await _spielplan.OeffnenAsync();
+        await _spielplan.RundeWaehlenAsync(VORRUNDE);
+        var sieger = await _spielplan.Spalte("Heim").First.InnerTextAsync();
+        await _spielplan.ErgebnisAsync(0, 5, 0);
+
+        // Ein Spiel mit Platzhaltern hat keine Eingabefelder
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        var platzhalter = await _spielplan.Spalte("Heim").InnerTextAsync();
+        await _spielplan.Zeilen.First.ClickAsync();
+        await Expect(_spielplan.Feld("Platzhalter")).ToBeVisibleAsync();
+        await Expect(_spielplan.Feld("HeimTore")).ToHaveCountAsync(0);
+
+        var vorschau = Seite.GetByTestId("Befehlsleiste.PlatzhalterVorschau");
+        await vorschau.ClickAsync();
+        await Expect(_spielplan.Spalte("Heim")).ToContainTextAsync(sieger);
+        await vorschau.ClickAsync();
+        await Expect(_spielplan.Spalte("Heim")).ToHaveTextAsync(platzhalter);
+    }
+
+    [Fact]
     public async Task SchweizerSystem_NaechsterSpieltagErstWennAllesGespielt()
     {
         // Die 3 Spieltage schlägt das Formular bei 8 Teams selbst vor

@@ -58,7 +58,7 @@ nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, 
 
 **Vorbelegung (#800):** Gezogen wird ein Objekt in der Komponente, der Browser trägt keine Daten. `AuswahlListe` bietet wahlweise `Aktiviert` (Doppelklick/Eingabetaste) und `ZiehenBeginnt`/`ZiehenEndet` (Zeilen dann `data-ziehbar`); ein Ablageziel trägt `data-ablage`, das JS setzt beim Überfahren `data-ablage-aktiv` ohne Weg zum Server (kein Klassenwechsel, Klassen verwaltet Blazor). Vor Neuladen/Schließen warnt `MainViewModel.WarntVorSchliessen` = ungespeichert **oder** `IVerlierbareEingaben` (Eingaben mit eigener Rückfrage, die nicht als „Ungespeichert“ angezeigt werden). Listen wie `Gruppen`/`KoPaarungen` beobachtet der `VmBeobachter` nicht; neu gezeichnet wird, weil jeder Zug `BelegungVollstaendig` meldet.
 
-**Auslosung (#801):** Seite `Seiten/Turnierdurchfuehrung/` (vorerst nur die Auslosung). `MarkierListe` mit `Aktiviert`, `ZiehenBeginnt`/`AufListeGelegt`; mit `Zeilenhoehe` baut sie ab 100 Einträgen nur die
+**Auslosung (#801):** Seite `Seiten/Turnierdurchfuehrung/`. `MarkierListe` mit `Aktiviert`, `ZiehenBeginnt`/`AufListeGelegt`; mit `Zeilenhoehe` baut sie ab 100 Einträgen nur die
 sichtbaren Zeilen (nur ohne Trennband). Gemessen mit 384 Vereinen: Verschieben 210 → 140 ms (K10, `AuslosungMessungTests`;
 `@key` und `content-visibility` brachten nichts). Markiert ist immer nur in einer von mehreren Listen (die Ansicht hält
 Liste und Markierung), verschoben wird auch über die `ZielLeiste`, also ohne Maus.
@@ -72,6 +72,24 @@ Sperrgrund; nach jedem Zug sucht `turnierverwaltung.fokusSuchen` die erste wähl
 der `VmBeobachter` nicht verfolgt: `Bindung/Beobachtungsgruppe` abonniert sie gezielt. **Vollbild** (`VollbildKnopf`) trägt
 die Klasse an `<html>`, Escape und das Ende der Ziehung beenden es. **Fallstrick:** `Js.InvokeVoidAsync(name, string[])`
 verteilt das Feld auf die Argumente (Kovarianz zu `params object[]`): `(object)feld` übergeben.
+
+**Spielplan (#803):** `SpielplanReiter` = Rundenfilter, `Spielliste`, `ErgebnisLeiste`, `RundenTabellen`/`TabellenZeilen`. Die
+Sitzung hat keine Reiter Simulation und Statistik (`TurnierReiterAngebot`); deren Befehle und Menüeinträge bieten die
+ViewModels dann nicht an (#805, #806). Tastatur: Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
+`TorFeld` meldet jede Eingabe sofort (wie WinUI), sonst bliebe „Speichern“ bis zum Verlassen gesperrt.
+
+- **Liste ohne eigene Rollhöhe:** Die Seite rollt, die Ergebnisleiste klebt unten (`scroll-margin` je Zeile hält die
+  gewählte Zeile darüber). Die Fokus-Liste baut ab 100 Spielen nur sichtbare Zeilen zu 28 px („Alle Spieltage“ mit 380
+  Spielen 294 → 107 ms, `SpielplanMessungTests`); `sichtbarMachen` rollt dann die Seite statt der Liste. Die Gesamtliste
+  hat ungleich hohe Zeilen und wird nicht virtualisiert.
+- **Kontextmenü:** `Shell/KontextMenue` (`role=menu`), Einträge und Sperrgründe aus `Praesentation/SpielMenue` wie in WinUI –
+  nie in der Komponente nachbauen. Je Ziel ein neues `@key`; beim Wählen erst schließen und den Fokus zurückgeben, dann den
+  Befehl ausführen (er setzt ihn womöglich weiter). Auslöser in `MarkierListe` (`MenueAngefordert`): Rechtsklick, „⋮“,
+  Menütaste/Umschalt+F10 (das Browser-Menü unterdrückt das JS an `[data-menue]`). Der Mannschaftsname in der Tabelle ist
+  ein Knopf **ohne** `onclick`, sonst wählte der Klick die Gruppenkarte nicht mehr.
+- **Breiten:** Tabellen erst ab 1680 px neben der Liste (darunter brechen Namen um), schmal Umschalter „Spiele | Tabelle“.
+- **Fallstrick Tests:** Ein Klick in die Liste, solange nach dem Reiterwechsel noch geladen wird, geht verloren (das
+  Neuladen hebt die Auswahl auf): erst auf Ladezustand „Bereit“ warten (`SpielplanSeite.BereitAsync`).
 
 ## CSS
 
