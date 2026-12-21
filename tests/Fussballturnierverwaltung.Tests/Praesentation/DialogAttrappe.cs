@@ -46,5 +46,11 @@ internal sealed class DialogAttrappe : IDialogService
 
     public Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel) => Task.CompletedTask;
 
-    public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator) => Task.CompletedTask;
+    public int TurnierAuswahlen { get; private set; }
+
+    public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator)
+    {
+        TurnierAuswahlen++;
+        return Task.CompletedTask;
+    }
 }

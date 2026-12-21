@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Fussballturnierverwaltung.Praesentation;
 
@@ -14,6 +15,7 @@ public static class PraesentationsRegistrierung
     {
         StammdatenViewModelsRegistrieren(services);
         AblaufViewModelsRegistrieren(services);
+        services.TryAddSingleton(TurnierReiterAngebot.ALLE);
         return services;
     }
 

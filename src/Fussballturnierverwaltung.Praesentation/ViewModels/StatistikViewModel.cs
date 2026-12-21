@@ -179,6 +179,9 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         _vorauswahlMannschaftId = mannschaftId;
     }
 
+    /// <summary>Der angeforderte Wechsel in diesen Reiter fand nicht statt (#803).</summary>
+    public void VorauswahlVerwerfen() => _vorauswahlMannschaftId = null;
+
     // ── IMannschaftsAnzeige (Klick und Kontextmenü in diesem Reiter) ──────────
 
     public void MannschaftsStatistikAnzeigen(int mannschaftId)

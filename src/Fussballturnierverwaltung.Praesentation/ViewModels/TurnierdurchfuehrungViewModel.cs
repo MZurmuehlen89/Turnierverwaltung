@@ -28,6 +28,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
     IVerlierbareEingaben
 {
     private readonly IDialogService _dialogService;
+    private readonly TurnierReiterAngebot _reiterAngebot;
     private readonly ILogger<TurnierdurchfuehrungViewModel> _logger;
 
     public AuslosungViewModel AuslosungTab { get; }
@@ -48,10 +49,12 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         SpielplanUndBaumViewModel spielplanUndBaumTab,
         SimulationsViewModel simulationTab,
         StatistikViewModel statistikTab,
+        TurnierReiterAngebot reiterAngebot,
         IDialogService dialogService,
         ILogger<TurnierdurchfuehrungViewModel> logger)
 #pragma warning restore S107
     {
+        _reiterAngebot = reiterAngebot;
         _dialogService = dialogService;
         _logger = logger;
         AuslosungTab = auslosungTab;
@@ -97,10 +100,12 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
 
         TabKoordinator.AktivesTabZustandGeaendert += (_, _) => RibbonEigenschaftenGeaendertMelden();
 
-        // Reiterwechsel weg von einer laufenden TV-Ziehung (#406) oder einem geänderten Teilnehmerpool (#576) erst nach
-        // Rückfrage — der Wechsel setzt alle Reiter neu und verwirft den Pool.
+        // Reiterwechsel weg von einer laufenden TV-Ziehung (#406), einem geänderten Teilnehmerpool (#576) oder einem
+        // nicht gespeicherten Ergebnis (#803) erst nach Rückfrage — der Wechsel setzt alle Reiter neu.
         TabKoordinator.TabVerlassenBestaetigen = tab =>
-            tab == AuslosungTab ? AuslosungTab.VerlassenBestaetigtAsync() : Task.FromResult(true);
+            tab == AuslosungTab ? AuslosungTab.VerlassenBestaetigtAsync()
+            : tab == SpielplanUndBaumTab ? SpielplanVerlassenKlaerenAsync()
+            : Task.FromResult(true);
 
         // Nachbesserung zu #163 (WPF-Original TurnierDurchfuehrungViewModel): "Ausführlich simulieren"/
         // "Spielverlauf ansehen" im Spielplan-Tab wechselt nur auf den Simulation-Tab derselben, bereits
@@ -140,8 +145,20 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         // Vor dem Öffnen fragen, nicht erst bei der Auswahl: der Auswahl-Dialog ist selbst ein ContentDialog,
         // und davon kann nur einer gleichzeitig offen sein (#406).
         if (!await AuslosungTab.VerlassenBestaetigtAsync()) return;
+        if (!await SpielplanUndBaumTab.SpielplanVm.EingabeVorWechselKlaerenAsync()) return;
 
         await _dialogService.TurnierAuswahlAnzeigenAsync(TabKoordinator);
+    }
+
+    /// <summary>Bleibt der Nutzer im Spielplan, findet ein angeforderter Sprung nicht statt: Seine Vorauswahl startete
+    /// sonst beim nächsten Wechsel ungefragt eine Simulation.</summary>
+    private async Task<bool> SpielplanVerlassenKlaerenAsync()
+    {
+        if (await SpielplanUndBaumTab.SpielplanVm.EingabeVorWechselKlaerenAsync()) return true;
+
+        SimulationTab.Vorauswahl = null;
+        StatistikTab.VorauswahlVerwerfen();
+        return false;
     }
 
     public override async Task AktivierenAsync()
@@ -171,8 +188,9 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
                 using var vorgang = _logger.Vorgang($"Turnierdurchführung: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
                 await AuslosungTab.InstanzSetzenAsync(instanz);
                 await SpielplanUndBaumTab.InstanzSetzenAsync(instanz);
-                await SimulationTab.InstanzSetzenAsync(instanz);
-                await StatistikTab.InstanzSetzenAsync(instanz, istAktiv: TabKoordinator.AktivesTab == StatistikTab);
+                if (_reiterAngebot.Simulation) await SimulationTab.InstanzSetzenAsync(instanz);
+                if (_reiterAngebot.Statistik)
+                    await StatistikTab.InstanzSetzenAsync(instanz, istAktiv: TabKoordinator.AktivesTab == StatistikTab);
             },
             ex =>
             {

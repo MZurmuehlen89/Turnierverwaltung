@@ -42,6 +42,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly SpielplanRundenKontext _kontext;
     private readonly TurnierInstanzService _instanzService;
     private readonly IDialogService _dialogService;
+    private readonly TurnierReiterAngebot _reiterAngebot;
     private readonly ILogger<SpielplanViewModel> _logger;
 
     private readonly SpiellistenQuelle _quelle;
@@ -520,20 +521,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                         Ebene(SpieltagZuruecksetzenMenuText, Mengen.SpieltagZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenSpieltag"),
                     ],
                 },
-                new RibbonAktion
-                {
-                    Header = "Ausführlich simulieren",
-                    AutomationId = "Befehlsleiste.AusfuehrlichSimulieren",
-                    Befehl = _ausfuehrlichSimulierenBefehl,
-                    Symbol = Symbol.Ausfuehrlich,
-                },
-                new RibbonAktion
-                {
-                    Header = "Spielverlauf ansehen",
-                    AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
-                    Befehl = _spielverlaufAnsehenBefehl,
-                    Symbol = Symbol.Verlauf,
-                },
+                .. SimulationsReiterAktionen(),
                 new RibbonAktion
                 {
                     Header = "Platzhalter-Vorschau",
@@ -543,6 +531,24 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                     Symbol = Symbol.Vorschau,
                 },
             ],
+        },
+    ];
+
+    private IEnumerable<RibbonAktion> SimulationsReiterAktionen() => !_reiterAngebot.Simulation ? [] :
+    [
+        new RibbonAktion
+        {
+            Header = "Ausführlich simulieren",
+            AutomationId = "Befehlsleiste.AusfuehrlichSimulieren",
+            Befehl = _ausfuehrlichSimulierenBefehl,
+            Symbol = Symbol.Ausfuehrlich,
+        },
+        new RibbonAktion
+        {
+            Header = "Spielverlauf ansehen",
+            AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
+            Befehl = _spielverlaufAnsehenBefehl,
+            Symbol = Symbol.Verlauf,
         },
     ];
 
@@ -579,9 +585,11 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         SimulationsService simulationsService,
         TurnierInstanzService instanzService,
         IDialogService dialogService,
+        TurnierReiterAngebot reiterAngebot,
         ILogger<SpielplanViewModel> logger)
 #pragma warning restore S107
     {
+        _reiterAngebot = reiterAngebot;
         _spielService = spielService;
         _schweizerRundenfolge = schweizerRundenfolge;
         _quelle = quelle;
@@ -863,6 +871,22 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         if (weiter) Formular.AenderungenVergessen();
         return weiter;
+    }
+
+    /// <summary>Rückfrage vor Reiter- und Turnierwechsel (#803). Danach zeigt das Formular den gespeicherten Stand,
+    /// denn der Wechsel kann noch abgebrochen werden (Turnierauswahl).</summary>
+    internal async Task<bool> EingabeVorWechselKlaerenAsync()
+    {
+        if (!Formular.IsDirty || AusgewaehlteSpiel is not { } spiel || AusgewaehlteRunde is not { } runde) return true;
+
+        var antwort = await _dialogService.UngespeicherteAenderungenAbfragenAsync();
+        if (!await AntwortUmsetzenAsync(antwort, () => ErgebnisSpeichernAsync(spiel.Id, runde, danachNeuLaden: true)))
+            return false;
+
+        Formular.AenderungenVergessen();
+        using (await DbContextSchutz.BetretenAsync())
+            await SpielAuswahlWiederherstellenAsync(spiel.Id);
+        return true;
     }
 
     /// <summary>Setzt die Antwort auf die Ungespeichert-Abfrage um und liefert, ob der Wechsel weitergeht:
