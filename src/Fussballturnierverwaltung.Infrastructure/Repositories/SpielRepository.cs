@@ -231,7 +231,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             foreach (var ereignis in ereignisse)
                 ereignis.SpielId = spielId;
             Context.SpielEreignisse.AddRange(ereignisse);
-            spiel.Status = SpielStatus.Abgeschlossen;
+            StatusSetzen(spiel, SpielStatus.Abgeschlossen);
         }, ct);
     }
 
@@ -246,6 +246,14 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         }
         ergebnis.Id = vorhanden.Id;
         Context.Entry(vorhanden).CurrentValues.SetValues(ergebnis);
+    }
+
+    /// <summary>Schreibt den Status auch dann, wenn er dem verfolgten Wert gleicht (#663): Der kann veraltet sein,
+    /// weil ein anderes Gerät das Spiel inzwischen geändert hat.</summary>
+    private void StatusSetzen(Spiel spiel, SpielStatus status)
+    {
+        spiel.Status = status;
+        Context.Entry(spiel).Property(s => s.Status).IsModified = true;
     }
 
     private async Task MitHinspielVergessenAsync(int id, CancellationToken ct)
@@ -287,7 +295,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             Context.SpielErgebnisse.Remove(spiel.Ergebnis);
         if (spiel.Ereignisse.Count > 0)
             Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
-        spiel.Status = SpielStatus.Geplant;
+        StatusSetzen(spiel, SpielStatus.Geplant);
     }
 
     public async Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default)

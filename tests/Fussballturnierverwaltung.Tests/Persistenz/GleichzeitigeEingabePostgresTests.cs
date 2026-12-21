@@ -87,6 +87,55 @@ public sealed class GleichzeitigeEingabePostgresTests(PostgresDatenbank datenban
     }
 
     [Fact]
+    public async Task Neueingabe_nach_fremdem_Zuruecksetzen_setzt_den_Status()
+    {
+        await NeuAnlegenAsync();
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        await repoB.AlleNachRundeAsync(RUNDE, Ct);
+
+        await using (var a = datenbank.NeuerContext())
+            await new SpielRepository(a).ErgebnisseLoeschenAsync([X], Ct);
+        await repoB.ErgebnisSetzenAsync(X, Ergebnis(2), [], [], Ct);
+
+        await StatusSollSeinAsync(X, SpielStatus.Abgeschlossen);
+    }
+
+    [Fact]
+    public async Task Zuruecksetzen_eines_fremden_Ergebnisses_setzt_den_Status()
+    {
+        await NeuAnlegenAsync();
+        await using (var vorher = datenbank.NeuerContext())
+            await new SpielRepository(vorher).ErgebnisseLoeschenAsync([X], Ct);
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        await repoB.AlleNachRundeAsync(RUNDE, Ct);
+
+        await SetzenAsync(X, 4);
+        await repoB.ErgebnisseLoeschenAsync([X], Ct);
+
+        await StatusSollSeinAsync(X, SpielStatus.Geplant);
+    }
+
+    [Fact]
+    public async Task Turnierbaum_laden_laesst_Ergebnisse_ausserhalb_des_Baums_stehen()
+    {
+        await NeuAnlegenAsync();
+        await using var context = datenbank.NeuerContext();
+        var spiele = await new SpielRepository(context).AlleNachRundeAsync(RUNDE, Ct);
+
+        await new TurnierBaumRepository(context).FindenNachInstanzMitKnotenAsync(RuecknahmeTestdaten.INSTANZ, Ct);
+
+        spiele.Should().OnlyContain(s => s.Ergebnis != null);
+    }
+
+    private async Task StatusSollSeinAsync(int spielId, SpielStatus erwartet)
+    {
+        await using var neu = datenbank.NeuerContext();
+        (await neu.Spiele.SingleAsync(s => s.Id == spielId, Ct)).Status.Should().Be(erwartet);
+    }
+
+    [Fact]
     public async Task Viele_parallele_Eingaben_laufen_ohne_Fehler()
     {
         const int GERAETE = 4;

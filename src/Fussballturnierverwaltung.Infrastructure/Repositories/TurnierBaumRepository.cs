@@ -14,7 +14,11 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
 
     public async Task<TurnierBaum?> FindenNachInstanzMitKnotenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
-        Context.ErgebnisseVergessen(s => s.TurnierInstanzId == turnierInstanzId);
+        var imBaum = (await Context.TurnierBaumKnotenMenge
+            .Where(k => k.TurnierBaum.TurnierInstanzId == turnierInstanzId && k.SpielId != null)
+            .Select(k => k.SpielId!.Value)
+            .ToListAsync(ct)).ToHashSet();
+        Context.ErgebnisseVergessen(s => imBaum.Contains(s.Id));
         return await Context.TurnierBaeume
             .Include(b => b.Knoten.OrderBy(k => k.Runde))
                 .ThenInclude(k => k.Spiel)
