@@ -1,18 +1,11 @@
-@inherits VmKomponente<TurnierdurchfuehrungViewModel>
-@using Fussballturnierverwaltung.Application.Auslosungen
-@using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen
-@using Fussballturnierverwaltung.Praesentation.Anzeige
-@using Fussballturnierverwaltung.Praesentation.ViewModels
+﻿@inherits VmKomponente<TurnierdurchfuehrungViewModel>
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using MudBlazor
 
-@* Turnierdurchführung (#801), vorerst nur mit der Auslosung; Spielplan, Simulation und Statistik folgen (#803–#806),
-   bis dahin gibt es keine Reiter. Die Logik liegt im TurnierdurchfuehrungViewModel und im AuslosungViewModel, die auch
+@* Turnierdurchführung (#801, #803) mit den Reitern Auslosung und Spielplan; Simulation und Statistik folgen (#805, #806),
+   der Turnierbaum mit #804. Die Logik liegt im TurnierdurchfuehrungViewModel und in den ViewModels der Reiter, die auch
    die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
-@{
-    var auslosung = ViewModel.AuslosungTab;
-}
 <div class="turnierwahl">
     <span class="nebentext">Turnier</span>
     <strong data-testid="Turnierdurchfuehrung.Turniername">@(ViewModel.TabKoordinator.AusgewaehlteInstanz?.Name ?? "–")</strong>
@@ -20,65 +13,32 @@
                OnClick="() => AusfuehrenAsync(ViewModel.TurnierWaehlenCommand)">Turnier wählen …</MudButton>
 </div>
 
-@if (auslosung.Fehlermeldung is { Length: > 0 } fehler)
-{
-    <p class="fehler-meldung" role="alert" data-testid="Auslosung.Fehler">@fehler</p>
-}
+<Reiter Kennung="@REITER" Bezeichnung="Bereiche" Titel="_titel" Kennungen="_kennungen"
+        AktiverIndex="ViewModel.TabKoordinator.AktiverTabIndex"
+        AktiverIndexChanged="i => ViewModel.TabKoordinator.AktiverTabIndex = i" />
 
-@if (ViewModel.IstLadend)
-{
-    <section class="karte"><Platzhalter /></section>
-}
-else if (auslosung.KeinTurnierGewaehlt)
-{
-    <p class="hinweis mitte" data-testid="Auslosung.Hinweis">Kein Turnier gewählt</p>
-}
-else
-{
-    <div class="zwei-spalten">
-        <section class="karte auslosung-liste" aria-label="Auslosungen">
-            <h2 class="abschnitt">Auslosungen</h2>
-            @if (auslosung.IstLadend && auslosung.Auslosungen.Count == 0)
-            {
-                <Platzhalter />
-            }
-            else
-            {
-                <AuswahlListe T="Auslosung" Kennung="Auslosung.Liste" Bezeichnung="Auslosungen" Eintraege="auslosung.Auslosungen"
-                              Zeilenhoehe="54" Ausgewaehlt="auslosung.AusgewaehlteAuslosung"
-                              AusgewaehltChanged="a => auslosung.AusgewaehlteAuslosung = a">
-                    <EintragVorlage Context="eintrag">
-                        <div>@eintrag.Name</div>
-                        <div class="nebentext">@eintrag.TurnierRunde.Name · @AuslosungAnzeigeTexte.AuslosungsartAnzeigeName(eintrag.Auslosungsart)</div>
-                    </EintragVorlage>
-                </AuswahlListe>
-            }
-        </section>
-
-        <section class="karte auslosung-bereich" aria-label="Auslosung">
-            @if (auslosung.NeuFormAktiv)
-            {
-                <NeueAuslosungFormular ViewModel="auslosung.NeuFormular" />
-            }
-            else if (auslosung.DetailAktiv)
-            {
-                <AuslosungDetail ViewModel="auslosung" />
-            }
-            else if (auslosung.IstLadend)
-            {
-                <Platzhalter />
-            }
-            else
-            {
-                <p class="hinweis" data-testid="Auslosung.Hinweis">@(auslosung.Auslosungen.Count == 0
-                    ? "Noch keine Auslosung. „Neu“ legt die erste an."
-                    : "Auslosung links wählen oder „Neu“ klicken.")</p>
-            }
-        </section>
-    </div>
-}
+<div role="tabpanel" id="@Reiter.PanelId(REITER)" aria-labelledby="@Reiter.TabId(REITER, ViewModel.TabKoordinator.BestaetigterTabIndex)">
+    @* Der Inhalt folgt dem bestätigten Reiter: Während der Rückfrage bleibt der bisherige stehen. *@
+    @if (ViewModel.IstLadend)
+    {
+        <section class="karte"><Platzhalter /></section>
+    }
+    else if (ViewModel.TabKoordinator.BestaetigterTabIndex == 1)
+    {
+        <SpielplanReiter ViewModel="ViewModel.SpielplanUndBaumTab.SpielplanVm" />
+    }
+    else
+    {
+        <AuslosungReiter ViewModel="ViewModel.AuslosungTab" />
+    }
+</div>
 
 @code {
-    // Nur die eigenen Angaben und die des Auslosungs-Reiters; die Kind-Komponenten beobachten ihre ViewModels selbst.
+    private const string REITER = "Turnierdurchfuehrung.Reiter";
+
+    private static readonly string[] _titel = ["Auslosung", "Spielplan"];
+    private static readonly string[] _kennungen = ["Auslosung", "Spielplan"];
+
+    // Nur die eigenen Angaben und der Koordinator; die Reiter beobachten ihre ViewModels selbst.
     protected override int Beobachtungstiefe => 1;
 }

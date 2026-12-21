@@ -1,0 +1,181 @@
+@inherits VmKomponente<SpielplanViewModel>
+@using System.Windows.Input
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Spielliste des Web-Spielplans (#803): Kopfzeile, Blättern nach Gruppe und Spieltag und je nach Ansicht die Gesamt-,
+   Fokus- oder Mannschaftsliste mit denselben Spalten wie in WinUI. Markiert wird wie in der WinUI-ListView; das zuerst
+   markierte Spiel steht im Formular. Ein gesperrter Blätterknopf ist aria-disabled, damit er den Fokus behält (#802). *@
+@{
+    Ableiten();
+}
+<h2 class="abschnitt" data-testid="Spielplan.Kopfzeile">@($"SPIELE · {ViewModel.KopfzeilenTitel} · {ViewModel.Spiele.Count} Spiel(e){ViewModel.KopfzeilenHinweis}")</h2>
+
+@if (ViewModel.ZeigeFokusListe)
+{
+    <div class="spielliste-blaettern">
+        @if (ViewModel.AusgewaehlteGruppe is { } gruppe)
+        {
+            <span class="blaettern-gruppe">
+                <button type="button" class="blaettern-knopf" data-testid="Spielplan.FilterAufheben"
+                        @onclick="() => Blaettern(ViewModel.ZurueckZurUebersichtBefehl)">✕ Filter aufheben</button>
+                @Pfeil("‹", "Vorige Gruppe", "Spielplan.VorigeGruppe", ViewModel.VorigeGruppeBefehl)
+                <strong data-testid="Spielplan.Gruppe">@gruppe.Bezeichnung</strong>
+                @Pfeil("›", "Nächste Gruppe", "Spielplan.NaechsteGruppe", ViewModel.NaechsteGruppeBefehl)
+            </span>
+        }
+        @if (ViewModel.Fokus.HatMehrereSpieltage)
+        {
+            <span class="blaettern-spieltag">
+                @Pfeil("‹", "Voriger Spieltag", "Spielplan.SpieltagZurueck", ViewModel.Fokus.VorigerSpieltagBefehl)
+                <AuswahlFeld T="SpieltagOption" Bezeichnung="Spieltag" BezeichnungVerborgen="true" Kennung="Spielplan.Spieltag"
+                             Optionen="ViewModel.Fokus.Optionen" Text="o => o.Anzeige" Gewaehlt="ViewModel.Fokus.AusgewaehlteOption"
+                             GewaehltChanged="SpieltagWaehlen" />
+                @Pfeil("›", "Nächster Spieltag", "Spielplan.SpieltagVor", ViewModel.Fokus.NaechsterSpieltagBefehl)
+            </span>
+        }
+    </div>
+}
+
+<div class="spielliste @_ansichtKlasse">
+    <MarkierListe T="SpielZeile" Kennung="Spielplan.Spiele" Bezeichnung="Spiele" Eintraege="_eintraege" Ziehbar="false"
+                  Markierte="_markiert" MarkierteChanged="Markiert" Trennband="_trennband">
+        <Kopf>
+            @if (ViewModel.IstMannschaftsansicht)
+            {
+                <span class="sp-neben">Runde</span>
+            }
+            <span class="sp-neben">ST</span>
+            <span class="sp-neben">Nr</span>
+            @if (ViewModel.ZeigtGesamtliste)
+            {
+                <span class="sp-neben">Gr.</span>
+            }
+            <span>Heim</span>
+            <span class="spiel-ergebnis">Ergebnis</span>
+            <span>Auswärts</span>
+            <span class="sp-neben">Status</span>
+        </Kopf>
+        <Zeile Context="spiel">
+            @if (ViewModel.ZeigtGesamtliste && spiel.IstPaarungsStart)
+            {
+                <span class="spiel-abstand" aria-hidden="true"></span>
+            }
+            @if (ViewModel.IstMannschaftsansicht)
+            {
+                <span class="nebentext sp-neben" data-testid="Spiel.Runde">@spiel.RundeAnzeige</span>
+            }
+            <span class="nebentext sp-neben" data-testid="Spiel.Kennung">@spiel.SpieltagAnzeige</span>
+            <span class="nebentext sp-neben" data-testid="Spiel.Nummer">@spiel.Spielnummer</span>
+            @if (ViewModel.ZeigtGesamtliste)
+            {
+                <span class="nebentext sp-neben">@spiel.GruppeAnzeige</span>
+            }
+            @Team(spiel.HeimWappen, spiel.HeimName, "Spiel.Heim",
+                ViewModel.IstMannschaftsansicht ? spiel.HeimDeckkraft : 1, "spiel-heim")
+            <span class="spiel-ergebnis">
+                <strong data-testid="Spiel.Ergebnis">@spiel.ErgebnisText</strong>
+                <small class="nebentext" data-testid="Spiel.ErgebnisZusatz">@spiel.ErgebnisDetail</small>
+            </span>
+            @Team(spiel.AuswaertsWappen, spiel.AuswaertsName, "Spiel.Auswaerts",
+                ViewModel.IstMannschaftsansicht ? spiel.AuswaertsDeckkraft : 1, null)
+            <span class="nebentext sp-neben" data-testid="Spiel.Status">@(ViewModel.IstMannschaftsansicht ? spiel.MannschaftsStatusAnzeige : spiel.StatusAnzeige)</span>
+            @if (!ViewModel.ZeigeFokusListe && spiel.HatGesamtText)
+            {
+                <span class="nebentext spiel-gesamt">@spiel.GesamtText</span>
+            }
+        </Zeile>
+    </MarkierListe>
+</div>
+
+@if (ViewModel.ZeigtKeineMannschaftsSpiele)
+{
+    <p class="hinweis mitte" data-testid="Spielplan.Hinweis">Für diese Mannschaft gibt es im Turnier noch keine Spiele.</p>
+}
+else if (_eintraege.Count == 0)
+{
+    <p class="hinweis mitte" data-testid="Spielplan.Hinweis">In dieser Runde gibt es noch keine Spiele.</p>
+}
+
+@code {
+    private IReadOnlyList<SpielZeile> _eintraege = [];
+    private IReadOnlyList<SpielZeile> _markiert = [];
+    private Func<SpielZeile, string?>? _trennband;
+    private string _ansichtKlasse = "";
+
+    protected override int Beobachtungstiefe => 2;
+
+    // Je Zeichnen einmal: Die Fokus-Liste liefert bei jedem Abruf eine neue Liste.
+    private void Ableiten()
+    {
+        _eintraege = GezeigteSpiele();
+        _trennband = ViewModel.ZeigeFokusListe && _eintraege.Any(s => s.HatGruppenKopf) ? s => s.GruppenKopf : null;
+        _ansichtKlasse = ViewModel.IstMannschaftsansicht ? "spielliste-mannschaft"
+            : ViewModel.ZeigeFokusListe ? "spielliste-fokus"
+            : "spielliste-gesamt";
+        MarkierungAbgleichen();
+    }
+
+    private IReadOnlyList<SpielZeile> GezeigteSpiele() =>
+        ViewModel.ZeigeFokusListe ? ViewModel.Fokus.Spiele : ViewModel.Spiele;
+
+    // Das ViewModel wählt nach Speichern, Rückfrage oder Neuladen selbst; die Zeilen sind dann oft neue Objekte.
+    private void MarkierungAbgleichen()
+    {
+        var gewaehlt = ViewModel.AusgewaehlteSpiel;
+        var vorhanden = _eintraege.ToHashSet();
+        if (_markiert.All(vorhanden.Contains) && (gewaehlt is null ? _markiert.Count == 0 : _markiert.Contains(gewaehlt)))
+            return;
+
+        IReadOnlyList<SpielZeile> passend = gewaehlt is null ? [] : [.. _eintraege.Where(s => s.Id == gewaehlt.Id)];
+        if (!passend.SequenceEqual(_markiert)) _markiert = passend;
+    }
+
+    private void Markiert(IReadOnlyList<SpielZeile> markiert)
+    {
+        _markiert = markiert;
+        ViewModel.AktualisiereMehrfachAuswahl(markiert);
+        if (ViewModel.AusgewaehlteSpiel is not { } gewaehlt || !markiert.Contains(gewaehlt))
+            ViewModel.AusgewaehlteSpiel = markiert.Count > 0 ? markiert[0] : null;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!ViewModel.MehrfachAusgewaehlteSpiele.SequenceEqual(_markiert))
+            ViewModel.AktualisiereMehrfachAuswahl(_markiert);
+    }
+
+    private void Blaettern(ICommand befehl)
+    {
+        if (!befehl.CanExecute(null)) return;
+        befehl.Execute(null);
+        AuswahlAufGezeigteBegrenzen();
+    }
+
+    private void SpieltagWaehlen(SpieltagOption? option)
+    {
+        ViewModel.Fokus.AusgewaehlteOption = option;
+        AuswahlAufGezeigteBegrenzen();
+    }
+
+    // Wie die WinUI-ListView beim Blättern: Ein nicht mehr gezeigtes Spiel ist nicht mehr gewählt; eine ungespeicherte
+    // Eingabe klärt dabei die Rückfrage des ViewModels.
+    private void AuswahlAufGezeigteBegrenzen()
+    {
+        if (ViewModel.AusgewaehlteSpiel is { } gewaehlt && GezeigteSpiele().All(s => s.Id != gewaehlt.Id))
+            ViewModel.AusgewaehlteSpiel = null;
+    }
+
+    private RenderFragment Pfeil(string zeichen, string name, string kennung, ICommand befehl) =>
+        @<button type="button" class="blaettern-knopf" aria-label="@name" title="@name" data-testid="@kennung"
+                 aria-disabled="@(befehl.CanExecute(null) ? null : "true")" @onclick="() => Blaettern(befehl)">@zeichen</button>;
+
+    private static RenderFragment Team(byte[]? wappen, string name, string kennung, double deckkraft, string? klasse) =>
+        @<span class="spiel-team @klasse" style="@(deckkraft < 1 ? "opacity:.6" : null)">
+            @if (wappen is { Length: > 0 })
+            {
+                <Bild Daten="wappen" Groesse="16" />
+            }
+            <span class="eintrag-name" data-testid="@kennung">@name</span>
+        </span>;
+}

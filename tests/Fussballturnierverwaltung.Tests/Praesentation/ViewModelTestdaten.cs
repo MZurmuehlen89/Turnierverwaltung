@@ -1,4 +1,4 @@
-using Fussballturnierverwaltung.Application.Auslosungen;
+﻿using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -92,43 +92,55 @@ internal static class ViewModelTestdaten
     /// ausgelost (Spielplan steht), die Vorbelegung des Halbfinales ist offen.</summary>
     public static async Task<TurnierInstanz> VorbelegbaresTurnierAsync(ViewModelUmgebung umgebung)
     {
-        umgebung.Vorbereiten(ctx =>
-        {
-            var verband = new Verband { Name = "Verband", Kurzname = "V" };
-            var land = new Land { Name = "Land", Kurzname = "L", FifaCode = "LAN", Verband = verband };
-            var mannschaften = Enumerable.Range(1, 8).Select(i => new Mannschaft { Name = $"Team {i}", Land = land }).ToList();
-            ctx.Mannschaften.AddRange(mannschaften);
-
-            var turnier = Turnier(ctx, RegelwerkMitVerfahren(ctx, "Standard"));
-            var gruppen = Runde(turnier, 1, GRUPPENPHASE, (Rundenart.Gruppenphase, 8, 4));
-            gruppen.GruppenAnzahl = 2;
-            var halbfinale = Runde(turnier, 2, HALBFINALE, (Rundenart.KoRunde, 4, 2));
-            halbfinale.PaarungFestVorgegeben = true;
-            halbfinale.EingangUeberUebergangsregeln = true;
-            ctx.Uebergangsregeln.AddRange(Enumerable.Range(1, 2).Select(g => new Uebergangsregel
-                { QuellRunde = gruppen, ZielRunde = halbfinale, GruppeIndex = g, PlatzierungVon = 1, PlatzierungBis = 2 }));
-        });
+        umgebung.Vorbereiten(VorbelegbaresTurnierAnlegen);
 
         var instanz = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == TURNIERNAME);
-        var teams = umgebung.Kontext.Mannschaften.OrderBy(m => m.Id).ToList();
-        await ManuellAuslosenAsync(umgebung, instanz, GRUPPENPHASE,
-            [.. teams.Select((m, i) => ManuellePaarungEingabe.FuerGruppenplatz(i / 4 + 1, m.Id, m.Name))]);
+        await GruppenAuslosenAsync(umgebung.Kontext, umgebung.Erzeugen<AuslosungService>(), instanz);
         return instanz;
+    }
+
+    /// <summary>Die Daten von <see cref="VorbelegbaresTurnierAsync"/> ohne Auslosung; auch die Komponententests nutzen sie.</summary>
+    public static void VorbelegbaresTurnierAnlegen(TurnierverwaltungDbContext ctx)
+    {
+        var verband = new Verband { Name = "Verband", Kurzname = "V" };
+        var land = new Land { Name = "Land", Kurzname = "L", FifaCode = "LAN", Verband = verband };
+        var mannschaften = Enumerable.Range(1, 8).Select(i => new Mannschaft { Name = $"Team {i}", Land = land }).ToList();
+        ctx.Mannschaften.AddRange(mannschaften);
+
+        var turnier = Turnier(ctx, RegelwerkMitVerfahren(ctx, "Standard"));
+        var gruppen = Runde(turnier, 1, GRUPPENPHASE, (Rundenart.Gruppenphase, 8, 4));
+        gruppen.GruppenAnzahl = 2;
+        var halbfinale = Runde(turnier, 2, HALBFINALE, (Rundenart.KoRunde, 4, 2));
+        halbfinale.PaarungFestVorgegeben = true;
+        halbfinale.EingangUeberUebergangsregeln = true;
+        ctx.Uebergangsregeln.AddRange(Enumerable.Range(1, 2).Select(g => new Uebergangsregel
+            { QuellRunde = gruppen, ZielRunde = halbfinale, GruppeIndex = g, PlatzierungVon = 1, PlatzierungBis = 2 }));
+    }
+
+    /// <summary>Lost die Gruppen von Hand aus: danach steht der Spielplan der Gruppenphase.</summary>
+    public static Task GruppenAuslosenAsync(TurnierverwaltungDbContext ctx, AuslosungService service, TurnierInstanz instanz)
+    {
+        var teams = ctx.Mannschaften.OrderBy(m => m.Id).ToList();
+        return ManuellAuslosenAsync(ctx, service, instanz, GRUPPENPHASE,
+            [.. teams.Select((m, i) => ManuellePaarungEingabe.FuerGruppenplatz(i / 4 + 1, m.Id, m.Name))]);
     }
 
     /// <summary>Schließt die Vorbelegung des Halbfinales von <see cref="VorbelegbaresTurnierAsync"/> über Kreuz ab.</summary>
     public static Task VorbelegungAbschliessenAsync(ViewModelUmgebung umgebung, TurnierInstanz instanz) =>
-        ManuellAuslosenAsync(umgebung, instanz, HALBFINALE,
+        VorbelegungAbschliessenAsync(umgebung.Kontext, umgebung.Erzeugen<AuslosungService>(), instanz);
+
+    public static Task VorbelegungAbschliessenAsync(TurnierverwaltungDbContext ctx, AuslosungService service, TurnierInstanz instanz) =>
+        ManuellAuslosenAsync(ctx, service, instanz, HALBFINALE,
         [
             ManuellePaarungEingabe.FuerPaarung(1, (null, KreuzPaarungen[0]), (null, KreuzPaarungen[1])),
             ManuellePaarungEingabe.FuerPaarung(2, (null, KreuzPaarungen[2]), (null, KreuzPaarungen[3]))
         ]);
 
     private static async Task ManuellAuslosenAsync(
-        ViewModelUmgebung umgebung, TurnierInstanz instanz, string rundenname, List<ManuellePaarungEingabe> paarungen)
+        TurnierverwaltungDbContext ctx, AuslosungService service, TurnierInstanz instanz, string rundenname,
+        List<ManuellePaarungEingabe> paarungen)
     {
-        var runde = umgebung.Kontext.TurnierRunden.Single(r => r.Name == rundenname);
-        var service = umgebung.Erzeugen<AuslosungService>();
+        var runde = ctx.TurnierRunden.Single(r => r.Name == rundenname);
         var auslosung = await service.ErstellenAsync(new AuslosungErstellenEingabe(
             instanz.Id, runde.Id, runde.Name, Auslosungsart.Manuell, IstAutomatisch: false));
         await service.ManuelleErgebnisseAbschliessenAsync(auslosung.Id, paarungen);

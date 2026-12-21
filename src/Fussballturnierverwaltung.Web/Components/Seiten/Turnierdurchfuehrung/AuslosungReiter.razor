@@ -1,0 +1,65 @@
+﻿@inherits VmKomponente<AuslosungViewModel>
+@using Fussballturnierverwaltung.Application.Auslosungen
+@using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
+
+@* Reiter „Auslosung“ (#801): Liste der Auslosungen, daneben Neu-Formular oder Detail. *@
+@if (ViewModel.Fehlermeldung is { Length: > 0 } fehler)
+{
+    <p class="fehler-meldung" role="alert" data-testid="Auslosung.Fehler">@fehler</p>
+}
+
+@if (ViewModel.KeinTurnierGewaehlt)
+{
+    <p class="hinweis mitte" data-testid="Auslosung.Hinweis">Kein Turnier gewählt</p>
+}
+else
+{
+    <div class="zwei-spalten">
+        <section class="karte auslosung-liste" aria-label="Auslosungen">
+            <h2 class="abschnitt">Auslosungen</h2>
+            @if (ViewModel.IstLadend && ViewModel.Auslosungen.Count == 0)
+            {
+                <Platzhalter />
+            }
+            else
+            {
+                <AuswahlListe T="Auslosung" Kennung="Auslosung.Liste" Bezeichnung="Auslosungen" Eintraege="ViewModel.Auslosungen"
+                              Zeilenhoehe="54" Ausgewaehlt="ViewModel.AusgewaehlteAuslosung"
+                              AusgewaehltChanged="a => ViewModel.AusgewaehlteAuslosung = a">
+                    <EintragVorlage Context="eintrag">
+                        <div>@eintrag.Name</div>
+                        <div class="nebentext">@eintrag.TurnierRunde.Name · @AuslosungAnzeigeTexte.AuslosungsartAnzeigeName(eintrag.Auslosungsart)</div>
+                    </EintragVorlage>
+                </AuswahlListe>
+            }
+        </section>
+
+        <section class="karte auslosung-bereich" aria-label="Auslosung">
+            @if (ViewModel.NeuFormAktiv)
+            {
+                <NeueAuslosungFormular ViewModel="ViewModel.NeuFormular" />
+            }
+            else if (ViewModel.DetailAktiv)
+            {
+                <AuslosungDetail ViewModel="ViewModel" />
+            }
+            else if (ViewModel.IstLadend)
+            {
+                <Platzhalter />
+            }
+            else
+            {
+                <p class="hinweis" data-testid="Auslosung.Hinweis">@(ViewModel.Auslosungen.Count == 0
+                    ? "Noch keine Auslosung. „Neu“ legt die erste an."
+                    : "Auslosung links wählen oder „Neu“ klicken.")</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    protected override int Beobachtungstiefe => 1;
+}

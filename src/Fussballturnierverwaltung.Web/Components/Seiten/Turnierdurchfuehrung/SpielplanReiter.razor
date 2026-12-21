@@ -1,0 +1,38 @@
+@inherits VmKomponente<SpielplanViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Reiter „Spielplan“ (#803): links Mannschaftsauswahl und Runden, rechts die Spielliste. Die Logik liegt im
+   SpielplanViewModel, das auch die WinUI-Ansicht nutzt; der Turnierbaum folgt im Web mit #804. *@
+<div class="zwei-spalten spielplan">
+    <section class="karte spielplan-runden" aria-label="Mannschaft und Runden">
+        <h2 class="abschnitt">Mannschaft</h2>
+        <SuchAuswahl ViewModel="ViewModel.Mannschaftsfilter" Kennung="Spielplan.Mannschaft" Bezeichnung="Mannschaft"
+                     Platzhalter="Alle Mannschaften" />
+        <h2 class="abschnitt">Runden</h2>
+        <AuswahlListe T="TurnierRunde" Kennung="Spielplan.Runden" Bezeichnung="Runden" Eintraege="ViewModel.Runden"
+                      Ausgewaehlt="ViewModel.RundenlistenAuswahl" AusgewaehltChanged="r => ViewModel.RundenlistenAuswahl = r">
+            <EintragVorlage Context="runde">@runde.Name</EintragVorlage>
+        </AuswahlListe>
+    </section>
+
+    <section class="karte spielplan-spiele" aria-label="Spiele">
+        @if (ViewModel.Fehlermeldung is { Length: > 0 } fehler)
+        {
+            <p class="fehler-meldung" role="alert" data-testid="Spielplan.Fehler">@fehler</p>
+        }
+        @if (ViewModel.ZeigtSpielliste)
+        {
+            <Spielliste ViewModel="ViewModel" />
+        }
+        else
+        {
+            <p class="hinweis mitte" data-testid="Spielplan.Hinweis">Bitte ein Turnier und eine Runde oder eine Mannschaft auswählen.</p>
+        }
+    </section>
+</div>
+
+@code {
+    // ViewModel, Mannschaftsfilter und Rundenliste; die Spielliste beobachtet selbst.
+    protected override int Beobachtungstiefe => 1;
+}

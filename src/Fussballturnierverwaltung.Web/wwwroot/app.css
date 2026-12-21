@@ -1,4 +1,4 @@
-/* Web-Oberfläche (#794). Die Stile von MudBlazor liegen in der Kaskadenebene "bibliothek": Ungeschichtete Regeln
+﻿/* Web-Oberfläche (#794). Die Stile von MudBlazor liegen in der Kaskadenebene "bibliothek": Ungeschichtete Regeln
    (alle hier) gewinnen immer gegen sie. Im Spike (#789) zentrierte das Bibliotheks-CSS sonst die Menütexte der Shell.
    Die Shell setzt deshalb jede Eigenschaft, die sie braucht, selbst, und ihre Regeln hängen nur an eigenen Klassen –
    so erreichen sie umgekehrt keine Bibliothekskomponente im Inhaltsbereich.
@@ -712,7 +712,8 @@ span.matrix-team, span.matrix-zelle { cursor: default; }
 .banner-knopf:hover, .banner-knopf:focus-visible { background: #1e293b; }
 .banner-knopf[aria-pressed="true"] { border-color: #fbbf24; color: #fbbf24; }
 html.vollbild .menue, html.vollbild .turnierwahl, html.vollbild .auslosung-liste, html.vollbild .seitentitel,
-html.vollbild .auslosung-bereich > .abschnitt, html.vollbild .auslosung-bereich > .kopfdaten { display: none; }
+html.vollbild .auslosung-bereich > .abschnitt, html.vollbild .auslosung-bereich > .kopfdaten,
+html.vollbild .reiter-zeile { display: none; }
 html.vollbild .seite { padding: 8px 16px; }
 html.vollbild .kopf { padding: 6px 16px; }
 html.vollbild .auslosung-bereich { padding: 8px; border: 0; }
@@ -726,3 +727,31 @@ html.vollbild .tv-zeile, html.vollbild .hand-flaeche { min-height: 24px; font-si
 html.vollbild .tv-karte.gross .tv-zeile { min-height: 40px; font-size: 22px; }
 html.vollbild .tv-karte.gross h4 { font-size: 24px; }
 html.vollbild .tv-paarung { font-size: 28px; }
+
+/* Spielplan (#803): Mannschaft und Runden links, rechts die Spielliste */
+.spielplan-runden { flex: 0 0 220px; display: flex; flex-direction: column; gap: 8px; }
+.spielplan-spiele { flex: 1 1 520px; display: flex; flex-direction: column; gap: 8px; }
+.spielliste-blaettern { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.blaettern-gruppe, .blaettern-spieltag { display: flex; align-items: center; gap: 6px; }
+.blaettern-spieltag { margin-left: auto; margin-right: auto; }
+.blaettern-knopf { padding: 4px 10px; font: inherit; color: inherit; background: none; cursor: pointer;
+    border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; }
+.blaettern-knopf:hover { background: var(--mud-palette-action-default-hover); }
+.blaettern-knopf[aria-disabled] { opacity: .4; cursor: default; }
+.spielliste-gesamt { --spalten: 44px 36px 44px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
+.spielliste-fokus { --spalten: 44px 36px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
+.spielliste-mannschaft { --spalten: minmax(0, 3fr) 40px 32px minmax(0, 3fr) 100px minmax(0, 3fr) 70px; }
+.spiel-team { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.spiel-heim { font-weight: 600; }
+.spiel-ergebnis { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
+.spiel-ergebnis strong { font-variant-numeric: tabular-nums; }
+.spiel-abstand { grid-column: 1 / -1; height: 6px; }
+.spiel-gesamt { grid-column: 4 / span 3; text-align: center; }
+@media (max-width: 760px) {
+    /* In der Spalte wäre flex-basis eine Höhe; die Runden stehen nebeneinander */
+    .spielplan-runden, .spielplan-spiele { flex: none; }
+    .spielplan-runden .auswahlliste { display: flex; flex-wrap: wrap; }
+    .spielliste { --spalten: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .spielliste .sp-neben { display: none; }
+    .spielliste .spiel-gesamt { grid-column: 1 / -1; }
+}
