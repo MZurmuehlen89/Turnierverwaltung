@@ -16,6 +16,29 @@ public class SpielRepositoryTests
             .UseInMemoryDatabase(datenbank)
             .Options);
 
+    /// <summary>#663: Ein geändertes Ergebnis bleibt dieselbe Zeile, sonst halten andere Geräte eine gelöschte.</summary>
+    [Fact]
+    public async Task ErgebnisSetzen_AendertVorhandeneZeileUndBehaeltDieId()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        string datenbank = Guid.NewGuid().ToString();
+        using var ctx = NeuerContext(datenbank);
+        ctx.Spiele.Add(new Spiel
+        {
+            Id = 1, TurnierInstanzId = 1, TurnierRundeId = 1, Spielnummer = 1,
+            Ergebnis = new SpielErgebnis { Id = 7, HeimToreRegulaer = 1, HeimElfmetertore = 3 },
+        });
+        await ctx.SaveChangesAsync(ct);
+
+        await new SpielRepository(ctx).ErgebnisSetzenAsync(1, new SpielErgebnis { HeimToreRegulaer = 4 }, [], [], ct);
+
+        using var neu = NeuerContext(datenbank);
+        var ergebnis = await neu.SpielErgebnisse.SingleAsync(ct);
+        ergebnis.Id.Should().Be(7);
+        ergebnis.HeimToreRegulaer.Should().Be(4);
+        ergebnis.HeimElfmetertore.Should().BeNull();
+    }
+
     /// <summary>Issue #414/#103: Die Runde wird in der Datenbank mit einer Anweisung am Change-Tracker vorbei
     /// gelöscht. Der InMemory-Provider kennt kein ExecuteDelete — das Löschen "von außen" stellt hier ein
     /// zweiter Kontext auf derselben Datenbank nach.</summary>

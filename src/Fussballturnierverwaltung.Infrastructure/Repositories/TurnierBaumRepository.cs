@@ -13,7 +13,9 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == turnierInstanzId, ct);
 
     public async Task<TurnierBaum?> FindenNachInstanzMitKnotenAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.TurnierBaeume
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierInstanzId == turnierInstanzId);
+        return await Context.TurnierBaeume
             .Include(b => b.Knoten.OrderBy(k => k.Runde))
                 .ThenInclude(k => k.Spiel)
                     .ThenInclude(s => s!.HeimMannschaft)
@@ -26,6 +28,7 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
                 .ThenInclude(k => k.Spiel)
                     .ThenInclude(s => s!.Ergebnis)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == turnierInstanzId, ct);
+    }
 
     public async Task<TurnierBaum?> FindenNachInstanzMitAufbauAsync(int turnierInstanzId, CancellationToken ct = default)
         => await Context.TurnierBaeume

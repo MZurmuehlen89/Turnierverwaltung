@@ -12,7 +12,9 @@ public class SpielRepository(TurnierverwaltungDbContext context)
     : GenericRepository<Spiel>(context), ISpielRepository
 {
     public async Task<IReadOnlyList<Spiel>> AlleNachRundeAsync(int turnierRundeId, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierRundeId == turnierRundeId);
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
@@ -22,9 +24,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .OrderBy(s => s.Spieltag)
             .ThenBy(s => s.Spielnummer)
             .ToListAsync(ct);
+    }
 
     public async Task<IReadOnlyList<Spiel>> AlleNachInstanzAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierInstanzId == turnierInstanzId);
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
@@ -36,10 +41,14 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .ThenBy(s => s.Spieltag)
             .ThenBy(s => s.Spielnummer)
             .ToListAsync(ct);
+    }
 
     public async Task<IReadOnlyList<Spiel>> AlleNachMannschaftAsync(
         int turnierInstanzId, int mannschaftId, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierInstanzId == turnierInstanzId
+                                          && (s.HeimMannschaftId == mannschaftId || s.AuswaertsMannschaftId == mannschaftId));
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
@@ -52,6 +61,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .ThenBy(s => s.Spieltag)
             .ThenBy(s => s.Spielnummer)
             .ToListAsync(ct);
+    }
 
     public async Task<IReadOnlyList<Mannschaft>> MannschaftenNachInstanzAsync(
         int turnierInstanzId, CancellationToken ct = default)
@@ -188,18 +198,22 @@ public class SpielRepository(TurnierverwaltungDbContext context)
     }
 
     public async Task<Spiel?> FindenNachIdMitErgebnisAsync(int id, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.Id == id);
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.Ergebnis)
             .FirstOrDefaultAsync(s => s.Id == id, ct);
+    }
 
     public async Task ErgebnisSetzenAsync(
         int spielId, SpielErgebnis ergebnis, IReadOnlyCollection<SpielEreignis> ereignisse,
         IReadOnlyCollection<int> zurueckzusetzendeSpielIds, CancellationToken ct = default)
     {
+        Context.ErgebnisseVergessen(s => s.Id == spielId, mitEreignissen: true);
         var spiel = await Context.Spiele
             .Include(s => s.Ergebnis)
             .Include(s => s.Ereignisse)
@@ -211,15 +225,33 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         {
             foreach (var anderes in zurueckzusetzende)
                 ErgebnisEntfernen(anderes);
-            ErgebnisEntfernen(spiel);
-
             ergebnis.SpielId = spielId;
-            Context.SpielErgebnisse.Add(ergebnis);
+            ErgebnisUebernehmen(spiel, ergebnis);
+            Context.SpielEreignisse.RemoveRange(spiel.Ereignisse);
             foreach (var ereignis in ereignisse)
                 ereignis.SpielId = spielId;
             Context.SpielEreignisse.AddRange(ereignisse);
             spiel.Status = SpielStatus.Abgeschlossen;
         }, ct);
+    }
+
+    /// <summary>Ändert eine vorhandene Ergebniszeile, statt sie zu ersetzen (#663): Andere Geräte halten sie unter
+    /// ihrer Id.</summary>
+    private void ErgebnisUebernehmen(Spiel spiel, SpielErgebnis ergebnis)
+    {
+        if (spiel.Ergebnis is not { } vorhanden)
+        {
+            Context.SpielErgebnisse.Add(ergebnis);
+            return;
+        }
+        ergebnis.Id = vorhanden.Id;
+        Context.Entry(vorhanden).CurrentValues.SetValues(ergebnis);
+    }
+
+    private async Task MitHinspielVergessenAsync(int id, CancellationToken ct)
+    {
+        var hinspielId = await Context.Spiele.Where(s => s.Id == id).Select(s => s.HinspielId).FirstOrDefaultAsync(ct);
+        Context.ErgebnisseVergessen(s => s.Id == id || s.Id == hinspielId);
     }
 
     public Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default)
@@ -238,13 +270,16 @@ public class SpielRepository(TurnierverwaltungDbContext context)
     }
 
     private async Task<List<Spiel>> MitErgebnisLadenAsync(IReadOnlyCollection<int> spielIds, CancellationToken ct)
-        => spielIds.Count == 0
-            ? []
-            : await Context.Spiele
-                .Include(s => s.Ergebnis)
-                .Include(s => s.Ereignisse)
-                .Where(s => spielIds.Contains(s.Id) && s.Ergebnis != null)
-                .ToListAsync(ct);
+    {
+        if (spielIds.Count == 0) return [];
+
+        Context.ErgebnisseVergessen(s => spielIds.Contains(s.Id), mitEreignissen: true);
+        return await Context.Spiele
+            .Include(s => s.Ergebnis)
+            .Include(s => s.Ereignisse)
+            .Where(s => spielIds.Contains(s.Id) && s.Ergebnis != null)
+            .ToListAsync(ct);
+    }
 
     private void ErgebnisEntfernen(Spiel spiel)
     {
@@ -257,6 +292,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
 
     public async Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default)
     {
+        await MitHinspielVergessenAsync(id, ct);
         var spiel = await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
@@ -282,7 +318,9 @@ public class SpielRepository(TurnierverwaltungDbContext context)
     }
 
     public async Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        await MitHinspielVergessenAsync(id, ct);
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
@@ -292,9 +330,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .Include(s => s.Hinspiel)
                 .ThenInclude(h => h!.Ergebnis)
             .FirstOrDefaultAsync(s => s.Id == id, ct);
+    }
 
     public async Task<IReadOnlyList<Spiel>> AlleNachRundeMitEreignissenAsync(int turnierRundeId, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierRundeId == turnierRundeId, mitEreignissen: true);
+        return await Context.Spiele
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
@@ -305,9 +346,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .OrderBy(s => s.Spieltag)
             .ThenBy(s => s.Spielnummer)
             .ToListAsync(ct);
+    }
 
     public async Task<IReadOnlyList<Spiel>> AlleNachInstanzMitEreignissenAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.TurnierInstanzId == turnierInstanzId, mitEreignissen: true);
+        return await Context.Spiele
             .Include(s => s.TurnierRunde)
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
@@ -323,9 +367,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .ThenBy(s => s.Spielnummer)
             .AsSplitQuery()
             .ToListAsync(ct);
+    }
 
     public async Task<Spiel?> FindenNachIdMitEreignissenAsync(int id, CancellationToken ct = default)
-        => await Context.Spiele
+    {
+        Context.ErgebnisseVergessen(s => s.Id == id, mitEreignissen: true);
+        return await Context.Spiele
             // Issue #341: Turnier/Runde für die Kontextzeile, Verband für den Untertitel im Spielkopf
             .Include(s => s.TurnierInstanz)
             .Include(s => s.TurnierRunde)
@@ -338,6 +385,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .Include(s => s.Ergebnis)
             .Include(s => s.Ereignisse.OrderBy(e => e.Minute))
             .FirstOrDefaultAsync(s => s.Id == id, ct);
+    }
 
     public async Task PlatzhalterKorrigierenAsync(IReadOnlyCollection<PlatzhalterKorrektur> korrekturen, CancellationToken ct = default)
     {
