@@ -82,6 +82,15 @@
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) vollbildBeenden(); });
     document.addEventListener("keydown", (ereignis) => { if (ereignis.key === "Escape") vollbildBeenden(); });
 
+    // Strg+S speichert das Ergebnis im Spielplan (#803), statt die Seite zu sichern. In einem Dialog bleibt die Taste frei.
+    document.addEventListener("keydown", (ereignis) => {
+        if (!(ereignis.ctrlKey || ereignis.metaKey) || ereignis.key.toLowerCase() !== "s") return;
+        const speichern = document.querySelector("[data-speichern]");
+        if (!speichern || (ereignis.target instanceof Element && ereignis.target.closest(".mud-dialog"))) return;
+        ereignis.preventDefault();
+        speichern.click();
+    });
+
     // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das
     // Ereignis trotzdem; welche Taste es auswertet, entscheidet die Komponente.
     // Gleiches für Knopfgruppen (radiogroup) und Reiterleisten (tablist): Die Taste gehört dem Element in der Gruppe.

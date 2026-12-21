@@ -1,0 +1,124 @@
+@inherits VmKomponente<SpielplanViewModel>
+@using CommunityToolkit.Mvvm.Input
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+@inject IJSRuntime Js
+
+@* Ergebnisleiste des Web-Spielplans (#803): die Felder in der Reihenfolge des Spielverlaufs; welche erscheinen und wann
+   gespeichert werden darf, sagt das Formular-ViewModel wie in WinUI. Sie klebt am unteren Fensterrand. Strg+S löst den
+   Knopf mit data-speichern aus (turnierverwaltung.js), Escape hebt die Auswahl auf. *@
+<section class="ergebnisleiste" aria-label="Ergebnis" data-testid="Ergebnis.Leiste" @onkeydown="TasteAsync">
+    @if (!ViewModel.FormAktiv)
+    {
+        <p class="hinweis mitte" data-testid="Ergebnis.Hinweis">Spiel in der Liste auswählen, um das Ergebnis einzugeben.</p>
+    }
+    else
+    {
+        var f = ViewModel.Formular;
+        <div class="ergebnis-spiel">
+            <p class="nebentext">@f.SpielInfo</p>
+            <p class="ergebnis-paarung" data-testid="Ergebnis.Paarung">@($"{f.HeimName} – {f.AuswaertsName}")</p>
+            @if (f.ZeigtErgebnisHinweis)
+            {
+                <p class="ergebnis-hinweis" data-testid="Ergebnis.HatErgebnis">Dieses Spiel hat bereits ein Ergebnis. Zum Neu-Simulieren zuerst über „Löschen“ zurücksetzen.</p>
+            }
+            @if (f.IstPlatzhalterSpiel)
+            {
+                <p class="nebentext" data-testid="Ergebnis.Platzhalter">Die Paarung steht noch nicht fest.</p>
+            }
+        </div>
+
+        @if (f.ZeigtEingabe)
+        {
+            <div class="ergebnis-staende">
+                @Stand("90 MINUTEN", "Tore", f.HeimToreRegulaer, v => f.HeimToreRegulaer = v,
+                    f.AuswaertsToreRegulaer, v => f.AuswaertsToreRegulaer = v)
+                @if (f.VerlaengerungAktiv)
+                {
+                    @Stand("NACH VERLÄNGERUNG", "ToreVerlaengerung", f.HeimToreVerlaengerung, v => f.HeimToreVerlaengerung = v,
+                        f.AuswaertsToreVerlaengerung, v => f.AuswaertsToreVerlaengerung = v)
+                }
+                @if (f.WiederholungAktiv)
+                {
+                    @Stand("WIEDERHOLUNGSSPIEL", "ToreWiederholung", f.HeimToreWiederholung, v => f.HeimToreWiederholung = v,
+                        f.AuswaertsToreWiederholung, v => f.AuswaertsToreWiederholung = v)
+                    @if (f.WiederholungVerlaengerungAktiv)
+                    {
+                        @Stand("WDH. N. VERLÄNGERUNG", "ToreWiederholungVerlaengerung",
+                            f.HeimToreWiederholungVerlaengerung, v => f.HeimToreWiederholungVerlaengerung = v,
+                            f.AuswaertsToreWiederholungVerlaengerung, v => f.AuswaertsToreWiederholungVerlaengerung = v)
+                    }
+                }
+                @if (f.ElfmeterAktiv)
+                {
+                    @Stand("ELFMETERSCHIESSEN", "Elfmetertore", f.HeimElfmetertore, v => f.HeimElfmetertore = v,
+                        f.AuswaertsElfmetertore, v => f.AuswaertsElfmetertore = v)
+                }
+                @if (f.LosAktiv)
+                {
+                    <fieldset class="tor-zeile">
+                        <legend class="tor-titel">@f.LosUeberschrift</legend>
+                        <label class="haken">
+                            <input type="radio" name="losgewinner" data-testid="Ergebnis.LosHeim" checked="@f.LosFuerHeim"
+                                   @onchange="() => f.LosFuerHeim = true" />
+                            @f.HeimName
+                        </label>
+                        <label class="haken">
+                            <input type="radio" name="losgewinner" data-testid="Ergebnis.LosAuswaerts" checked="@f.LosFuerAuswaerts"
+                                   @onchange="() => f.LosFuerAuswaerts = true" />
+                            @f.AuswaertsName
+                        </label>
+                    </fieldset>
+                }
+                @if (f.SilverGoalWaehlbar)
+                {
+                    <HakenFeld Bezeichnung="Silver Goal (ohne Häkchen n.V. nach 120 Minuten)" Kennung="Ergebnis.SilverGoal"
+                               Wert="f.SilverGoalNachErsterHaelfte" WertChanged="v => f.SilverGoalNachErsterHaelfte = v" />
+                }
+                @if (f.EingabeFehler is { } fehler)
+                {
+                    <p class="ergebnis-fehler" role="alert" data-testid="Ergebnis.Fehler">@fehler</p>
+                }
+            </div>
+        }
+
+        <MudButton Class="ergebnis-speichern" Variant="Variant.Filled" Color="Color.Primary" data-testid="Ergebnis.Speichern"
+                   data-speichern="true" aria-disabled="@(ViewModel.SpeichernBefehl.CanExecute(null) ? null : "true")"
+                   OnClick="SpeichernAsync">Speichern</MudButton>
+    }
+</section>
+
+@code {
+    private const string LISTE = "[data-testid='Spielplan.Spiele']";
+
+    protected override int Beobachtungstiefe => 2;
+
+    private RenderFragment Stand(string titel, string art, string heim, Action<string> heimSetzen,
+        string auswaerts, Action<string> auswaertsSetzen) =>
+        @<div class="tor-zeile">
+            <span class="tor-titel">@titel</span>
+            <TorFeld Kennung="@($"Ergebnis.Heim{art}")" Bezeichnung="@($"{titel}, {ViewModel.Formular.HeimName}")"
+                     Wert="@heim" WertChanged="heimSetzen" />
+            <span aria-hidden="true">:</span>
+            <TorFeld Kennung="@($"Ergebnis.Auswaerts{art}")" Bezeichnung="@($"{titel}, {ViewModel.Formular.AuswaertsName}")"
+                     Wert="@auswaerts" WertChanged="auswaertsSetzen" />
+        </div>;
+
+    private async Task SpeichernAsync()
+    {
+        if (ViewModel.SpeichernBefehl is not IAsyncRelayCommand speichern || !speichern.CanExecute(null)) return;
+        // Wie WinUI: Der Fokus geht vor dem Speichern in die Liste, sonst fiele er beim Neuladen ins Leere
+        await ListeFokussierenAsync();
+        await speichern.ExecuteAsync(null);
+    }
+
+    private async Task TasteAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || ViewModel.AusgewaehlteSpiel is null) return;
+        // Erst der Fokus: Fragt das ViewModel nach der ungespeicherten Eingabe, gehört er danach dem Dialog
+        await ListeFokussierenAsync();
+        ViewModel.AusgewaehlteSpiel = null;
+    }
+
+    private ValueTask ListeFokussierenAsync() => Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)new[] { LISTE });
+}

@@ -32,6 +32,22 @@ public sealed class SpielplanSeite(IPage seite)
 
     public ILocator SpieltagVor => seite.GetByTestId("Spielplan.SpieltagVor");
 
+    public ILocator Feld(string name) => seite.GetByTestId($"Ergebnis.{name}");
+
+    /// <summary>Tippt Heim- und Auswärtstore in eine Zeile der Ergebnisleiste (<c>Tore</c>, <c>Elfmetertore</c> …).</summary>
+    public async Task StandAsync(string art, int heim, int auswaerts)
+    {
+        await Feld($"Heim{art}").FillAsync(heim.ToString());
+        await Feld($"Auswaerts{art}").FillAsync(auswaerts.ToString());
+    }
+
+    /// <summary>Strg+S und warten, bis die Leiste das gespeicherte Ergebnis zeigt.</summary>
+    public async Task SpeichernAsync()
+    {
+        await seite.Keyboard.PressAsync("Control+s");
+        await Expect(Feld("HatErgebnis")).ToBeVisibleAsync();
+    }
+
     public async Task OeffnenAsync()
     {
         await Reiter.ClickAsync();

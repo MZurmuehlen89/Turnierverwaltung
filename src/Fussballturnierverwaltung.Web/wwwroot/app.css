@@ -738,9 +738,9 @@ html.vollbild .tv-paarung { font-size: 28px; }
     border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; }
 .blaettern-knopf:hover { background: var(--mud-palette-action-default-hover); }
 .blaettern-knopf[aria-disabled] { opacity: .4; cursor: default; }
-.spielliste-gesamt { --spalten: 44px 36px 44px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
+.spielliste-gesamt { --spalten: 60px 36px 44px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
 .spielliste-fokus { --spalten: 44px 36px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
-.spielliste-mannschaft { --spalten: minmax(0, 3fr) 40px 32px minmax(0, 3fr) 100px minmax(0, 3fr) 70px; }
+.spielliste-mannschaft { --spalten: minmax(0, 3fr) 60px 32px minmax(0, 3fr) 100px minmax(0, 3fr) 70px; }
 .spiel-team { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .spiel-heim { font-weight: 600; }
 .spiel-ergebnis { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
@@ -754,4 +754,28 @@ html.vollbild .tv-paarung { font-size: 28px; }
     .spielliste { --spalten: minmax(0, 1fr) auto minmax(0, 1fr); }
     .spielliste .sp-neben { display: none; }
     .spielliste .spiel-gesamt { grid-column: 1 / -1; }
+}
+
+/* Ergebnisleiste (#803): klebt am unteren Fensterrand; der Speichern-Knopf steht nur schmal darin */
+.ergebnisleiste { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: flex-start;
+    justify-content: space-between; gap: 8px 24px; padding: 10px 0; background: var(--mud-palette-surface);
+    border-top: 1px solid var(--mud-palette-lines-default); }
+.ergebnisleiste > .hinweis { flex: 1; }
+.ergebnis-spiel { flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; }
+.ergebnis-spiel p, .ergebnis-fehler { margin: 0; }
+.ergebnis-paarung { font-weight: 700; }
+.ergebnis-hinweis { padding: 4px 8px; font-size: 12px; border: 1px solid var(--mud-palette-warning); border-radius: 4px; }
+.ergebnis-staende { display: flex; flex-direction: column; gap: 6px; }
+.tor-zeile { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
+.tor-titel { min-width: 170px; font-size: 11px; font-weight: 700; opacity: .7; }
+legend.tor-titel { float: left; }
+.tor-feld { width: 52px; padding: 4px; font: inherit; font-size: 16px; font-weight: 700; text-align: center;
+    color: inherit; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px; }
+.ergebnis-fehler { max-width: 320px; font-size: 12px; color: var(--mud-palette-error); }
+.ergebnis-speichern { display: none !important; }
+.ergebnis-speichern[aria-disabled] { opacity: .45; }
+@media (max-width: 760px) {
+    .ergebnis-speichern { display: inline-flex !important; width: 100%; }
+    .tor-titel { min-width: 120px; }
 }

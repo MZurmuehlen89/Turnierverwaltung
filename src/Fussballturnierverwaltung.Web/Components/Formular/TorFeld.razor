@@ -1,0 +1,13 @@
+@* Torfeld der Ergebnisleiste (#803): die Zahl als Text, geprüft wird im ViewModel. Jede Eingabe geht sofort dorthin, wie
+   in WinUI (UpdateSourceTrigger=PropertyChanged). Ohne sichtbare Beschriftung, die Zeile trägt sie. *@
+<input class="tor-feld" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="@Wert"
+       aria-label="@Bezeichnung" data-testid="@Kennung" @oninput="EingabeAsync" />
+
+@code {
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public string Wert { get; set; } = "";
+    [Parameter] public EventCallback<string> WertChanged { get; set; }
+
+    private Task EingabeAsync(ChangeEventArgs e) => WertChanged.InvokeAsync(e.Value as string ?? "");
+}

@@ -2,6 +2,7 @@
 @using System.Windows.Input
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
+@inject IJSRuntime Js
 
 @* Spielliste des Web-Spielplans (#803): Kopfzeile, Blättern nach Gruppe und Spieltag und je nach Ansicht die Gesamt-,
    Fokus- oder Mannschaftsliste mit denselben Spalten wie in WinUI. Markiert wird wie in der WinUI-ListView; das zuerst
@@ -39,7 +40,8 @@
 
 <div class="spielliste @_ansichtKlasse">
     <MarkierListe T="SpielZeile" Kennung="Spielplan.Spiele" Bezeichnung="Spiele" Eintraege="_eintraege" Ziehbar="false"
-                  Markierte="_markiert" MarkierteChanged="Markiert" Trennband="_trennband">
+                  Markierte="_markiert" MarkierteChanged="Markiert" Trennband="_trennband"
+                  AbwaehlenMitEscape="true" Aktiviert="InDasErsteTorfeldAsync">
         <Kopf>
             @if (ViewModel.IstMannschaftsansicht)
             {
@@ -138,6 +140,10 @@ else if (_eintraege.Count == 0)
         if (ViewModel.AusgewaehlteSpiel is not { } gewaehlt || !markiert.Contains(gewaehlt))
             ViewModel.AusgewaehlteSpiel = markiert.Count > 0 ? markiert[0] : null;
     }
+
+    // Eingabetaste bzw. Doppelklick; das Feld erscheint womöglich erst, wenn das Spiel geladen ist
+    private async Task InDasErsteTorfeldAsync() =>
+        await Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)new[] { "[data-testid='Ergebnis.HeimTore']" });
 
     protected override void OnAfterRender(bool firstRender)
     {

@@ -75,6 +75,9 @@
 
     [Parameter] public bool Ziehbar { get; set; } = true;
 
+    /// <summary>Escape hebt die Markierung auf (Spielliste, #803).</summary>
+    [Parameter] public bool AbwaehlenMitEscape { get; set; }
+
     /// <summary>Band über einer Zeile (Abschnittsgrenze); <c>null</c> = keines.</summary>
     [Parameter] public Func<T, string?>? Trennband { get; set; }
     [Parameter] public string? TrennbandKennung { get; set; }
@@ -209,6 +212,12 @@
         if (e.Key == "Enter")
         {
             await AktivierenAsync(_fokus);
+            return;
+        }
+        if (e.Key == "Escape" && AbwaehlenMitEscape)
+        {
+            _markiert = [];
+            await MeldenAsync();
             return;
         }
         if (e.Key == " ")
