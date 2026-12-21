@@ -55,6 +55,7 @@
     <MarkierListe T="SpielZeile" Kennung="Spielplan.Spiele" Bezeichnung="Spiele" Eintraege="_eintraege" Ziehbar="false"
                   Markierte="_markiert" MarkierteChanged="Markiert" Trennband="_trennband"
                   AbwaehlenMitEscape="true" Aktiviert="InDasErsteTorfeldAsync"
+                  Zeilenhoehe="@(ViewModel.ZeigeFokusListe ? ZEILENHOEHE : null)"
                   MenueAngefordert="MenueOeffnen" MenueKennung="Spielplan.ZeilenMenue">
         <Kopf>
             @if (ViewModel.IstMannschaftsansicht)
@@ -120,6 +121,10 @@ else if (_eintraege.Count == 0)
 }
 
 @code {
+    // Ab 100 Spielen baut die Liste nur die sichtbaren Zeilen (#803 K11). Nur in der Fokus-Liste: Die Gesamtliste hat
+    // Abstände und eine zweite Zeile mit dem Gesamtergebnis, ihre Zeilen sind nicht gleich hoch.
+    private const int ZEILENHOEHE = 28;
+
     private IReadOnlyList<SpielZeile> _eintraege = [];
     private IReadOnlyList<SpielZeile> _markiert = [];
     private Func<SpielZeile, string?>? _trennband;

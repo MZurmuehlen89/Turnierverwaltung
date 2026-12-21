@@ -254,6 +254,80 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(_spielplan.Kopfzeile).ToContainTextAsync($"{mannschaft} · ");
     }
 
+    /// <summary>K9 und K10: Zwei Browser speichern gleichzeitig Ergebnisse derselben Runde. Wer die Runde neu lädt, sieht
+    /// fremde Ergebnisse, gelöschte Ergebnisse und die daraus aufgelösten Mannschaften der Folgerunde.</summary>
+    [Fact]
+    public async Task ZweiSitzungen_SpeichernGleichzeitig_NeuladenZeigtFremdeAenderungen()
+    {
+        var turnier = await VorUndEndrundeAnlegenAsync();
+        await _auslosung.OeffnenAsync();
+        await _auslosung.TurnierWaehlenAsync(turnier);
+        await AuslosenAsync(VORRUNDE, 4, art: null);
+        await _spielplan.OeffnenAsync();
+        // A hat die Folgerunde einmal geladen: Ihre Platzhalter liegen nun im Speicher der Sitzung
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        var platzhalter = await _spielplan.Spalte("Heim").InnerTextAsync();
+        await AlleSpieltageAsync(_spielplan, VORRUNDE);
+
+        await using var zweite = await BrowserSitzung.OeffnenAsync(server, browser, "b");
+        var auslosungB = new AuslosungSeite(zweite.Seite);
+        var spielplanB = new SpielplanSeite(zweite.Seite);
+        await auslosungB.OeffnenAsync();
+        await auslosungB.TurnierWaehlenAsync(turnier);
+        await spielplanB.OeffnenAsync();
+        await AlleSpieltageAsync(spielplanB, VORRUNDE);
+
+        // Drei Paare, jedes Mal drücken beide im selben Moment Strg+S
+        for (var zeile = 0; zeile < 6; zeile += 2)
+        {
+            await EingebenAsync(_spielplan, zeile, 2, 1);
+            await EingebenAsync(spielplanB, zeile + 1, 0, 3);
+            await Task.WhenAll(_spielplan.SpeichernAsync(), spielplanB.SpeichernAsync());
+        }
+        foreach (var seite in new[] { Seite, zweite.Seite })
+        {
+            await Expect(seite.GetByTestId("Hauptfenster.Fehler")).ToHaveCountAsync(0);
+            await Expect(seite.GetByTestId("Dialog")).ToHaveCountAsync(0);
+        }
+        (await ErgebnisseAsync(turnier)).Should().HaveCount(6);
+
+        // A zeigt nach dem Neuladen die aufgelöste Folgerunde, alle Ergebnisse und die Tabelle mit allen Spielen
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(_spielplan.Spalte("Heim")).Not.ToHaveTextAsync(platzhalter);
+        await AlleSpieltageAsync(_spielplan, VORRUNDE);
+        await Expect(_spielplan.Ergebnisse).ToHaveTextAsync(["2:1", "0:3", "2:1", "0:3", "2:1", "0:3"]);
+        await Expect(_spielplan.Spalte("Status")).ToHaveTextAsync(Enumerable.Repeat("Fertig", 6).ToArray());
+        await _spielplan.Zeilen.First.ClickAsync();
+        await Expect(_spielplan.Tabellenzeilen).ToHaveCountAsync(4);
+        await Expect(_spielplan.Tabellenzeilen.Locator("td:nth-child(3)")).ToHaveTextAsync(["3", "3", "3", "3"]);
+
+        // B löscht ein Ergebnis: Nach dem Neuladen fehlt es auch bei A, die Folgerunde hat wieder Platzhalter
+        await spielplanB.ZeilenMenue(0).ClickAsync();
+        await spielplanB.Menueeintrag("Ergebnis löschen").ClickAsync();
+        await zweite.Seite.GetByTestId("Dialog.Primaer").ClickAsync();
+        await Expect(spielplanB.Ergebnisse.First).ToHaveTextAsync("-:-");
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(_spielplan.Spalte("Heim")).ToHaveTextAsync(platzhalter);
+        await AlleSpieltageAsync(_spielplan, VORRUNDE);
+        await Expect(_spielplan.Ergebnisse.First).ToHaveTextAsync("-:-");
+        await Expect(_spielplan.Spalte("Status").First).ToHaveTextAsync("Geplant");
+    }
+
+    private static async Task AlleSpieltageAsync(SpielplanSeite spielplan, string runde)
+    {
+        await spielplan.RundeWaehlenAsync(runde);
+        await spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
+        await Expect(spielplan.Zeilen).ToHaveCountAsync(6);
+    }
+
+    private static async Task EingebenAsync(SpielplanSeite spielplan, int zeile, int heim, int auswaerts)
+    {
+        await spielplan.Zeilen.Nth(zeile).ClickAsync();
+        await Expect(spielplan.Zeilen.Nth(zeile)).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(spielplan.Feld("HatErgebnis")).ToHaveCountAsync(0);
+        await spielplan.StandAsync("Tore", heim, auswaerts);
+    }
+
     /// <summary>Liga mit vier Teams, deren erste zwei in eine Liga-Endrunde mit halbiertem Punktevortrag einziehen;
     /// die Endrunde ist vorbelegt. Liefert den Namen des Turniers.</summary>
     private async Task<string> VorUndEndrundeAnlegenAsync()

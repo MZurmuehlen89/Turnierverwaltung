@@ -746,6 +746,10 @@ html.vollbild .tv-paarung { font-size: 28px; }
 .spiel-ergebnis { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
 .spiel-ergebnis strong { font-variant-numeric: tabular-nums; }
 .spiel-abstand { grid-column: 1 / -1; height: 6px; }
+/* Die Spielliste hat keinen eigenen Rollbalken: Die Seite rollt, die Ergebnisleiste klebt unten */
+.spielliste .markierliste { max-height: none; overflow: visible; }
+/* Beim Rollen zur gewählten Zeile Platz für die unten klebende Ergebnisleiste lassen */
+.spielliste .markierliste-zeile { scroll-margin-block: 8px 180px; }
 .spiel-gesamt { grid-column: 4 / span 3; text-align: center; }
 @media (max-width: 760px) {
     /* In der Spalte wäre flex-basis eine Höhe; die Runden stehen nebeneinander */

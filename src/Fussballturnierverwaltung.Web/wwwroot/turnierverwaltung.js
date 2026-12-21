@@ -27,8 +27,16 @@
             const liste = document.getElementById(listeId);
             if (!liste || index == null) return;
             const oben = index * hoehe;
-            if (oben < liste.scrollTop) liste.scrollTop = oben;
-            else if (oben + hoehe > liste.scrollTop + liste.clientHeight) liste.scrollTop = oben + hoehe - liste.clientHeight;
+            if (liste.scrollHeight > liste.clientHeight) {
+                if (oben < liste.scrollTop) liste.scrollTop = oben;
+                else if (oben + hoehe > liste.scrollTop + liste.clientHeight) liste.scrollTop = oben + hoehe - liste.clientHeight;
+                return;
+            }
+            // Ohne eigenen Rollbalken (Spielliste, #803) rollt die Seite: die Zeile in die Fenstermitte holen
+            let roller = liste.parentElement;
+            while (roller && !(roller.scrollHeight > roller.clientHeight && /auto|scroll/.test(getComputedStyle(roller).overflowY)))
+                roller = roller.parentElement;
+            (roller ?? window).scrollBy(0, liste.getBoundingClientRect().top + oben - window.innerHeight / 2);
         },
 
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus

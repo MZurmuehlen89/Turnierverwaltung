@@ -91,5 +91,5 @@ public sealed class SpielplanSeite(IPage seite)
         await BereitAsync();
     }
 
-    private Task BereitAsync() => new AuslosungSeite(seite).BereitAsync();
+    public Task BereitAsync() => new AuslosungSeite(seite).BereitAsync();
 }
