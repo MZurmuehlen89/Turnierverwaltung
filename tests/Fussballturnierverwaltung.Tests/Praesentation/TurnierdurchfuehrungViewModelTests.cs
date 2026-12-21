@@ -7,8 +7,8 @@ using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
-/// <summary>Turnierdurchführung ohne Oberfläche (#803): Ein nicht gespeichertes Ergebnis geht beim Reiter- und
-/// Turnierwechsel nicht still verloren.</summary>
+/// <summary>Turnierdurchführung ohne Oberfläche (#803): Ein nicht gespeichertes Ergebnis geht beim Reiter-, Turnier-,
+/// Runden- und Seitenwechsel nicht still verloren.</summary>
 public class TurnierdurchfuehrungViewModelTests
 {
     private const int AUSLOSUNG = 0;
@@ -26,6 +26,22 @@ public class TurnierdurchfuehrungViewModelTests
         vm.TabKoordinator.AktiverTabIndex.Should().Be(SPIELPLAN);
         spielplan.Formular.HeimToreRegulaer.Should().Be("2");
         spielplan.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Rundenwechsel_MitUngespeichertemErgebnis_Abbrechen_BleibtBeiDerRunde()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (vm, spielplan) = await MitEingabeAsync(umgebung);
+        var runde = spielplan.AusgewaehlteRunde!;
+
+        spielplan.RundenlistenAuswahl = spielplan.Runden.First(r => r.Id != runde.Id);
+        await AbwartenAsync(vm);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        spielplan.AusgewaehlteRunde!.Id.Should().Be(runde.Id);
+        spielplan.Formular.HeimToreRegulaer.Should().Be("2");
+        vm.HatUngespeicherteAenderungen.Should().BeTrue("daran hängt die Rückfrage beim Seitenwechsel");
     }
 
     [Theory]
