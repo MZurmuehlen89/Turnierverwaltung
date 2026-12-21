@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FluentAssertions" Version="8.11.0" />
+    <PackageReference Include="FluentAssertions" Version="8.12.1" />
     <!-- Testdatenbank anlegen, lesen und löschen (#49) -->
     <PackageReference Include="Npgsql" Version="10.0.4" />
     <!-- Ausgangszustand der Szenarien über die Fachdienste der App aufbauen (#780) -->
