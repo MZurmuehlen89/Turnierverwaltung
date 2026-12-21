@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- Komponentenbibliothek (#789 E2, MIT); ihr CSS liegt in einer eigenen Kaskadenebene, siehe wwwroot/app.css -->
-    <PackageReference Include="MudBlazor" Version="9.15.0" />
+    <PackageReference Include="MudBlazor" Version="9.16.0" />
   </ItemGroup>
 
 </Project>
