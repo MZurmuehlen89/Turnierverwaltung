@@ -12,7 +12,7 @@ namespace Fussballturnierverwaltung.Tests.Praesentation;
 /// bleibt im GUI-Test.</summary>
 public class SpielplanViewModelTests
 {
-    private static readonly string[] _vorschau = ["(Team 1)", "(Team 6)", "(Team 5)", "(Team 2)"];
+    private static readonly string[] _vorschau = ["(Team 1)", "(Team 7)", "(Team 5)", "(Team 3)"];
 
     [Fact]
     public async Task PlatzhalterVorschau_ZeigtDieGruppenersteUndZweiteUeberKreuz_AusgeschaltetStehenDiePlatzhalterDa()
@@ -24,7 +24,8 @@ public class SpielplanViewModelTests
 
         Vorschau(vm).Befehl!.Execute(null);
 
-        // Spieltag 1 endet je 2:0 für das Heimteam
+        // Spieltag 1 endet je 2:0 für das Heimteam: 1–4, 3–2, 5–8, 7–6. Die Ergebnisse trägt ein anderer Scope ein
+        // (#803: bis dahin zählte die Tabelle sie wegen des veralteten Status nicht).
         Paarungen(vm).Should().Equal(_vorschau, "die Vorschau zeigt die Gruppenersten und -zweiten über Kreuz");
 
         Vorschau(vm).Befehl!.Execute(null);

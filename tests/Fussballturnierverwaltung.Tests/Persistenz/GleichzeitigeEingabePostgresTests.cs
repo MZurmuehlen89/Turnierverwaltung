@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -127,6 +128,102 @@ public sealed class GleichzeitigeEingabePostgresTests(PostgresDatenbank datenban
         await new TurnierBaumRepository(context).FindenNachInstanzMitKnotenAsync(RuecknahmeTestdaten.INSTANZ, Ct);
 
         spiele.Should().OnlyContain(s => s.Ergebnis != null);
+    }
+
+    // ── Fremde Änderungen beim Neuladen (#803) ────────────────────────
+
+    [Theory]
+    [InlineData("Runde")]
+    [InlineData("Instanz")]
+    [InlineData("Mannschaft")]
+    [InlineData("Id")]
+    public async Task Neuladen_zeigt_ein_fremd_eingetragenes_Spiel_als_abgeschlossen(string weg)
+    {
+        await NeuAnlegenAsync();
+        await LoeschenDurchAnderesGeraetAsync(X);
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        await LadenAsync(repoB, weg);
+
+        await SetzenAsync(X, 4);
+        var spiel = await LadenAsync(repoB, weg);
+
+        spiel.Status.Should().Be(SpielStatus.Abgeschlossen);
+        spiel.Ergebnis!.HeimToreRegulaer.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Neuladen_zeigt_ein_fremd_geloeschtes_Ergebnis_als_geplant()
+    {
+        await NeuAnlegenAsync();
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        await repoB.AlleNachRundeAsync(RUNDE, Ct);
+
+        await LoeschenDurchAnderesGeraetAsync(Y);
+        var spiel = (await repoB.AlleNachRundeAsync(RUNDE, Ct)).Single(s => s.Id == Y);
+
+        spiel.Status.Should().Be(SpielStatus.Geplant);
+        spiel.Ergebnis.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Neuladen_zeigt_fremd_geaenderte_Mannschaften_und_Platzhalter()
+    {
+        await NeuAnlegenAsync();
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        await repoB.AlleNachRundeAsync(RUNDE, Ct);
+
+        await KorrigierenDurchAnderesGeraetAsync(new(Z, null, "Sieger Spiel 1", 3, null));
+        var spiel = (await repoB.AlleNachRundeAsync(RUNDE, Ct)).Single(s => s.Id == Z);
+
+        spiel.HeimMannschaft.Should().BeNull();
+        spiel.HeimPlatzhalterName.Should().Be("Sieger Spiel 1");
+        spiel.AuswaertsMannschaft!.Id.Should().Be(3);
+
+        await KorrigierenDurchAnderesGeraetAsync(new(Z, 3, null, 1, null));
+        spiel = (await repoB.AlleNachRundeAsync(RUNDE, Ct)).Single(s => s.Id == Z);
+
+        spiel.HeimMannschaft!.Name.Should().Be("FC 3");
+        spiel.HeimPlatzhalterName.Should().BeNull();
+        spiel.AuswaertsMannschaft!.Id.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Neuladen_laesst_eigene_ungespeicherte_Aenderungen_stehen()
+    {
+        await NeuAnlegenAsync();
+        await using var b = datenbank.NeuerContext();
+        var repoB = new SpielRepository(b);
+        var spiel = (await repoB.AlleNachRundeAsync(RUNDE, Ct)).Single(s => s.Id == Y);
+        spiel.Datum = new DateOnly(2026, 6, 11);
+
+        await SetzenAsync(Y, 4);
+        await repoB.AlleNachRundeAsync(RUNDE, Ct);
+
+        spiel.Datum.Should().Be(new DateOnly(2026, 6, 11));
+        spiel.Ergebnis!.HeimToreRegulaer.Should().Be(4);
+    }
+
+    private static async Task<Spiel> LadenAsync(SpielRepository repo, string weg) => weg switch
+    {
+        "Runde" => (await repo.AlleNachRundeAsync(RUNDE, Ct)).Single(s => s.Id == X),
+        "Instanz" => (await repo.AlleNachInstanzAsync(RuecknahmeTestdaten.INSTANZ, Ct)).Single(s => s.Id == X),
+        "Mannschaft" => (await repo.AlleNachMannschaftAsync(RuecknahmeTestdaten.INSTANZ, 1, Ct)).Single(s => s.Id == X),
+        _ => (await repo.FindenNachIdMitErgebnisAsync(X, Ct))!,
+    };
+
+    private async Task LoeschenDurchAnderesGeraetAsync(int spielId)
+    {
+        await using var a = datenbank.NeuerContext();
+        await new SpielRepository(a).ErgebnisseLoeschenAsync([spielId], Ct);
+    }
+
+    private async Task KorrigierenDurchAnderesGeraetAsync(PlatzhalterKorrektur korrektur)
+    {
+        await using var a = datenbank.NeuerContext();
+        await new SpielRepository(a).PlatzhalterKorrigierenAsync([korrektur], Ct);
     }
 
     private async Task StatusSollSeinAsync(int spielId, SpielStatus erwartet)

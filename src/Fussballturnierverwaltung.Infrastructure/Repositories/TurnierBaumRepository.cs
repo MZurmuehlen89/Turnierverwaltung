@@ -18,7 +18,7 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
             .Where(k => k.TurnierBaum.TurnierInstanzId == turnierInstanzId && k.SpielId != null)
             .Select(k => k.SpielId!.Value)
             .ToListAsync(ct)).ToHashSet();
-        Context.ErgebnisseVergessen(s => imBaum.Contains(s.Id));
+        await Context.SpieleAuffrischenAsync(s => imBaum.Contains(s.Id), ct: ct);
         return await Context.TurnierBaeume
             .Include(b => b.Knoten.OrderBy(k => k.Runde))
                 .ThenInclude(k => k.Spiel)

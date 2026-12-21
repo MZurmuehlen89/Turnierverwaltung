@@ -61,7 +61,7 @@ Tests: `GenericRepositoryRuecknahmeTests`, `RepositoryRuecknahmeTests` (eine neu
 
 ## Gleichzeitige Eingabe (#663)
 
-Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` lädt, ruft davor `Context.ErgebnisseVergessen(…)` mit demselben Filter wie die Abfrage auf; `SpielErgebnis`-Zeilen werden geändert, nie ersetzt. Tests: `GleichzeitigeEingabePostgresTests`.
+Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` lädt, ruft davor `Context.SpieleAuffrischenAsync(…)` mit demselben Filter wie die Abfrage auf (#803: übernimmt auch Status und Mannschaften, sonst bleibt ein fremd eingetragenes Spiel „Geplant“); `SpielErgebnis`-Zeilen werden geändert, nie ersetzt. Tests: `GleichzeitigeEingabePostgresTests`.
 
 ## Zusammengehörende Schritte (#740)
 
