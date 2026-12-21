@@ -4,12 +4,15 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Fussballturnierverwaltung.WebTests;
 
-/// <summary>Spielplan im Browser (#803, K1–K4 und K6): die Verdrahtung von Reiter, Runden, Spieltagen und
-/// Mannschaftsauswahl an einer ausgelosten Gruppenphase. Die Zustände einzeln prüfen die bUnit-Tests.</summary>
+/// <summary>Spielplan im Browser (#803, K1–K7): die Verdrahtung von Reiter, Runden, Spieltagen, Ergebnisleiste und
+/// Tabellen. Die Zustände einzeln prüfen die bUnit-Tests.</summary>
 public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : IAsyncLifetime
 {
     private const string GRUPPENPHASE = TurniereSeite.GRUPPENPHASE;
     private const string KO_RUNDE = "K.o.-Runde";
+    private const string SCHWEIZER = "Schweizer System";
+    private const string VORRUNDE = "Vorrunde";
+    private const string ENDRUNDE = "Endrunde";
     // Entscheidungsart, wie die Datenbank sie speichert (EntscheidungArt)
     private const int REGULAER = 0, SILVER_GOAL = 3, ELFMETER = 4, LOS = 7;
     private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
@@ -134,6 +137,93 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
             $"{LOS} 1:1 : 0");
     }
 
+    [Fact]
+    public async Task Punktevortrag_StehtNachDerVorrundeInDerTabelleDerEndrunde()
+    {
+        var turnier = await VorUndEndrundeAnlegenAsync();
+        await _auslosung.OeffnenAsync();
+        await _auslosung.TurnierWaehlenAsync(turnier);
+        await AuslosenAsync(VORRUNDE, 4, art: null);
+        await _spielplan.OeffnenAsync();
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(_spielplan.Tabellenzeilen).ToHaveCountAsync(0);
+
+        await _spielplan.RundeWaehlenAsync(VORRUNDE);
+        await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
+        await Expect(_spielplan.Zeilen).ToHaveCountAsync(6);
+        for (var spiel = 0; spiel < 6; spiel++) await _spielplan.ErgebnisAsync(spiel, 1, 0);
+        var punkte = new Dictionary<string, int>();
+        foreach (var zeile in await _spielplan.Tabellenzeilen.AllAsync())
+            punkte[await zeile.GetByTestId("Tabelle.Mannschaft").InnerTextAsync()] =
+                int.Parse(await zeile.GetByTestId("Tabelle.Punkte").InnerTextAsync());
+        punkte.Values.Sum().Should().Be(18);
+
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(_spielplan.Tabellenzeilen).ToHaveCountAsync(2);
+        foreach (var zeile in await _spielplan.Tabellenzeilen.AllAsync())
+        {
+            var quelle = punkte[await zeile.GetByTestId("Tabelle.Mannschaft").InnerTextAsync()];
+            await Expect(zeile.GetByTestId("Tabelle.Vortrag")).ToHaveTextAsync($"{(quelle + 1) / 2}{(quelle % 2 == 1 ? "↑" : "")}");
+        }
+    }
+
+    [Fact]
+    public async Task SchweizerSystem_NaechsterSpieltagErstWennAllesGespielt()
+    {
+        // Die 3 Spieltage schlägt das Formular bei 8 Teams selbst vor
+        var turnier = await _turniere.TurnierMitEinerRundeAnlegenAsync(SCHWEIZER, 8, 1);
+        await _auslosung.OeffnenAsync();
+        await _auslosung.TurnierWaehlenAsync(turnier);
+        await AuslosenAsync(SCHWEIZER, 8, art: null);
+        await _spielplan.OeffnenAsync();
+        await _spielplan.RundeWaehlenAsync(SCHWEIZER);
+
+        for (var spieltag = 1; spieltag <= 3; spieltag++)
+        {
+            await Expect(_spielplan.SchweizerFortschritt).ToHaveTextAsync($"Spieltag {spieltag} von 3");
+            // Die Spieltag-Auswahl gibt es erst ab dem zweiten Spieltag
+            if (spieltag > 1) await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
+            await Expect(_spielplan.Zeilen).ToHaveCountAsync(4 * spieltag);
+            for (var spiel = 0; spiel < 4; spiel++)
+            {
+                await Expect(_spielplan.NaechsterSpieltag).ToBeDisabledAsync();
+                await _spielplan.ErgebnisAsync(4 * (spieltag - 1) + spiel, 1, 0);
+            }
+            if (spieltag < 3) await _spielplan.NaechsterSpieltag.ClickAsync();
+        }
+        await Expect(_spielplan.NaechsterSpieltag).ToBeDisabledAsync();
+    }
+
+    /// <summary>Liga mit vier Teams, deren erste zwei in eine Liga-Endrunde mit halbiertem Punktevortrag einziehen;
+    /// die Endrunde ist vorbelegt. Liefert den Namen des Turniers.</summary>
+    private async Task<string> VorUndEndrundeAnlegenAsync()
+    {
+        var runden = new RundenReiter(Seite);
+        var vorbelegung = new VorbelegungReiter(Seite);
+        var name = RundenReiter.EindeutigerName();
+        await _turniere.OeffnenAsync();
+        await runden.TurnierAnlegenAsync(name, 4);
+        await runden.AnlegenAsync(VORRUNDE, "Liga", 4, 2);
+        await runden.AnlegenAsync(ENDRUNDE, "Liga", 2, 1);
+        await runden.VorschlaegeUebernehmen.ClickAsync();
+        await Expect(runden.VorschlaegeUebernehmen).ToBeDisabledAsync();
+        await runden.AuswaehlenAsync(ENDRUNDE);
+        await TurniereSeite.WaehlenAsync(runden.Feld("Punkteuebernahme"), "halbiert, aufgerundet (Belgien)");
+        await runden.KlappbereichOeffnenAsync("AuslosungBereich");
+        await runden.Feld("PaarungFestVorgegeben").CheckAsync();
+        await runden.SpeichernAsync();
+
+        await vorbelegung.OeffnenAsync();
+        await vorbelegung.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(vorbelegung.Verfuegbar).ToHaveCountAsync(2);
+        await vorbelegung.Verfuegbar.First.DblClickAsync();
+        await Expect(vorbelegung.Verfuegbar).ToHaveCountAsync(1);
+        await vorbelegung.Verfuegbar.First.DblClickAsync();
+        await vorbelegung.Abschliessen.ClickAsync();
+        await Expect(vorbelegung.Runde(ENDRUNDE)).ToContainTextAsync("Abgeschlossen");
+        return name;
+    }
+
     /// <summary>K.-o.-Runde mit vier Teams, ausgelost, im Spielplan geöffnet.</summary>
     private async Task<string> KoTurnierAsync(bool rueckspiel, string? regelwerk = null)
     {
@@ -177,13 +267,13 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         WHERE i."Name" = @n ORDER BY s."Spielnummer"
         """, ("n", turnier));
 
-    private async Task AuslosenAsync(string runde = GRUPPENPHASE, int? teams = null)
+    private async Task AuslosenAsync(string runde = GRUPPENPHASE, int? teams = null, string? art = "Nach Töpfen")
     {
         await Seite.GetByTestId("Turnierdurchfuehrung.Reiter.Auslosung").ClickAsync();
         // Erst wenn die Befehlsleiste zum Reiter passt, gehört „Neu“ zur Auslosung
         await Expect(_auslosung.Befehl("Toepfe")).ToBeVisibleAsync();
         await _auslosung.BereitAsync();
-        await _auslosung.AnlegenAsync(runde, "Los 1", "Nach Töpfen");
+        await _auslosung.AnlegenAsync(runde, "Los 1", art);
         await _auslosung.RanglisteWaehlenAsync(RANGLISTE);
         await _auslosung.AutomatischBefuellenAsync();
         if (teams is { } anzahl) await Expect(_auslosung.Zuweisung).ToContainTextAsync($"Alle {anzahl} Teams zugewiesen");

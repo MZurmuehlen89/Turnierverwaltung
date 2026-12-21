@@ -10,7 +10,18 @@
 @{
     Ableiten();
 }
-<h2 class="abschnitt" data-testid="Spielplan.Kopfzeile">@($"SPIELE · {ViewModel.KopfzeilenTitel} · {ViewModel.Spiele.Count} Spiel(e){ViewModel.KopfzeilenHinweis}")</h2>
+<div class="spielliste-titel">
+    <h2 class="abschnitt" data-testid="Spielplan.Kopfzeile">@($"SPIELE · {ViewModel.KopfzeilenTitel} · {ViewModel.Spiele.Count} Spiel(e){ViewModel.KopfzeilenHinweis}")</h2>
+    @if (ViewModel.ZeigtSchweizerRundenSteuerung)
+    {
+        <span class="blaettern-gruppe">
+            <span class="nebentext" data-testid="Spielplan.SchweizerFortschritt">@ViewModel.SchweizerFortschrittsText</span>
+            <button type="button" class="blaettern-knopf" data-testid="Spielplan.NaechsterSpieltag"
+                    aria-disabled="@(ViewModel.NaechsteSchweizerRundeBefehl.CanExecute(null) ? null : "true")"
+                    @onclick="() => AusfuehrenAsync(ViewModel.NaechsteSchweizerRundeBefehl)">@ViewModel.NaechsteSchweizerRundeLabel</button>
+        </span>
+    }
+</div>
 
 @if (ViewModel.ZeigeFokusListe)
 {

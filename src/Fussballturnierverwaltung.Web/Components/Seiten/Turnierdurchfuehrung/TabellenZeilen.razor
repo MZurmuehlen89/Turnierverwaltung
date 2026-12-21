@@ -1,0 +1,88 @@
+@using Fussballturnierverwaltung.Application.Tabelle
+@using Fussballturnierverwaltung.Application.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Eine Tabelle (#803) mit denselben Spalten wie in WinUI; „Vortrag“ nur mit Punkteübernahme, Buchholz nur im
+   Schweizer System. Der Balken zeigt die Zone des Rangs, der Punkt das feststehende Ziel (#358). *@
+<table class="punktetabelle">
+    <thead>
+        <tr>
+            <th scope="col"><span class="nur-vorlesen">Platz</span></th>
+            <th scope="col" class="pt-team"><span class="nur-vorlesen">Team</span></th>
+            <th scope="col" title="Spiele">Sp.</th>
+            <th scope="col" title="Tore : Gegentore">Tore</th>
+            <th scope="col" title="Tordifferenz">Diff.</th>
+            @if (ZeigtVortrag)
+            {
+                <th scope="col" title="Punkte aus der Quellrunde (Punkteübernahme)">Vortrag</th>
+            }
+            <th scope="col" title="Punkte">Pkt.</th>
+            @if (ZeigtBuchholz)
+            {
+                <th scope="col" title="Buchholz: Summe der Punkte aller bisherigen Gegner">BH</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var eintrag in Eintraege)
+        {
+            <tr data-testid="Tabelle.Zeile">
+                <td class="pt-rang">
+                    <span class="zonen-balken @Zone(eintrag.ZonenFarbe)" aria-hidden="true"></span>
+                    <span class="zonen-punkt @Zone(eintrag.PunktFarbe)" aria-hidden="true"></span>
+                    @eintrag.Rang
+                </td>
+                <td class="pt-team">
+                    <span class="spiel-team">
+                        @if (MannschaftsIcon.Fuer(eintrag.Mannschaft) is { Length: > 0 } wappen)
+                        {
+                            <Bild Daten="wappen" Groesse="16" />
+                        }
+                        <span data-testid="Tabelle.Mannschaft">@eintrag.Mannschaft.Name</span>
+                    </span>
+                </td>
+                <td>@eintrag.Spiele</td>
+                <td>@($"{eintrag.Tore}:{eintrag.Gegentore}")</td>
+                <td>@eintrag.Tordifferenz</td>
+                @if (ZeigtVortrag)
+                {
+                    <td class="nebentext" title="@eintrag.VortragBeschreibung" data-testid="Tabelle.Vortrag">@eintrag.VortragAnzeige</td>
+                }
+                <td class="pt-punkte" data-testid="Tabelle.Punkte">@eintrag.Punkte</td>
+                @if (ZeigtBuchholz)
+                {
+                    <td class="nebentext">@eintrag.Buchholz</td>
+                }
+            </tr>
+        }
+        @* #397: noch nicht aufgelöste Plätze als eigene Zeile, damit die Gruppe vollständig wirkt *@
+        @foreach (var platz in OffenePlaetze)
+        {
+            <tr class="pt-offen">
+                <td class="pt-rang">–</td>
+                <td class="pt-team"><em data-testid="Tabelle.OffenerPlatz">@platz</em></td>
+                <td>0</td>
+                <td>0:0</td>
+                <td>0</td>
+                @if (ZeigtVortrag)
+                {
+                    <td>–</td>
+                }
+                <td class="pt-punkte">0</td>
+                @if (ZeigtBuchholz)
+                {
+                    <td>0</td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TabellenEintrag> Eintraege { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> OffenePlaetze { get; set; } = [];
+    [Parameter] public bool ZeigtBuchholz { get; set; }
+    [Parameter] public bool ZeigtVortrag { get; set; }
+
+    private static string Zone(ZonenFarbe? farbe) => farbe is { } zone ? $"zone-{zone.ToString().ToLowerInvariant()}" : "";
+}

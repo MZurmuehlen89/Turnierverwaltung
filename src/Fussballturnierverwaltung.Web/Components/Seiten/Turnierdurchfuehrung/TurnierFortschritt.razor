@@ -1,0 +1,11 @@
+@inherits VmKomponente<SpielplanUndBaumViewModel>
+
+@* „Runde 1 von 3 · 5 / 12 Spiele gespielt“ über dem Spielplan (#803), wie in WinUI. *@
+@if (ViewModel.FortschrittAnzeige is { } fortschritt)
+{
+    <p class="nebentext spielplan-fortschritt" data-testid="Spielplan.Fortschritt">@fortschritt</p>
+}
+
+@code {
+    protected override int Beobachtungstiefe => 0;
+}

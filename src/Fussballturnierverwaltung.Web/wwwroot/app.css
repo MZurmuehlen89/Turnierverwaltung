@@ -779,3 +779,55 @@ legend.tor-titel { float: left; }
     .ergebnis-speichern { display: inline-flex !important; width: 100%; }
     .tor-titel { min-width: 120px; }
 }
+
+/* Tabellen neben dem Spielplan (#803) */
+.spielliste-titel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* Raster: Die Tabelle steht unter der Spielliste, in breiten Fenstern daneben – nie unter den Runden */
+.spielplan { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+@media (min-width: 1680px) {
+    .spielplan:has(> .spielplan-tabellen) { grid-template-columns: 220px minmax(0, 1fr) minmax(320px, 460px); }
+}
+.spielplan-fortschritt { margin: 0 0 8px; }
+.spielplan-ansicht { display: none; margin-bottom: 8px; }
+.spielplan-tabellen { grid-column: -2; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.gruppen-karten { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.tabellen-karte { flex: 1 1 320px; max-width: 480px; overflow-x: auto; border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 8px; }
+.gruppen-karten.einzeln .tabellen-karte, .spielplan-tabellen > .tabellen-karte { flex-basis: 100%; max-width: 640px; }
+.tabellen-karte.waehlbar { cursor: pointer; }
+.tabellen-karte.waehlbar:hover { border-color: var(--mud-palette-primary); }
+.tabellen-titel { display: flex; flex-direction: column; margin: 0; padding: 8px 12px; font-size: 13px; font-weight: 700;
+    color: var(--mud-palette-primary-text); background: var(--mud-palette-primary); }
+.tabellen-titel button { padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.tabellen-titel small { font-weight: 400; opacity: .85; }
+.punktetabelle { width: 100%; border-collapse: collapse; font-size: 12px; }
+.punktetabelle th { padding: 6px 3px; font-size: 11px; font-weight: 600; opacity: .7;
+    border-bottom: 1px solid var(--mud-palette-lines-default); }
+.punktetabelle td { padding: 4px 3px; text-align: center; white-space: nowrap; }
+.punktetabelle .pt-team { width: 100%; text-align: left; white-space: normal; }
+.pt-rang { position: relative; padding-left: 9px !important; font-weight: 600; }
+.pt-punkte { font-weight: 700; }
+.pt-offen { opacity: .6; }
+.zonen-balken { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; }
+.zonen-punkt { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 3px; }
+.zonen-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
+.zonen-legende li { display: flex; align-items: center; gap: 6px; }
+.zonen-flaeche { width: 10px; height: 10px; border-radius: 2px; }
+/* Zonenfarben wie in der App.xaml der WinUI, je Theme */
+.zone-gruen { background: #1E9E57; }
+.zone-blau { background: #1F6FD0; }
+.zone-tuerkis { background: #0E9AA7; }
+.zone-violett { background: #7E57C2; }
+.zone-amber { background: #E09B00; }
+.zone-rot { background: #D13438; }
+.dunkel .zone-gruen { background: #4CC38A; }
+.dunkel .zone-blau { background: #5AA9F5; }
+.dunkel .zone-tuerkis { background: #3CC9D3; }
+.dunkel .zone-violett { background: #B39DDB; }
+.dunkel .zone-amber { background: #F2B93B; }
+.dunkel .zone-rot { background: #F1707B; }
+@media (max-width: 760px) {
+    .spielplan-ansicht { display: block; }
+    .spielplan { grid-template-columns: minmax(0, 1fr); }
+    .spielplan.zeigt-spiele .spielplan-tabellen, .spielplan.zeigt-tabelle .spielplan-spiele { display: none; }
+}

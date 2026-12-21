@@ -2,9 +2,18 @@
 @using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
 @using Fussballturnierverwaltung.Web.Components.Formular
 
-@* Reiter „Spielplan“ (#803): links Mannschaftsauswahl und Runden, rechts die Spielliste. Die Logik liegt im
-   SpielplanViewModel, das auch die WinUI-Ansicht nutzt; der Turnierbaum folgt im Web mit #804. *@
-<div class="zwei-spalten spielplan">
+@* Reiter „Spielplan“ (#803): links Mannschaftsauswahl und Runden, daneben die Spielliste und die Tabellen; schmale
+   Fenster schalten zwischen Spielen und Tabelle um. Die Logik liegt in den ViewModels, die auch die WinUI-Ansicht nutzt;
+   der Turnierbaum folgt im Web mit #804. *@
+@if (Tabellen.ZeigtTabelle)
+{
+    <div class="spielplan-ansicht">
+        <KnopfGruppe T="string" Kennung="Spielplan.Ansicht" Bezeichnung="Ansicht" Eintraege="_ansichten"
+                     IstGewaehlt="a => a == _ansicht" Text="a => a" EintragKennung="@(a => $"Spielplan.Ansicht.{a}")"
+                     Gewaehlt="a => _ansicht = a" />
+    </div>
+}
+<div class="zwei-spalten spielplan @(Tabellen.ZeigtTabelle && _ansicht == TABELLE ? "zeigt-tabelle" : "zeigt-spiele")">
     <section class="karte spielplan-runden" aria-label="Mannschaft und Runden">
         <h2 class="abschnitt">Mannschaft</h2>
         <SuchAuswahl ViewModel="ViewModel.Mannschaftsfilter" Kennung="Spielplan.Mannschaft" Bezeichnung="Mannschaft"
@@ -31,9 +40,38 @@
             <p class="hinweis mitte" data-testid="Spielplan.Hinweis">Bitte ein Turnier und eine Runde oder eine Mannschaft auswählen.</p>
         }
     </section>
+
+    @if (Tabellen.ZeigtTabelle)
+    {
+        <section class="karte spielplan-tabellen" aria-label="Tabellen">
+            <RundenTabellen ViewModel="Tabellen" />
+        </section>
+    }
 </div>
 
 @code {
+    private const string SPIELE = "Spiele";
+    private const string TABELLE = "Tabelle";
+    private static readonly string[] _ansichten = [SPIELE, TABELLE];
+    private string _ansicht = SPIELE;
+    private Beobachtungsgruppe? _tabellenBeobachtung;
+
+    [Parameter, EditorRequired] public RundenTabellenViewModel Tabellen { get; set; } = null!;
+
     // ViewModel, Mannschaftsfilter und Rundenliste; die Spielliste beobachtet selbst.
     protected override int Beobachtungstiefe => 1;
+
+    // Ob es eine Tabelle gibt, sagt das Tabellen-ViewModel; die Zeilen darin beobachtet RundenTabellen selbst.
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _tabellenBeobachtung ??= new Beobachtungsgruppe(NeuZeichnenPlanen);
+        _tabellenBeobachtung.Setzen(Tabellen, () => [Tabellen]);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _tabellenBeobachtung?.Dispose();
+        base.Dispose(disposing);
+    }
 }

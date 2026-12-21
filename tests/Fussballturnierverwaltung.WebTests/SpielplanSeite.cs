@@ -34,6 +34,23 @@ public sealed class SpielplanSeite(IPage seite)
 
     public ILocator Feld(string name) => seite.GetByTestId($"Ergebnis.{name}");
 
+    public ILocator Tabellenzeilen => seite.GetByTestId("Tabelle.Zeile");
+
+    public ILocator NaechsterSpieltag => seite.GetByTestId("Spielplan.NaechsterSpieltag");
+
+    public ILocator SchweizerFortschritt => seite.GetByTestId("Spielplan.SchweizerFortschritt");
+
+    /// <summary>Wählt das Spiel der Zeile und speichert einen Stand nach 90 Minuten.</summary>
+    public async Task ErgebnisAsync(int zeile, int heim, int auswaerts)
+    {
+        await Zeilen.Nth(zeile).ClickAsync();
+        await Expect(Zeilen.Nth(zeile)).ToHaveAttributeAsync("aria-selected", "true");
+        // Erst wenn die Leiste das neue Spiel zeigt, gehört die Eingabe dazu
+        await Expect(Feld("HatErgebnis")).ToHaveCountAsync(0);
+        await StandAsync("Tore", heim, auswaerts);
+        await SpeichernAsync();
+    }
+
     /// <summary>Tippt Heim- und Auswärtstore in eine Zeile der Ergebnisleiste (<c>Tore</c>, <c>Elfmetertore</c> …).</summary>
     public async Task StandAsync(string art, int heim, int auswaerts)
     {
@@ -48,16 +65,23 @@ public sealed class SpielplanSeite(IPage seite)
         await Expect(Feld("HatErgebnis")).ToBeVisibleAsync();
     }
 
+    // Vor dem nächsten Klick muss das Laden fertig sein: Ein noch laufendes Neuladen der Runde hebt eine inzwischen
+    // getroffene Spielauswahl wieder auf.
     public async Task OeffnenAsync()
     {
+        await BereitAsync();
         await Reiter.ClickAsync();
         await Expect(Reiter).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(seite.GetByTestId("Spielplan.Runden")).ToBeVisibleAsync();
+        await BereitAsync();
     }
 
     public async Task RundeWaehlenAsync(string name)
     {
         await Runde(name).ClickAsync();
         await Expect(Kopfzeile).ToContainTextAsync($"SPIELE · {name}");
+        await BereitAsync();
     }
+
+    private Task BereitAsync() => new AuslosungSeite(seite).BereitAsync();
 }

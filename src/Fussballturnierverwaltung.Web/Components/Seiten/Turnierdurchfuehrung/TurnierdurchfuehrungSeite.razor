@@ -25,7 +25,8 @@
     }
     else if (ViewModel.TabKoordinator.BestaetigterTabIndex == 1)
     {
-        <SpielplanReiter ViewModel="ViewModel.SpielplanUndBaumTab.SpielplanVm" />
+        <TurnierFortschritt ViewModel="ViewModel.SpielplanUndBaumTab" />
+            <SpielplanReiter Tabellen="ViewModel.SpielplanUndBaumTab.TurnierBaumVm.Tabellen" ViewModel="ViewModel.SpielplanUndBaumTab.SpielplanVm" />
     }
     else
     {

@@ -83,6 +83,8 @@ public sealed class RundenReiter(IPage seite)
         await TurniereSeite.WaehlenAsync(Feld("Rundenart"), rundenart);
         await Expect(TurniereSeite.Gewaehlt(Feld("Rundenart"))).ToHaveTextAsync(rundenart);
         await Feld("Eingang").FillAsync(eingang.ToString());
+        // Bei K.-o.-Runden belegt die App den Ausgang vor; kommt das während der Eingabe an, stünde dort etwa „22“
+        await Expect(Eintrag(name)).ToContainTextAsync($"{eingang}→");
         await Feld("Ausgang").FillAsync(ausgang.ToString());
         if (gruppen is { } anzahl) await Feld("Gruppen").FillAsync(anzahl.ToString());
         await Expect(Eintrag(name)).ToContainTextAsync($"{eingang}→{ausgang}");

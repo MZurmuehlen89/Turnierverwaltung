@@ -1,0 +1,92 @@
+@inherits VmKomponente<RundenTabellenViewModel>
+@using Fussballturnierverwaltung.Application.Tabelle
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Tabellen der fokussierten Gruppen- oder Ligarunde (#803), wie RundenTabellenAnzeige in WinUI: Gruppenkarten samt
+   Rangfolge der Besten bzw. Ligatabelle mit Ansichten, jeweils mit Zonenlegende. Ein Klick auf eine Karte filtert den
+   Spielplan auf die Gruppe. *@
+@if (ViewModel.ZeigtGruppenphase)
+{
+    @if (!ViewModel.HatGruppenTabellenAnzeige)
+    {
+        <p class="hinweis mitte">Noch keine Gruppenzuordnung — Gruppen erscheinen nach der Auslosung/Spielplan-Generierung.</p>
+    }
+    <div class="@(ViewModel.ZeigtEinzelneGruppe ? "gruppen-karten einzeln" : "gruppen-karten")">
+        @foreach (var gruppe in ViewModel.AnzeigeGruppenTabellen)
+        {
+            <section class="@(ViewModel.ZeigtGruppenKarten ? "tabellen-karte waehlbar" : "tabellen-karte")" @key="gruppe.GruppenNummer"
+                     @onclick="() => Waehlen(gruppe)">
+                <h3 class="tabellen-titel">
+                    @if (ViewModel.ZeigtGruppenKarten)
+                    {
+                        <button type="button" data-testid="Tabelle.Gruppe">@gruppe.Bezeichnung</button>
+                    }
+                    else
+                    {
+                        <span data-testid="Tabelle.Gruppe">@gruppe.Bezeichnung</span>
+                    }
+                </h3>
+                <TabellenZeilen Eintraege="gruppe.Tabelle" OffenePlaetze="gruppe.OffenePlaetze"
+                                ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
+            </section>
+        }
+        @foreach (var rangfolge in ViewModel.UebergreifendeRangfolgenAnzeige)
+        {
+            <section class="tabellen-karte" data-testid="Tabelle.Rangfolge">
+                <h3 class="tabellen-titel">
+                    <span>Platz @rangfolge.Platzierung gruppenübergreifend</span>
+                    <small>beste @rangfolge.AnzahlBeste → @rangfolge.ZielRundeName</small>
+                </h3>
+                <TabellenZeilen Eintraege="rangfolge.Rangfolge"
+                                ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
+            </section>
+        }
+    </div>
+}
+else if (ViewModel.ZeigtLigaTabelle)
+{
+    <KnopfGruppe T="TabellenAnsicht" Kennung="Tabelle.Ansicht" Bezeichnung="Ansicht der Tabelle" Eintraege="Ansichten"
+                 IstGewaehlt="a => a == ViewModel.AusgewaehlteLigaAnsicht" Text="Ansichtsname"
+                 EintragKennung="@(a => $"Tabelle.Ansicht.{a}")" Gewaehlt="a => ViewModel.LigaAnsichtWaehlenBefehl.Execute(a)" />
+    @if (!ViewModel.HatLigaTabelleAnzeige)
+    {
+        <p class="hinweis mitte">Noch kein Spielplan generiert. Die Tabelle erscheint, sobald Spiele vorhanden sind.</p>
+    }
+    else
+    {
+        <section class="tabellen-karte">
+            <TabellenZeilen Eintraege="ViewModel.LigaTabelleAnzeige"
+                            ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
+        </section>
+    }
+}
+@if (ViewModel.HatZonenLegende)
+{
+    <ul class="zonen-legende" data-testid="Tabelle.Legende">
+        @foreach (var zone in ViewModel.ZonenLegende)
+        {
+            <li><span class="zonen-flaeche zone-@zone.Farbe.ToString().ToLowerInvariant()" aria-hidden="true"></span>@zone.Text</li>
+        }
+    </ul>
+}
+
+@code {
+    protected override int Beobachtungstiefe => 1;
+
+    private IReadOnlyList<TabellenAnsicht> Ansichten => ViewModel.ZeigtHinRueckrundenTabs
+        ? [TabellenAnsicht.Gesamt, TabellenAnsicht.Hinrunde, TabellenAnsicht.Rueckrunde, TabellenAnsicht.Heimtabelle, TabellenAnsicht.Auswaertstabelle]
+        : [TabellenAnsicht.Gesamt, TabellenAnsicht.Heimtabelle, TabellenAnsicht.Auswaertstabelle];
+
+    private static string Ansichtsname(TabellenAnsicht ansicht) => ansicht switch
+    {
+        TabellenAnsicht.Rueckrunde => "Rückrunde",
+        TabellenAnsicht.Heimtabelle => "Heim",
+        TabellenAnsicht.Auswaertstabelle => "Auswärts",
+        _ => ansicht.ToString(),
+    };
+
+    private void Waehlen(GruppenTabelle gruppe)
+    {
+        if (ViewModel.ZeigtGruppenKarten) ViewModel.GruppeAnklickenCommand.Execute(gruppe);
+    }
+}
