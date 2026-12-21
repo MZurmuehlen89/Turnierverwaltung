@@ -7,6 +7,8 @@
     <!-- Standard: an. Der Bau der GUI-Testvariante schaltet sie mit -p:AnalyseAktiv=false ab (#732, spart Bauzeit pro
          Job); die Analyse läuft dann im Commit-Hook-Build und im Review (Skill issue-abschluss) -->
     <AnalyseAktiv>true</AnalyseAktiv>
+    <!-- FluentAssertions legt sonst beim Bauen eine Agenten-Anleitung unter .agents/ ins Repository (ab 8.12) -->
+    <FluentAssertionsSkill>false</FluentAssertionsSkill>
   </PropertyGroup>
 
   <!-- Nur die .globalconfig neben dieser Datei einbinden (#600). Das SDK sucht sonst in allen Ordnern darüber (root = true
