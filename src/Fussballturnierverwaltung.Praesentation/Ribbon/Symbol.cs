@@ -26,4 +26,7 @@ public enum Symbol
     Sichern,
     Wiederherstellen,
     OrdnerOeffnen,
+    Bearbeiten,
+    Liste,
+    Statistik,
 }

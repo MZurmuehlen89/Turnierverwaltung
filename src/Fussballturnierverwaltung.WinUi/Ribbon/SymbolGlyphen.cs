@@ -30,6 +30,9 @@ public static class SymbolGlyphen
         Symbol.Sichern => "",          // SaveLocal
         Symbol.Wiederherstellen => "", // UpdateRestore
         Symbol.OrdnerOeffnen => "",    // FolderOpen
+        Symbol.Bearbeiten => "\uE70F",       // Edit
+        Symbol.Liste => "\uEA37",            // BulletedList
+        Symbol.Statistik => "\uE9D2",        // AreaChart
         _ => throw new ArgumentOutOfRangeException(nameof(symbol), symbol, "Symbol ohne Glyphe"),
     };
 }
