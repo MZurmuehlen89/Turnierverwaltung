@@ -1,6 +1,8 @@
 @inherits VmKomponente<RundenTabellenViewModel>
 @using Fussballturnierverwaltung.Application.Tabelle
 @using Fussballturnierverwaltung.Web.Components.Formular
+@inject IJSRuntime Js
+@inject TurnierReiterAngebot Angebot
 
 @* Tabellen der fokussierten Gruppen- oder Ligarunde (#803), wie RundenTabellenAnzeige in WinUI: Gruppenkarten samt
    Rangfolge der Besten bzw. Ligatabelle mit Ansichten, jeweils mit Zonenlegende. Ein Klick auf eine Karte filtert den
@@ -26,7 +28,7 @@
                         <span data-testid="Tabelle.Gruppe">@gruppe.Bezeichnung</span>
                     }
                 </h3>
-                <TabellenZeilen Eintraege="gruppe.Tabelle" OffenePlaetze="gruppe.OffenePlaetze"
+                <TabellenZeilen Eintraege="gruppe.Tabelle" OffenePlaetze="gruppe.OffenePlaetze" MenueAngefordert="MenueOeffnen"
                                 ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
             </section>
         }
@@ -37,7 +39,7 @@
                     <span>Platz @rangfolge.Platzierung gruppenübergreifend</span>
                     <small>beste @rangfolge.AnzahlBeste → @rangfolge.ZielRundeName</small>
                 </h3>
-                <TabellenZeilen Eintraege="rangfolge.Rangfolge"
+                <TabellenZeilen Eintraege="rangfolge.Rangfolge" MenueAngefordert="MenueOeffnen"
                                 ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
             </section>
         }
@@ -55,7 +57,7 @@ else if (ViewModel.ZeigtLigaTabelle)
     else
     {
         <section class="tabellen-karte">
-            <TabellenZeilen Eintraege="ViewModel.LigaTabelleAnzeige"
+            <TabellenZeilen Eintraege="ViewModel.LigaTabelleAnzeige" MenueAngefordert="MenueOeffnen"
                             ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
         </section>
     }
@@ -70,8 +72,34 @@ else if (ViewModel.ZeigtLigaTabelle)
     </ul>
 }
 
+@if (_menue is not null)
+{
+    <KontextMenue @key="_menueNummer" Kennung="Tabelle.Menue" Bezeichnung="Mannschaft" Ort="_menue"
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="() => _menue = null" />
+}
+
 @code {
+    private KontextMenueOrt? _menue;
+    private int _menueNummer;
+
+    /// <summary>Ziel des Eintrags „Alle Spiele des Teams anzeigen“.</summary>
+    [Parameter] public IMannschaftsAnzeige? MannschaftsZiel { get; set; }
+
     protected override int Beobachtungstiefe => 1;
+
+    private void MenueOeffnen(MenueAnfrage<int> anfrage)
+    {
+        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => anfrage.Zeile, () => MannschaftsZiel, Angebot),
+            anfrage.X, anfrage.Y);
+        _menueNummer++;
+    }
+
+    private async Task MenueGewaehltAsync(MenueEintrag eintrag)
+    {
+        _menue = null;
+        Ablaufprotokoll.Bedienung(eintrag.Text);
+        await AusfuehrenAsync(eintrag.Befehl);
+    }
 
     private IReadOnlyList<TabellenAnsicht> Ansichten => ViewModel.ZeigtHinRueckrundenTabs
         ? [TabellenAnsicht.Gesamt, TabellenAnsicht.Hinrunde, TabellenAnsicht.Rueckrunde, TabellenAnsicht.Heimtabelle, TabellenAnsicht.Auswaertstabelle]

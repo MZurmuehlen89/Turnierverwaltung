@@ -1,0 +1,107 @@
+@using System.Windows.Input
+@using MudBlazor
+@inject IJSRuntime Js
+@implements IDisposable
+
+@* Kontextmenü an einer Zeile oder Mannschaft (#803) nach dem ARIA-Muster „menu“: zeichnet die MenueEintrag-Liste, die
+   auch die WinUI zeichnet. Pfeiltasten, Pos1 und Ende wandern, Escape, Tab und ein Klick daneben schließen. Ein
+   gesperrter Eintrag bleibt erreichbar (aria-disabled), seine Beschriftung nennt den Grund. Die Einträge folgen
+   CanExecute auch, während das Menü offen ist: Das Spiel der Zeile lädt womöglich noch. Untermenüs gibt es erst an den
+   Turnierbaum-Karten (#804). *@
+<div class="kontext-abdeckung" @onclick="SchliessenAsync" @oncontextmenu="SchliessenAsync" @oncontextmenu:preventDefault></div>
+<div id="@_id" role="menu" class="kontextmenue" aria-label="@Bezeichnung" data-testid="@Kennung"
+     @onkeydown="TasteAsync" @oncontextmenu:preventDefault>
+    @for (var i = 0; i < Ort.Eintraege.Count; i++)
+    {
+        var eintrag = Ort.Eintraege[i];
+        if (eintrag.IstTrenner)
+        {
+            <div role="separator" class="kontext-trenner"></div>
+        }
+        else
+        {
+            <button type="button" role="menuitem" tabindex="-1" id="@EintragId(i)" class="kontext-eintrag"
+                    aria-disabled="@(Waehlbar(eintrag) ? null : "true")" @onclick="() => WaehlenAsync(eintrag)">
+                @if (eintrag.Symbol is { } symbol)
+                {
+                    <MudIcon Icon="@SymbolSvg.FuerMud(symbol)" Size="Size.Small" />
+                }
+                <span>@eintrag.Beschriftung</span>
+            </button>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+
+    /// <summary>Einträge und Ort; für ein anderes Ziel die Komponente mit <c>@@key</c> neu erzeugen.</summary>
+    [Parameter, EditorRequired] public KontextMenueOrt Ort { get; set; } = null!;
+
+    [Parameter] public EventCallback<MenueEintrag> Gewaehlt { get; set; }
+    [Parameter] public EventCallback Geschlossen { get; set; }
+
+    private readonly string _id = $"menue-{Guid.NewGuid():N}";
+    private readonly List<ICommand> _abonniert = [];
+    private int _fokus;
+
+    protected override void OnInitialized()
+    {
+        foreach (var befehl in Ort.Eintraege.Select(e => e.Befehl).OfType<ICommand>())
+        {
+            befehl.CanExecuteChanged += Geaendert;
+            _abonniert.Add(befehl);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _fokus = Ziele().FirstOrDefault();
+        await Js.InvokeVoidAsync("turnierverwaltung.menueOeffnen", _id, Ort.X, Ort.Y, Ort.AnkerId, EintragId(_fokus));
+    }
+
+    private string EintragId(int index) => $"{_id}-{index}";
+
+    private static bool Waehlbar(MenueEintrag eintrag) =>
+        eintrag.SperrGrund is null && eintrag.Befehl?.CanExecute(null) == true;
+
+    private IEnumerable<int> Ziele() =>
+        Enumerable.Range(0, Ort.Eintraege.Count).Where(i => !Ort.Eintraege[i].IstTrenner);
+
+    private Task WaehlenAsync(MenueEintrag eintrag) =>
+        Waehlbar(eintrag) ? Gewaehlt.InvokeAsync(eintrag) : Task.CompletedTask;
+
+    private Task SchliessenAsync() => Geschlossen.InvokeAsync();
+
+    private async Task TasteAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Escape" or "Tab")
+        {
+            await SchliessenAsync();
+            return;
+        }
+        var ziele = Ziele().ToList();
+        var stelle = ziele.IndexOf(_fokus);
+        var ziel = e.Key switch
+        {
+            "ArrowDown" => (stelle + 1) % ziele.Count,
+            "ArrowUp" => (stelle + ziele.Count - 1) % ziele.Count,
+            "Home" => 0,
+            "End" => ziele.Count - 1,
+            _ => -1,
+        };
+        if (ziel < 0) return;
+        _fokus = ziele[ziel];
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", EintragId(_fokus));
+    }
+
+    // Kann auf jedem Thread feuern
+    private void Geaendert(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        foreach (var befehl in _abonniert) befehl.CanExecuteChanged -= Geaendert;
+    }
+}

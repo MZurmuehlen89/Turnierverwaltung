@@ -194,6 +194,66 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(_spielplan.NaechsterSpieltag).ToBeDisabledAsync();
     }
 
+    [Fact]
+    public async Task Kontextmenue_EingebenSimulierenLoeschenMitRueckfrageZurFolgerunde()
+    {
+        var turnier = await VorUndEndrundeAnlegenAsync();
+        await _auslosung.OeffnenAsync();
+        await _auslosung.TurnierWaehlenAsync(turnier);
+        await AuslosenAsync(VORRUNDE, 4, art: null);
+        await _spielplan.OeffnenAsync();
+        await _spielplan.RundeWaehlenAsync(VORRUNDE);
+        await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
+        await Expect(_spielplan.Zeilen).ToHaveCountAsync(6);
+
+        // Rechtsklick: Simulation und Statistik fehlen im Web noch; „Ergebnis eingeben“ setzt den Cursor ins Torfeld
+        await _spielplan.Zeilen.First.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await Expect(_spielplan.Menue.GetByRole(AriaRole.Menuitem)).ToHaveCountAsync(5);
+        await Expect(_spielplan.Menueeintrag("Ergebnis löschen (noch kein Ergebnis)")).ToBeDisabledAsync();
+        await _spielplan.Menueeintrag("Ergebnis eingeben").ClickAsync();
+        await Expect(_spielplan.Feld("HeimTore")).ToBeFocusedAsync();
+        await _spielplan.StandAsync("Tore", 1, 0);
+        await _spielplan.SpeichernAsync();
+
+        // Rest der Vorrunde über die Befehlsleiste, das Endspiel über „⋮“
+        await Seite.GetByTestId("Befehlsleiste.Simulieren").ClickAsync();
+        await Seite.GetByTestId("Befehlsleiste.SimulierenRunde").ClickAsync();
+        await Expect(_spielplan.Spalte("Status")).ToHaveTextAsync(Enumerable.Repeat("Fertig", 6).ToArray());
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await _spielplan.ZeilenMenue(0).ClickAsync();
+        await _spielplan.Menueeintrag("Simulieren").ClickAsync();
+        await Expect(_spielplan.Spalte("Status")).ToHaveTextAsync("Fertig");
+
+        // Menütaste: Löschen nennt die Folgerunde; abgelehnt bleibt alles
+        await _spielplan.RundeWaehlenAsync(VORRUNDE);
+        await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
+        await _spielplan.Zeilen.First.ClickAsync();
+        await _spielplan.Liste.PressAsync("Shift+F10");
+        await Expect(_spielplan.Menueeintrag("Ergebnis ändern")).ToBeFocusedAsync();
+        await Seite.Keyboard.PressAsync("ArrowDown");
+        await Seite.Keyboard.PressAsync("ArrowDown");
+        await Expect(_spielplan.Menueeintrag("Ergebnis löschen")).ToBeFocusedAsync();
+        await Seite.Keyboard.PressAsync("Enter");
+        await Expect(_auslosung.Dialog).ToContainTextAsync("in Folgerunden");
+        await Seite.GetByTestId("Dialog.Schliessen").ClickAsync();
+        await Expect(_spielplan.Spalte("Status").First).ToHaveTextAsync("Fertig");
+
+        await _spielplan.ZeilenMenue(0).ClickAsync();
+        await _spielplan.Menueeintrag("Ergebnis löschen").ClickAsync();
+        await Seite.GetByTestId("Dialog.Primaer").ClickAsync();
+        await Expect(_spielplan.Ergebnisse.First).ToHaveTextAsync("-:-");
+        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await Expect(_spielplan.Ergebnisse).ToHaveTextAsync("-:-");
+
+        // Mannschaft in der Tabelle
+        await _spielplan.RundeWaehlenAsync(VORRUNDE);
+        var name = _spielplan.Tabellenzeilen.First.GetByTestId("Tabelle.Mannschaft");
+        var mannschaft = await name.InnerTextAsync();
+        await name.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await Seite.GetByTestId("Tabelle.Menue").GetByRole(AriaRole.Menuitem).ClickAsync();
+        await Expect(_spielplan.Kopfzeile).ToContainTextAsync($"{mannschaft} · ");
+    }
+
     /// <summary>Liga mit vier Teams, deren erste zwei in eine Liga-Endrunde mit halbiertem Punktevortrag einziehen;
     /// die Endrunde ist vorbelegt. Liefert den Namen des Turniers.</summary>
     private async Task<string> VorUndEndrundeAnlegenAsync()

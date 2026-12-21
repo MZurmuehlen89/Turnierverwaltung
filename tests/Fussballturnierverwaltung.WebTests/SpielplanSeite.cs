@@ -34,6 +34,14 @@ public sealed class SpielplanSeite(IPage seite)
 
     public ILocator Feld(string name) => seite.GetByTestId($"Ergebnis.{name}");
 
+    public ILocator Menue => seite.GetByTestId("Spielplan.Menue");
+
+    public ILocator Menueeintrag(string text) => Menue.GetByRole(AriaRole.Menuitem, new LocatorGetByRoleOptions { Name = text });
+
+    public ILocator ZeilenMenue(int zeile) => Zeilen.Nth(zeile).GetByTestId("Spielplan.ZeilenMenue");
+
+    public ILocator Ergebnisse => Spalte("Ergebnis");
+
     public ILocator Tabellenzeilen => seite.GetByTestId("Tabelle.Zeile");
 
     public ILocator NaechsterSpieltag => seite.GetByTestId("Spielplan.NaechsterSpieltag");

@@ -3,10 +3,12 @@
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
+@inject TurnierReiterAngebot Angebot
 
 @* Spielliste des Web-Spielplans (#803): Kopfzeile, Blättern nach Gruppe und Spieltag und je nach Ansicht die Gesamt-,
    Fokus- oder Mannschaftsliste mit denselben Spalten wie in WinUI. Markiert wird wie in der WinUI-ListView; das zuerst
-   markierte Spiel steht im Formular. Ein gesperrter Blätterknopf ist aria-disabled, damit er den Fokus behält (#802). *@
+   markierte Spiel steht im Formular. Ein gesperrter Blätterknopf ist aria-disabled, damit er den Fokus behält (#802).
+   Das Kontextmenü einer Zeile zeigt dieselben Einträge wie in WinUI (SpielMenue). *@
 @{
     Ableiten();
 }
@@ -52,7 +54,8 @@
 <div class="spielliste @_ansichtKlasse">
     <MarkierListe T="SpielZeile" Kennung="Spielplan.Spiele" Bezeichnung="Spiele" Eintraege="_eintraege" Ziehbar="false"
                   Markierte="_markiert" MarkierteChanged="Markiert" Trennband="_trennband"
-                  AbwaehlenMitEscape="true" Aktiviert="InDasErsteTorfeldAsync">
+                  AbwaehlenMitEscape="true" Aktiviert="InDasErsteTorfeldAsync"
+                  MenueAngefordert="MenueOeffnen" MenueKennung="Spielplan.ZeilenMenue">
         <Kopf>
             @if (ViewModel.IstMannschaftsansicht)
             {
@@ -101,6 +104,12 @@
     </MarkierListe>
 </div>
 
+@if (_menue is not null)
+{
+    <KontextMenue @key="_menueNummer" Kennung="Spielplan.Menue" Bezeichnung="Spiel" Ort="_menue"
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="MenueSchliessenAsync" />
+}
+
 @if (ViewModel.ZeigtKeineMannschaftsSpiele)
 {
     <p class="hinweis mitte" data-testid="Spielplan.Hinweis">Für diese Mannschaft gibt es im Turnier noch keine Spiele.</p>
@@ -115,6 +124,12 @@ else if (_eintraege.Count == 0)
     private IReadOnlyList<SpielZeile> _markiert = [];
     private Func<SpielZeile, string?>? _trennband;
     private string _ansichtKlasse = "";
+    private KontextMenueOrt? _menue;
+    private int _menueNummer;
+    private SpielplanViewModel? _abonniert;
+
+    /// <summary>Ziel der Menüeinträge „Alle Spiele von …“.</summary>
+    [Parameter] public IMannschaftsAnzeige? MannschaftsZiel { get; set; }
 
     protected override int Beobachtungstiefe => 2;
 
@@ -155,6 +170,53 @@ else if (_eintraege.Count == 0)
     // Eingabetaste bzw. Doppelklick; das Feld erscheint womöglich erst, wenn das Spiel geladen ist
     private async Task InDasErsteTorfeldAsync() =>
         await Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)new[] { "[data-testid='Ergebnis.HeimTore']" });
+
+    private void MenueOeffnen(MenueAnfrage<SpielZeile> anfrage)
+    {
+        // Mit ungespeicherter Eingabe zu einem anderen Spiel gehört der Schirm der Rückfrage; die Einträge arbeiteten
+        // sonst auf der alten Auswahl, wenn sie mit „Abbrechen“ stehen bleibt.
+        if (ViewModel.Formular.IsDirty && ViewModel.Formular.SpielId != anfrage.Zeile.Id) return;
+        _menue = new KontextMenueOrt(SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl, Angebot),
+            anfrage.X, anfrage.Y, anfrage.AnkerId);
+        _menueNummer++;
+    }
+
+    // Erst schließen und den Fokus zurückgeben, dann ausführen: Der Befehl setzt ihn womöglich weiter (Torfeld, Dialog)
+    private async Task MenueGewaehltAsync(MenueEintrag eintrag)
+    {
+        await MenueSchliessenAsync();
+        Ablaufprotokoll.Bedienung(eintrag.Text);
+        await AusfuehrenAsync(eintrag.Befehl);
+    }
+
+    private async Task MenueSchliessenAsync()
+    {
+        _menue = null;
+        await Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)new[] { "[data-testid='Spielplan.Spiele']" });
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (ReferenceEquals(_abonniert, ViewModel)) return;
+        Abmelden();
+        _abonniert = ViewModel;
+        _abonniert.ErgebnisEingabeAngefordert += EingabeAngefordert;
+    }
+
+    // „Ergebnis eingeben“: das ViewModel meldet sich, sobald das Formular des Spiels geladen ist
+    private void EingabeAngefordert(object? sender, EventArgs e) => _ = InvokeAsync(InDasErsteTorfeldAsync);
+
+    private void Abmelden()
+    {
+        if (_abonniert is not null) _abonniert.ErgebnisEingabeAngefordert -= EingabeAngefordert;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) Abmelden();
+        base.Dispose(disposing);
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {

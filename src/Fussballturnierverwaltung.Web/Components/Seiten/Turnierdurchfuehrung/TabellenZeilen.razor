@@ -1,6 +1,7 @@
 @using Fussballturnierverwaltung.Application.Tabelle
 @using Fussballturnierverwaltung.Application.Stammdaten
 @using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Eine Tabelle (#803) mit denselben Spalten wie in WinUI; „Vortrag“ nur mit Punkteübernahme, Buchholz nur im
    Schweizer System. Der Balken zeigt die Zone des Rangs, der Punkt das feststehende Ziel (#358). *@
@@ -38,7 +39,8 @@
                         {
                             <Bild Daten="wappen" Groesse="16" />
                         }
-                        <span data-testid="Tabelle.Mannschaft">@eintrag.Mannschaft.Name</span>
+                        <button type="button" class="pt-name" aria-haspopup="menu" data-testid="Tabelle.Mannschaft"
+                                @oncontextmenu="e => MenueAsync(eintrag, e)" @oncontextmenu:preventDefault>@eintrag.Mannschaft.Name</button>
                     </span>
                 </td>
                 <td>@eintrag.Spiele</td>
@@ -83,6 +85,12 @@
     [Parameter] public IReadOnlyList<string> OffenePlaetze { get; set; } = [];
     [Parameter] public bool ZeigtBuchholz { get; set; }
     [Parameter] public bool ZeigtVortrag { get; set; }
+
+    /// <summary>Rechtsklick oder Menütaste auf einer Mannschaft; die Anfrage trägt ihre Id.</summary>
+    [Parameter] public EventCallback<MenueAnfrage<int>> MenueAngefordert { get; set; }
+
+    private Task MenueAsync(TabellenEintrag eintrag, MouseEventArgs e) => MenueAngefordert.InvokeAsync(
+        new MenueAnfrage<int>(eintrag.Mannschaft.Id, [], e.ClientX, e.ClientY, ""));
 
     private static string Zone(ZonenFarbe? farbe) => farbe is { } zone ? $"zone-{zone.ToString().ToLowerInvariant()}" : "";
 }

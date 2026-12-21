@@ -32,7 +32,7 @@
         }
         @if (ViewModel.ZeigtSpielliste)
         {
-            <Spielliste ViewModel="ViewModel" />
+            <Spielliste ViewModel="ViewModel" MannschaftsZiel="MannschaftsZiel" />
             <ErgebnisLeiste ViewModel="ViewModel" />
         }
         else
@@ -44,7 +44,7 @@
     @if (Tabellen.ZeigtTabelle)
     {
         <section class="karte spielplan-tabellen" aria-label="Tabellen">
-            <RundenTabellen ViewModel="Tabellen" />
+            <RundenTabellen ViewModel="Tabellen" MannschaftsZiel="MannschaftsZiel" />
         </section>
     }
 </div>
@@ -57,6 +57,9 @@
     private Beobachtungsgruppe? _tabellenBeobachtung;
 
     [Parameter, EditorRequired] public RundenTabellenViewModel Tabellen { get; set; } = null!;
+
+    /// <summary>Ziel der Mannschaftseinträge in den Kontextmenüs.</summary>
+    [Parameter] public IMannschaftsAnzeige? MannschaftsZiel { get; set; }
 
     // ViewModel, Mannschaftsfilter und Rundenliste; die Spielliste beobachtet selbst.
     protected override int Beobachtungstiefe => 1;

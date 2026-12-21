@@ -34,6 +34,20 @@
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),
 
+        // Kontextmenü (KontextMenue.razor, #803): an den Mauszeiger oder, ohne Maus, unter den Anker setzen, im Fenster
+        // halten und den ersten Eintrag fokussieren.
+        menueOeffnen: (id, x, y, ankerId, eintragId) => {
+            const menue = document.getElementById(id);
+            if (!menue) return;
+            const anker = !x && !y && ankerId ? document.getElementById(ankerId)?.getBoundingClientRect() : null;
+            const links = anker ? anker.left + 48 : x;
+            const oben = anker ? anker.bottom : y;
+            menue.style.left = `${Math.max(4, Math.min(links, window.innerWidth - menue.offsetWidth - 4))}px`;
+            menue.style.top = `${Math.max(4, Math.min(oben, window.innerHeight - menue.offsetHeight - 4))}px`;
+            menue.style.visibility = "visible";
+            document.getElementById(eintragId)?.focus();
+        },
+
         // Vollbild der Ziehung (#802, VollbildKnopf.razor). Lehnt der Browser den Vollbildmodus ab, bleibt die
         // vergrößerte Ansicht ohne Menü; Escape beendet sie dann.
         vollbildEin: async (knopf) => {
@@ -91,6 +105,12 @@
         speichern.click();
     });
 
+    // Menütaste und Umschalt+F10 öffnen in Listen mit eigenem Menü nicht zusätzlich das Menü des Browsers (#803)
+    document.addEventListener("keydown", (ereignis) => {
+        const menueTaste = ereignis.key === "ContextMenu" || (ereignis.shiftKey && ereignis.key === "F10");
+        if (menueTaste && ereignis.target instanceof Element && ereignis.target.matches("[data-menue]")) ereignis.preventDefault();
+    });
+
     // Pfeiltasten in einer Liste wählen nur um, statt zugleich die Seite oder die Liste zu rollen. Blazor erhält das
     // Ereignis trotzdem; welche Taste es auswertet, entscheidet die Komponente.
     // Gleiches für Knopfgruppen (radiogroup) und Reiterleisten (tablist): Die Taste gehört dem Element in der Gruppe.
@@ -101,6 +121,7 @@
         if ((ereignis.target.matches('[role="listbox"]') && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key))
             || (ereignis.target.matches('[role="combobox"]') && ["ArrowUp", "ArrowDown"].includes(ereignis.key))
             || (ereignis.target.matches('[role="grid"][aria-multiselectable]') && ["ArrowUp", "ArrowDown", "Home", "End", " "].includes(ereignis.key))
+            || (ereignis.target.closest(".kontextmenue") !== null && [...pfeile, "Tab"].includes(ereignis.key))
             || (inGruppe && pfeile.includes(ereignis.key))) ereignis.preventDefault();
     });
 

@@ -18,12 +18,17 @@
    Wahlweise (#801): Doppelklick und Eingabetaste lösen „Aktiviert“ aus, und die Zeilen lassen sich in eine andere Liste
    ziehen („ZiehenBeginnt“ meldet die markierten, „AufListeGelegt“ das Ablegen auf der Zielliste; was gezogen ist, merkt
    sich die Seite). Ohne diese Parameter verhält sich die Liste wie bisher. Schaltflächen in einer Zeile stoppen
-   ebenfalls Klick, Doppelklick und Taste. Mit „Zeilenhoehe“ baut eine lange Liste nur die sichtbaren Zeilen. *@
+   ebenfalls Klick, Doppelklick und Taste. Mit „Zeilenhoehe“ baut eine lange Liste nur die sichtbaren Zeilen.
+
+   Mit „MenueAngefordert“ (#803) bekommt jede Zeile ein Kontextmenü: Rechtsklick, der Knopf „⋮“ oder die Menütaste bzw.
+   Umschalt+F10. Eine nicht markierte Zeile wird zuerst allein markiert, wie in der WinUI-ListView; das Menü zeichnet die
+   Seite. *@
 @if (Kopf is not null)
 {
     <div class="markierliste-kopf" aria-hidden="true">@Kopf</div>
 }
-<div role="grid" tabindex="0" class="markierliste" id="@_id" aria-label="@Bezeichnung" aria-multiselectable="true"
+<div role="grid" tabindex="0" class="markierliste @(MenueAngefordert.HasDelegate ? "mit-menue" : null)" id="@_id"
+     data-menue="@(MenueAngefordert.HasDelegate ? "true" : null)" aria-label="@Bezeichnung" aria-multiselectable="true"
      aria-rowcount="@Eintraege.Count" aria-activedescendant="@(_fokus >= 0 && _fokus < Eintraege.Count ? ZeilenId(_fokus) : null)"
      data-testid="@Kennung" data-ablage="@(AufListeGelegt.HasDelegate ? "true" : null)"
      @onkeydown="TasteAsync" @ondrop="AufListeAsync">
@@ -78,6 +83,10 @@
     /// <summary>Escape hebt die Markierung auf (Spielliste, #803).</summary>
     [Parameter] public bool AbwaehlenMitEscape { get; set; }
 
+    /// <summary>Das Kontextmenü einer Zeile ist angefordert; die Markierung ist dann schon angepasst.</summary>
+    [Parameter] public EventCallback<MenueAnfrage<T>> MenueAngefordert { get; set; }
+    [Parameter] public string? MenueKennung { get; set; }
+
     /// <summary>Band über einer Zeile (Abschnittsgrenze); <c>null</c> = keines.</summary>
     [Parameter] public Func<T, string?>? Trennband { get; set; }
     [Parameter] public string? TrennbandKennung { get; set; }
@@ -107,12 +116,21 @@
                     draggable="@(Ziehbar ? "true" : "false")" data-ziehbar="@(Ziehbar ? "true" : null)"
                     data-ablage="@(AufZeileGelegt.HasDelegate ? "true" : null)"
                     @onclick="KlickFuer(i)" @ondblclick="DoppelklickFuer(i)" @ondragstart="ZiehenFuer(i)" @ondragend="ZiehenEndeAsync"
-                    @ondrop="AblegenFuer(i)">
+                    @ondrop="AblegenFuer(i)" @oncontextmenu="RechtsklickFuer(i)"
+                    @oncontextmenu:preventDefault="MenueAngefordert.HasDelegate">
             @if (band is not null)
             {
                 <div role="gridcell" class="trennband" data-testid="@TrennbandKennung">@band</div>
             }
-            <div class="markierliste-zellen">@Zeile(eintrag)</div>
+            <div class="markierliste-zellen">
+                @Zeile(eintrag)
+                @if (MenueAngefordert.HasDelegate)
+                {
+                    <button type="button" class="zeilen-menue" aria-label="Menü" title="Menü" aria-haspopup="menu"
+                            data-testid="@MenueKennung" @onclick="KnopfFuer(i)" @onclick:stopPropagation
+                            @ondblclick:stopPropagation @onkeydown:stopPropagation>⋮</button>
+                }
+            </div>
         </div>;
     }
 #pragma warning restore S138
@@ -209,6 +227,11 @@
     {
         var n = Eintraege.Count;
         if (n == 0) return;
+        if (MenueAngefordert.HasDelegate && (e.Key == "ContextMenu" || (e.ShiftKey && e.Key == "F10")))
+        {
+            await MenueAsync(_fokus, 0, 0);
+            return;
+        }
         if (e.Key == "Enter")
         {
             await AktivierenAsync(_fokus);
@@ -251,6 +274,20 @@
         await MeldenAsync();
     }
 
+    private async Task MenueAsync(int index, double x, double y)
+    {
+        if (!MenueAngefordert.HasDelegate || index < 0 || index >= Eintraege.Count) return;
+        var zeile = Eintraege[index];
+        _fokus = index;
+        if (!_markiert.Contains(zeile))
+        {
+            _markiert = [zeile];
+            _anker = index;
+            await MeldenAsync();
+        }
+        await MenueAngefordert.InvokeAsync(new MenueAnfrage<T>(zeile, MarkierteZeilen(), x, y, ZeilenId(index)));
+    }
+
     // ── Ziehen ────────────────────────────────────────────────────────────────
 
     private async Task ZiehenAsync(int index)
@@ -287,11 +324,17 @@
     private readonly List<Func<DragEventArgs, Task>> _ziehen = [];
     private readonly List<Func<DragEventArgs, Task>> _ablegen = [];
     private readonly List<Func<MouseEventArgs, Task>> _doppelklicks = [];
+    private readonly List<Func<MouseEventArgs, Task>> _rechtsklicks = [];
+    private readonly List<Func<MouseEventArgs, Task>> _knoepfe = [];
 
     private Func<MouseEventArgs, Task> KlickFuer(int i) => Delegat(_klicks, i, zeile => e => KlickAsync(zeile, e));
     private Func<DragEventArgs, Task> ZiehenFuer(int i) => Delegat(_ziehen, i, zeile => _ => ZiehenAsync(zeile));
     private Func<DragEventArgs, Task> AblegenFuer(int i) => Delegat(_ablegen, i, zeile => _ => AblegenAsync(zeile));
     private Func<MouseEventArgs, Task> DoppelklickFuer(int i) => Delegat(_doppelklicks, i, zeile => _ => AktivierenAsync(zeile));
+    private Func<MouseEventArgs, Task> RechtsklickFuer(int i) =>
+        Delegat(_rechtsklicks, i, zeile => e => MenueAsync(zeile, e.ClientX, e.ClientY));
+    // Ohne Mauszeiger (Tastatur auf dem Knopf) sind die Koordinaten 0: Dann öffnet das Menü an der Zeile
+    private Func<MouseEventArgs, Task> KnopfFuer(int i) => Delegat(_knoepfe, i, zeile => e => MenueAsync(zeile, e.ClientX, e.ClientY));
 
     private static TDelegat Delegat<TDelegat>(List<TDelegat> cache, int index, Func<int, TDelegat> erzeugen)
     {
