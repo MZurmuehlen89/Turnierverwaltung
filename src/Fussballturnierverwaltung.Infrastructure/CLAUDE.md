@@ -59,6 +59,10 @@ Gelöschte Einträge gehen über `Detached` nach `Unchanged`: Beim direkten Wech
 
 Tests: `GenericRepositoryRuecknahmeTests`, `RepositoryRuecknahmeTests` (eine neue speichernde Methode dort als Fall ergänzen; verglichen wird über `Objektnetz`), `TurnierLoeschenPostgresTests`.
 
+## Gleichzeitige Eingabe (#663)
+
+Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` lädt, ruft davor `Context.ErgebnisseVergessen(…)` mit demselben Filter wie die Abfrage auf; `SpielErgebnis`-Zeilen werden geändert, nie ersetzt. Tests: `GleichzeitigeEingabePostgresTests`.
+
 ## Zusammengehörende Schritte (#740)
 
 **Zuerst ein einziger Speichervorgang:** EF speichert ihn in einer Transaktion, und die Rücknahme oben reicht. Neue Objekte, die aufeinander verweisen, über die Navigation verknüpfen statt erst die Id abzuwarten (Rückspiel → `Hinspiel`); Ergebnis, Ereignisse und zurückgesetzte Rückspiele speichert `ErgebnisSetzenAsync` zusammen.
