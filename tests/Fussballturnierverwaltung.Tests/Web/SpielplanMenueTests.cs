@@ -112,7 +112,7 @@ public class SpielplanMenueTests
     public async Task UngespeicherteEingabe_AnderesSpiel_ZeigtKeinMenueNebenDerRueckfrage()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var (seite, vm) = await GruppenphaseAsync(kontext);
+        var (seite, _) = await GruppenphaseAsync(kontext);
         await seite.AusloesenAsync(() => Zeile(seite, 0), e => e.Click());
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ergebnis.HeimTore']"), TimeSpan.FromSeconds(10));
         await seite.AusloesenAsync("[data-testid='Ergebnis.HeimTore']", e => e.Input("2"));

@@ -31,28 +31,32 @@
         @if (f.ZeigtEingabe)
         {
             <div class="ergebnis-staende">
-                @Stand("90 MINUTEN", "Tore", f.HeimToreRegulaer, v => f.HeimToreRegulaer = v,
-                    f.AuswaertsToreRegulaer, v => f.AuswaertsToreRegulaer = v)
+                <TorZeile Titel="90 MINUTEN" Art="Tore" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
+                          Heim="@f.HeimToreRegulaer" HeimChanged="v => f.HeimToreRegulaer = v"
+                          Auswaerts="@f.AuswaertsToreRegulaer" AuswaertsChanged="v => f.AuswaertsToreRegulaer = v" />
                 @if (f.VerlaengerungAktiv)
                 {
-                    @Stand("NACH VERLÄNGERUNG", "ToreVerlaengerung", f.HeimToreVerlaengerung, v => f.HeimToreVerlaengerung = v,
-                        f.AuswaertsToreVerlaengerung, v => f.AuswaertsToreVerlaengerung = v)
+                    <TorZeile Titel="NACH VERLÄNGERUNG" Art="ToreVerlaengerung" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
+                              Heim="@f.HeimToreVerlaengerung" HeimChanged="v => f.HeimToreVerlaengerung = v"
+                              Auswaerts="@f.AuswaertsToreVerlaengerung" AuswaertsChanged="v => f.AuswaertsToreVerlaengerung = v" />
                 }
                 @if (f.WiederholungAktiv)
                 {
-                    @Stand("WIEDERHOLUNGSSPIEL", "ToreWiederholung", f.HeimToreWiederholung, v => f.HeimToreWiederholung = v,
-                        f.AuswaertsToreWiederholung, v => f.AuswaertsToreWiederholung = v)
+                    <TorZeile Titel="WIEDERHOLUNGSSPIEL" Art="ToreWiederholung" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
+                              Heim="@f.HeimToreWiederholung" HeimChanged="v => f.HeimToreWiederholung = v"
+                              Auswaerts="@f.AuswaertsToreWiederholung" AuswaertsChanged="v => f.AuswaertsToreWiederholung = v" />
                     @if (f.WiederholungVerlaengerungAktiv)
                     {
-                        @Stand("WDH. N. VERLÄNGERUNG", "ToreWiederholungVerlaengerung",
-                            f.HeimToreWiederholungVerlaengerung, v => f.HeimToreWiederholungVerlaengerung = v,
-                            f.AuswaertsToreWiederholungVerlaengerung, v => f.AuswaertsToreWiederholungVerlaengerung = v)
+                        <TorZeile Titel="WDH. N. VERLÄNGERUNG" Art="ToreWiederholungVerlaengerung" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
+                                  Heim="@f.HeimToreWiederholungVerlaengerung" HeimChanged="v => f.HeimToreWiederholungVerlaengerung = v"
+                                  Auswaerts="@f.AuswaertsToreWiederholungVerlaengerung" AuswaertsChanged="v => f.AuswaertsToreWiederholungVerlaengerung = v" />
                     }
                 }
                 @if (f.ElfmeterAktiv)
                 {
-                    @Stand("ELFMETERSCHIESSEN", "Elfmetertore", f.HeimElfmetertore, v => f.HeimElfmetertore = v,
-                        f.AuswaertsElfmetertore, v => f.AuswaertsElfmetertore = v)
+                    <TorZeile Titel="ELFMETERSCHIESSEN" Art="Elfmetertore" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
+                              Heim="@f.HeimElfmetertore" HeimChanged="v => f.HeimElfmetertore = v"
+                              Auswaerts="@f.AuswaertsElfmetertore" AuswaertsChanged="v => f.AuswaertsElfmetertore = v" />
                 }
                 @if (f.LosAktiv)
                 {
@@ -92,17 +96,6 @@
     private const string LISTE = "[data-testid='Spielplan.Spiele']";
 
     protected override int Beobachtungstiefe => 2;
-
-    private RenderFragment Stand(string titel, string art, string heim, Action<string> heimSetzen,
-        string auswaerts, Action<string> auswaertsSetzen) =>
-        @<div class="tor-zeile">
-            <span class="tor-titel">@titel</span>
-            <TorFeld Kennung="@($"Ergebnis.Heim{art}")" Bezeichnung="@($"{titel}, {ViewModel.Formular.HeimName}")"
-                     Wert="@heim" WertChanged="heimSetzen" />
-            <span aria-hidden="true">:</span>
-            <TorFeld Kennung="@($"Ergebnis.Auswaerts{art}")" Bezeichnung="@($"{titel}, {ViewModel.Formular.AuswaertsName}")"
-                     Wert="@auswaerts" WertChanged="auswaertsSetzen" />
-        </div>;
 
     private async Task SpeichernAsync()
     {

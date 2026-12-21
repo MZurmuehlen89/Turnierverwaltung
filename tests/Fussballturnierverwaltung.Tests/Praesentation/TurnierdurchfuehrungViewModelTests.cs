@@ -70,7 +70,7 @@ public class TurnierdurchfuehrungViewModelTests
         await vm.TurnierWaehlenCommand.ExecuteAsync(null);
 
         umgebung.Dialog.TurnierAuswahlen.Should().Be(1);
-        spielplan.AusgewaehlteSpiel!.Id.Should().Be(spielId, "die Auswahl kann noch abgebrochen werden");
+        spielplan.AusgewaehlteSpiel.Id.Should().Be(spielId, "die Auswahl kann noch abgebrochen werden");
         spielplan.Formular.HeimToreRegulaer.Should().Be(heimtore);
         spielplan.HatUngespeicherteAenderungen.Should().BeFalse();
         spielplan.AusgewaehlteSpiel.HatErgebnis.Should().Be(antwort == UngespeichertAntwort.Speichern);

@@ -124,16 +124,16 @@
             }
             <div class="markierliste-zellen">
                 @Zeile(eintrag)
-                @if (MenueAngefordert.HasDelegate)
-                {
-                    <button type="button" class="zeilen-menue" aria-label="Menü" title="Menü" aria-haspopup="menu"
-                            data-testid="@MenueKennung" @onclick="KnopfFuer(i)" @onclick:stopPropagation
-                            @ondblclick:stopPropagation @onkeydown:stopPropagation>⋮</button>
-                }
+                @MenueKnopf(i)
             </div>
         </div>;
     }
 #pragma warning restore S138
+
+    private RenderFragment? MenueKnopf(int i) => !MenueAngefordert.HasDelegate ? null :
+        @<button type="button" class="zeilen-menue" aria-label="Menü" title="Menü" aria-haspopup="menu"
+                 data-testid="@MenueKennung" @onclick="KnopfFuer(i)" @onclick:stopPropagation
+                 @ondblclick:stopPropagation @onkeydown:stopPropagation>⋮</button>;
 
     private string _id = "";
     private HashSet<T> _markiert = [];
@@ -223,35 +223,40 @@
         await MeldenAsync();
     }
 
-    private async Task TasteAsync(KeyboardEventArgs e)
+    private Task TasteAsync(KeyboardEventArgs e)
+    {
+        if (Eintraege.Count == 0) return Task.CompletedTask;
+        if (IstMenueTaste(e)) return MenueAsync(_fokus, 0, 0);
+        return e.Key switch
+        {
+            "Enter" => AktivierenAsync(_fokus),
+            "Escape" when AbwaehlenMitEscape => AbwaehlenAsync(),
+            " " => FokusZeileUmschaltenAsync(),
+            _ => WandernAsync(e),
+        };
+    }
+
+    private bool IstMenueTaste(KeyboardEventArgs e) =>
+        MenueAngefordert.HasDelegate && (e.Key == "ContextMenu" || (e.ShiftKey && e.Key == "F10"));
+
+    private Task AbwaehlenAsync()
+    {
+        _markiert = [];
+        return MeldenAsync();
+    }
+
+    private Task FokusZeileUmschaltenAsync()
+    {
+        if (_fokus < 0) return Task.CompletedTask;
+        if (!_markiert.Remove(Eintraege[_fokus])) _markiert.Add(Eintraege[_fokus]);
+        _anker = _fokus;
+        return MeldenAsync();
+    }
+
+    // Pfeiltasten, Pos1 und Ende
+    private Task WandernAsync(KeyboardEventArgs e)
     {
         var n = Eintraege.Count;
-        if (n == 0) return;
-        if (MenueAngefordert.HasDelegate && (e.Key == "ContextMenu" || (e.ShiftKey && e.Key == "F10")))
-        {
-            await MenueAsync(_fokus, 0, 0);
-            return;
-        }
-        if (e.Key == "Enter")
-        {
-            await AktivierenAsync(_fokus);
-            return;
-        }
-        if (e.Key == "Escape" && AbwaehlenMitEscape)
-        {
-            _markiert = [];
-            await MeldenAsync();
-            return;
-        }
-        if (e.Key == " ")
-        {
-            if (_fokus < 0) return;
-            if (!_markiert.Remove(Eintraege[_fokus])) _markiert.Add(Eintraege[_fokus]);
-            _anker = _fokus;
-            await MeldenAsync();
-            return;
-        }
-
         var ziel = e.Key switch
         {
             "ArrowDown" => Math.Min(_fokus + 1, n - 1),
@@ -260,18 +265,18 @@
             "End" => n - 1,
             _ => -1,
         };
-        if (ziel < 0) return;
+        if (ziel < 0) return Task.CompletedTask;
 
         _fokus = ziel;
         _sichtbarMachen = true;
-        if (e.CtrlKey) return; // nur der Fokus wandert
+        if (e.CtrlKey) return Task.CompletedTask; // nur der Fokus wandert
         if (e.ShiftKey && _anker >= 0) Bereich(_anker, ziel);
         else
         {
             _markiert = [Eintraege[ziel]];
             _anker = ziel;
         }
-        await MeldenAsync();
+        return MeldenAsync();
     }
 
     private async Task MenueAsync(int index, double x, double y)

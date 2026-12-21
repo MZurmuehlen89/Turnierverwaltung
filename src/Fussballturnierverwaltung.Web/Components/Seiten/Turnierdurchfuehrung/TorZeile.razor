@@ -1,0 +1,22 @@
+﻿@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Ein Spielabschnitt der Ergebnisleiste (#803): Titel und die beiden Torfelder. *@
+<div class="tor-zeile">
+    <span class="tor-titel">@Titel</span>
+    <TorFeld Kennung="@($"Ergebnis.Heim{Art}")" Bezeichnung="@($"{Titel}, {HeimName}")" Wert="@Heim" WertChanged="HeimChanged" />
+    <span aria-hidden="true">:</span>
+    <TorFeld Kennung="@($"Ergebnis.Auswaerts{Art}")" Bezeichnung="@($"{Titel}, {AuswaertsName}")" Wert="@Auswaerts"
+             WertChanged="AuswaertsChanged" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+    /// <summary>Endung der Testkennungen, z. B. „Tore“ oder „Elfmetertore“.</summary>
+    [Parameter, EditorRequired] public string Art { get; set; } = "";
+    [Parameter, EditorRequired] public string HeimName { get; set; } = "";
+    [Parameter, EditorRequired] public string AuswaertsName { get; set; } = "";
+    [Parameter] public string Heim { get; set; } = "";
+    [Parameter] public EventCallback<string> HeimChanged { get; set; }
+    [Parameter] public string Auswaerts { get; set; } = "";
+    [Parameter] public EventCallback<string> AuswaertsChanged { get; set; }
+}

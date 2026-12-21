@@ -70,13 +70,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
                 OnPropertyChanged(nameof(HatVerlierbareEingaben));
         };
 
-        // Aktionen aller Reiter reihen sich hinter Turnier-/Reiterwechsel ein und umgekehrt (#413, #415).
-        AuslosungTab.DbContextSchutz = TabKoordinator.DbContextSchutz;
-        SpielplanUndBaumTab.SpielplanVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
-        SpielplanUndBaumTab.TurnierBaumVm.Tabellen.DbContextSchutz = TabKoordinator.DbContextSchutz;
-        SimulationTab.DbContextSchutz = TabKoordinator.DbContextSchutz;
-        StatistikTab.TabellenVerlauf.DbContextSchutz = TabKoordinator.DbContextSchutz;
-        StatistikTab.MannschaftsVerlauf.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        DbContextSchutzWeitergeben();
 
         // Alle drei Tabs SEQUENZIELL innerhalb EINES Fire-and-Forget-Aufrufs statt eigenständiger
         // (Testfund: paralleles Fire-and-Forget mit DB-Zugriff auf denselben scoped DbContext löste eine
@@ -134,6 +128,17 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
             TabKoordinator.AktiverTabIndex = Array.IndexOf(TabKoordinator.Tabs, SpielplanUndBaumTab);
             _ = SpielplanUndBaumTab.MannschaftsSpieleAnzeigenAsync(mannschaftId);
         };
+    }
+
+    // Aktionen aller Reiter reihen sich hinter Turnier-/Reiterwechsel ein und umgekehrt (#413, #415).
+    private void DbContextSchutzWeitergeben()
+    {
+        AuslosungTab.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        SpielplanUndBaumTab.SpielplanVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        SpielplanUndBaumTab.TurnierBaumVm.Tabellen.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        SimulationTab.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        StatistikTab.TabellenVerlauf.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        StatistikTab.MannschaftsVerlauf.DbContextSchutz = TabKoordinator.DbContextSchutz;
     }
 
     /// <summary>Öffnet den Turnier-Auswahl-Dialog (Precedent: WPF <c>TurnierAuswahlDialog</c>) — Auswahl
