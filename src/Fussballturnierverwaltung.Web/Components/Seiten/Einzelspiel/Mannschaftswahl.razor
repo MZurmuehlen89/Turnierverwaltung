@@ -1,0 +1,19 @@
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Wahl einer Seite des Einzelspiels (#805): Verbandsfilter und darunter die Suche unter seinen Mannschaften. *@
+<fieldset>
+    <legend>@Titel</legend>
+    <AuswahlFeld T="VerbandFilterOption" Bezeichnung="Verband" Kennung="@($"{Kennung}Verband")"
+                 Optionen="Verbaende" Text="o => o.Anzeige" Gewaehlt="Verband" GewaehltChanged="VerbandChanged" />
+    <SuchAuswahl ViewModel="Auswahl" Kennung="@Kennung" Bezeichnung="@($"{Titel}: Mannschaft")"
+                 Platzhalter="Mannschaft suchen …" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<VerbandFilterOption> Verbaende { get; set; } = [];
+    [Parameter] public VerbandFilterOption? Verband { get; set; }
+    [Parameter] public EventCallback<VerbandFilterOption?> VerbandChanged { get; set; }
+    [Parameter, EditorRequired] public MannschaftsfilterViewModel Auswahl { get; set; } = null!;
+}

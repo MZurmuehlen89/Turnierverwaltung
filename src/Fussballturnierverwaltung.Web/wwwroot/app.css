@@ -950,6 +950,23 @@ legend.tor-titel { float: left; }
 @media (max-width: 760px) { .simulation-wahl > * { flex: 1 1 100% !important; max-width: none !important; } }
 .simulation-vorschau { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px; padding: 20px 24px; }
 .vorschau-mannschaft { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+
+/* Seite „Einzelspiel-Simulation“ (#805) */
+.einzelspiel { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; align-items: start; }
+.einzelspiel-wahl { display: flex; flex-direction: column; gap: 12px; }
+.einzelspiel-wahl fieldset { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.einzelspiel-wahl legend { margin-bottom: 4px; padding: 0; font-weight: 500; }
+.einzelspiel-wahl .feld-eingabe { width: 100%; }
+.einzelspiel-tore { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+/* Abstände am Kind statt "gap": die leere Ansage des Siegers soll keinen Platz brauchen */
+.einzelspiel-protokoll { min-width: 0; }
+.einzelspiel-protokoll > :not([role="status"]) { margin: 0 0 12px; }
+.einzelspiel-sieger { width: fit-content; margin: 0 auto 12px; padding: 7px 16px; border: 1px solid var(--mud-palette-success); border-radius: 6px; background: color-mix(in srgb, var(--mud-palette-success) 14%, transparent); font-weight: 600; }
+@media (max-width: 760px) {
+    .einzelspiel { grid-template-columns: minmax(0, 1fr); }
+    .einzelspiel .feld-eingabe, .einzelspiel .mud-button-root,
+    body:has(.einzelspiel, .simulation) .befehlsleiste .mud-button-root { min-height: 44px; }
+}
 .spielbericht-titel { margin: 0; padding-top: 8px; border-top: 1px solid var(--mud-palette-lines-default);
     font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--mud-palette-text-secondary); }
 

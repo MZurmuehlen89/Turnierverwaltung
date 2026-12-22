@@ -29,5 +29,13 @@ public sealed class WebNavigationsMenue : INavigationsMenue
                 NavigationsEintrag.Erstellen<TurnierdurchfuehrungViewModel>(navigation, "Turnierdurchführung", "Turnierdurchfuehrung"),
             ],
         },
+        new()
+        {
+            Titel = "Einzelspiel",
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<EinzelspielSimulationsViewModel>(navigation, "Einzelspiel-Simulation", "EinzelspielSimulation"),
+            ],
+        },
     ];
 }

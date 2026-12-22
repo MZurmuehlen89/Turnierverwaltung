@@ -1,0 +1,22 @@
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Hinspiel-Ergebnis von Hand (#248, #805): vorausgefüllt mit dem aktuellen Stand, auch nach der Simulation. *@
+<fieldset>
+    <legend>Hinspiel-Ergebnis</legend>
+    <div class="einzelspiel-tore">
+        <ZahlFeld Bezeichnung="@(ViewModel.EinzelspielHeim?.Name ?? "Heimtore")" Kennung="Einzelspiel.HinspielHeimTore"
+                  Minimum="0" Wert="ViewModel.HinspielHeimToreEingabe"
+                  WertChanged="t => ViewModel.HinspielHeimToreEingabe = t" />
+        <ZahlFeld Bezeichnung="@(ViewModel.EinzelspielAuswaerts?.Name ?? "Auswärtstore")" Kennung="Einzelspiel.HinspielAuswaertsTore"
+                  Minimum="0" Wert="ViewModel.HinspielAuswaertsToreEingabe"
+                  WertChanged="t => ViewModel.HinspielAuswaertsToreEingabe = t" />
+    </div>
+    <MudButton Variant="Variant.Outlined" data-testid="Einzelspiel.HinspielUebernehmen"
+               Disabled="!ViewModel.HinspielUebernehmenBefehl.CanExecute(null)"
+               OnClick="() => ViewModel.HinspielUebernehmenBefehl.Execute(null)">Übernehmen</MudButton>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public EinzelspielSimulationsViewModel ViewModel { get; set; } = null!;
+}

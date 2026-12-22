@@ -17,6 +17,7 @@ public static class SeitenZuordnung
         [typeof(RanglistenViewModel)] = typeof(RanglistenSeite),
         [typeof(TurnierlisteViewModel)] = typeof(TurniereSeite),
         [typeof(TurnierdurchfuehrungViewModel)] = typeof(TurnierdurchfuehrungSeite),
+        [typeof(EinzelspielSimulationsViewModel)] = typeof(EinzelspielSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

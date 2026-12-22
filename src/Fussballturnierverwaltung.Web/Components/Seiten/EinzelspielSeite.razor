@@ -1,0 +1,91 @@
+@inherits VmKomponente<EinzelspielSimulationsViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using Fussballturnierverwaltung.Web.Components.Seiten.Einzelspiel
+
+@* Seite „Einzelspiel-Simulation“ (#805): links die Wahl, rechts der Spielbericht; mit Rückspiel darüber Gesamtstand und
+   Sieger. Simuliert wird über die Befehlsleiste, gespeichert nichts. Die Logik liegt im
+   EinzelspielSimulationsViewModel, das auch die WinUI-Seite nutzt. *@
+<div class="einzelspiel">
+    <div class="karte einzelspiel-wahl">
+        @if (ViewModel.IstLadend)
+        {
+            <p class="nebentext">Simuliert …</p>
+        }
+        <Mannschaftswahl Titel="Heimteam" Kennung="Einzelspiel.Heim" Verbaende="ViewModel.VerbandFilterOptionen"
+                         Verband="ViewModel.HeimVerbandFilter" VerbandChanged="f => ViewModel.HeimVerbandFilter = f"
+                         Auswahl="ViewModel.HeimAuswahl" />
+        <Mannschaftswahl Titel="Auswärtsteam" Kennung="Einzelspiel.Auswaerts" Verbaende="ViewModel.VerbandFilterOptionen"
+                         Verband="ViewModel.AuswaertsVerbandFilter" VerbandChanged="f => ViewModel.AuswaertsVerbandFilter = f"
+                         Auswahl="ViewModel.AuswaertsAuswahl" />
+        <AuswahlFeld T="Regelwerk" Bezeichnung="Regelwerk" Kennung="Einzelspiel.Regelwerk"
+                     Optionen="ViewModel.AlleRegelwerke" Text="r => r.Name" LeerText="Ohne Regelwerk (kein Tiebreaker)"
+                     Gewaehlt="ViewModel.EinzelspielRegelwerk" GewaehltChanged="ViewModel.RegelwerkWaehlen" />
+        <HakenFeld Bezeichnung="Mit Rückspiel" Kennung="Einzelspiel.MitRueckspiel"
+                   Wert="ViewModel.EinzelspielMitRueckspiel" WertChanged="w => ViewModel.EinzelspielMitRueckspiel = w" />
+        @if (ViewModel.EinzelspielMitRueckspiel)
+        {
+            <HakenFeld Bezeichnung="Auswärtstorregel" Kennung="Einzelspiel.Auswaertstorregel"
+                       Wert="ViewModel.EinzelspielAuswaertstorRegel" WertChanged="w => ViewModel.EinzelspielAuswaertstorRegel = w" />
+            <HinspielEingabe ViewModel="ViewModel" />
+        }
+    </div>
+
+    <div class="einzelspiel-protokoll">
+        @if (ViewModel.ProtokollSpielInfo is { } info)
+        {
+            <p class="nebentext" data-testid="Einzelspiel.Protokoll">Spielprotokoll · @info</p>
+        }
+        @if (ViewModel.Fehlermeldung is { Length: > 0 } fehler)
+        {
+            <p class="fehler-meldung" role="alert" data-testid="Einzelspiel.Fehlermeldung">@fehler</p>
+        }
+        @if (ViewModel is { EinzelspielMitRueckspiel: true, GesamtKopf: { } gesamt })
+        {
+            <div class="karte" data-testid="Einzelspiel.Gesamt"><SpielKopfAnzeige Kopf="gesamt" /></div>
+        }
+        @* Die Region bleibt stehen, damit der Sieger angesagt wird. *@
+        <div role="status">
+            @if (ViewModel is { EinzelspielMitRueckspiel: true, SiegerText: { } sieger })
+            {
+                <p class="einzelspiel-sieger" data-testid="Einzelspiel.Sieger">@sieger</p>
+            }
+        </div>
+        <Spielbericht Spalten="Spalten()" LeerText="@Leertext()" />
+    </div>
+</div>
+
+@code {
+    private string Leertext() => ViewModel.EinzelspielMitRueckspiel
+        ? "Hinspiel oben simulieren oder Ergebnis eintippen und übernehmen."
+        : "Zwei Mannschaften auswählen und auf „Einzelspiel simulieren“ klicken.";
+
+    private IReadOnlyList<SpielberichtSpalte> Spalten() =>
+        ViewModel.EinzelspielMitRueckspiel ? HinUndRueckspiel() : EinSpiel();
+
+    private List<SpielberichtSpalte> EinSpiel()
+    {
+        var spalten = new List<SpielberichtSpalte>();
+        if (ViewModel.Protokoll is { } spiel) spalten.Add(new("Spielbericht.Spiel", spiel));
+        if (ViewModel.ProtokollWiederholung is { } wiederholung) spalten.Add(new("Spielbericht.Wiederholungsspiel", wiederholung));
+        if (ViewModel.ZeigeWiederholungAusstehend) spalten.Add(Ausstehend("Spielbericht.WiederholungsspielAusstehend", "Wiederholungsspiel"));
+        return spalten;
+    }
+
+    private List<SpielberichtSpalte> HinUndRueckspiel()
+    {
+        var spalten = new List<SpielberichtSpalte>();
+        if (ViewModel.HinspielAnsicht is not { } hinspiel) return spalten;
+        spalten.Add(new("Einzelspiel.Hinspiel", hinspiel));
+        spalten.Add(ViewModel.RueckspielAnsicht is { } rueckspiel
+            ? new("Einzelspiel.Rueckspiel", rueckspiel)
+            : Ausstehend("Einzelspiel.RueckspielAusstehend", "Rückspiel"));
+        if (ViewModel.RueckspielWiederholung is { } wiederholung) spalten.Add(new("Einzelspiel.Wiederholungsspiel", wiederholung));
+        if (ViewModel.ZeigeWiederholungAusstehend) spalten.Add(Ausstehend("Einzelspiel.WiederholungsspielAusstehend", "Wiederholungsspiel"));
+        return spalten;
+    }
+
+    private static SpielberichtSpalte Ausstehend(string kennung, string spiel) =>
+        new(kennung, Platzhalter: $"{spiel} steht noch aus — oben „{spiel} simulieren“ klicken.");
+}
