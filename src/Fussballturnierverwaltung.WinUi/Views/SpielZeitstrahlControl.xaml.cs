@@ -118,16 +118,16 @@ public sealed partial class SpielZeitstrahlControl : UserControl
 
     private void Neuzeichnen()
     {
-        var zeilen = (Ereignisse as IEnumerable<EinzelspielEreignisZeile>)?.ToList() ?? [];
+        var bild = ZeitstrahlBild.Aus(Ereignisse as IEnumerable<EinzelspielEreignisZeile> ?? []);
 
         KuerzelAnzeigen();
 
         double breite = Zeichenflaeche.ActualWidth;
-        var layout = new ZeitstrahlLayout(breite, HatVerlaengerung(zeilen));
+        var layout = new ZeitstrahlLayout(breite, bild.MitVerlaengerung);
 
         SegmenteSetzen(layout);
-        MarkerZeichnen(zeilen, breite, layout);
-        ElfmeterAnzeigen(zeilen);
+        MarkerZeichnen(bild, breite, layout);
+        ElfmeterAnzeigen(bild);
     }
 
     private void KuerzelAnzeigen()
@@ -138,12 +138,6 @@ public sealed partial class SpielZeitstrahlControl : UserControl
             ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // Verlängerung fand statt, sobald ein Abschnittstrenner jenseits der 90. Minute existiert
-    // (HALBZEIT VERLÄNGERUNG/ENDE VERLÄNGERUNG, siehe Zeitleiste.Aufbau.SchwellenPruefen) —
-    // unabhängig davon, ob in der Verlängerung selbst ein Ereignis fiel.
-    private static bool HatVerlaengerung(List<EinzelspielEreignisZeile> zeilen) =>
-        zeilen.Any(z => z.IstTrenner && z.MinuteWert > 90);
-
     // Segment-Spalten: Segment, Lücke, Segment, … — nicht benötigte Verlängerungsspalten auf 0
     private void SegmenteSetzen(ZeitstrahlLayout layout)
     {
@@ -152,24 +146,25 @@ public sealed partial class SpielZeitstrahlControl : UserControl
             spalten[i].Width = new GridLength(layout.SpaltenBreite(i));
     }
 
-    private void MarkerZeichnen(List<EinzelspielEreignisZeile> zeilen, double breite, ZeitstrahlLayout layout)
+    private void MarkerZeichnen(ZeitstrahlBild bild, double breite, ZeitstrahlLayout layout)
     {
         MarkerFlaeche.Children.Clear();
         if (breite <= 0) return;
 
         double auswaertsTop = Zeichenflaeche.Height - MARKER_GROESSE;
-        // #361: Taktikwechsel stehen nur im Spielbericht – auf dem kompakten Zeitstrahl wären sie Marker ohne Symbol.
-        foreach (var zeile in zeilen.Where(z => !z.IstTrenner && !z.IstElfmeterschuss && !z.IstTaktikwechsel))
+        foreach (var eintrag in bild.Marker)
         {
-            var marker = MarkerErzeugen(zeile);
+            var zeile = eintrag.Zeile;
+            var marker = MarkerErzeugen(eintrag);
             Canvas.SetLeft(marker, layout.XFuerMinute(zeile.MinuteWert) - MARKER_GROESSE / 2);
             Canvas.SetTop(marker, zeile.IstHeimSeite ? 0 : auswaertsTop);
             MarkerFlaeche.Children.Add(marker);
         }
     }
 
-    private ZeitstrahlMarker MarkerErzeugen(EinzelspielEreignisZeile zeile)
+    private ZeitstrahlMarker MarkerErzeugen(ZeitstrahlEintrag eintrag)
     {
+        var zeile = eintrag.Zeile;
         var marker = new ZeitstrahlMarker
         {
             Content = zeile,
@@ -179,21 +174,18 @@ public sealed partial class SpielZeitstrahlControl : UserControl
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
-        string detail = zeile.Detail is null ? "" : $" {zeile.Detail}";
-        string beschreibung = $"{zeile.Minute} {zeile.Art}{detail} – {zeile.Seite}";
-        ToolTipService.SetToolTip(marker, beschreibung);
+        ToolTipService.SetToolTip(marker, eintrag.Beschreibung);
         AutomationProperties.SetAutomationId(marker, zeile.IstHeimSeite ? "Zeitstrahl.HeimMarker" : "Zeitstrahl.AuswaertsMarker");
         AutomationProperties.SetName(marker, zeile.Art);
-        AutomationProperties.SetHelpText(marker, beschreibung);
+        AutomationProperties.SetHelpText(marker, eintrag.Beschreibung);
         return marker;
     }
 
-    private void ElfmeterAnzeigen(List<EinzelspielEreignisZeile> zeilen)
+    private void ElfmeterAnzeigen(ZeitstrahlBild bild)
     {
-        var schuesse = zeilen.Where(z => z.IstElfmeterschuss).OrderBy(z => z.MinuteWert).ToList();
-        HeimElfmeter.ItemsSource      = schuesse.Where(z => z.IstHeimSeite).Select(z => new ElfmeterPunkt(z.IstTor)).ToList();
-        AuswaertsElfmeter.ItemsSource = schuesse.Where(z => !z.IstHeimSeite).Select(z => new ElfmeterPunkt(z.IstTor)).ToList();
-        ElfmeterBereich.Visibility    = schuesse.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HeimElfmeter.ItemsSource      = bild.HeimElfmeter.Select(treffer => new ElfmeterPunkt(treffer)).ToList();
+        AuswaertsElfmeter.ItemsSource = bild.AuswaertsElfmeter.Select(treffer => new ElfmeterPunkt(treffer)).ToList();
+        ElfmeterBereich.Visibility    = bild.HatElfmeter ? Visibility.Visible : Visibility.Collapsed;
     }
 }
 
