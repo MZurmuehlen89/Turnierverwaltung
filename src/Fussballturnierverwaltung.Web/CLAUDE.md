@@ -74,8 +74,8 @@ die Klasse an `<html>`, Escape und das Ende der Ziehung beenden es. **Fallstrick
 verteilt das Feld auf die Argumente (Kovarianz zu `params object[]`): `(object)feld` übergeben.
 
 **Spielplan (#803):** `SpielplanReiter` = Rundenfilter, `Spielliste`, `ErgebnisLeiste`, `RundenTabellen`/`TabellenZeilen`. Die
-Sitzung hat keine Reiter Simulation und Statistik (`TurnierReiterAngebot`); deren Befehle und Menüeinträge bieten die
-ViewModels dann nicht an (#805, #806). Tastatur: Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
+Sitzung hat keinen Reiter Statistik (`TurnierReiterAngebot`); dessen Befehle und Menüeinträge bieten die ViewModels dann
+nicht an (#806). Tastatur: Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
 `TorFeld` meldet jede Eingabe sofort (wie WinUI), sonst bliebe „Speichern“ bis zum Verlassen gesperrt.
 
 - **Liste ohne eigene Rollhöhe:** Die Seite rollt, die Ergebnisleiste klebt unten (`scroll-margin` je Zeile hält die
@@ -97,6 +97,11 @@ ViewModels dann nicht an (#805, #806). Tastatur: Strg+S drückt den Knopf mit `d
 diesen Wrapper nie ein Attribut, sonst ginge der Zoom beim nächsten Rendern verloren; neu eingepasst wird nur bei anderem
 Turnier, anderer Baumgröße oder Fenstergröße. `GesamtKnoten`/`LinkeSpalteKnoten` liefern je Aufruf neue Listen: einmal
 je Rendern holen. Die Rundenwahl der Spielliste blättert den Baum nicht.
+
+**Simulation und Einzelspiel (#805):** Der Spielbericht besteht aus den Bausteinen in `Components/Anzeige/` (`Spielbericht`
+= Spalten aus Karten und Platzhaltern, `SpielKopfAnzeige`, `Zeitstrahl`, Zeitleiste als Liste); Reiter `SimulationReiter`
+und `Seiten/EinzelspielSeite` zeigen nur, was ihre ViewModels liefern. Ein neues Ergebnis wird über einen **dauerhaft
+vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit (5 Abfragen, rund 5 ms).
 
 ## CSS
 
