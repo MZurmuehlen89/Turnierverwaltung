@@ -101,7 +101,8 @@ je Rendern holen. Die Rundenwahl der Spielliste blättert den Baum nicht.
 **Simulation und Einzelspiel (#805):** Der Spielbericht besteht aus den Bausteinen in `Components/Anzeige/` (`Spielbericht`
 = Spalten aus Karten und Platzhaltern, `SpielKopfAnzeige`, `Zeitstrahl`, Zeitleiste als Liste); Reiter `SimulationReiter`
 und `Seiten/EinzelspielSeite` zeigen nur, was ihre ViewModels liefern. Ein neues Ergebnis wird über einen **dauerhaft
-vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit (5 Abfragen, rund 5 ms).
+vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit: ohne gewählte Runde
+5 Abfragen (rund 5 ms), mit gewähltem Spiel dazu die Spielliste der Runde und der Bericht.
 
 ## CSS
 

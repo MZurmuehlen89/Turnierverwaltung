@@ -101,6 +101,30 @@ public sealed class SimulationMessungTests(WebServer server, ChromiumBrowser bro
         await spielplan.BereitAsync();
     }
 
+    // Der Reiter Simulation behält Runde und Spiel und lädt beides bei jedem Reiterwechsel mit. Verglichen wird mit
+    // Messung_Reiterwechsel desselben Baus, bei dem dort nichts gewählt ist.
+    [Fact(Skip = MessungAktiv.GRUND, SkipWhen = nameof(NichtAktiv), SkipType = typeof(SimulationMessungTests))]
+    public async Task Messung_ReiterwechselNachSpielverlauf()
+    {
+        await using var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, "simn");
+        var seite = sitzung.Seite;
+        await seite.SetViewportSizeAsync(1920, 1080);
+        var spielplan = new SpielplanSeite(seite);
+        await MessLiga.AuslosenAsync(seite);
+        await LigaSpielenAsync(seite, spielplan);
+        var heim = await spielplan.Spalte("Heim").First.InnerTextAsync();
+        await spielplan.Zeilen.First.ClickAsync();
+        await BerichtMessenAsync(seite, "HeimName", heim, seite.GetByTestId("Befehlsleiste.SpielverlaufAnsehen"));
+        await spielplan.OeffnenAsync();
+        await spielplan.RundeWaehlenAsync(MessLiga.LIGA);
+
+        List<double> wechseln = [];
+        for (var lauf = 0; lauf < LAEUFE; lauf++)
+            wechseln.Add(await ReiterwechselAsync(seite, spielplan));
+
+        Bericht("reiterwechsel-offen", Messhilfe.Zeile("Reiterwechsel zum Spielplan, Spielverlauf geöffnet", wechseln));
+    }
+
     private static async Task<double> ReiterwechselAsync(IPage seite, SpielplanSeite spielplan)
     {
         await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Auslosung").ClickAsync();

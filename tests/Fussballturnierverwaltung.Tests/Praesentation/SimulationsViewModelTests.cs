@@ -38,7 +38,7 @@ public class SimulationsViewModelTests
     {
         var spiele = await umgebung.Kontext.Spiele
             .Include(s => s.HeimMannschaft).Include(s => s.AuswaertsMannschaft)
-            .Where(s => s.TurnierRunde!.Name == GRUPPENPHASE)
+            .Where(s => s.TurnierRunde.Name == GRUPPENPHASE)
             .OrderBy(s => s.Spielnummer).Take(2).ToListAsync();
         var simulation = umgebung.Erzeugen<SimulationsService>();
         if (auchVorher) await simulation.SpielSimulierenAsync(spiele[0].Id);
