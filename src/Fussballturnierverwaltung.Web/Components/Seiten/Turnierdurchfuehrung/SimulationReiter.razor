@@ -1,0 +1,59 @@
+@inherits VmKomponente<SimulationsViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Reiter „Simulation“ (#805): Runde und Spiel wählen, darunter die Vorschau oder der Spielbericht. Simulieren und
+   Löschen stehen in der Befehlsleiste. Die Logik liegt im SimulationsViewModel, das auch die WinUI-Ansicht nutzt. *@
+<div class="simulation">
+    <div class="karte simulation-wahl">
+        <AuswahlFeld T="TurnierRunde" Bezeichnung="Runde" Kennung="Simulation.Runde" Optionen="ViewModel.Runden"
+                     Text="r => r.Name" Gewaehlt="ViewModel.AusgewaehlteRunde"
+                     GewaehltChanged="r => ViewModel.AusgewaehlteRunde = r" />
+        @if (ViewModel.HatRunde)
+        {
+            <AuswahlFeld T="SpielZeile" Bezeichnung="Spiel" Kennung="Simulation.Spiel" Optionen="ViewModel.Spiele"
+                         Text="SpielText" Gewaehlt="ViewModel.AusgewaehlteSpiel"
+                         GewaehltChanged="s => ViewModel.AusgewaehlteSpiel = s" />
+        }
+    </div>
+    @if (ViewModel.Fehlermeldung is { Length: > 0 } fehler)
+    {
+        <p class="fehler-meldung" role="alert" data-testid="Simulation.Fehler">@fehler</p>
+    }
+    @* Beim Sprung aus dem Spielplan blitzten sonst der alte Bericht und die Vorschau des neuen Spiels auf. *@
+    @if (ViewModel.IstVorauswahlLadend)
+    {
+        <p class="hinweis mitte" data-testid="Simulation.Laedt">Lädt …</p>
+    }
+    else if (ViewModel is { ZeigeVorschauKarte: true, AusgewaehlteSpiel: { } spiel })
+    {
+        <div class="karte simulation-vorschau" data-testid="Simulation.Vorschau">
+            <span class="vorschau-mannschaft"><Bild Daten="spiel.HeimWappen" Ersatz="🏳" Groesse="40" />@spiel.HeimName</span>
+            <span class="nebentext">vs</span>
+            <span class="vorschau-mannschaft">@spiel.AuswaertsName<Bild Daten="spiel.AuswaertsWappen" Ersatz="🏳" Groesse="40" /></span>
+        </div>
+    }
+    <Spielbericht Spalten="Spalten()" LeerText="@Leertext()" />
+</div>
+
+@code {
+    private const string LEERTEXT =
+        "Spiel auswählen und auf „Turnierspiel simulieren“ klicken — oder über Spielplan → „Spielverlauf ansehen“ springen.";
+
+    // Das ViewModel und seine Listen; die Listeneinträge ändern sich nicht.
+    protected override int Beobachtungstiefe => 1;
+
+    private static string SpielText(SpielZeile spiel) => $"{spiel.HeimName} – {spiel.AuswaertsName} {spiel.ErgebnisText}".TrimEnd();
+
+    private string Leertext() => !ViewModel.IstVorauswahlLadend && ViewModel.ZeigeLeerZustand ? LEERTEXT : "";
+
+    private IReadOnlyList<SpielberichtSpalte> Spalten()
+    {
+        var spalten = new List<SpielberichtSpalte>();
+        if (ViewModel.IstVorauswahlLadend) return spalten;
+        if (ViewModel.Protokoll is { } spiel) spalten.Add(new("Spielbericht.Spiel", spiel));
+        if (ViewModel.ProtokollWiederholung is { } wiederholung) spalten.Add(new("Spielbericht.Wiederholungsspiel", wiederholung));
+        return spalten;
+    }
+}

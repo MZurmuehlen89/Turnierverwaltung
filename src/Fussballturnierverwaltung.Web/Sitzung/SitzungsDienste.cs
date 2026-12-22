@@ -24,8 +24,8 @@ public static class SitzungsDienste
 
     public static IServiceCollection AddSitzungsdienste(this IServiceCollection services)
     {
-        // Simulation (#805) und Statistik (#806) gibt es im Web noch nicht.
-        services.AddSingleton(new TurnierReiterAngebot(Simulation: false, Statistik: false));
+        // Die Statistik (#806) gibt es im Web noch nicht.
+        services.AddSingleton(new TurnierReiterAngebot(Simulation: true, Statistik: false));
         services.AddScoped<SitzungsKontext>();
         services.AddScoped<SitzungsScopeFabrik>();
         services.AddScoped<SitzungsAblauf>();

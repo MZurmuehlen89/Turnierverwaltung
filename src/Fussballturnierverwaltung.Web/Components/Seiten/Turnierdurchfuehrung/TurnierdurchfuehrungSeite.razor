@@ -2,9 +2,10 @@
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using MudBlazor
+@inject IJSRuntime Js
 
-@* Turnierdurchführung (#801, #803) mit den Reitern Auslosung und Spielplan; Simulation und Statistik folgen (#805, #806),
-   der Turnierbaum mit #804. Die Logik liegt im TurnierdurchfuehrungViewModel und in den ViewModels der Reiter, die auch
+@* Turnierdurchführung (#801, #803) mit den Reitern Auslosung, Spielplan (samt Turnierbaum, #804) und Simulation (#805);
+   die Statistik folgt (#806). Die Logik liegt im TurnierdurchfuehrungViewModel und in den ViewModels der Reiter, die auch
    die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
 <div class="turnierwahl">
     <span class="nebentext">Turnier</span>
@@ -23,6 +24,10 @@
     {
         <section class="karte"><Platzhalter /></section>
     }
+    else if (ViewModel.TabKoordinator.BestaetigterTabIndex == SIMULATION)
+    {
+        <SimulationReiter ViewModel="ViewModel.SimulationTab" />
+    }
     else if (ViewModel.TabKoordinator.BestaetigterTabIndex == 1)
     {
         <TurnierFortschritt ViewModel="ViewModel.SpielplanUndBaumTab" />
@@ -36,10 +41,22 @@
 
 @code {
     private const string REITER = "Turnierdurchfuehrung.Reiter";
+    private const int SIMULATION = 2;
 
-    private static readonly string[] _titel = ["Auslosung", "Spielplan"];
-    private static readonly string[] _kennungen = ["Auslosung", "Spielplan"];
+    private static readonly string[] _titel = ["Auslosung", "Spielplan", "Simulation"];
+    private static readonly string[] _kennungen = ["Auslosung", "Spielplan", "Simulation"];
+    private int _gezeigterReiter;
 
     // Nur die eigenen Angaben und der Koordinator; die Reiter beobachten ihre ViewModels selbst.
     protected override int Beobachtungstiefe => 1;
+
+    // Ein Sprung aus dem Spielplan („Ausführlich simulieren“, „Spielverlauf ansehen“) entfernt den Auslöser: Der Fokus
+    // gehört dann auf den neuen Reiter. Beim Klick auf den Reiter steht er dort schon.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var reiter = ViewModel.TabKoordinator.BestaetigterTabIndex;
+        if (reiter == _gezeigterReiter) return;
+        _gezeigterReiter = reiter;
+        if (reiter == SIMULATION) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", Reiter.TabId(REITER, reiter));
+    }
 }

@@ -941,6 +941,15 @@ legend.tor-titel { float: left; }
 .spielbericht-leer { margin: 48px auto; max-width: 340px; text-align: center; color: var(--mud-palette-text-secondary); }
 .spielbericht-platzhalter { color: var(--mud-palette-text-secondary); }
 .spielbericht-karte { display: flex; flex-direction: column; gap: 10px; }
+
+/* Reiter „Simulation“ (#805) */
+.simulation { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.simulation-wahl { display: flex; flex-wrap: wrap; gap: 12px; }
+.simulation-wahl > :first-child { flex: 0 1 220px; }
+.simulation-wahl > :last-child:not(:first-child) { flex: 1 1 320px; max-width: 520px; }
+@media (max-width: 760px) { .simulation-wahl > * { flex: 1 1 100% !important; max-width: none !important; } }
+.simulation-vorschau { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px; padding: 20px 24px; }
+.vorschau-mannschaft { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .spielbericht-titel { margin: 0; padding-top: 8px; border-top: 1px solid var(--mud-palette-lines-default);
     font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--mud-palette-text-secondary); }
 

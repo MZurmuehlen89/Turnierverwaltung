@@ -16,7 +16,7 @@ public class SpielplanMenueTests
     private const string KNOEPFE = "[data-testid='Spielplan.ZeilenMenue']";
 
     [Fact]
-    public async Task Rechtsklick_WaehltDieZeile_UndZeigtDasMenueOhneSimulationsUndStatistikEintraege()
+    public async Task Rechtsklick_WaehltDieZeile_UndZeigtDasMenueOhneStatistikEintraege()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await GruppenphaseAsync(kontext);
@@ -24,7 +24,8 @@ public class SpielplanMenueTests
         await seite.AusloesenAsync(() => Zeile(seite, 1), e => e.ContextMenu());
 
         Eintraege(seite).Should().Equal(
-            "Ergebnis eingeben", "Simulieren", "Ergebnis löschen (noch kein Ergebnis)",
+            "Ergebnis eingeben", "Simulieren", "Ausführlich simulieren …", "Spielverlauf ansehen (noch kein Ergebnis)",
+            "Ergebnis löschen (noch kein Ergebnis)",
             $"Alle Spiele von {vm.Formular.HeimName}", $"Alle Spiele von {vm.Formular.AuswaertsName}");
         Zeile(seite, 1).GetAttribute("aria-selected").Should().Be("true");
         Eintrag(seite, "Ergebnis löschen").GetAttribute("aria-disabled").Should().Be("true");

@@ -182,7 +182,8 @@ public class TurnierbaumAnsichtTests
 
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='TurnierBaum.Menue'] [role='menuitem']")
             .Select(e => e.TextContent.Trim())
-            .Should().Equal("Im Spielplan zeigen", "Alle Spiele von Team 1", "Alle Spiele von Team 2"));
+            .Should().Equal("Im Spielplan zeigen", "Ausführlich simulieren …", "Spielverlauf ansehen (noch kein Ergebnis)",
+                "Alle Spiele von Team 1", "Alle Spiele von Team 2"));
     }
 
     [Theory]

@@ -2,11 +2,7 @@
    bleibt stehen und wechselt nur ihren Text, deshalb gehört die Komponente auch im Leerzustand ins Markup. *@
 <div class="spielbericht">
     <p class="nur-vorlesen" role="status">@Ansage()</p>
-    @if (Spalten.Count == 0)
-    {
-        <p class="spielbericht-leer">@LeerText</p>
-    }
-    else
+    @if (Spalten.Count > 0)
     {
         <div class="spielbericht-spalten" data-spalten="@Spalten.Count">
             @foreach (var spalte in Spalten)
@@ -21,6 +17,10 @@
                 }
             }
         </div>
+    }
+    else if (LeerText.Length > 0)
+    {
+        <p class="spielbericht-leer">@LeerText</p>
     }
 </div>
 

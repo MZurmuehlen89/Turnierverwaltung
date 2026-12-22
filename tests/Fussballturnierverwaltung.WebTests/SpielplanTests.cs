@@ -239,9 +239,9 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
         await Expect(_spielplan.Zeilen).ToHaveCountAsync(6);
 
-        // Rechtsklick: Simulation und Statistik fehlen im Web noch; „Ergebnis eingeben“ setzt den Cursor ins Torfeld
+        // Rechtsklick: die Statistik fehlt im Web noch; „Ergebnis eingeben“ setzt den Cursor ins Torfeld
         await _spielplan.Zeilen.First.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
-        await Expect(_spielplan.Menue.GetByRole(AriaRole.Menuitem)).ToHaveCountAsync(5);
+        await Expect(_spielplan.Menue.GetByRole(AriaRole.Menuitem)).ToHaveCountAsync(7);
         await Expect(_spielplan.Menueeintrag("Ergebnis löschen (noch kein Ergebnis)")).ToBeDisabledAsync();
         await _spielplan.Menueeintrag("Ergebnis eingeben").ClickAsync();
         await Expect(_spielplan.Feld("HeimTore")).ToBeFocusedAsync();
@@ -254,7 +254,7 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(_spielplan.Spalte("Status")).ToHaveTextAsync(Enumerable.Repeat("Fertig", 6).ToArray());
         await _spielplan.RundeWaehlenAsync(ENDRUNDE);
         await _spielplan.ZeilenMenue(0).ClickAsync();
-        await _spielplan.Menueeintrag("Simulieren").ClickAsync();
+        await _spielplan.Menue.GetByRole(AriaRole.Menuitem, new LocatorGetByRoleOptions { Name = "Simulieren", Exact = true }).ClickAsync();
         await Expect(_spielplan.Spalte("Status")).ToHaveTextAsync("Fertig");
 
         // Menütaste: Löschen nennt die Folgerunde; abgelehnt bleibt alles
@@ -263,8 +263,7 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await _spielplan.Zeilen.First.ClickAsync();
         await _spielplan.Liste.PressAsync("Shift+F10");
         await Expect(_spielplan.Menueeintrag("Ergebnis ändern")).ToBeFocusedAsync();
-        await Seite.Keyboard.PressAsync("ArrowDown");
-        await Seite.Keyboard.PressAsync("ArrowDown");
+        for (var i = 0; i < 4; i++) await Seite.Keyboard.PressAsync("ArrowDown");
         await Expect(_spielplan.Menueeintrag("Ergebnis löschen")).ToBeFocusedAsync();
         await Seite.Keyboard.PressAsync("Enter");
         await Expect(_auslosung.Dialog).ToContainTextAsync("in Folgerunden");
