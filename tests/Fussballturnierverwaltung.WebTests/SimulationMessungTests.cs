@@ -10,8 +10,10 @@ namespace Fussballturnierverwaltung.WebTests;
 /// <summary>Messungen zur Simulation (K12 aus #805), Median aus fünf Läufen: „Spielverlauf ansehen“ in einer gespielten
 /// Liga mit 380 Spielen (≤ 1 s), „Einzelspiel simulieren“ (≤ 300 ms) und der Reiterwechsel zum Spielplan (höchstens 20 %
 /// langsamer als vor #805). Dessen Mediane streuen zwischen zwei Läufen bis zum Doppelten, eine feste Grenze taugt nicht:
-/// alten und neuen Stand im Wechsel messen, den alten über <c>TURNIERVERWALTUNG_WEBTEST_APP</c> mit einer Web.dll aus
-/// 1c355f4e (nur <c>--filter-method "*Messung_Reiterwechsel"</c>, die anderen Wege gibt es dort nicht). Aufruf:
+/// alten (1c355f4e) und neuen Stand im Wechsel messen, <b>beide gleich gebaut</b>: je ein eigener Worktree, je
+/// <c>dotnet build src/Fussballturnierverwaltung.Web -c Release</c>, gewählt über <c>TURNIERVERWALTUNG_WEBTEST_APP</c>
+/// (nur <c>--filter-method "*Messung_Reiterwechsel"</c>, die anderen Wege gibt es im alten Stand nicht). Gegen die
+/// Web.dll im Quellbaum gemessen war derselbe neue Stand rund 80 ms langsamer. Aufruf:
 /// <code>$env:WEBTESTS_MESSUNG='1'; dotnet test --project tests/Fussballturnierverwaltung.WebTests -c Release --filter-class "*SimulationMessungTests"</code>
 /// Die Ergebnisse stehen in <c>TestResults/webtest/messung-simulation-*.txt</c>.</summary>
 public sealed class SimulationMessungTests(WebServer server, ChromiumBrowser browser)
