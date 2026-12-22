@@ -1,7 +1,9 @@
+@using Fussballturnierverwaltung.Application.Simulation
+
 @* Spielbericht (#302, #247, #805): die Karten nebeneinander oder untereinander, sonst der Leertext. Die Ansage-Region
    bleibt stehen und wechselt nur ihren Text, deshalb gehört die Komponente auch im Leerzustand ins Markup. *@
 <div class="spielbericht">
-    <p class="nur-vorlesen" role="status">@Ansage()</p>
+    <p class="nur-vorlesen" role="status">@_ansage</p>
     @if (Spalten.Count > 0)
     {
         <div class="spielbericht-spalten" data-spalten="@Spalten.Count">
@@ -28,10 +30,22 @@
     [Parameter] public IReadOnlyList<SpielberichtSpalte> Spalten { get; set; } = [];
     [Parameter, EditorRequired] public string LeerText { get; set; } = "";
 
-    // Das neueste Ergebnis steht in der letzten Karte.
-    private string Ansage()
+    private SpielBeinAnsicht? _angesagt;
+    private string _ansage = "";
+
+    // Das neueste Ergebnis steht in der letzten Karte. Jede Simulation liefert eine neue Ansicht; gleicht ihr Text dem
+    // vorigen, hängt ein geschütztes Leerzeichen an (oder fällt weg), sonst sagte der Screenreader nichts.
+    protected override void OnParametersSet()
     {
-        if (Spalten.LastOrDefault(s => s.Ansicht is not null)?.Ansicht?.Kopf is not { } kopf) return "";
+        var neueste = Spalten.LastOrDefault(s => s.Ansicht is not null)?.Ansicht;
+        if (ReferenceEquals(neueste, _angesagt)) return;
+        _angesagt = neueste;
+        var text = neueste is null ? "" : Text(neueste.Kopf);
+        _ansage = text.Length > 0 && text == _ansage ? text + '\u00a0' : text;
+    }
+
+    private static string Text(SpielKopf kopf)
+    {
         var kontext = kopf.Kontext is null ? "" : $"{kopf.Kontext}: ";
         var entscheidung = kopf.Entscheidung is null ? "" : $", {kopf.Entscheidung}";
         return $"{kontext}{kopf.HeimName} gegen {kopf.AuswaertsName} {kopf.Score}{entscheidung}";

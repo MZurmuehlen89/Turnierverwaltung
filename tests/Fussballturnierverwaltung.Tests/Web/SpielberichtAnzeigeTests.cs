@@ -195,6 +195,30 @@ public class SpielberichtAnzeigeTests
         region.TextContent.Should().Be("Pokal · Finale: Nordheim gegen Südheim 2:1, nach Verlängerung");
     }
 
+    // Zweimal 1:0 derselben Paarung: Ohne Änderung am Text bliebe der Screenreader beim zweiten Mal stumm.
+    [Fact]
+    public async Task GleichesErgebnisEinerNeuenSimulation_AendertDenAnsagetext()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var erster = new SpielBeinAnsicht(Kopf(), []);
+        var bericht = kontext.Render<Spielbericht>(p => p.Add(b => b.LeerText, "leer"));
+        var region = bericht.Find("[role='status']");
+        void Zeigen(SpielBeinAnsicht ansicht) =>
+            bericht.Render(p => p.Add(b => b.Spalten, [new SpielberichtSpalte(KARTE, ansicht)]));
+
+        Zeigen(erster);
+        var angesagt = region.TextContent;
+        Zeigen(erster);
+        region.TextContent.Should().Be(angesagt, "bloßes Neuzeichnen ist kein neues Ergebnis");
+
+        Zeigen(new SpielBeinAnsicht(Kopf(), []));
+        var erneut = region.TextContent;
+        erneut.Should().NotBe(angesagt).And.StartWith(angesagt);
+
+        Zeigen(new SpielBeinAnsicht(Kopf(), []));
+        region.TextContent.Should().Be(angesagt, "beim dritten Mal wechselt er zurück");
+    }
+
     // ── Testdaten ─────────────────────────────────────────────────────────
 
     private static SpielKopf Kopf() => new(
