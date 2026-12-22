@@ -91,6 +91,13 @@ ViewModels dann nicht an (#805, #806). Tastatur: Strg+S drückt den Knopf mit `d
 - **Fallstrick Tests:** Ein Klick in die Liste, solange nach dem Reiterwechsel noch geladen wird, geht verloren (das
   Neuladen hebt die Auswahl auf): erst auf Ladezustand „Bereit“ warten (`SpielplanSeite.BereitAsync`).
 
+**Turnierbaum (#804):** `TurnierbaumAnsicht` steht im Reiter Spielplan, ab 1680 px neben der Spielliste, darunter unter ihr
+(schmal: Umschalter „Spiele | Turnierbaum“). Die Lage der Karten rechnen ViewModel und `GesamtbaumBild` wie für WinUI.
+**Der Zoom lebt nur im Browser** (CSS `zoom` am Wrapper `.baum-gesamt-zoom`, `turnierverwaltung.js`): Blazor schreibt an
+diesen Wrapper nie ein Attribut, sonst ginge der Zoom beim nächsten Rendern verloren; neu eingepasst wird nur bei anderem
+Turnier, anderer Baumgröße oder Fenstergröße. `GesamtKnoten`/`LinkeSpalteKnoten` liefern je Aufruf neue Listen: einmal
+je Rendern holen. Die Rundenwahl der Spielliste blättert den Baum nicht.
+
 ## CSS
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist

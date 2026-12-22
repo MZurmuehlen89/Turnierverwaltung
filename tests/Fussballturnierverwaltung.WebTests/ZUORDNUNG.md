@@ -66,7 +66,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `TopfregelTests` | `RundenFelderTests.Topfregel_GesperrtOhneRangliste_DritteRegelBrauchtLaenderRangliste` | Playwright | Sperre ohne Standard-Rangliste und Zusatzfelder der Meister-Regel |
 | `TurnierAblaufTests` | — | Bereich #808 | Kernablauf am Stück: anlegen, auslosen, simulieren, Spielplan und Turnierbaum |
 | `TurnierVonHandAblaufTests` | — | Bereich #808 | Turnier von Hand aufbauen, auslosen und spielen, am Stück |
-| `TurnierbaumPlatzDreiTests` | — | Bereich #804 | Spiel um Platz 3 in der rundenweisen Ansicht |
+| `TurnierbaumPlatzDreiTests` | `TurnierbaumTests.Rundenweise_Blaettern_UndSpielUmPlatzDreiZwischenHalbfinaleUndFinale` | Playwright | gemessene Kartenmitten: Platz 3 mittig zwischen den Halbfinals, Finale auf seiner Höhe, Blättern hin und zurück |
 | `TurnierkopfVonHandTests` | `TurnierkopfTests` | Playwright | Pflichtfelder und Speichern, Feldfehler mit Sprung, Titelverteidiger, Löschen mit Rückfrage, je mit Datenbankprüfung; die Regeln prüft `TurnierkopfViewModelTests`, die Zustände `TurniereSeiteTests` als bUnit-Test |
 | `UebergangsVorschlagTests` | `UebergangsVorschlagTests` | Playwright | dieselben vier Abläufe; Texte und Optionen prüft `UebergangsVorschlagViewModelTests` |
 | `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
