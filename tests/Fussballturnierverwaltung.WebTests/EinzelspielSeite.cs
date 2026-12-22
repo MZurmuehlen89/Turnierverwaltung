@@ -13,6 +13,8 @@ public sealed class EinzelspielSeite(IPage seite)
     /// <summary>Die Karte eines Spiels, mit ihrer vollen Kennung („Spielbericht.Spiel“, „Einzelspiel.Hinspiel“).</summary>
     public ILocator Kopf(string karte, string name) => seite.GetByTestId(karte).GetByTestId($"SpielKopf.{name}");
 
+    public ILocator Karte(string kennung) => seite.GetByTestId(kennung);
+
     public async Task OeffnenAsync()
     {
         await seite.GetByTestId("Navigation.EinzelspielSimulation").ClickAsync();

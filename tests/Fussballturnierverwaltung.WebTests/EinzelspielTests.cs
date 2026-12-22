@@ -86,6 +86,67 @@ public sealed class EinzelspielTests(WebServer server, ChromiumBrowser browser) 
         await Expect(knopf).ToBeDisabledAsync();
     }
 
+    [Fact]
+    public async Task FesterSeed_ZweiSitzungen_LiefernDenselbenBericht()
+    {
+        await using var zweite = await BrowserSitzung.OeffnenAsync(server, browser, "b");
+        var andere = new EinzelspielSeite(zweite.Seite);
+        await andere.OeffnenAsync();
+
+        var bericht = await BerichtAsync(_einzel);
+
+        bericht.Should().ContainEquivalentOf("Anpfiff");
+        (await BerichtAsync(andere)).Should().Be(bericht);
+    }
+
+    [Fact]
+    public async Task NurMitDerTastatur_VonDerWahlUeberDasHinspielBisZumSieger()
+    {
+        await _einzel.Element("Heim").FocusAsync();
+        await TippenUndUebernehmenAsync("Heim", HEIM);
+        await TabAsync(_einzel.Element("AuswaertsVerband"));
+        await TabAsync(_einzel.Element("Auswaerts"));
+        await TippenUndUebernehmenAsync("Auswaerts", "Frankreich");
+        await TabAsync(_einzel.Element("Regelwerk"));
+        await TabAsync(_einzel.Element("MitRueckspiel"));
+        await Seite.Keyboard.PressAsync("Space");
+        await Expect(_einzel.Element("HinspielHeimTore")).ToBeVisibleAsync();
+        await TabAsync(_einzel.Element("Auswaertstorregel"));
+        await TabAsync(_einzel.Element("HinspielHeimTore"));
+        await Seite.Keyboard.TypeAsync("3");
+        await TabAsync(_einzel.Element("HinspielAuswaertsTore"));
+        await Seite.Keyboard.TypeAsync("1");
+        await TabAsync(_einzel.Element("HinspielUebernehmen"));
+        await Seite.Keyboard.PressAsync("Enter");
+        await Expect(_einzel.Kopf("Einzelspiel.Gesamt", "Score")).ToHaveTextAsync("3:1");
+
+        await _einzel.Befehl("RueckspielSimulieren").PressAsync("Enter");
+
+        await Expect(_einzel.Element("Sieger")).ToBeVisibleAsync();
+        await Expect(_einzel.Element("Rueckspiel").GetByRole(AriaRole.List).First).ToBeVisibleAsync();
+    }
+
+    private async Task TippenUndUebernehmenAsync(string feld, string mannschaft)
+    {
+        await Seite.Keyboard.TypeAsync(mannschaft);
+        await Seite.Keyboard.PressAsync("Enter");
+        await Expect(_einzel.Element(feld)).ToHaveValueAsync(mannschaft);
+    }
+
+    private async Task TabAsync(ILocator ziel)
+    {
+        await Seite.Keyboard.PressAsync("Tab");
+        await Expect(ziel).ToBeFocusedAsync();
+    }
+
+    private static async Task<string> BerichtAsync(EinzelspielSeite einzel)
+    {
+        await einzel.WaehlenAsync(HEIM, "Frankreich");
+        await einzel.Befehl("EinzelspielSimulieren").ClickAsync();
+        await Expect(einzel.Kopf(SPIEL, "Score")).ToBeVisibleAsync();
+        return await einzel.Karte(SPIEL).InnerTextAsync();
+    }
+
     private async Task RemisHerbeifuehrenAsync()
     {
         var platzhalter = _einzel.Element("WiederholungsspielAusstehend");
