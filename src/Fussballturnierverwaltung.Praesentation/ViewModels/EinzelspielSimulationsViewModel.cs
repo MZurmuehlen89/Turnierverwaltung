@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Zufall;
@@ -63,6 +64,15 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     [NotifyPropertyChangedFor(nameof(RibbonZusatzGruppen))]
     private Regelwerk? _einzelspielRegelwerk;
 
+    /// <summary>Bewusste Wahl an der Oberfläche, auch „Ohne Regelwerk“ (#805, Web).</summary>
+    public void RegelwerkWaehlen(Regelwerk? regelwerk)
+    {
+        EinzelspielRegelwerk = regelwerk;
+        // Ein leeres Regelwerk hält die Änderungsprüfung für den Zwischenzustand einer ComboBox; hier ist es gewollt,
+        // und ohne Regelwerk gäbe es keinen Knopf für das ausstehende Spiel.
+        if (regelwerk is null && ZeigeWiederholungAusstehend) SpielDavorVerwerfen();
+    }
+
     // #691 E3: der Knopf „Wiederholungsspiel simulieren“ steht nur bei Regelwerken, deren Kette ein Wiederholungsspiel kennt.
     private bool RegelwerkKenntWiederholungsspiel =>
         EinzelspielRegelwerk?.Entscheidungsverfahren.Any(v => v.VerfahrenArt == VerfahrenArt.Wiederholungsspiel) == true;
@@ -96,24 +106,44 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     [NotifyPropertyChangedFor(nameof(AuswaertsMannschaftenGefiltert))]
     private string _auswaertsSuchbegriff = "";
 
+    // #805: Die Web-Oberfläche wählt je Seite über ein Suchfeld mit Vorschlägen aus den Mannschaften des Verbands;
+    // ein anderer Filter lässt die gewählte Mannschaft stehen. WinUI bindet die gefilterten Listen darunter.
+    public MannschaftsfilterViewModel HeimAuswahl { get; } = new(mitAlleOption: false);
+    public MannschaftsfilterViewModel AuswaertsAuswahl { get; } = new(mitAlleOption: false);
+
     partial void OnHeimVerbandFilterChanged(VerbandFilterOption? value)
     {
         if (value is null) HeimVerbandFilter = AllesVerband;
+        else AuswahlFuellen(HeimAuswahl, value);
     }
 
     partial void OnAuswaertsVerbandFilterChanged(VerbandFilterOption? value)
     {
         if (value is null) AuswaertsVerbandFilter = AllesVerband;
+        else AuswahlFuellen(AuswaertsAuswahl, value);
     }
 
-    public IEnumerable<Mannschaft> HeimMannschaftenGefiltert => AlleMannschaften
-        .Where(m => HeimVerbandFilter?.Wert is null || m.Land?.VerbandId == HeimVerbandFilter.Wert.Id)
+    private IEnumerable<Mannschaft> ImVerband(VerbandFilterOption? filter) =>
+        AlleMannschaften.Where(m => filter?.Wert is null || m.Land?.VerbandId == filter.Wert.Id);
+
+    private void AuswahlFuellen(MannschaftsfilterViewModel auswahl, VerbandFilterOption? filter) =>
+        auswahl.TeilnehmerSetzen([.. ImVerband(filter)]);
+
+    private Task MannschaftGewaehlt(MannschaftsOption? option, Action<Mannschaft?> setzen)
+    {
+        setzen(AlleMannschaften.FirstOrDefault(m => m.Id == option?.Id));
+        return Task.CompletedTask;
+    }
+
+    private static MannschaftsOption? Option(Mannschaft? m) =>
+        m is null ? null : new MannschaftsOption(m.Id, m.Name, MannschaftsIcon.Fuer(m));
+
+    public IEnumerable<Mannschaft> HeimMannschaftenGefiltert => ImVerband(HeimVerbandFilter)
         .Where(m => string.IsNullOrWhiteSpace(HeimSuchbegriff)
             || m.Name.Contains(HeimSuchbegriff, StringComparison.OrdinalIgnoreCase)
             || m.Kurzname.Contains(HeimSuchbegriff, StringComparison.OrdinalIgnoreCase));
 
-    public IEnumerable<Mannschaft> AuswaertsMannschaftenGefiltert => AlleMannschaften
-        .Where(m => AuswaertsVerbandFilter?.Wert is null || m.Land?.VerbandId == AuswaertsVerbandFilter.Wert.Id)
+    public IEnumerable<Mannschaft> AuswaertsMannschaftenGefiltert => ImVerband(AuswaertsVerbandFilter)
         .Where(m => string.IsNullOrWhiteSpace(AuswaertsSuchbegriff)
             || m.Name.Contains(AuswaertsSuchbegriff, StringComparison.OrdinalIgnoreCase)
             || m.Kurzname.Contains(AuswaertsSuchbegriff, StringComparison.OrdinalIgnoreCase));
@@ -304,6 +334,8 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         RueckspielSimulierenBefehl = new AsyncRelayCommand(RueckspielSimulierenAsync, () => RueckspielSimulierenKann && !IstLadend);
         HinspielUebernehmenBefehl  = new RelayCommand(HinspielUebernehmen, () => EinzelspielKannSimuliert);
         WiederholungsspielSimulierenBefehl = new AsyncRelayCommand(WiederholungsspielSimulierenAsync, () => ZeigeWiederholungAusstehend && !IstLadend);
+        HeimAuswahl.WahlAngefordert       = option => MannschaftGewaehlt(option, m => EinzelspielHeim = m);
+        AuswaertsAuswahl.WahlAngefordert  = option => MannschaftGewaehlt(option, m => EinzelspielAuswaerts = m);
     }
 
     // ── Initialisierung ───────────────────────────────────────────────────────
@@ -317,6 +349,8 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         foreach (var m in daten.Mannschaften.OrderBy(m => m.Name)) AlleMannschaften.Add(m);
         OnPropertyChanged(nameof(HeimMannschaftenGefiltert));
         OnPropertyChanged(nameof(AuswaertsMannschaftenGefiltert));
+        AuswahlFuellen(HeimAuswahl, HeimVerbandFilter);
+        AuswahlFuellen(AuswaertsAuswahl, AuswaertsVerbandFilter);
 
         AlleRegelwerke.Clear();
         foreach (var r in daten.Regelwerke) AlleRegelwerke.Add(r);
@@ -354,17 +388,28 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     }
 
     // #691 E2: ein ausstehendes Wiederholungsspiel liefe sonst mit alten Teams oder alter Kette.
-    partial void OnEinzelspielHeimChanged(Mannschaft? value) => AusstehendesVerwerfen();
+    partial void OnEinzelspielHeimChanged(Mannschaft? value)
+    {
+        HeimAuswahl.Anzeigen(Option(value));
+        AusstehendesVerwerfen();
+    }
 
-    partial void OnEinzelspielAuswaertsChanged(Mannschaft? value) => AusstehendesVerwerfen();
+    partial void OnEinzelspielAuswaertsChanged(Mannschaft? value)
+    {
+        AuswaertsAuswahl.Anzeigen(Option(value));
+        AusstehendesVerwerfen();
+    }
 
     partial void OnEinzelspielRegelwerkChanged(Regelwerk? value) => AusstehendesVerwerfen();
 
-    // Mit Rückspiel gehen Rückspiel und Ausstehendes, das Hinspiel bleibt; ohne Rückspiel ist das Spiel selbst das erste Spiel.
     private void AusstehendesVerwerfen()
     {
-        if (AusstehendesWiederholungsspiel is null || !AuswahlGeaendert()) return;
+        if (AusstehendesWiederholungsspiel is not null && AuswahlGeaendert()) SpielDavorVerwerfen();
+    }
 
+    // Mit Rückspiel gehen Rückspiel und Ausstehendes, das Hinspiel bleibt; ohne Rückspiel ist das Spiel selbst das erste Spiel.
+    private void SpielDavorVerwerfen()
+    {
         if (!EinzelspielMitRueckspiel)
             LeerProtokoll();
         else if (HinspielErgebnis is { } hinspiel && EinzelspielHeim is { } heim && EinzelspielAuswaerts is { } auswaerts)

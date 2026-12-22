@@ -57,6 +57,38 @@ public class EinzelspielSimulationsViewModelTests
         Knoepfe(seite).Should().NotContain("Befehlsleiste.WiederholungsspielSimulieren", "das Regelwerk kennt keines");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OhneRegelwerk_Gewaehlt_VerwirftDasAusstehendeWiederholungsspiel(bool mitRueckspiel)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung, mitRueckspiel);
+        await BisRemisAsync(seite, mitRueckspiel);
+        var hinspiel = seite.HinspielErgebnis;
+
+        seite.RegelwerkWaehlen(null);
+
+        seite.ZeigeWiederholungAusstehend.Should().BeFalse("es gibt keinen Knopf mehr, der es austrägt");
+        seite.WiederholungsspielSimulierenBefehl.CanExecute(null).Should().BeFalse();
+        seite.RueckspielErgebnis.Should().BeNull();
+        seite.Protokoll.Should().BeNull();
+        seite.HinspielErgebnis.Should().BeSameAs(hinspiel);
+    }
+
+    [Fact]
+    public async Task Regelwerk_KurzzeitigLeer_BehaeltDasAusstehendeWiederholungsspiel()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung, mitRueckspiel: true);
+        await RueckspielBisRemisAsync(seite);
+
+        // Wie eine WinUI-ComboBox, deren Liste neu gesetzt wird
+        seite.EinzelspielRegelwerk = null;
+
+        seite.ZeigeWiederholungAusstehend.Should().BeTrue();
+    }
+
     [Fact]
     public async Task Auswaertstorregel_EinWechsel_VerwirftNurDasRueckspiel()
     {
@@ -101,10 +133,8 @@ public class EinzelspielSimulationsViewModelTests
         using var umgebung = new ViewModelUmgebung();
         var seite = await SeiteAsync(umgebung, mitRueckspiel: false);
 
-        for (int i = 0; i < VERSUCHE && !seite.ZeigeWiederholungAusstehend; i++)
-            await ((IAsyncRelayCommand)seite.EinzelspielFreiBefehl).ExecuteAsync(null);
+        await BisRemisAsync(seite, mitRueckspiel: false);
 
-        seite.ZeigeWiederholungAusstehend.Should().BeTrue("unter so vielen Spielen ist ein Remis");
         seite.ProtokollWiederholung.Should().BeNull();
         seite.WiederholungsspielSimulierenBefehl.CanExecute(null).Should().BeTrue();
 
@@ -132,6 +162,24 @@ public class EinzelspielSimulationsViewModelTests
 
         Hinspiel(seite, "Alpha", "Zebra").HeimUntertitel.Should().Be("Oberliga", "die Liga kommt aus der Pyramide des Landes");
         Hinspiel(seite, "Mitte", "Alpha").HeimUntertitel.Should().Be("AFC", "eine Nationalmannschaft zeigt ihren Verband");
+    }
+
+    [Fact]
+    public async Task Mannschaftsauswahl_JeSeite_FiltertNachVerband_UndBehaeltDieWahl()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(StammdatenAnlegen);
+        var seite = umgebung.Erzeugen<EinzelspielSimulationsViewModel>();
+        await seite.AktivierenAsync();
+        Vorschlaege(seite.HeimAuswahl).Should().Equal(["Alpha", "Mitte", "Zebra"], "ohne „Alle Mannschaften“");
+
+        await seite.HeimAuswahl.BestaetigenAsync(seite.HeimAuswahl.Vorschlaege[0]);
+        seite.HeimVerbandFilter = seite.VerbandFilterOptionen.Single(o => o.Anzeige == "AFC");
+
+        Vorschlaege(seite.HeimAuswahl).Should().Equal("Mitte");
+        Vorschlaege(seite.AuswaertsAuswahl).Should().HaveCount(3, "jede Seite filtert für sich");
+        seite.EinzelspielHeim!.Name.Should().Be("Alpha", "der Filter lässt die Wahl stehen");
+        seite.HeimAuswahl.SuchText.Should().Be("Alpha");
     }
 
     [Fact]
@@ -225,6 +273,21 @@ public class EinzelspielSimulationsViewModelTests
         for (int i = 0; i < VERSUCHE && !seite.ZeigeWiederholungAusstehend; i++)
             await Rueckspiel(seite);
         seite.ZeigeWiederholungAusstehend.Should().BeTrue("unter so vielen Rückspielen ist ein torloses");
+    }
+
+    private static IEnumerable<string> Vorschlaege(MannschaftsfilterViewModel auswahl) =>
+        auswahl.Vorschlaege.Select(o => o.Name);
+
+    private static async Task BisRemisAsync(EinzelspielSimulationsViewModel seite, bool mitRueckspiel)
+    {
+        if (mitRueckspiel)
+        {
+            await RueckspielBisRemisAsync(seite);
+            return;
+        }
+        for (int i = 0; i < VERSUCHE && !seite.ZeigeWiederholungAusstehend; i++)
+            await ((IAsyncRelayCommand)seite.EinzelspielFreiBefehl).ExecuteAsync(null);
+        seite.ZeigeWiederholungAusstehend.Should().BeTrue("unter so vielen Spielen ist ein Remis");
     }
 
     private static IEnumerable<string?> Knoepfe(EinzelspielSimulationsViewModel seite) =>

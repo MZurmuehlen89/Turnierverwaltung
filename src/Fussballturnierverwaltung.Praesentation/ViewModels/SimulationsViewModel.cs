@@ -468,12 +468,14 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
             var spiel = await VorauswahlDatenLadenAsync(instanz, v);
             if (spiel is null) return;
 
-            // Issue #240: reine Ansicht eines bereits simulierten Spiels — kein Neu-Simulieren/
-            // Überschreiben, nur das vorhandene Protokoll laden. Ohne Ergebnis (z. B. Zurücksetzen
-            // zwischen Auslösen und Verarbeiten der Navigation) bleibt es beim Simulieren als Fallback.
-            if (v.NurAnzeigen && spiel.HatErgebnis)
-                await LadeProtokollAsync(spiel.Id);
-            else
+            // Zuerst der Stand des gewählten Spiels: Lehnt der Nutzer das Überschreiben ab, bliebe sonst der Bericht
+            // des zuvor betrachteten Spiels stehen (#805).
+            await BeiSpielAuswahlAsync();
+
+            // Issue #240: reine Ansicht eines bereits simulierten Spiels — kein Neu-Simulieren/Überschreiben.
+            // Ohne Ergebnis (z. B. Zurücksetzen zwischen Auslösen und Verarbeiten der Navigation) bleibt es beim
+            // Simulieren als Fallback.
+            if (!(v.NurAnzeigen && spiel.HatErgebnis))
                 await TurnierSpielSimulierenAsync();
         }
         finally
