@@ -107,6 +107,43 @@ public class EinzelspielSimulationsViewModelTests
         seite.GesamtKopf!.Entscheidung.Should().Be(NACH_HINSPIEL);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AndereMannschaft_VerwirftHinspielUndRueckspiel(bool heimWechselt)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung, mitRueckspiel: true);
+        seite.HinspielHeimToreEingabe = 3;
+        seite.HinspielUebernehmenBefehl.Execute(null);
+        await Rueckspiel(seite);
+
+        var dritte = new Mannschaft { Id = 99, Name = "Dritte" };
+        if (heimWechselt) seite.EinzelspielHeim = dritte;
+        else seite.EinzelspielAuswaerts = dritte;
+
+        (seite.HinspielErgebnis, seite.HinspielAnsicht, seite.RueckspielAnsicht).Should().Be((null, null, null),
+            "die Ergebnisse gehören zur alten Paarung");
+        (seite.GesamtKopf, seite.SiegerText, seite.ProtokollSpielInfo).Should().Be((null, null, null));
+        (seite.HinspielHeimToreEingabe, seite.HinspielAuswaertsToreEingabe).Should().Be((0, 0));
+        seite.RueckspielSimulierenBefehl.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Mannschaft_KurzzeitigLeer_BehaeltDasHinspiel()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung, mitRueckspiel: true);
+        seite.HinspielUebernehmenBefehl.Execute(null);
+        var (hinspiel, heim) = (seite.HinspielErgebnis, seite.EinzelspielHeim);
+
+        // Wie eine WinUI-ComboBox, deren Liste beim Suchen neu gesetzt wird
+        seite.EinzelspielHeim = null;
+        seite.EinzelspielHeim = heim;
+
+        seite.HinspielErgebnis.Should().BeSameAs(hinspiel);
+    }
+
     [Fact]
     public async Task HinUndRueckspiel_NachRemis_StehtDasWiederholungsspielAn()
     {

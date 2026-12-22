@@ -194,6 +194,10 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
 
     // ── Protokoll: mit Rückspiel (#248, zweistufig; #247: Karten nebeneinander) ────────
 
+    // Die Paarung, für die das Hinspiel gilt: Mit einer anderen Mannschaft liefen Gesamtstand und Rückspiel gemischt
+    // (#805). Wie beim Ausstehenden zählt das kurzzeitige null einer ComboBox nicht.
+    private (Mannschaft? Heim, Mannschaft? Auswaerts) _hinspielBei;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RueckspielSimulierenKann))]
     [NotifyPropertyChangedFor(nameof(HatHinspielErgebnis))]
@@ -391,16 +395,29 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     partial void OnEinzelspielHeimChanged(Mannschaft? value)
     {
         HeimAuswahl.Anzeigen(Option(value));
+        FremdesHinspielVerwerfen();
         AusstehendesVerwerfen();
     }
 
     partial void OnEinzelspielAuswaertsChanged(Mannschaft? value)
     {
         AuswaertsAuswahl.Anzeigen(Option(value));
+        FremdesHinspielVerwerfen();
         AusstehendesVerwerfen();
     }
 
     partial void OnEinzelspielRegelwerkChanged(Regelwerk? value) => AusstehendesVerwerfen();
+
+    private void FremdesHinspielVerwerfen()
+    {
+        if (HinspielErgebnis is null) return;
+        if ((EinzelspielHeim is { } heim && heim != _hinspielBei.Heim)
+            || (EinzelspielAuswaerts is { } auswaerts && auswaerts != _hinspielBei.Auswaerts))
+        {
+            LeerHinRueckProtokoll();
+            ProtokollSpielInfo = null;
+        }
+    }
 
     private void AusstehendesVerwerfen()
     {
@@ -577,6 +594,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         var auswaerts = EinzelspielAuswaerts;
 
         HinspielErgebnis = erg;
+        _hinspielBei = (heim, auswaerts);
         RueckspielDatenLeeren(); // ein verändertes Hinspiel macht ein bestehendes Rückspiel ungültig
         HinspielEreignisse.Clear();
 
