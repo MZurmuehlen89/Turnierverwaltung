@@ -1,0 +1,37 @@
+@inherits VmKomponente<TurnierBaumViewModel>
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Turnierbaum im Reiter „Spielplan“ (#804): Kopfzeile mit Blättern und Umschalten, rundenweise Ansicht. Die Logik liegt
+   im TurnierBaumViewModel, das auch die WinUI-Ansicht nutzt; die Tabellen zeigt RundenTabellen. *@
+@if (ViewModel.Fehlermeldung is { Length: > 0 } fehler)
+{
+    <p class="fehler-meldung" role="alert" data-testid="TurnierBaum.Fehler">@fehler</p>
+}
+@if (ViewModel.ZeigtBracketInhalt)
+{
+    <div class="baum-kopf">
+        <span>
+            @if (ViewModel.HatVorherigeRunde)
+            {
+                <button type="button" class="blaettern-knopf" data-testid="TurnierBaum.VorherigeRunde"
+                        @onclick="() => AusfuehrenAsync(ViewModel.VorherigeRundeBefehl)">◀ @ViewModel.VorherigeRundeName</button>
+            }
+        </span>
+        <button type="button" class="blaettern-knopf" data-testid="TurnierBaum.Gesamtuebersicht"
+                @onclick="() => AusfuehrenAsync(ViewModel.GesamtansichtZeigenBefehl)">Gesamtübersicht</button>
+        <span class="baum-kopf-rechts">
+            @if (ViewModel.HatNaechsteRunde)
+            {
+                <button type="button" class="blaettern-knopf" data-testid="TurnierBaum.NaechsteRunde"
+                        @onclick="() => AusfuehrenAsync(ViewModel.NaechsteRundeBefehl)">@ViewModel.NaechsteRundeName ▶</button>
+            }
+        </span>
+    </div>
+    <RundenFensterAnsicht Baum="ViewModel" Gewaehlt="Anklicken" />
+}
+
+@code {
+    protected override int Beobachtungstiefe => 1;
+
+    private Task Anklicken(BracketKnotenAnzeige karte) => AusfuehrenAsync(ViewModel.KnotenAngeklicktBefehl, karte);
+}

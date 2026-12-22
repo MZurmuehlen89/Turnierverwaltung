@@ -1,0 +1,67 @@
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Karte des Turnierbaums (#804), rundenweise (BracketKartenTemplate) oder kompakt (KompaktKartenTemplate) wie in WinUI.
+   Kennungen wie deren AutomationIds. *@
+<button type="button" class="@(Kompakt ? "baum-karte kompakt" : "baum-karte")" data-testid="TurnierBaum.Karte"
+        aria-label="@Name" @onclick="() => Gewaehlt.InvokeAsync(Karte)">
+    @if (!Kompakt && Karte.HatLabel)
+    {
+        <span class="baum-label">@Karte.Label</span>
+    }
+    @if (!Kompakt && Karte.HatDatum)
+    {
+        <span class="baum-datum">@Karte.Datum</span>
+    }
+    @if (Karte.IstFreilos)
+    {
+        <span class="baum-freilos">–</span>
+    }
+    else if (Kompakt)
+    {
+        <span class="baum-paarung">
+            @Mannschaft(Karte.HeimWappen, Karte.HeimName, Karte.HeimIstSieger, "Heim")
+            <span class="baum-tore" data-testid="TurnierBaum.KarteHeimTore">@Karte.HeimScore</span>
+            <small class="baum-kurz">@Karte.EntscheidungKurz</small>
+            @Mannschaft(Karte.AuswaertsWappen, Karte.AuswaertsName, Karte.AuswaertsIstSieger, "Auswaerts")
+            <span class="baum-tore" data-testid="TurnierBaum.KarteAuswaertsTore">@Karte.AuswaertsScore</span>
+        </span>
+    }
+    else
+    {
+        <span class="baum-zeile">
+            @Mannschaft(Karte.HeimWappen, Karte.HeimName, Karte.HeimIstSieger, "Heim")
+            <span class="baum-tore" data-testid="TurnierBaum.KarteHeimTore">@Karte.HeimScore</span>
+        </span>
+        <span class="baum-trenner"><small data-testid="TurnierBaum.KarteDetail">@Karte.ErgebnisDetail</small></span>
+        <span class="baum-zeile">
+            @Mannschaft(Karte.AuswaertsWappen, Karte.AuswaertsName, Karte.AuswaertsIstSieger, "Auswaerts")
+            <span class="baum-tore" data-testid="TurnierBaum.KarteAuswaertsTore">@Karte.AuswaertsScore</span>
+        </span>
+    }
+    @if (!Kompakt && Karte.HatPaarungsText)
+    {
+        <span class="baum-paarungstext">@Karte.PaarungsText</span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public BracketKnotenAnzeige Karte { get; set; } = null!;
+    [Parameter] public bool Kompakt { get; set; }
+    [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+
+    private string Name => Karte.IstFreilos ? "Freilos" : $"{Karte.HeimName} gegen {Karte.AuswaertsName}, {Stand}";
+
+    private string Stand => Karte.HatErgebnis
+        ? $"{Karte.HeimScore}:{Karte.AuswaertsScore} {Karte.ErgebnisDetail}".TrimEnd()
+        : "noch kein Ergebnis";
+
+    private static RenderFragment Mannschaft(byte[]? wappen, string name, bool sieger, string seite) =>
+        @<span class="baum-mannschaft">
+            @if (wappen is { Length: > 0 })
+            {
+                <Bild Daten="wappen" Groesse="16" />
+            }
+            <span class="@(sieger ? "baum-name sieger" : "baum-name")" title="@name"
+                  data-testid="@($"TurnierBaum.Karte{seite}")">@name</span>
+        </span>;
+}

@@ -1,0 +1,26 @@
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Siegerfeld des Turnierbaums (#527, #804): Pokal, Wappen und Name auf goldenem Grund, solange der Sieger offen ist ein
+   gestrichelter Rahmen mit blassem Pokal. *@
+<div class="@(Anzeige.IstEntschieden ? "sieger-feld entschieden" : "sieger-feld")" data-testid="TurnierBaum.Siegerfeld">
+    <svg class="sieger-pokal" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="opacity:@(Anzeige.IstEntschieden ? "1" : ".35")">
+        <path d="M7,4 H17 V9 A5,5 0 0 1 7,9 Z" fill="currentColor" opacity=".2" />
+        <path d="M7,4 H17 V9 A5,5 0 0 1 7,9 Z M7,6 H4 V7.5 A3.5,3.5 0 0 0 7.5,11 M17,6 H20 V7.5 A3.5,3.5 0 0 1 16.5,11 M12,14 V18 M8.5,20 H15.5 M10,18 H14"
+              fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    @if (Anzeige.IstEntschieden)
+    {
+        <span class="sieger-mannschaft">
+            @if (Anzeige.Wappen is { Length: > 0 })
+            {
+                <Bild Daten="Anzeige.Wappen" Groesse="18" />
+            }
+            <strong data-testid="Turnierbaum.Turniersieger">@Anzeige.SiegerName</strong>
+        </span>
+    }
+    <small>@Anzeige.Untertitel</small>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SiegerfeldAnzeige Anzeige { get; set; } = null!;
+}

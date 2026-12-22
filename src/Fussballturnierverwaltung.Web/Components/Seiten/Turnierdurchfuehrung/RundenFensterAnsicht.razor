@@ -1,0 +1,78 @@
+@using System.Globalization
+@using Fussballturnierverwaltung.Application.Turnierbaum
+
+@* Rundenweise Ansicht (#804): zwei benachbarte Runden, die Verbindungslinien laufen im Zwischenraum. Die Karten stehen
+   auf den Mitten, die das ViewModel rechnet (FensterY); die Linien rechnet Verbindungslinien wie in WinUI, hier in einem
+   SVG, das nur den Zwischenraum ausfüllt (x in Prozent) und deshalb bei jeder Kartenbreite passt. *@
+@{
+    var linke = Baum.LinkeSpalteKnoten;
+    var rechte = Baum.RechteSpalteKnoten;
+    var hoehe = Hoehe(linke, rechte);
+}
+<div class="@(Baum.ZeigtZweiteSpalte ? "baum-namen" : "baum-namen einzeln")">
+    <h3 data-testid="TurnierBaum.LinkeSpalteName">@Baum.LinkeSpalteName</h3>
+    @if (Baum.ZeigtZweiteSpalte)
+    {
+        <h3 data-testid="TurnierBaum.RechteSpalteName">@Baum.RechteSpalteName</h3>
+    }
+</div>
+<div class="@(Baum.ZeigtZweiteSpalte ? "baum-fenster" : "baum-fenster einzeln")" style="height:@(Px(hoehe))">
+    <div class="baum-spalte links">@Karten(linke)</div>
+    @if (Baum.ZeigtZweiteSpalte)
+    {
+        <svg class="baum-linien" viewBox="0 0 100 @(Zahl(hoehe))" preserveAspectRatio="none" aria-hidden="true">
+            @foreach (var (von, nach) in Segmente(linke, rechte))
+            {
+                <line x1="@Zahl(von.X)" y1="@Zahl(von.Y)" x2="@Zahl(nach.X)" y2="@Zahl(nach.Y)" />
+            }
+        </svg>
+        <div class="baum-spalte rechts">@Karten(rechte)</div>
+    }
+</div>
+
+@code {
+    private const double SPALTE_LINKS = 0;
+    private const double SPALTE_RECHTS = 100;
+    // Unter der Finalkarte: halbe Karte, Abstand und Siegerfeld (#527)
+    private const double PLATZ_UNTER_FINALE = 200;
+
+    [Parameter, EditorRequired] public TurnierBaumViewModel Baum { get; set; } = null!;
+    [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+
+    private double Hoehe(IReadOnlyList<BracketKnotenAnzeige> linke, IReadOnlyList<BracketKnotenAnzeige> rechte) =>
+        Baum.FinaleKnoten is { } finale && (linke.Contains(finale) || rechte.Contains(finale))
+            ? Math.Max(Baum.FensterCanvasHoehe, finale.FensterY + PLATZ_UNTER_FINALE)
+            : Baum.FensterCanvasHoehe;
+
+    // #567: Vorgänger statt Kindknoten — die Halbfinals münden in das Spiel um Platz 3, dieses ins Finale.
+    private static List<Segment> Segmente(
+        IReadOnlyList<BracketKnotenAnzeige> linke, IReadOnlyList<BracketKnotenAnzeige> rechte)
+    {
+        var linkeJeId = linke.ToDictionary(k => k.Id);
+        Punkt? Kante(int? id) =>
+            id is int wert && linkeJeId.TryGetValue(wert, out var kind) ? new Punkt(SPALTE_LINKS, kind.FensterY) : null;
+
+        return
+        [
+            .. rechte.SelectMany(eltern => Verbindungslinien.ZwischenSpalten(
+                Kante(eltern.Vorgaenger.Links), Kante(eltern.Vorgaenger.Rechts), new Punkt(SPALTE_RECHTS, eltern.FensterY)))
+        ];
+    }
+
+    private RenderFragment Karten(IReadOnlyList<BracketKnotenAnzeige> knoten) =>
+        @<text>
+            @foreach (var karte in knoten)
+            {
+                <div class="baum-platz" style="top:@(Px(karte.FensterY))" @key="karte.Id">
+                    <BaumKarte Karte="karte" Gewaehlt="Gewaehlt" />
+                    @if (ReferenceEquals(karte, Baum.FinaleKnoten) && Baum.Siegerfeld is { } sieger)
+                    {
+                        <div class="baum-sieger"><SiegerFeld Anzeige="sieger" /></div>
+                    }
+                </div>
+            }
+        </text>;
+
+    private static string Zahl(double wert) => wert.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Px(double wert) => Zahl(wert) + "px";
+}
