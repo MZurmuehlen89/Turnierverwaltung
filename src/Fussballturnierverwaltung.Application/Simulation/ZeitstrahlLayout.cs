@@ -17,7 +17,7 @@ public sealed class ZeitstrahlLayout
 
     public ZeitstrahlLayout(double breite, bool mitVerlaengerung)
     {
-        _segmente = mitVerlaengerung ? _segmenteVerlaengerung : _segmenteRegulaer;
+        _segmente = Segmente(mitVerlaengerung);
         double nutzbar = Math.Max(0, breite - (_segmente.Length - 1) * SEGMENT_LUECKE);
         int gesamtMinuten = _segmente[^1].Bis;
         SegmentBreiten = _segmente.Select(s => nutzbar * (s.Bis - s.Von) / gesamtMinuten).ToArray();
@@ -35,17 +35,24 @@ public sealed class ZeitstrahlLayout
 
     public double XFuerMinute(int minute)
     {
-        double start = 0;
-        for (int i = 0; i < _segmente.Length; i++)
-        {
-            var (von, bis) = _segmente[i];
-            if (minute <= bis || i == _segmente.Length - 1)
-            {
-                double anteil = Math.Clamp((double)(minute - von) / (bis - von), 0, 1);
-                return start + anteil * SegmentBreiten[i];
-            }
-            start += SegmentBreiten[i] + SEGMENT_LUECKE;
-        }
-        return start;
+        var (abschnitt, anteil) = Lage(minute, _segmente);
+        double davor = SegmentBreiten.Take(abschnitt).Sum(breite => breite + SEGMENT_LUECKE);
+        return davor + anteil * SegmentBreiten[abschnitt];
+    }
+
+    /// <summary>Abschnitt (ab 0) und Anteil darin (0 bis 1) einer Spielminute, unabhängig von der Breite (#805);
+    /// Minuten außerhalb liegen am Rand.</summary>
+    public static (int Abschnitt, double Anteil) Lage(int minute, bool mitVerlaengerung) =>
+        Lage(minute, Segmente(mitVerlaengerung));
+
+    private static (int Von, int Bis)[] Segmente(bool mitVerlaengerung) =>
+        mitVerlaengerung ? _segmenteVerlaengerung : _segmenteRegulaer;
+
+    private static (int Abschnitt, double Anteil) Lage(int minute, (int Von, int Bis)[] segmente)
+    {
+        int i = 0;
+        while (i < segmente.Length - 1 && minute > segmente[i].Bis) i++;
+        var (von, bis) = segmente[i];
+        return (i, Math.Clamp((double)(minute - von) / (bis - von), 0, 1));
     }
 }

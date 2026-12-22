@@ -37,6 +37,19 @@ public class ZeitstrahlLayoutTests
         layout.XFuerMinute(120).Should().Be(249);  // 216 + 3 + 30
     }
 
+    // #805: die Web-Oberfläche setzt die Marker ohne Pixelbreite in ihren Abschnitt
+    [Theory]
+    [InlineData(-5, false, 0, 0.0)]
+    [InlineData(0, false, 0, 0.0)]
+    [InlineData(45, false, 0, 1.0)]
+    [InlineData(54, false, 1, 0.2)]
+    [InlineData(130, false, 1, 1.0)]
+    [InlineData(90, true, 1, 1.0)]
+    [InlineData(93, true, 2, 0.2)]
+    [InlineData(120, true, 3, 1.0)]
+    public void Lage_NenntAbschnittUndAnteilDarin(int minute, bool mitVerlaengerung, int abschnitt, double anteil) =>
+        ZeitstrahlLayout.Lage(minute, mitVerlaengerung).Should().Be((abschnitt, anteil));
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]

@@ -17,7 +17,8 @@ public sealed record ElfmeterPunkt(bool IstTreffer)
 
 /// <summary>Issue #341 Teil B: kompakter horizontaler Zeitstrahl über die Spieldauer. Liest dieselben
 /// <see cref="EinzelspielEreignisZeile"/>n wie die vertikale Zeitleiste (siehe
-/// <see cref="Zeitleiste.Erstellen"/>) und ergänzt sie als Überblick.</summary>
+/// <see cref="Zeitleiste.Erstellen"/>) und ergänzt sie als Überblick. Was er zeigt, bestimmt
+/// <see cref="ZeitstrahlBild"/> (#805); hier wird nur gezeichnet.</summary>
 public sealed partial class SpielZeitstrahlControl : UserControl
 {
     private const double MARKER_GROESSE = 16;
@@ -126,7 +127,8 @@ public sealed partial class SpielZeitstrahlControl : UserControl
         var layout = new ZeitstrahlLayout(breite, bild.MitVerlaengerung);
 
         SegmenteSetzen(layout);
-        MarkerZeichnen(bild, breite, layout);
+        MarkerFlaeche.Children.Clear();
+        if (breite > 0) MarkerZeichnen(bild, layout);
         ElfmeterAnzeigen(bild);
     }
 
@@ -146,18 +148,14 @@ public sealed partial class SpielZeitstrahlControl : UserControl
             spalten[i].Width = new GridLength(layout.SpaltenBreite(i));
     }
 
-    private void MarkerZeichnen(ZeitstrahlBild bild, double breite, ZeitstrahlLayout layout)
+    private void MarkerZeichnen(ZeitstrahlBild bild, ZeitstrahlLayout layout)
     {
-        MarkerFlaeche.Children.Clear();
-        if (breite <= 0) return;
-
         double auswaertsTop = Zeichenflaeche.Height - MARKER_GROESSE;
         foreach (var eintrag in bild.Marker)
         {
-            var zeile = eintrag.Zeile;
             var marker = MarkerErzeugen(eintrag);
-            Canvas.SetLeft(marker, layout.XFuerMinute(zeile.MinuteWert) - MARKER_GROESSE / 2);
-            Canvas.SetTop(marker, zeile.IstHeimSeite ? 0 : auswaertsTop);
+            Canvas.SetLeft(marker, layout.XFuerMinute(eintrag.Zeile.MinuteWert) - MARKER_GROESSE / 2);
+            Canvas.SetTop(marker, eintrag.Zeile.IstHeimSeite ? 0 : auswaertsTop);
             MarkerFlaeche.Children.Add(marker);
         }
     }
