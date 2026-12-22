@@ -6,6 +6,9 @@
         ereignis.returnValue = "";
     };
 
+    // Offene Gesamtübersichten des Turnierbaums, je Fenster-Id
+    const baeume = new Map();
+
     window.turnierverwaltung = {
         // Ein Jahr gültig, nur für diese Anwendung (Theme je Browser, K9)
         cookieSetzen: (name, wert) => {
@@ -82,6 +85,84 @@
                 if (element && !element.disabled) { element.focus(); return; }
             }
             if (versuche > 0) requestAnimationFrame(() => window.turnierverwaltung.fokusSuchen(selektoren, versuche - 1));
+        },
+
+        // Gesamtübersicht des Turnierbaums (GesamtbaumAnsicht.razor, #804): Zoom und Verschieben bleiben im Browser.
+        // Gemeldet wird nur die Größe des Fensters (mit Rand, damit auftauchende Rollbalken keine Rückkopplung auslösen).
+        baumEinrichten: (id, dotnet, minZoom, maxZoom) => {
+            const fenster = document.getElementById(id);
+            const leiste = document.getElementById(`${id}-leiste`);
+            if (!fenster || !leiste) return;
+            const flaeche = fenster.firstElementChild;
+            const anzeige = leiste.querySelector(".baum-zoom-anzeige");
+            const zoom = () => Number(flaeche.style.zoom) || 1;
+            const setzen = (wert) => {
+                flaeche.style.zoom = String(Math.min(maxZoom, Math.max(minZoom, wert)));
+                anzeige.textContent = `${Math.round(zoom() * 100)} %`;
+            };
+            // Der Punkt unter (x, y) im Fenster bleibt beim Zoomen stehen
+            const zoomen = (faktor, x = fenster.clientWidth / 2, y = fenster.clientHeight / 2) => {
+                const alt = zoom();
+                const links = (fenster.scrollLeft + x) / alt;
+                const oben = (fenster.scrollTop + y) / alt;
+                setzen(alt * faktor);
+                fenster.scrollLeft = links * zoom() - x;
+                fenster.scrollTop = oben * zoom() - y;
+            };
+            fenster.addEventListener("wheel", (ereignis) => {
+                if (!ereignis.ctrlKey) return;
+                ereignis.preventDefault();
+                const rahmen = fenster.getBoundingClientRect();
+                zoomen(ereignis.deltaY < 0 ? 1.1 : 1 / 1.1, ereignis.clientX - rahmen.left, ereignis.clientY - rahmen.top);
+            }, { passive: false });
+            leiste.addEventListener("click", (ereignis) => {
+                const richtung = ereignis.target.closest?.("[data-zoom]")?.dataset.zoom;
+                if (richtung) zoomen(richtung === "+" ? 1.25 : 0.8);
+            });
+            // Ziehen mit der Maus auf freier Fläche; Karten bleiben Knöpfe, am Touchschirm rollt der Finger
+            let start = null;
+            fenster.addEventListener("pointerdown", (ereignis) => {
+                if (ereignis.pointerType !== "mouse" || ereignis.button !== 0 || ereignis.target.closest("button")) return;
+                start = { x: ereignis.clientX, y: ereignis.clientY, links: fenster.scrollLeft, oben: fenster.scrollTop };
+                fenster.setPointerCapture(ereignis.pointerId);
+                fenster.classList.add("zieht");
+                ereignis.preventDefault();
+            });
+            fenster.addEventListener("pointermove", (ereignis) => {
+                if (!start) return;
+                fenster.scrollLeft = start.links - (ereignis.clientX - start.x);
+                fenster.scrollTop = start.oben - (ereignis.clientY - start.y);
+            });
+            const loslassen = () => { start = null; fenster.classList.remove("zieht"); };
+            fenster.addEventListener("pointerup", loslassen);
+            fenster.addEventListener("pointercancel", loslassen);
+
+            let wartend = 0;
+            let groesse = "";
+            const melden = () => {
+                const neu = `${fenster.offsetWidth}x${fenster.offsetHeight}`;
+                if (neu === groesse) return;
+                groesse = neu;
+                dotnet.invokeMethodAsync("FensterGroesse", fenster.offsetWidth, fenster.offsetHeight).catch(() => { });
+            };
+            const beobachter = new ResizeObserver(() => {
+                clearTimeout(wartend);
+                wartend = setTimeout(melden, 100);
+            });
+            beobachter.observe(fenster, { box: "border-box" });
+            melden();
+            baeume.set(id, { setzen, fenster, beobachter });
+        },
+        baumEinpassen: (id, zoom) => {
+            const baum = baeume.get(id);
+            if (!baum) return;
+            baum.setzen(zoom);
+            baum.fenster.scrollLeft = 0;
+            baum.fenster.scrollTop = 0;
+        },
+        baumEntfernen: (id) => {
+            baeume.get(id)?.beobachter.disconnect();
+            baeume.delete(id);
         },
 
         // Meldungsleiste (MeldungsLeiste.razor): Ein Feld in einem eben geöffneten Bereich ist erst nach dem nächsten

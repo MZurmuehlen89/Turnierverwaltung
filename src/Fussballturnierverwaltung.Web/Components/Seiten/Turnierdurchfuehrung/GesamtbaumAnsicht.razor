@@ -1,0 +1,139 @@
+@using System.Globalization
+@using Fussballturnierverwaltung.Application.Turnierbaum
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@* Gesamtübersicht des Turnierbaums (#804) wie in WinUI: Karten, Linien, Spaltenköpfe und Siegerfeld aus GesamtbaumBild.
+   Der Zoom gehört dem Browser (Mausrad, Ziehen, „−“/„+“ laufen nur im JS): Blazor schreibt ihn nie ins Markup, sonst
+   setzte ihn jedes Neuzeichnen zurück. Die Hülle .baum-gesamt-zoom hat deshalb keine Attribute, die sich ändern.
+   Gemessen wird das Fenster im Browser, die Einpassung rechnet GesamtbaumEinpassung. *@
+@{
+    var bild = GesamtbaumBild.Aus(Baum, _streckung);
+}
+<div class="baum-gesamt-leiste" id="@($"{_id}-leiste")">
+    <button type="button" class="blaettern-knopf" data-testid="TurnierBaum.Rundenweise"
+            @onclick="() => Baum.RundenweiseZeigenBefehl.Execute(null)">← Rundenweise</button>
+    <button type="button" class="blaettern-knopf" data-testid="TurnierBaum.AllesAnzeigen"
+            title="Ganzen Turnierbaum ins Fenster einpassen" @onclick="EinpassenAsync">Alles anzeigen</button>
+    <button type="button" class="blaettern-knopf" data-zoom="-" data-testid="TurnierBaum.Verkleinern" aria-label="Verkleinern">−</button>
+    <span class="baum-zoom-anzeige" data-testid="TurnierBaum.Zoom" title="Zoomen mit Strg + Mausrad, verschieben durch Ziehen"></span>
+    <button type="button" class="blaettern-knopf" data-zoom="+" data-testid="TurnierBaum.Vergroessern" aria-label="Vergrößern">+</button>
+</div>
+<div class="baum-gesamt-fenster" id="@_id" tabindex="0" role="region" aria-label="Gesamtübersicht des Turnierbaums"
+     data-testid="TurnierBaum.Gesamtbereich">
+    <div class="baum-gesamt-zoom">
+        <div class="baum-gesamt-flaeche" style="width:@Px(bild.Breite);height:@Px(bild.Hoehe)">
+            <svg class="baum-gesamt-linien" width="@Zahl(bild.Breite)" height="@Zahl(bild.Hoehe)" aria-hidden="true">
+                @foreach (var punkte in bild.Linien)
+                {
+                    <polyline points="@string.Join(' ', punkte.Select(p => $"{Zahl(p.X)},{Zahl(p.Y)}"))" />
+                }
+            </svg>
+            @foreach (var b in bild.Beschriftungen)
+            {
+                <div class="baum-gesamt-beschriftung" style="left:@Px(b.X);top:@Px(b.Y);width:@Px(b.Breite)">@b.Name</div>
+            }
+            @foreach (var karte in bild.Karten)
+            {
+                <div class="baum-gesamt-karte" @key="karte.Knoten.Id" style="left:@Px(karte.X);top:@Px(karte.Oben)">
+                    <BaumKarte Karte="karte.Knoten" Kompakt="true" Gewaehlt="Gewaehlt" />
+                </div>
+            }
+            @if (bild.Siegerfeld is { } sieger)
+            {
+                <div class="baum-gesamt-sieger" style="left:@Px(sieger.X);top:@Px(sieger.Oben)">
+                    <SiegerFeld Anzeige="sieger.Anzeige" />
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly string _id = $"baum-{Guid.NewGuid():N}";
+    private DotNetObjectReference<GesamtbaumAnsicht>? _selbst;
+    private TurnierBaumViewModel? _abonniert;
+    private (double Breite, double Hoehe) _fenster;
+    private (int? Turnier, double Breite, double Hoehe) _eingepasst;
+    private double _streckung = 1.0;
+    private double? _zoomSetzen;
+
+    [Parameter, EditorRequired] public TurnierBaumViewModel Baum { get; set; } = null!;
+    [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_abonniert, Baum)) return;
+        Abmelden();
+        _abonniert = Baum;
+        _abonniert.GesamtbaumNeuBerechnet += NeuBerechnet;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _selbst = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("turnierverwaltung.baumEinrichten", _id, _selbst,
+                GesamtbaumEinpassung.MIN_ZOOM, GesamtbaumEinpassung.MAX_ZOOM);
+        }
+        if (_zoomSetzen is not { } zoom) return;
+        _zoomSetzen = null;
+        await Js.InvokeVoidAsync("turnierverwaltung.baumEinpassen", _id, zoom);
+    }
+
+    /// <summary>Vom Browser gemeldet: beim Öffnen und bei jeder geänderten Fenstergröße.</summary>
+    [JSInvokable]
+    public Task FensterGroesse(double breite, double hoehe) => InvokeAsync(() =>
+    {
+        _fenster = (breite, hoehe);
+        Berechnen();
+        StateHasChanged();
+    });
+
+    private Task EinpassenAsync()
+    {
+        Berechnen();
+        return Task.CompletedTask;
+    }
+
+    private void Berechnen()
+    {
+        if (_fenster.Breite <= 0 || _fenster.Hoehe <= 0 || Baum.GesamtBreite <= 0 || Baum.GesamtHoehe <= 0) return;
+
+        var einpassung = GesamtbaumEinpassung.Berechnen(_fenster, (Baum.GesamtBreite, Baum.GesamtHoehe),
+            TurnierBaumViewModel.GESAMT_KOPF_H, TurnierBaumViewModel.GESAMT_RAND);
+        _streckung = einpassung.Streckung;
+        _zoomSetzen = einpassung.Zoom;
+        _eingepasst = Stand;
+    }
+
+    private (int? Turnier, double Breite, double Hoehe) Stand =>
+        (Baum.AusgewaehlteInstanz?.Id, Baum.GesamtBreite, Baum.GesamtHoehe);
+
+    // Anderes Turnier oder andere Baumgröße: neu einpassen. Nach einem Ergebnis bleiben Zoom und Ausschnitt stehen.
+    private void NeuBerechnet(object? sender, EventArgs e) => _ = InvokeAsync(() =>
+    {
+        if (Stand != _eingepasst) Berechnen();
+        StateHasChanged();
+    });
+
+    private void Abmelden()
+    {
+        if (_abonniert is not null) _abonniert.GesamtbaumNeuBerechnet -= NeuBerechnet;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Abmelden();
+        try
+        {
+            await Js.InvokeVoidAsync("turnierverwaltung.baumEntfernen", _id);
+        }
+        catch (JSDisconnectedException) { /* Sitzung beendet: nichts mehr zu lösen */ }
+        _selbst?.Dispose();
+    }
+
+    private static string Zahl(double wert) => wert.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Px(double wert) => Zahl(wert) + "px";
+}

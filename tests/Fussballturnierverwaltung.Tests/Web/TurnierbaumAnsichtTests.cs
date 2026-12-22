@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
-/// <summary>#804 K1, K2 und K7: Turnierbaum im Web, rundenweise. Die Positionen rechnet das ViewModel (ViewModel-Tests),
+/// <summary>#804 K1, K2, K4, K5 und K7: Turnierbaum im Web. Die Positionen rechnet das ViewModel (ViewModel-Tests),
 /// die gemessenen Kartenmitten prüft Playwright.</summary>
 public class TurnierbaumAnsichtTests
 {
@@ -102,6 +102,51 @@ public class TurnierbaumAnsichtTests
         await seite.InvokeAsync(() => seite.Instance.ViewModel.Fehlermeldung = "Datenbank weg");
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='TurnierBaum.Fehler']").TextContent.Should().Be("Datenbank weg"));
+    }
+
+    [Fact]
+    public async Task Gesamtuebersicht_ZeigtDenGanzenBaum_RundenweiseFuehrtZurueck()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext, dreiRunden: true);
+
+        await seite.AusloesenAsync("[data-testid='TurnierBaum.Gesamtuebersicht']", e => e.Click());
+
+        seite.WaitForAssertion(() => seite.FindAll(KARTEN).Should().HaveCount(7));
+        seite.FindAll(".baum-gesamt-beschriftung").Select(e => e.TextContent)
+            .Should().BeEquivalentTo("Finale", "Viertelfinale", "Viertelfinale", "Halbfinale", "Halbfinale");
+        seite.FindAll("svg.baum-gesamt-linien polyline").Should().NotBeEmpty();
+        seite.Find(".baum-gesamt-sieger").Should().NotBeNull();
+
+        await seite.AusloesenAsync("[data-testid='TurnierBaum.Rundenweise']", e => e.Click());
+
+        seite.WaitForAssertion(() => seite.FindAll(LINKE_SPALTE).Should().ContainSingle());
+    }
+
+    [Fact]
+    public async Task Gesamtuebersicht_PasstNachDerGemeldetenFenstergroesseEin()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+        await seite.AusloesenAsync("[data-testid='TurnierBaum.Gesamtuebersicht']", e => e.Click());
+        var gesamt = seite.FindComponent<GesamtbaumAnsicht>();
+
+        await gesamt.InvokeAsync(() => gesamt.Instance.FensterGroesse(345, 600));
+
+        // Breite 690 → Zoom 0,5; die Zeilen wachsen auf das Dreifache.
+        kontext.JSInterop.VerifyInvoke("turnierverwaltung.baumEinpassen").Arguments[1].Should().Be(0.5);
+    }
+
+    [Fact]
+    public async Task KlickAufEineKarte_VerlaesstDieGesamtuebersicht()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+        await seite.AusloesenAsync("[data-testid='TurnierBaum.Gesamtuebersicht']", e => e.Click());
+
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[0], e => e.Click());
+
+        seite.WaitForAssertion(() => seite.Instance.ViewModel.IstGesamtansicht.Should().BeFalse());
     }
 
     // ── Aufbau ──────────────────────────────────────────────────────────────

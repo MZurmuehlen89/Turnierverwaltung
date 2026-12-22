@@ -9,8 +9,10 @@
     var zeigtBaum = Seite is { ZeigeSplitAnsicht: true } seite
         && (seite.TurnierBaumVm.ZeigtBracketInhalt || seite.TurnierBaumVm.Fehlermeldung is not null);
     var nebenTitel = Tabellen.ZeigtTabelle ? TABELLE : BAUM;
+    // #238: Die Gesamtübersicht nimmt die ganze Seite ein; Rundenliste und Spielliste treten zurück, behalten aber Stand.
+    var gesamt = zeigtBaum && Seite!.ZeigtBaumGesamtansicht;
 }
-@if (Tabellen.ZeigtTabelle || zeigtBaum)
+@if ((Tabellen.ZeigtTabelle || zeigtBaum) && !gesamt)
 {
     <div class="spielplan-ansicht">
         <KnopfGruppe T="string" Kennung="Spielplan.Ansicht" Bezeichnung="Ansicht" Eintraege="@(new[] { SPIELE, nebenTitel })"
@@ -18,7 +20,7 @@
                      EintragKennung="@(a => $"Spielplan.Ansicht.{a}")" Gewaehlt="a => _zeigtNebenspalte = a != SPIELE" />
     </div>
 }
-<div class="zwei-spalten spielplan @((Tabellen.ZeigtTabelle || zeigtBaum) && _zeigtNebenspalte ? "zeigt-tabelle" : "zeigt-spiele")">
+<div class="zwei-spalten spielplan @((Tabellen.ZeigtTabelle || zeigtBaum) && _zeigtNebenspalte ? "zeigt-tabelle" : "zeigt-spiele") @(gesamt ? "baum-gesamt" : null)">
     <section class="karte spielplan-runden" aria-label="Mannschaft und Runden">
         <h2 class="abschnitt">Mannschaft</h2>
         <SuchAuswahl ViewModel="ViewModel.Mannschaftsfilter" Kennung="Spielplan.Mannschaft" Bezeichnung="Mannschaft"

@@ -901,3 +901,32 @@ legend.tor-titel { float: left; }
 .sieger-mannschaft { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mud-palette-text-primary); }
 .dunkel .sieger-feld { color: #E8B84A; }
 .dunkel .sieger-feld.entschieden { border-color: #E8B84A; background: #3A3121; }
+
+/* Gesamtübersicht (#804): nimmt die ganze Seite ein. Zoom und Verschieben macht turnierverwaltung.js. */
+.spielplan.baum-gesamt { grid-template-columns: minmax(0, 1fr); }
+.spielplan.baum-gesamt > :not(.spielplan-baum) { display: none; }
+.spielplan.baum-gesamt > .spielplan-baum { display: flex; grid-column: 1 / -1; }
+.baum-gesamt-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.baum-zoom-anzeige { min-width: 44px; font-size: 12px; text-align: right; opacity: .7; }
+.baum-gesamt-fenster { display: flex; height: max(420px, calc(100vh - 290px)); overflow: auto; cursor: grab; }
+.baum-gesamt-fenster.zieht { cursor: grabbing; user-select: none; }
+.baum-gesamt-zoom { flex: none; margin: 0 auto; }
+.baum-gesamt-flaeche { position: relative; }
+.baum-gesamt-linien { position: absolute; inset: 0; }
+.baum-gesamt-linien polyline { vector-effect: none; }
+.baum-gesamt-beschriftung { position: absolute; overflow: hidden; font-size: 13px; font-weight: 600; text-align: center;
+    text-overflow: ellipsis; white-space: nowrap; }
+.baum-gesamt-karte { position: absolute; width: 190px; height: 52px; }
+.baum-gesamt-sieger { position: absolute; width: 190px; height: 88px; }
+.baum-karte.kompakt { height: 100%; justify-content: center; }
+.baum-karte.kompakt .baum-freilos { padding: 0; font-size: 18px; }
+.baum-paarung { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "heim kurz heimtore" "gast kurz gasttore";
+    align-items: center; column-gap: 6px; padding: 2px 8px; }
+.baum-paarung > :nth-child(1) { grid-area: heim; }
+.baum-paarung > :nth-child(2) { grid-area: heimtore; }
+.baum-paarung > :nth-child(3) { grid-area: kurz; }
+.baum-paarung > :nth-child(4) { grid-area: gast; }
+.baum-paarung > :nth-child(5) { grid-area: gasttore; }
+.baum-paarung .baum-mannschaft { gap: 6px; font-size: 12px; }
+.baum-paarung .baum-tore { font-size: 13px; }
+.baum-kurz { font-size: 9px; opacity: .6; }
