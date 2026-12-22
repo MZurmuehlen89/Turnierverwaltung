@@ -1,4 +1,4 @@
-@using System.Globalization
+@using static Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung.CssMass
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Eine Rundenspalte der rundenweisen Ansicht (#804): Die Karten stehen auf den Mitten, die das ViewModel rechnet
@@ -6,7 +6,7 @@
 <div class="baum-spalte @Seite">
     @foreach (var karte in Knoten)
     {
-        <div class="baum-platz" style="top:@(karte.FensterY.ToString("0.##", CultureInfo.InvariantCulture))px" @key="karte.Id">
+        <div class="baum-platz" style="top:@(Px(karte.FensterY))" @key="karte.Id">
             <BaumKarte Karte="karte" Gewaehlt="Gewaehlt" MenueAngefordert="MenueAngefordert" />
             @if (ReferenceEquals(karte, Baum.FinaleKnoten) && Baum.Siegerfeld is { } sieger)
             {

@@ -57,7 +57,8 @@ else if (ViewModel.ZeigtBracketInhalt)
     private async Task Anklicken(BracketKnotenAnzeige karte)
     {
         await AusfuehrenAsync(ViewModel.KnotenAngeklicktBefehl, karte);
-        await ImSpielplanGewaehlt.InvokeAsync();
+        // Ein Freilos oder eine noch nicht ausgeloste Runde führt nirgendwohin
+        if (karte.TurnierRundeId is not null) await ImSpielplanGewaehlt.InvokeAsync();
     }
 
     private void MenueOeffnen(MenueAnfrage<BracketKnotenAnzeige> anfrage)

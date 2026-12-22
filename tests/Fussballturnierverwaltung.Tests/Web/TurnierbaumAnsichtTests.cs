@@ -195,16 +195,32 @@ public class TurnierbaumAnsichtTests
             .Should().Equal("Hinspiel: Im Spielplan zeigen", "Rückspiel: Im Spielplan zeigen");
     }
 
+    /// <summary>Ein Tipp auf eine Karte ohne Spiel darf schmale Fenster nicht zur Spielliste schalten.</summary>
+    [Fact]
+    public async Task KarteOhneRunde_MeldetNichtImSpielplanGewaehlt()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var gemeldet = 0;
+        var seite = await BaumAsync(kontext, dreiRunden: true, imSpielplan: () => gemeldet++);
+
+        // Links das Viertelfinale ohne Spiele, rechts das ausgeloste Halbfinale
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[0], e => e.Click());
+        gemeldet.Should().Be(0);
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[^1], e => e.Click());
+        seite.WaitForAssertion(() => gemeldet.Should().Be(1));
+    }
+
     // ── Aufbau ──────────────────────────────────────────────────────────────
 
     private static async Task<IRenderedComponent<TurnierbaumAnsicht>> BaumAsync(
-        BunitContext kontext, bool halbfinaleGespielt = false, bool dreiRunden = false)
+        BunitContext kontext, bool halbfinaleGespielt = false, bool dreiRunden = false, Action? imSpielplan = null)
     {
         Anlegen(kontext, ctx => TurnierMitBaum(ctx, dreiRunden));
         if (halbfinaleGespielt) ErgebnisEintragen(kontext, finale: false);
         var vm = kontext.Services.GetRequiredService<SpielplanUndBaumViewModel>();
         await vm.TurnierBaumVm.InstanzSetzenAsync(Instanz(kontext));
-        return kontext.Render<TurnierbaumAnsicht>(p => p.Add(s => s.ViewModel, vm.TurnierBaumVm).Add(s => s.Seite, vm));
+        return kontext.Render<TurnierbaumAnsicht>(p => p.Add(s => s.ViewModel, vm.TurnierBaumVm).Add(s => s.Seite, vm)
+            .Add(s => s.ImSpielplanGewaehlt, () => imSpielplan?.Invoke()));
     }
 
     private static TurnierInstanz Instanz(BunitContext kontext)

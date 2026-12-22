@@ -102,12 +102,18 @@
             };
             // Der Punkt unter (x, y) im Fenster bleibt beim Zoomen stehen
             const zoomen = (faktor, x = fenster.clientWidth / 2, y = fenster.clientHeight / 2) => {
-                const alt = zoom();
-                const links = (fenster.scrollLeft + x) / alt;
-                const oben = (fenster.scrollTop + y) / alt;
+                // Lage der Fläche im Fenster, nicht der Rollstand: Schmalere Bäume stehen mit Rand in der Mitte
+                const lage = () => {
+                    const f = flaeche.getBoundingClientRect(), r = fenster.getBoundingClientRect();
+                    return { x: f.left - r.left, y: f.top - r.top };
+                };
+                const alt = zoom(), vorher = lage();
+                const links = (x - vorher.x) / alt;
+                const oben = (y - vorher.y) / alt;
                 setzen(alt * faktor);
-                fenster.scrollLeft = links * zoom() - x;
-                fenster.scrollTop = oben * zoom() - y;
+                const nachher = lage();
+                fenster.scrollLeft += nachher.x + links * zoom() - x;
+                fenster.scrollTop += nachher.y + oben * zoom() - y;
             };
             fenster.addEventListener("wheel", (ereignis) => {
                 if (!ereignis.ctrlKey) return;
@@ -123,6 +129,9 @@
             let start = null;
             fenster.addEventListener("pointerdown", (ereignis) => {
                 if (ereignis.pointerType !== "mouse" || ereignis.button !== 0 || ereignis.target.closest("button")) return;
+                // Die Rollbalken ziehen selbst
+                const rahmen = fenster.getBoundingClientRect();
+                if (ereignis.clientX - rahmen.left >= fenster.clientWidth || ereignis.clientY - rahmen.top >= fenster.clientHeight) return;
                 start = { x: ereignis.clientX, y: ereignis.clientY, links: fenster.scrollLeft, oben: fenster.scrollTop };
                 fenster.setPointerCapture(ereignis.pointerId);
                 fenster.classList.add("zieht");

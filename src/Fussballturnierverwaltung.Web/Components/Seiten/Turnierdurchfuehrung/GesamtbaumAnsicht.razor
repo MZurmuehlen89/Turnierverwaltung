@@ -1,4 +1,4 @@
-@using System.Globalization
+@using static Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung.CssMass
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Application.Turnierbaum
 @inject IJSRuntime Js
@@ -135,7 +135,4 @@
         catch (JSDisconnectedException) { /* Sitzung beendet: nichts mehr zu lösen */ }
         _selbst?.Dispose();
     }
-
-    private static string Zahl(double wert) => wert.ToString("0.##", CultureInfo.InvariantCulture);
-    private static string Px(double wert) => Zahl(wert) + "px";
 }
