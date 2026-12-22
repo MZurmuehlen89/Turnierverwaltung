@@ -15,22 +15,6 @@ public sealed class SpielplanMessungTests(WebServer server, ChromiumBrowser brow
     private const int LAEUFE = 5;
     private const int SPIELE = 380;
     private const int JE_SPIELTAG = 10;
-    private const string LIGA = "Liga";
-    private const string ENDRUNDE = "Endrunde";
-    private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
-
-    // Bis die Bedingung gilt und der Browser den Stand gezeichnet hat
-    private const string BIS_ERFUELLT = """
-        bedingung => new Promise(fertig => {
-            const erfuellt = new Function('return ' + bedingung);
-            const pruefen = () => {
-                if (window.__t0 && erfuellt())
-                    requestAnimationFrame(() => requestAnimationFrame(() => fertig(performance.now() - window.__t0)));
-                else requestAnimationFrame(pruefen);
-            };
-            pruefen();
-        })
-        """;
 
     private IPage _seite = null!;
     private SpielplanSeite _spielplan = null!;
@@ -42,7 +26,7 @@ public sealed class SpielplanMessungTests(WebServer server, ChromiumBrowser brow
         _seite = sitzung.Seite;
         await _seite.SetViewportSizeAsync(1920, 1080);
         _spielplan = new SpielplanSeite(_seite);
-        await LigaAuslosenAsync();
+        await MessLiga.AuslosenAsync(_seite);
         await _spielplan.OeffnenAsync();
 
         List<double> oeffnen = [], alle = [], waehlen = [], tippen = [];
@@ -65,47 +49,21 @@ public sealed class SpielplanMessungTests(WebServer server, ChromiumBrowser brow
             Messhilfe.Zeile("Tippen bis „Speichern“ aktiv", tippen, 100));
     }
 
-    private async Task LigaAuslosenAsync()
-    {
-        var turniere = new TurniereSeite(_seite);
-        var runden = new RundenReiter(_seite);
-        var auslosung = new AuslosungSeite(_seite);
-        var name = RundenReiter.EindeutigerName();
-
-        await turniere.OeffnenAsync();
-        await runden.TurnierAnlegenAsync(name, 20);
-        await runden.AnlegenAsync(LIGA, LIGA, 20, 2);
-        await _seite.GetByTestId("Runden.MitRueckspiel").CheckAsync();
-        // Die zweite Runde bleibt leer: Von ihr aus wird das Öffnen der Liga gemessen
-        await runden.AnlegenAsync(ENDRUNDE, LIGA, 2, 1);
-        await runden.VorschlaegeUebernehmen.ClickAsync();
-        await Expect(runden.VorschlaegeUebernehmen).ToBeDisabledAsync();
-        await runden.SpeichernAsync();
-
-        await auslosung.OeffnenAsync();
-        await auslosung.TurnierWaehlenAsync(name);
-        await auslosung.AnlegenAsync(LIGA, "Messung");
-        await auslosung.RanglisteWaehlenAsync(RANGLISTE);
-        await auslosung.AutomatischBefuellenAsync();
-        await Expect(auslosung.Zuweisung).ToContainTextAsync("Alle 20 Teams zugewiesen");
-        await auslosung.DurchfuehrenAsync();
-    }
-
     private async Task<double> RundeOeffnenAsync()
     {
-        await _spielplan.RundeWaehlenAsync(ENDRUNDE);
+        await _spielplan.RundeWaehlenAsync(MessLiga.ENDRUNDE);
         await Expect(_spielplan.Zeilen).ToHaveCountAsync(0);
-        return await MessenAsync("click",
-            $"{Anzahl("Spiel.Ergebnis")} === {JE_SPIELTAG} && document.querySelector(\"[data-testid='Hauptfenster.Ladezustand']\").dataset.status === 'Bereit'",
-            () => _spielplan.Runde(LIGA).ClickAsync());
+        return await Messhilfe.MessenAsync(_seite, "click",
+            $"{Messhilfe.Anzahl("Spiel.Ergebnis")} === {JE_SPIELTAG} && document.querySelector(\"[data-testid='Hauptfenster.Ladezustand']\").dataset.status === 'Bereit'",
+            () => _spielplan.Runde(MessLiga.LIGA).ClickAsync());
     }
 
     private async Task<double> AlleSpieltageAsync()
     {
         await _spielplan.BereitAsync();
         // Die lange Liste baut nur die sichtbaren Zeilen; ihre Länge steht in aria-rowcount
-        return await MessenAsync("change",
-            $"document.querySelector(\"[data-testid='Spielplan.Spiele']\").getAttribute('aria-rowcount') === '{SPIELE}' && {Anzahl("Spiel.Ergebnis")} > {JE_SPIELTAG}",
+        return await Messhilfe.MessenAsync(_seite, "change",
+            $"document.querySelector(\"[data-testid='Spielplan.Spiele']\").getAttribute('aria-rowcount') === '{SPIELE}' && {Messhilfe.Anzahl("Spiel.Ergebnis")} > {JE_SPIELTAG}",
             () => _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" }));
     }
 
@@ -113,8 +71,8 @@ public sealed class SpielplanMessungTests(WebServer server, ChromiumBrowser brow
     {
         // Ohne vorherige Wahl, sonst stünde die Leiste schon und die Messung endete sofort
         await Expect(_seite.GetByTestId("Ergebnis.Hinweis")).ToBeVisibleAsync();
-        return await MessenAsync("click",
-            $"{Anzahl("Ergebnis.HeimTore")} === 1 && {Anzahl("Ergebnis.Paarung")} === 1",
+        return await Messhilfe.MessenAsync(_seite, "click",
+            $"{Messhilfe.Anzahl("Ergebnis.HeimTore")} === 1 && {Messhilfe.Anzahl("Ergebnis.Paarung")} === 1",
             () => _spielplan.Zeilen.Nth(zeile).ClickAsync());
     }
 
@@ -123,19 +81,9 @@ public sealed class SpielplanMessungTests(WebServer server, ChromiumBrowser brow
     {
         await Expect(_seite.GetByTestId("Ergebnis.Speichern")).ToBeDisabledAsync();
         await _spielplan.Feld("HeimTore").FocusAsync();
-        return await MessenAsync("keydown",
+        return await Messhilfe.MessenAsync(_seite, "keydown",
             "document.querySelector(\"[data-testid='Ergebnis.Speichern']\").getAttribute('aria-disabled') !== 'true'",
             () => _seite.Keyboard.PressAsync("2"));
-    }
-
-    private static string Anzahl(string kennung) => $"document.querySelectorAll(\"[data-testid='{kennung}']\").length";
-
-    private async Task<double> MessenAsync(string ereignis, string bedingung, Func<Task> ausloesen)
-    {
-        await _seite.EvaluateAsync(Messhilfe.ZEIT_NEHMEN, ereignis);
-        var messung = _seite.EvaluateAsync<double>(BIS_ERFUELLT, bedingung);
-        await ausloesen();
-        return await Messhilfe.Ablauf(messung, bedingung);
     }
 
     public static bool NichtAktiv => !MessungAktiv.Aktiv;
