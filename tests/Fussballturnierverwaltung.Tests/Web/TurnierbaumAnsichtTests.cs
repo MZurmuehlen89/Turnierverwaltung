@@ -140,6 +140,26 @@ public class TurnierbaumAnsichtTests
         kontext.JSInterop.VerifyInvoke("turnierverwaltung.baumEinpassen").Arguments[1].Should().Be(0.5);
     }
 
+    /// <summary>K5: Ein anderes Turnier passt sich neu ein, auch wenn sein Baum gleich groß ist.</summary>
+    [Fact]
+    public async Task Gesamtuebersicht_PasstNachEinemTurnierwechselNeuEin()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+        await seite.AusloesenAsync("[data-testid='TurnierBaum.Gesamtuebersicht']", e => e.Click());
+        var gesamt = seite.FindComponent<GesamtbaumAnsicht>();
+        await gesamt.InvokeAsync(() => gesamt.Instance.FensterGroesse(345, 600));
+
+        Anlegen(kontext, ctx => TurnierMitBaum(ctx, dreiRunden: false));
+        using var scope = kontext.Services.CreateScope();
+        var zweites = scope.ServiceProvider.GetRequiredService<TurnierverwaltungDbContext>()
+            .TurnierInstanzen.Include(i => i.Runden).OrderBy(i => i.Id).Last();
+        await seite.InvokeAsync(() => seite.Instance.ViewModel.InstanzSetzenAsync(zweites));
+
+        seite.WaitForAssertion(() =>
+            kontext.JSInterop.Invocations["turnierverwaltung.baumEinpassen"].Should().HaveCount(2));
+    }
+
     [Fact]
     public async Task KlickAufEineKarte_VerlaesstDieGesamtuebersicht()
     {
