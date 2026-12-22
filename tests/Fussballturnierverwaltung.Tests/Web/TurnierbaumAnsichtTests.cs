@@ -210,12 +210,77 @@ public class TurnierbaumAnsichtTests
         seite.WaitForAssertion(() => gemeldet.Should().Be(1));
     }
 
+    /// <summary>K1: Beschriftung, Datum und bei Hin- und Rückspiel die Einzelergebnisse stehen auf der Karte.</summary>
+    [Fact]
+    public async Task Karte_HinUndRueckspiel_ZeigtBeschriftungDatumUndEinzelergebnisse()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var paarung = new BracketKnotenAnzeige
+        {
+            HeimName = "Team 1", AuswaertsName = "Team 2", HatErgebnis = true, HeimScore = "4", AuswaertsScore = "2",
+            ErgebnisDetail = "n.V.", Label = "HF 1", Datum = "Sa, 10.04.27", PaarungsText = "Hin 1:0 · Rück 3:2"
+        };
+
+        var karte = kontext.Render<BaumKarte>(p => p.Add(k => k.Karte, paarung));
+
+        karte.Find(".baum-label").TextContent.Should().Be("HF 1");
+        karte.Find(".baum-datum").TextContent.Should().Be("Sa, 10.04.27");
+        karte.Find("[data-testid='TurnierBaum.KarteDetail']").TextContent.Should().Be("n.V.");
+        karte.Find(".baum-paarungstext").TextContent.Should().Be("Hin 1:0 · Rück 3:2");
+    }
+
+    /// <summary>K2: Ein Freilos zeigt „–“ und hat kein Menü.</summary>
+    [Fact]
+    public async Task Karte_Freilos_ZeigtStrichOhneMenue()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var gemeldet = 0;
+
+        var karte = kontext.Render<BaumKarte>(p => p.Add(k => k.Karte, new BracketKnotenAnzeige { IstFreilos = true })
+            .Add(k => k.MenueAngefordert, _ => gemeldet++));
+        await karte.AusloesenAsync("button", e => e.ContextMenu());
+
+        karte.Find(".baum-freilos").TextContent.Should().Be("–");
+        karte.Find("button").GetAttribute("aria-label").Should().Be("Freilos");
+        karte.Find("button").HasAttribute("data-menue").Should().BeFalse();
+        gemeldet.Should().Be(0);
+    }
+
+    /// <summary>K2: Ein Turnier mit nur dem Finale zeigt eine Spalte ohne Linien und ohne Blättern.</summary>
+    [Fact]
+    public async Task NurEineRunde_ZeigtEineSpalteOhneBlaettern()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext, nurFinale: true);
+
+        seite.FindAll(KARTEN).Should().ContainSingle();
+        seite.Find(LINKE_SPALTE).TextContent.Should().Be("Finale");
+        seite.FindAll("[data-testid='TurnierBaum.RechteSpalteName'], svg.baum-linien").Should().BeEmpty();
+        seite.FindAll($"{ZURUECK}, {WEITER}").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task KeinTurnier_ZeigtNichtsVomBaum()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var vm = kontext.Services.GetRequiredService<SpielplanUndBaumViewModel>();
+
+        var seite = kontext.Render<TurnierbaumAnsicht>(p => p.Add(s => s.ViewModel, vm.TurnierBaumVm).Add(s => s.Seite, vm));
+
+        seite.Markup.Trim().Should().BeEmpty();
+    }
+
     // ── Aufbau ──────────────────────────────────────────────────────────────
 
     private static async Task<IRenderedComponent<TurnierbaumAnsicht>> BaumAsync(
-        BunitContext kontext, bool halbfinaleGespielt = false, bool dreiRunden = false, Action? imSpielplan = null)
+        BunitContext kontext, bool halbfinaleGespielt = false, bool dreiRunden = false, Action? imSpielplan = null,
+        bool nurFinale = false)
     {
-        Anlegen(kontext, ctx => TurnierMitBaum(ctx, dreiRunden));
+        Anlegen(kontext, ctx =>
+        {
+            if (nurFinale) TurnierNurMitFinale(ctx);
+            else TurnierMitBaum(ctx, dreiRunden);
+        });
         if (halbfinaleGespielt) ErgebnisEintragen(kontext, finale: false);
         var vm = kontext.Services.GetRequiredService<SpielplanUndBaumViewModel>();
         await vm.TurnierBaumVm.InstanzSetzenAsync(Instanz(kontext));
@@ -265,6 +330,16 @@ public class TurnierbaumAnsichtTests
         if (dreiRunden)
             for (int i = 0; i < 4; i++)
                 baum.Knoten.Add(new TurnierBaumKnoten { Runde = 1 });
+        ctx.TurnierBaeume.Add(baum);
+    }
+
+    private static void TurnierNurMitFinale(TurnierverwaltungDbContext ctx)
+    {
+        var turnier = ViewModelTestdaten.Turnier(ctx);
+        var finale = new TurnierRunde { Name = "Finale", Reihenfolge = 1, Rundenart = Rundenart.KoRunde };
+        turnier.Runden.Add(finale);
+        var baum = new TurnierBaum { TurnierInstanz = turnier };
+        Knoten(baum, finale, 1, null, null, 1);
         ctx.TurnierBaeume.Add(baum);
     }
 
