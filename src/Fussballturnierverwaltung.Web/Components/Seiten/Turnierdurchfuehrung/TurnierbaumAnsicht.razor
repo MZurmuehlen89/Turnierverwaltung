@@ -1,5 +1,7 @@
 @inherits VmKomponente<TurnierBaumViewModel>
 @using Fussballturnierverwaltung.Web.Components.Formular
+@inject IJSRuntime Js
+@inject TurnierReiterAngebot Angebot
 
 @* Turnierbaum im Reiter „Spielplan“ (#804): Kopfzeile mit Blättern und Umschalten, rundenweise Ansicht oder
    Gesamtübersicht. Die Logik liegt
@@ -10,7 +12,7 @@
 }
 @if (ViewModel.ZeigtBracketInhalt && ViewModel.IstGesamtansicht)
 {
-    <GesamtbaumAnsicht Baum="ViewModel" Gewaehlt="Anklicken" />
+    <GesamtbaumAnsicht Baum="ViewModel" Gewaehlt="Anklicken" MenueAngefordert="MenueOeffnen" />
 }
 else if (ViewModel.ZeigtBracketInhalt)
 {
@@ -32,11 +34,55 @@ else if (ViewModel.ZeigtBracketInhalt)
             }
         </span>
     </div>
-    <RundenFensterAnsicht Baum="ViewModel" Gewaehlt="Anklicken" />
+    <RundenFensterAnsicht Baum="ViewModel" Gewaehlt="Anklicken" MenueAngefordert="MenueOeffnen" />
+}
+@if (_menue is not null)
+{
+    <KontextMenue @key="_menueNummer" Kennung="TurnierBaum.Menue" Bezeichnung="Spiel" Ort="_menue"
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="MenueSchliessenAsync" />
 }
 
 @code {
+    private KontextMenueOrt? _menue;
+    private int _menueNummer;
+
+    /// <summary>Ziel der Kartenmenüs (#62); ohne die Seite gibt es keine.</summary>
+    [Parameter] public SpielplanUndBaumViewModel? Seite { get; set; }
+
+    /// <summary>Eine Karte führt in den Spielplan: Schmale Fenster wechseln dann zur Spielliste.</summary>
+    [Parameter] public EventCallback ImSpielplanGewaehlt { get; set; }
+
     protected override int Beobachtungstiefe => 1;
 
-    private Task Anklicken(BracketKnotenAnzeige karte) => AusfuehrenAsync(ViewModel.KnotenAngeklicktBefehl, karte);
+    private async Task Anklicken(BracketKnotenAnzeige karte)
+    {
+        await AusfuehrenAsync(ViewModel.KnotenAngeklicktBefehl, karte);
+        await ImSpielplanGewaehlt.InvokeAsync();
+    }
+
+    private void MenueOeffnen(MenueAnfrage<BracketKnotenAnzeige> anfrage)
+    {
+        if (Seite is null) return;
+        var eintraege = SpielMenue.Karte(anfrage.Zeile, () => Seite, Seite, Angebot);
+        if (eintraege.Count == 0) return;
+        _menue = new KontextMenueOrt(eintraege, anfrage.X, anfrage.Y, anfrage.AnkerId);
+        _menueNummer++;
+    }
+
+    // Erst schließen und den Fokus zurückgeben, dann ausführen: Der Befehl setzt ihn womöglich weiter (Torfeld, Dialog).
+    // Jeder Kartenbefehl führt in den Spielplan bzw. zur Spielliste.
+    private async Task MenueGewaehltAsync(MenueEintrag eintrag)
+    {
+        await MenueSchliessenAsync();
+        Ablaufprotokoll.Bedienung(eintrag.Text);
+        await AusfuehrenAsync(eintrag.Befehl);
+        await ImSpielplanGewaehlt.InvokeAsync();
+    }
+
+    private async Task MenueSchliessenAsync()
+    {
+        var anker = _menue?.AnkerId;
+        _menue = null;
+        if (anker is not null) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", anker);
+    }
 }

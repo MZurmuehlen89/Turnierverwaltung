@@ -930,3 +930,4 @@ legend.tor-titel { float: left; }
 .baum-paarung .baum-mannschaft { gap: 6px; font-size: 12px; }
 .baum-paarung .baum-tore { font-size: 13px; }
 .baum-kurz { font-size: 9px; opacity: .6; }
+.kontext-abschnitt { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; opacity: .7; }

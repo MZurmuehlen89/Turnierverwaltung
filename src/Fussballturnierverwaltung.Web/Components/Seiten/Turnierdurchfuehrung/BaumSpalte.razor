@@ -1,0 +1,26 @@
+@using System.Globalization
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Eine Rundenspalte der rundenweisen Ansicht (#804): Die Karten stehen auf den Mitten, die das ViewModel rechnet
+   (FensterY); unter der Finalkarte steht das Siegerfeld (#527). *@
+<div class="baum-spalte @Seite">
+    @foreach (var karte in Knoten)
+    {
+        <div class="baum-platz" style="top:@(karte.FensterY.ToString("0.##", CultureInfo.InvariantCulture))px" @key="karte.Id">
+            <BaumKarte Karte="karte" Gewaehlt="Gewaehlt" MenueAngefordert="MenueAngefordert" />
+            @if (ReferenceEquals(karte, Baum.FinaleKnoten) && Baum.Siegerfeld is { } sieger)
+            {
+                <div class="baum-sieger"><SiegerFeld Anzeige="sieger" /></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TurnierBaumViewModel Baum { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<BracketKnotenAnzeige> Knoten { get; set; } = [];
+    /// <summary>„links“ oder „rechts“: Die Karten stehen an der Innenkante, an der die Linien ansetzen.</summary>
+    [Parameter] public string Seite { get; set; } = "links";
+    [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+    [Parameter] public EventCallback<MenueAnfrage<BracketKnotenAnzeige>> MenueAngefordert { get; set; }
+}

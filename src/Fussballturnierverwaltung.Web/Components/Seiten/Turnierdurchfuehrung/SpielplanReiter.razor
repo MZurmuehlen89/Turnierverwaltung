@@ -57,7 +57,8 @@
     @if (zeigtBaum)
     {
         <section class="karte spielplan-baum" aria-label="Turnierbaum">
-            <TurnierbaumAnsicht ViewModel="Seite!.TurnierBaumVm" />
+            <TurnierbaumAnsicht ViewModel="Seite!.TurnierBaumVm" Seite="Seite"
+                                ImSpielplanGewaehlt="() => _zeigtNebenspalte = false" />
         </section>
     }
 </div>

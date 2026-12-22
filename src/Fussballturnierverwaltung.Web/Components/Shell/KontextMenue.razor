@@ -6,21 +6,28 @@
 @* Kontextmenü an einer Zeile oder Mannschaft (#803) nach dem ARIA-Muster „menu“: zeichnet die MenueEintrag-Liste, die
    auch die WinUI zeichnet. Pfeiltasten, Pos1 und Ende wandern, Escape, Tab und ein Klick daneben schließen. Ein
    gesperrter Eintrag bleibt erreichbar (aria-disabled), seine Beschriftung nennt den Grund. Die Einträge folgen
-   CanExecute auch, während das Menü offen ist: Das Spiel der Zeile lädt womöglich noch. Untermenüs gibt es erst an den
-   Turnierbaum-Karten (#804). *@
+   CanExecute auch, während das Menü offen ist: Das Spiel der Zeile lädt womöglich noch. Untermenüs (Turnierbaum-Karte bei
+   Hin- und Rückspiel, #804) stehen als beschriftete Abschnitte untereinander: am Touchschirm und mit der Tastatur direkt
+   erreichbar. *@
 <div class="kontext-abdeckung" @onclick="SchliessenAsync" @oncontextmenu="SchliessenAsync" @oncontextmenu:preventDefault></div>
 <div id="@_id" role="menu" class="kontextmenue" aria-label="@Bezeichnung" data-testid="@Kennung"
      @onkeydown="TasteAsync" @oncontextmenu:preventDefault>
-    @for (var i = 0; i < Ort.Eintraege.Count; i++)
+    @for (var i = 0; i < _zeilen.Count; i++)
     {
-        var eintrag = Ort.Eintraege[i];
-        if (eintrag.IstTrenner)
+        var (eintrag, abschnitt) = _zeilen[i];
+        var index = i;
+        if (eintrag.Unterpunkte.Count > 0)
+        {
+            <div role="presentation" class="kontext-abschnitt">@eintrag.Text</div>
+        }
+        else if (eintrag.IstTrenner)
         {
             <div role="separator" class="kontext-trenner"></div>
         }
         else
         {
-            <button type="button" role="menuitem" tabindex="-1" id="@EintragId(i)" class="kontext-eintrag"
+            <button type="button" role="menuitem" tabindex="-1" id="@EintragId(index)" class="kontext-eintrag"
+                    aria-label="@(abschnitt is null ? null : $"{abschnitt}: {eintrag.Beschriftung}")"
                     aria-disabled="@(Waehlbar(eintrag) ? null : "true")" @onclick="() => WaehlenAsync(eintrag)">
                 @if (eintrag.Symbol is { } symbol)
                 {
@@ -46,9 +53,18 @@
     private readonly List<ICommand> _abonniert = [];
     private int _fokus;
 
+    // Alle Zeilen des Menüs, jeder Unterpunkt mit dem Namen seines Abschnitts
+    private IReadOnlyList<(MenueEintrag Eintrag, string? Abschnitt)> _zeilen = [];
+
     protected override void OnInitialized()
     {
-        foreach (var befehl in Ort.Eintraege.Select(e => e.Befehl).OfType<ICommand>())
+        _zeilen =
+        [
+            .. Ort.Eintraege.SelectMany(e => e.Unterpunkte.Count == 0
+                ? [(e, (string?)null)]
+                : e.Unterpunkte.Select(u => (u, (string?)e.Text)).Prepend((e, null)))
+        ];
+        foreach (var befehl in _zeilen.Select(z => z.Eintrag.Befehl).OfType<ICommand>())
         {
             befehl.CanExecuteChanged += Geaendert;
             _abonniert.Add(befehl);
@@ -67,8 +83,8 @@
     private static bool Waehlbar(MenueEintrag eintrag) =>
         eintrag.SperrGrund is null && eintrag.Befehl?.CanExecute(null) == true;
 
-    private IEnumerable<int> Ziele() =>
-        Enumerable.Range(0, Ort.Eintraege.Count).Where(i => !Ort.Eintraege[i].IstTrenner);
+    private IEnumerable<int> Ziele() => Enumerable.Range(0, _zeilen.Count)
+        .Where(i => !_zeilen[i].Eintrag.IstTrenner && _zeilen[i].Eintrag.Unterpunkte.Count == 0);
 
     private Task WaehlenAsync(MenueEintrag eintrag) =>
         Waehlbar(eintrag) ? Gewaehlt.InvokeAsync(eintrag) : Task.CompletedTask;

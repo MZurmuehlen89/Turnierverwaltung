@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Application.Turnierbaum
 @inject IJSRuntime Js
 @implements IAsyncDisposable
@@ -36,7 +37,7 @@
             @foreach (var karte in bild.Karten)
             {
                 <div class="baum-gesamt-karte" @key="karte.Knoten.Id" style="left:@Px(karte.X);top:@Px(karte.Oben)">
-                    <BaumKarte Karte="karte.Knoten" Kompakt="true" Gewaehlt="Gewaehlt" />
+                    <BaumKarte Karte="karte.Knoten" Kompakt="true" Gewaehlt="Gewaehlt" MenueAngefordert="MenueAngefordert" />
                 </div>
             }
             @if (bild.Siegerfeld is { } sieger)
@@ -60,6 +61,7 @@
 
     [Parameter, EditorRequired] public TurnierBaumViewModel Baum { get; set; } = null!;
     [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+    [Parameter] public EventCallback<MenueAnfrage<BracketKnotenAnzeige>> MenueAngefordert { get; set; }
 
     protected override void OnParametersSet()
     {

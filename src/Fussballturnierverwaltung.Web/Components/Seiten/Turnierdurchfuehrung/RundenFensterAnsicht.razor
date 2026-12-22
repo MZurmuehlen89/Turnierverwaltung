@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Application.Turnierbaum
 
 @* Rundenweise Ansicht (#804): zwei benachbarte Runden, die Verbindungslinien laufen im Zwischenraum. Die Karten stehen
@@ -17,7 +18,7 @@
     }
 </div>
 <div class="@(Baum.ZeigtZweiteSpalte ? "baum-fenster" : "baum-fenster einzeln")" style="height:@(Px(hoehe))">
-    <div class="baum-spalte links">@Karten(linke)</div>
+    <BaumSpalte Baum="Baum" Knoten="linke" Gewaehlt="Gewaehlt" MenueAngefordert="MenueAngefordert" />
     @if (Baum.ZeigtZweiteSpalte)
     {
         <svg class="baum-linien" viewBox="0 0 100 @(Zahl(hoehe))" preserveAspectRatio="none" aria-hidden="true">
@@ -26,7 +27,7 @@
                 <line x1="@Zahl(von.X)" y1="@Zahl(von.Y)" x2="@Zahl(nach.X)" y2="@Zahl(nach.Y)" />
             }
         </svg>
-        <div class="baum-spalte rechts">@Karten(rechte)</div>
+        <BaumSpalte Baum="Baum" Knoten="rechte" Seite="rechts" Gewaehlt="Gewaehlt" MenueAngefordert="MenueAngefordert" />
     }
 </div>
 
@@ -38,6 +39,7 @@
 
     [Parameter, EditorRequired] public TurnierBaumViewModel Baum { get; set; } = null!;
     [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+    [Parameter] public EventCallback<MenueAnfrage<BracketKnotenAnzeige>> MenueAngefordert { get; set; }
 
     private double Hoehe(IReadOnlyList<BracketKnotenAnzeige> linke, IReadOnlyList<BracketKnotenAnzeige> rechte) =>
         Baum.FinaleKnoten is { } finale && (linke.Contains(finale) || rechte.Contains(finale))
@@ -58,20 +60,6 @@
                 Kante(eltern.Vorgaenger.Links), Kante(eltern.Vorgaenger.Rechts), new Punkt(SPALTE_RECHTS, eltern.FensterY)))
         ];
     }
-
-    private RenderFragment Karten(IReadOnlyList<BracketKnotenAnzeige> knoten) =>
-        @<text>
-            @foreach (var karte in knoten)
-            {
-                <div class="baum-platz" style="top:@(Px(karte.FensterY))" @key="karte.Id">
-                    <BaumKarte Karte="karte" Gewaehlt="Gewaehlt" />
-                    @if (ReferenceEquals(karte, Baum.FinaleKnoten) && Baum.Siegerfeld is { } sieger)
-                    {
-                        <div class="baum-sieger"><SiegerFeld Anzeige="sieger" /></div>
-                    }
-                </div>
-            }
-        </text>;
 
     private static string Zahl(double wert) => wert.ToString("0.##", CultureInfo.InvariantCulture);
     private static string Px(double wert) => Zahl(wert) + "px";

@@ -1,9 +1,12 @@
 @using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Karte des Turnierbaums (#804), rundenweise (BracketKartenTemplate) oder kompakt (KompaktKartenTemplate) wie in WinUI.
    Kennungen wie deren AutomationIds. *@
 <button type="button" class="@(Kompakt ? "baum-karte kompakt" : "baum-karte")" data-testid="TurnierBaum.Karte"
-        aria-label="@Name" @onclick="() => Gewaehlt.InvokeAsync(Karte)">
+        id="@AnkerId" data-menue="@(Karte.IstFreilos ? null : "true")" aria-label="@Name"
+        @onclick="() => Gewaehlt.InvokeAsync(Karte)" @onkeydown="TasteAsync"
+        @oncontextmenu="e => MenueAsync(e.ClientX, e.ClientY)" @oncontextmenu:preventDefault="!Karte.IstFreilos">
     @if (!Kompakt && Karte.HatLabel)
     {
         <span class="baum-label">@Karte.Label</span>
@@ -48,6 +51,19 @@
     [Parameter, EditorRequired] public BracketKnotenAnzeige Karte { get; set; } = null!;
     [Parameter] public bool Kompakt { get; set; }
     [Parameter] public EventCallback<BracketKnotenAnzeige> Gewaehlt { get; set; }
+
+    /// <summary>Rechtsklick, Menütaste oder Umschalt+F10; ein Freilos hat kein Menü (#62).</summary>
+    [Parameter] public EventCallback<MenueAnfrage<BracketKnotenAnzeige>> MenueAngefordert { get; set; }
+
+    private string AnkerId => $"baum-karte-{Karte.Id}";
+
+    // Die Tasten ohne Maus: Die Menüstelle sucht sich das JS unter der Karte; das Browser-Menü unterdrückt es an data-menue
+    private Task TasteAsync(KeyboardEventArgs e) =>
+        e.Key == "ContextMenu" || (e.ShiftKey && e.Key == "F10") ? MenueAsync(0, 0) : Task.CompletedTask;
+
+    private Task MenueAsync(double x, double y) => Karte.IstFreilos
+        ? Task.CompletedTask
+        : MenueAngefordert.InvokeAsync(new MenueAnfrage<BracketKnotenAnzeige>(Karte, [Karte], x, y, AnkerId));
 
     private string Name => Karte.IstFreilos ? "Freilos" : $"{Karte.HeimName} gegen {Karte.AuswaertsName}, {Stand}";
 

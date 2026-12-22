@@ -1,4 +1,5 @@
 using Bunit;
+using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -9,12 +10,14 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
+using Fussballturnierverwaltung.Web.Components.Shell;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
-/// <summary>#804 K1, K2, K4, K5 und K7: Turnierbaum im Web. Die Positionen rechnet das ViewModel (ViewModel-Tests),
+/// <summary>#804 K1, K2, K4 bis K7 und K9: Turnierbaum im Web. Die Positionen rechnet das ViewModel (ViewModel-Tests),
 /// die gemessenen Kartenmitten prüft Playwright.</summary>
 public class TurnierbaumAnsichtTests
 {
@@ -149,6 +152,49 @@ public class TurnierbaumAnsichtTests
         seite.WaitForAssertion(() => seite.Instance.ViewModel.IstGesamtansicht.Should().BeFalse());
     }
 
+    [Fact]
+    public async Task Rechtsklick_ZeigtDasKartenmenueMitImSpielplanZeigen()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[0], e => e.ContextMenu());
+
+        seite.WaitForAssertion(() => seite.FindAll("[data-testid='TurnierBaum.Menue'] [role='menuitem']")
+            .Select(e => e.TextContent.Trim())
+            .Should().Equal("Im Spielplan zeigen", "Alle Spiele von Team 1", "Alle Spiele von Team 2"));
+    }
+
+    [Theory]
+    [InlineData("ContextMenu", false)]
+    [InlineData("F10", true)]
+    public async Task MenuetasteUndUmschaltF10_OeffnenDasMenue(string taste, bool umschalt)
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[0],
+            e => e.KeyDown(new KeyboardEventArgs { Key = taste, ShiftKey = umschalt }));
+
+        seite.WaitForAssertion(() => seite.FindAll("[data-testid='TurnierBaum.Menue']").Should().ContainSingle());
+    }
+
+    /// <summary>K6: Bei Hin- und Rückspiel sind beide Spiele getrennt wählbar, als zwei beschriftete Abschnitte.</summary>
+    [Fact]
+    public async Task Menue_MitUnterpunkten_ZeigtBeschrifteteAbschnitte()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        MenueEintrag Zeigen() => new("Im Spielplan zeigen", Befehl: new RelayCommand(() => { }));
+        var ort = new KontextMenueOrt(
+            [new("Hinspiel") { Unterpunkte = [Zeigen()] }, new("Rückspiel") { Unterpunkte = [Zeigen()] }], 1, 1);
+
+        var menue = kontext.Render<KontextMenue>(p => p.Add(m => m.Ort, ort));
+
+        menue.FindAll(".kontext-abschnitt").Select(e => e.TextContent).Should().Equal("Hinspiel", "Rückspiel");
+        menue.FindAll("[role='menuitem']").Select(e => e.GetAttribute("aria-label"))
+            .Should().Equal("Hinspiel: Im Spielplan zeigen", "Rückspiel: Im Spielplan zeigen");
+    }
+
     // ── Aufbau ──────────────────────────────────────────────────────────────
 
     private static async Task<IRenderedComponent<TurnierbaumAnsicht>> BaumAsync(
@@ -156,9 +202,9 @@ public class TurnierbaumAnsichtTests
     {
         Anlegen(kontext, ctx => TurnierMitBaum(ctx, dreiRunden));
         if (halbfinaleGespielt) ErgebnisEintragen(kontext, finale: false);
-        var vm = kontext.Services.GetRequiredService<TurnierBaumViewModel>();
-        await vm.InstanzSetzenAsync(Instanz(kontext));
-        return kontext.Render<TurnierbaumAnsicht>(p => p.Add(s => s.ViewModel, vm));
+        var vm = kontext.Services.GetRequiredService<SpielplanUndBaumViewModel>();
+        await vm.TurnierBaumVm.InstanzSetzenAsync(Instanz(kontext));
+        return kontext.Render<TurnierbaumAnsicht>(p => p.Add(s => s.ViewModel, vm.TurnierBaumVm).Add(s => s.Seite, vm));
     }
 
     private static TurnierInstanz Instanz(BunitContext kontext)
