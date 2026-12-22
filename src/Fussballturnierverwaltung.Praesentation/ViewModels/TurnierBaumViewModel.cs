@@ -197,6 +197,7 @@ public partial class TurnierBaumViewModel : ViewModelBase
             if (e.PropertyName != nameof(RundenTabellenViewModel.ZeigtTabelle)) return;
             OnPropertyChanged(nameof(ZeigtBracket));
             OnPropertyChanged(nameof(ZeigtBracketInhalt));
+            if (Tabellen.ZeigtTabelle) IstGesamtansicht = false;
         };
 
         _knotenAngeklicktBefehl = new RelayCommand<BracketKnotenAnzeige>(k =>
@@ -217,6 +218,9 @@ public partial class TurnierBaumViewModel : ViewModelBase
     {
         AusgewaehlteInstanz = instanz;
         await LadeBracketAsync();
+        // #804: In der Gesamtübersicht ist der Spielplan ausgeblendet; ohne Baum fehlt auch ihr Knopf „Rundenweise“.
+        // Erst nach dem Laden: Ein Reiterwechsel setzt dasselbe Turnier erneut, die Übersicht bleibt dann offen.
+        if (!HatBaum) IstGesamtansicht = false;
     }
 
     public async Task AktualisiereFokusRundeAsync(TurnierRunde? runde)
