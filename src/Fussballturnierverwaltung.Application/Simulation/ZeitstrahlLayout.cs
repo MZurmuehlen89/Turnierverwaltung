@@ -45,6 +45,10 @@ public sealed class ZeitstrahlLayout
     public static (int Abschnitt, double Anteil) Lage(int minute, bool mitVerlaengerung) =>
         Lage(minute, Segmente(mitVerlaengerung));
 
+    /// <summary>Länge je Abschnitt in Spielminuten, für Oberflächen, die die Breite selbst verteilen (#805).</summary>
+    public static IReadOnlyList<int> Dauern(bool mitVerlaengerung) =>
+        Segmente(mitVerlaengerung).Select(s => s.Bis - s.Von).ToArray();
+
     private static (int Von, int Bis)[] Segmente(bool mitVerlaengerung) =>
         mitVerlaengerung ? _segmenteVerlaengerung : _segmenteRegulaer;
 

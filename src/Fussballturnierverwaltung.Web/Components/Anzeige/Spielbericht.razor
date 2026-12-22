@@ -1,0 +1,39 @@
+@* Spielbericht (#302, #247, #805): die Karten nebeneinander oder untereinander, sonst der Leertext. Die Ansage-Region
+   bleibt stehen und wechselt nur ihren Text, deshalb gehört die Komponente auch im Leerzustand ins Markup. *@
+<div class="spielbericht">
+    <p class="nur-vorlesen" role="status">@Ansage()</p>
+    @if (Spalten.Count == 0)
+    {
+        <p class="spielbericht-leer">@LeerText</p>
+    }
+    else
+    {
+        <div class="spielbericht-spalten" data-spalten="@Spalten.Count">
+            @foreach (var spalte in Spalten)
+            {
+                @if (spalte.Ansicht is { } ansicht)
+                {
+                    <SpielberichtKarte @key="spalte.Kennung" Kennung="@spalte.Kennung" Ansicht="ansicht" />
+                }
+                else
+                {
+                    <div @key="spalte.Kennung" class="karte spielbericht-platzhalter" data-testid="@spalte.Kennung">@spalte.Platzhalter</div>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<SpielberichtSpalte> Spalten { get; set; } = [];
+    [Parameter, EditorRequired] public string LeerText { get; set; } = "";
+
+    // Das neueste Ergebnis steht in der letzten Karte.
+    private string Ansage()
+    {
+        if (Spalten.LastOrDefault(s => s.Ansicht is not null)?.Ansicht?.Kopf is not { } kopf) return "";
+        var kontext = kopf.Kontext is null ? "" : $"{kopf.Kontext}: ";
+        var entscheidung = kopf.Entscheidung is null ? "" : $", {kopf.Entscheidung}";
+        return $"{kontext}{kopf.HeimName} gegen {kopf.AuswaertsName} {kopf.Score}{entscheidung}";
+    }
+}

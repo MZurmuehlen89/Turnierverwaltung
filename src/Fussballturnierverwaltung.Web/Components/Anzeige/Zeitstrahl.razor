@@ -1,0 +1,66 @@
+@using System.Globalization
+@using Fussballturnierverwaltung.Application.Simulation
+
+@* Kompakter Zeitstrahl (#341, #805): dasselbe ZeitstrahlBild wie in WinUI, ohne Breitenmessung – die Abschnitte teilen
+   sich die Breite im Verhältnis ihrer Minuten, jeder Marker sitzt anteilig in seinem. Er wiederholt nur die Zeitleiste
+   darunter und wird deshalb nicht vorgelesen. *@
+<div class="zeitstrahl" aria-hidden="true">
+    <div class="zeitstrahl-kuerzel"><span>@HeimKuerzel</span><span>@AuswaertsKuerzel</span></div>
+    <div class="zeitstrahl-flaeche" style="grid-template-columns:@_spalten">
+        @for (var i = 0; i < _abschnitte.Count; i++)
+        {
+            <div class="zeitstrahl-abschnitt @(i >= 2 ? "verlaengerung" : null)">
+                @foreach (var marker in _abschnitte[i])
+                {
+                    <span class="zeitstrahl-marker @(marker.Eintrag.Zeile.IstHeimSeite ? "heim" : "auswaerts")"
+                          style="left:@marker.Links" title="@marker.Eintrag.Beschreibung" data-art="@marker.Eintrag.Zeile.Art"
+                          data-testid="@(marker.Eintrag.Zeile.IstHeimSeite ? "Zeitstrahl.HeimMarker" : "Zeitstrahl.AuswaertsMarker")">
+                        <EreignisSymbol Zeile="marker.Eintrag.Zeile" />
+                    </span>
+                }
+            </div>
+        }
+    </div>
+    @if (_bild.HatElfmeter)
+    {
+        <div class="elfmeter">
+            <span class="elfmeter-kuerzel">i.E.</span>
+            @Punkte("Zeitstrahl.HeimElfmeter", _bild.HeimElfmeter)
+            @Punkte("Zeitstrahl.AuswaertsElfmeter", _bild.AuswaertsElfmeter)
+        </div>
+    }
+</div>
+
+@code {
+    private ZeitstrahlBild _bild = ZeitstrahlBild.Aus([]);
+    private IReadOnlyList<IReadOnlyList<(ZeitstrahlEintrag Eintrag, string Links)>> _abschnitte = [];
+    private string _spalten = "";
+
+    [Parameter, EditorRequired] public IReadOnlyCollection<EinzelspielEreignisZeile> Ereignisse { get; set; } = [];
+    [Parameter] public string HeimKuerzel { get; set; } = "";
+    [Parameter] public string AuswaertsKuerzel { get; set; } = "";
+
+    protected override void OnParametersSet()
+    {
+        _bild = ZeitstrahlBild.Aus(Ereignisse);
+        var dauern = ZeitstrahlLayout.Dauern(_bild.MitVerlaengerung);
+        _spalten = string.Join(' ', dauern.Select(minuten => $"{minuten}fr"));
+        var marker = _bild.Marker
+            .Select(m => (Eintrag: m, Lage: ZeitstrahlLayout.Lage(m.Zeile.MinuteWert, _bild.MitVerlaengerung)))
+            .ToList();
+        _abschnitte = dauern.Select((_, abschnitt) => (IReadOnlyList<(ZeitstrahlEintrag, string)>)marker
+            .Where(m => m.Lage.Abschnitt == abschnitt)
+            .Select(m => (m.Eintrag, Prozent(m.Lage.Anteil)))
+            .ToList()).ToList();
+    }
+
+    private static string Prozent(double anteil) => (anteil * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+    private static RenderFragment Punkte(string kennung, IReadOnlyList<bool> treffer) =>
+        @<span class="elfmeter-reihe" data-testid="@kennung">
+            @foreach (var verwandelt in treffer)
+            {
+                <span class="@(verwandelt ? "treffer" : "fehlschuss")"></span>
+            }
+        </span>;
+}

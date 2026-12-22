@@ -51,6 +51,12 @@ public class ZeitstrahlLayoutTests
         ZeitstrahlLayout.Lage(minute, mitVerlaengerung).Should().Be((abschnitt, anteil));
 
     [Theory]
+    [InlineData(false, new[] { 45, 45 })]
+    [InlineData(true, new[] { 45, 45, 15, 15 })]
+    public void Dauern_NenntDieLaengeJeAbschnitt(bool mitVerlaengerung, int[] minuten) =>
+        ZeitstrahlLayout.Dauern(mitVerlaengerung).Should().Equal(minuten);
+
+    [Theory]
     [InlineData(0)]
     [InlineData(2)]
     [InlineData(-10)]

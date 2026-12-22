@@ -1,0 +1,37 @@
+@using Fussballturnierverwaltung.Application.Simulation
+
+@* Spielkopf nach kicker.de-Vorbild (#341, #805) wie das SpielKopfControl in WinUI, mit denselben Testkennungen. *@
+@* Die Hülle ist der Bezug der Container-Abfrage: schmal steht der Stand unter den Namen. *@
+<div class="spielkopf-huelle"><div class="spielkopf">
+    @if (Kopf.Kontext is not null)
+    {
+        <p class="spielkopf-kontext" data-testid="SpielKopf.Kontext">@Kopf.Kontext</p>
+    }
+    @Mannschaft("Heim", Kopf.HeimName, Kopf.HeimWappen, Kopf.HeimUntertitel)
+    <div class="spielkopf-box">
+        <span class="spielkopf-score" data-testid="SpielKopf.Score">@Kopf.Score</span>
+        @if (Kopf.Entscheidung is not null)
+        {
+            <span class="spielkopf-entscheidung" data-testid="SpielKopf.Entscheidung">@Kopf.Entscheidung</span>
+        }
+        @if (Kopf.Zwischenstaende is not null)
+        {
+            <span class="spielkopf-zwischenstaende" data-testid="SpielKopf.Zwischenstaende">@Kopf.Zwischenstaende</span>
+        }
+    </div>
+    @Mannschaft("Auswaerts", Kopf.AuswaertsName, Kopf.AuswaertsWappen, Kopf.AuswaertsUntertitel)
+</div></div>
+
+@code {
+    [Parameter, EditorRequired] public SpielKopf Kopf { get; set; } = default!;
+
+    private static RenderFragment Mannschaft(string seite, string name, byte[]? wappen, string? untertitel) =>
+        @<div class="spielkopf-mannschaft">
+            <Bild Daten="wappen" Ersatz="🏳" Groesse="64" />
+            <span class="spielkopf-name" data-testid="@($"SpielKopf.{seite}Name")">@name</span>
+            @if (untertitel is not null)
+            {
+                <span class="spielkopf-untertitel" data-testid="@($"SpielKopf.{seite}Untertitel")">@untertitel</span>
+            }
+        </div>;
+}

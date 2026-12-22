@@ -1,0 +1,31 @@
+@using Fussballturnierverwaltung.Application.Simulation
+
+@* Eine Zeile der Zeitleiste (#237, #805): Abschnittstrenner oder Ereignis. Im Markup stehen Minute, Ereignis und
+   Mannschaft in dieser Reihenfolge – so wird die Zeile vorgelesen; die Seiten ordnet erst das CSS an. *@
+@if (Zeile.IstTrenner)
+{
+    <li class="trenner trenner-@Zeile.TrennerArt.ToString().ToLowerInvariant()"><span>@Zeile.TrennerText</span></li>
+}
+else
+{
+    <li class="ereignis @(Zeile.IstHeimSeite ? "heim" : "auswaerts")">
+        <span class="ereignis-minute @(Zeile.IstTor ? "tor" : null)">@Zeile.Minute</span>
+        <span class="ereignis-seite">
+            <span class="ereignis-text">
+                <span class="ereignis-art"
+                      data-testid="@(Zeile.IstHeimSeite ? "Spielbericht.HeimEreignis" : "Spielbericht.AuswaertsEreignis")">@Zeile.Art</span>
+                @if (Zeile.Detail is not null)
+                {
+                    @(" ")<span class="ereignis-detail">@Zeile.Detail</span>
+                }
+                <span class="nur-vorlesen">, @Zeile.Seite</span>
+            </span>
+            <Bild Daten="Zeile.Wappen" Groesse="18" />
+            <EreignisSymbol Zeile="Zeile" />
+        </span>
+    </li>
+}
+
+@code {
+    [Parameter, EditorRequired] public EinzelspielEreignisZeile Zeile { get; set; } = default!;
+}

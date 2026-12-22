@@ -1,0 +1,24 @@
+@using Fussballturnierverwaltung.Application.Simulation
+
+@* Eine Spielbericht-Karte (#247, #805): Spielkopf, Zeitstrahl und Zeitleiste; ohne Ereignisse nur der Spielkopf. *@
+<article class="karte spielbericht-karte" data-testid="@Kennung"
+         aria-label="@($"{Ansicht.Kopf.HeimName} gegen {Ansicht.Kopf.AuswaertsName} {Ansicht.Kopf.Score}")">
+    <SpielKopfAnzeige Kopf="Ansicht.Kopf" />
+    @if (Ansicht.HatEreignisse)
+    {
+        <h4 class="spielbericht-titel">Spielverlauf</h4>
+        <Zeitstrahl Ereignisse="Ansicht.Ereignisse" HeimKuerzel="@Ansicht.Kopf.HeimKuerzel"
+                    AuswaertsKuerzel="@Ansicht.Kopf.AuswaertsKuerzel" />
+        <ol class="zeitleiste">
+            @foreach (var zeile in Ansicht.Ereignisse)
+            {
+                <ZeitleistenZeile Zeile="zeile" />
+            }
+        </ol>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public SpielBeinAnsicht Ansicht { get; set; } = default!;
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+}

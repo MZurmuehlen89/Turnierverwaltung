@@ -1,0 +1,35 @@
+@using Fussballturnierverwaltung.Application.Simulation
+
+@* Symbol eines Ereignisses (#805) wie die EreignisIconVorlage in WinUI. Vorgelesen wird es nicht: der Art-Text steht
+   daneben. Ein Taktikwechsel hat wie dort keines; das eigene Zeichen für die Großchance bleibt #254. *@
+@if (Zeile.IstTor)
+{
+    @Ball("tor")
+}
+else if (Zeile.IstGrosschance)
+{
+    @Ball("chance")
+}
+else if (Zeile.IstGelbeKarte || Zeile.IstRoteKarte)
+{
+    <svg class="ereignis-symbol symbol-@(Zeile.IstGelbeKarte ? "gelb" : "rot")" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="5" y="1" width="14" height="22" rx="3" fill="currentColor" />
+    </svg>
+}
+else if (Zeile.IstElfmeterVerschossen)
+{
+    <svg class="ereignis-symbol symbol-verschossen" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M9 9l6 6M15 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" />
+    </svg>
+}
+
+@code {
+    [Parameter, EditorRequired] public EinzelspielEreignisZeile Zeile { get; set; } = default!;
+
+    private static RenderFragment Ball(string art) =>
+        @<svg class="ereignis-symbol symbol-@art" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M12 7l3 2.2-1.1 3.5H10.1L9 9.2z" fill="currentColor" />
+        </svg>;
+}
