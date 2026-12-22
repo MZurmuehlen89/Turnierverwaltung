@@ -70,7 +70,6 @@ public sealed partial class TurnierBaumView : UserControl
 
     /// <summary>Faktor der <see cref="GesamtbaumStreckung"/>, beim Einpassen ermittelt.</summary>
     private double _streckung = 1.0;
-    private const double MAX_STRECKUNG = 3.0;
     private (double Breite, double Hoehe) _letzteBaumGroesse;
 
     private void Vm_GesamtbaumNeuBerechnet(object? sender, EventArgs e)
@@ -89,54 +88,37 @@ public sealed partial class TurnierBaumView : UserControl
             EinpassenAnfordern();
     }
 
-    /// <summary>Baut Linien, Beschriftungen und Karten der Gesamtübersicht aus den im ViewModel berechneten
-    /// Positionen auf. Die kompakten Karten haben eine feste Größe — die Linien lassen sich deshalb direkt aus den
-    /// Koordinaten zeichnen, ohne die gerenderten Karten zu messen (anders als in der rundenweisen Ansicht).</summary>
+    /// <summary>Zeichnet Linien, Beschriftungen, Karten und Siegerfeld der Gesamtübersicht; die Positionen rechnet
+    /// <see cref="GesamtbaumBild"/>.</summary>
     private void GesamtbaumAufbauen()
     {
         GesamtCanvas.Children.Clear();
         if (_vm is null) return;
 
-        var streckung = new GesamtbaumStreckung(TurnierBaumViewModel.GESAMT_KOPF_H, _streckung);
-        GesamtCanvas.Width = _vm.GesamtBreite;
-        GesamtCanvas.Height = streckung.FlaechenHoehe(_vm.GesamtHoehe, TurnierBaumViewModel.GESAMT_RAND);
+        var bild = GesamtbaumBild.Aus(_vm, _streckung);
+        GesamtCanvas.Width = bild.Breite;
+        GesamtCanvas.Height = bild.Hoehe;
 
-        var knoten = _vm.GesamtKnoten;
-        GesamtLinienZeichnen(knoten, streckung);
-        GesamtBeschriftungenSetzen(_vm.GesamtBeschriftungen, streckung);
-        GesamtKartenSetzen(knoten, _vm.KnotenAngeklicktBefehl, streckung);
-        GesamtSiegerfeldAufbauen(streckung);
+        GesamtLinienZeichnen(bild.Linien);
+        GesamtBeschriftungenSetzen(bild.Beschriftungen);
+        GesamtKartenSetzen(bild.Karten, _vm.KnotenAngeklicktBefehl);
+        GesamtSiegerfeldAufbauen(bild.Siegerfeld);
     }
 
-    private void GesamtLinienZeichnen(IReadOnlyList<BracketKnotenAnzeige> knoten, GesamtbaumStreckung streckung)
+    private void GesamtLinienZeichnen(IReadOnlyList<IReadOnlyList<Punkt>> linien)
     {
-        const double h = TurnierBaumViewModel.KOMPAKT_H;
-        var knotenJeId = knoten.ToDictionary(k => k.Id);
         var pinsel = LinienFarbQuelle.Fill ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
-
-        foreach (var eltern in knoten)
+        foreach (var punkte in linien)
         {
-            var kinder = new[] { eltern.LinkerKindKnotenId, eltern.RechterKindKnotenId }
-                .Select(id => id is int wert ? knotenJeId.GetValueOrDefault(wert) : null)
-                .OfType<BracketKnotenAnzeige>();
-            foreach (var kind in kinder)
-            {
-                var punkte = Verbindungslinien.ZwischenKarten(kind.GesamtX, streckung.Strecken(kind.GesamtY + h / 2),
-                    eltern.GesamtX, streckung.Strecken(eltern.GesamtY + h / 2), TurnierBaumViewModel.KOMPAKT_W);
-
-                var linie = new Polyline { Stroke = pinsel, StrokeThickness = 1.5, IsHitTestVisible = false };
-                foreach (var punkt in punkte)
-                    linie.Points.Add(new Point(punkt.X, punkt.Y));
-                GesamtCanvas.Children.Add(linie);
-            }
+            var linie = new Polyline { Stroke = pinsel, StrokeThickness = 1.5, IsHitTestVisible = false };
+            foreach (var punkt in punkte)
+                linie.Points.Add(new Point(punkt.X, punkt.Y));
+            GesamtCanvas.Children.Add(linie);
         }
     }
 
-    // Spaltenköpfe stehen fest oben; Beschriftungen über einer Karte (Finale, Spiel um Platz 3) wandern mit ihr.
-    private void GesamtBeschriftungenSetzen(IReadOnlyList<GesamtbaumBeschriftungAnzeige> beschriftungen,
-        GesamtbaumStreckung streckung)
+    private void GesamtBeschriftungenSetzen(IReadOnlyList<GesamtbaumBeschriftungAnzeige> beschriftungen)
     {
-        const double abstand = TurnierBaumViewModel.GESAMT_BESCHRIFTUNG_ABSTAND;
         foreach (var b in beschriftungen)
         {
             var text = new TextBlock
@@ -146,18 +128,15 @@ public sealed partial class TurnierBaumView : UserControl
                 TextTrimming = TextTrimming.CharacterEllipsis, IsHitTestVisible = false
             };
             Canvas.SetLeft(text, b.X);
-            Canvas.SetTop(text, b.GehoertZuKarte
-                ? streckung.KartenOben(b.Y + abstand, TurnierBaumViewModel.KOMPAKT_H) - abstand
-                : b.Y);
+            Canvas.SetTop(text, b.Y);
             GesamtCanvas.Children.Add(text);
         }
     }
 
-    private void GesamtKartenSetzen(IReadOnlyList<BracketKnotenAnzeige> knoten, ICommand angeklicktBefehl,
-        GesamtbaumStreckung streckung)
+    private void GesamtKartenSetzen(IReadOnlyList<GesamtbaumKarte> karten, ICommand angeklicktBefehl)
     {
         var vorlage = (DataTemplate)Resources["KompaktKartenTemplate"];
-        foreach (var k in knoten)
+        foreach (var (k, x, oben) in karten)
         {
             var karte = new Button
             {
@@ -171,25 +150,24 @@ public sealed partial class TurnierBaumView : UserControl
             };
             AutomationProperties.SetAutomationId(karte, "TurnierBaum.Karte");
             SpielKontextmenue.SetKarte(karte, k);
-            Canvas.SetLeft(karte, k.GesamtX);
-            Canvas.SetTop(karte, streckung.KartenOben(k.GesamtY, TurnierBaumViewModel.KOMPAKT_H));
+            Canvas.SetLeft(karte, x);
+            Canvas.SetTop(karte, oben);
             GesamtCanvas.Children.Add(karte);
         }
     }
 
-    // #527: über dem Finale, auf Höhe der gestreckten Finalkarte.
-    private void GesamtSiegerfeldAufbauen(GesamtbaumStreckung streckung)
+    private void GesamtSiegerfeldAufbauen(GesamtbaumSiegerfeld? siegerfeld)
     {
-        if (_vm?.Siegerfeld is not { } siegerfeld || _vm.FinaleKnoten is not { IstInGesamtbaum: true } finale) return;
+        if (siegerfeld is null) return;
 
-        const double h = TurnierBaumViewModel.KOMPAKT_H;
         var feld = new Siegerfeld
         {
-            DataContext = siegerfeld, Width = TurnierBaumViewModel.KOMPAKT_W, Height = TurnierBaumViewModel.SIEGERFELD_H,
+            DataContext = siegerfeld.Anzeige,
+            Width = TurnierBaumViewModel.KOMPAKT_W, Height = TurnierBaumViewModel.SIEGERFELD_H,
             IsHitTestVisible = false
         };
-        Canvas.SetLeft(feld, finale.GesamtX);
-        Canvas.SetTop(feld, streckung.KartenOben(finale.GesamtY, h) - TurnierBaumViewModel.SIEGERFELD_UEBER_FINALE);
+        Canvas.SetLeft(feld, siegerfeld.X);
+        Canvas.SetTop(feld, siegerfeld.Oben);
         GesamtCanvas.Children.Add(feld);
     }
 
@@ -208,20 +186,16 @@ public sealed partial class TurnierBaumView : UserControl
             || _vm.GesamtBreite <= 0 || _vm.GesamtHoehe <= 0)
             return;
 
-        // Zoom richtet sich nach der Breite; die bei diesem Zoom sichtbare Höhe füllen die gestreckten Abstände.
-        double breitenFaktor = Math.Clamp(GesamtScroll.ViewportWidth / _vm.GesamtBreite, GesamtScroll.MinZoomFactor, 1.0);
-        double verfuegbareHoehe = GesamtScroll.ViewportHeight / breitenFaktor;
-        double streckung = GesamtbaumStreckung.FaktorZumEinpassen(verfuegbareHoehe, _vm.GesamtHoehe,
-            TurnierBaumViewModel.GESAMT_KOPF_H, TurnierBaumViewModel.GESAMT_RAND, MAX_STRECKUNG);
-        if (Math.Abs(streckung - _streckung) > 0.001)
+        var einpassung = GesamtbaumEinpassung.Berechnen(
+            (GesamtScroll.ViewportWidth, GesamtScroll.ViewportHeight), (_vm.GesamtBreite, _vm.GesamtHoehe),
+            TurnierBaumViewModel.GESAMT_KOPF_H, TurnierBaumViewModel.GESAMT_RAND);
+        if (Math.Abs(einpassung.Streckung - _streckung) > 0.001)
         {
-            _streckung = streckung;
+            _streckung = einpassung.Streckung;
             GesamtbaumAufbauen();
         }
 
-        double faktor = Math.Min(GesamtScroll.ViewportWidth / GesamtCanvas.Width, GesamtScroll.ViewportHeight / GesamtCanvas.Height);
-        faktor = Math.Clamp(faktor, GesamtScroll.MinZoomFactor, 1.0);
-        GesamtScroll.ChangeView(0, 0, (float)faktor, disableAnimation: true);
+        GesamtScroll.ChangeView(0, 0, (float)einpassung.Zoom, disableAnimation: true);
         ZoomAnzeigeAktualisieren();
     }
 
