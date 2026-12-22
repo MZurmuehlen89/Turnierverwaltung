@@ -184,7 +184,7 @@ public class TurnierbaumAnsichtTests
     public async Task Menue_MitUnterpunkten_ZeigtBeschrifteteAbschnitte()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        MenueEintrag Zeigen() => new("Im Spielplan zeigen", Befehl: new RelayCommand(() => { }));
+        static MenueEintrag Zeigen() => new("Im Spielplan zeigen", Befehl: new RelayCommand(() => { }));
         var ort = new KontextMenueOrt(
             [new("Hinspiel") { Unterpunkte = [Zeigen()] }, new("Rückspiel") { Unterpunkte = [Zeigen()] }], 1, 1);
 

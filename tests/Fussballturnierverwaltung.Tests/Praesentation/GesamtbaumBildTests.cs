@@ -22,7 +22,7 @@ public class GesamtbaumBildTests
         bild.Karten.Select(k => (k.X, k.Oben)).Should().BeEquivalentTo([(16.0, 134.0), (484.0, 134.0), (250.0, 134.0)]);
         bild.Beschriftungen.Select(b => (b.Name, b.X, b.Y)).Should().BeEquivalentTo(
             [("Finale", 250.0, 112.0), ("Halbfinale", 16.0, 4.0), ("Halbfinale", 484.0, 4.0)]);
-        bild.Siegerfeld.Should().Match<GesamtbaumSiegerfeld>(s => s.X == 250 && s.Oben == 16);
+        (bild.Siegerfeld!.X, bild.Siegerfeld.Oben).Should().Be((250, 16));
     }
 
     [Fact]
@@ -32,9 +32,9 @@ public class GesamtbaumBildTests
         var bild = GesamtbaumBild.Aus(await BaumLadenAsync(umgebung), 2.0);
 
         bild.Hoehe.Should().Be(368);
-        bild.Karten.Select(k => k.Oben).Should().OnlyContain(oben => oben == 262);
+        bild.Karten.Select(k => k.Oben).Should().AllBeEquivalentTo(262.0);
         bild.Beschriftungen.Single(b => b.Name == "Finale").Y.Should().Be(240);
-        bild.Beschriftungen.Where(b => b.Name == "Halbfinale").Should().OnlyContain(b => b.Y == 4);
+        bild.Beschriftungen.Where(b => b.Name == "Halbfinale").Select(b => b.Y).Should().AllBeEquivalentTo(4.0);
         bild.Siegerfeld!.Oben.Should().Be(144);
         bild.Linien.Should().BeEquivalentTo(new[]
         {
