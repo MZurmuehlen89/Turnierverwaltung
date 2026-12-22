@@ -878,7 +878,7 @@ legend.tor-titel { float: left; }
 .baum-linien { width: 100%; height: 100%; overflow: visible; }
 .baum-linien line, .baum-gesamt-linien polyline { fill: none; stroke: var(--mud-palette-lines-inputs); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .baum-sieger { position: absolute; top: calc(100% + 24px); left: 0; right: 0; height: 88px; }
-.baum-karte { display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; font: inherit; color: inherit;
+.baum-karte { display: flex; flex-direction: column; align-items: stretch; width: 100%; padding: 0; overflow: hidden; font: inherit; color: inherit;
     text-align: left; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default);
     border-radius: 6px; cursor: pointer; }
 .baum-karte:hover, .baum-karte:focus-visible { border-color: var(--mud-palette-primary); }
