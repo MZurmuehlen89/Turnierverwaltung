@@ -43,6 +43,7 @@ app.HerkunftPruefen();
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapBilder();
+app.MapOberflaechenBilder();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 // Serilog schreibt nur in die Datei: Die Adresse zusätzlich auf die Konsole, sonst bleibt das Fenster leer.

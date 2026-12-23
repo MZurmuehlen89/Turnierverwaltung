@@ -1,0 +1,31 @@
+@* Bild hinter dem Seitenpanel (#269, #808) wie die BereichsbildAnzeige der WinUI: zwei Ebenen, damit beim Wechsel von Bild
+   zu Bild das neue über dem alten einblendet. Ohne Bild (Platzhalterseite) bleibt nur der Seitenhintergrund. *@
+
+@if (Name is not null)
+{
+    <div class="bereichsbild" aria-hidden="true">
+        @if (_vorher is not null)
+        {
+            <div class="bereichsbild-ebene" style="@Stil(_vorher)"></div>
+        }
+        <div class="bereichsbild-ebene @(_vorher is null ? "" : "einblenden")" style="@Stil(Name)" @key="Name"
+             data-testid="Hauptfenster.Bereichsbild" data-status="@Name"></div>
+        <div class="bereichsbild-ueberlagerung"></div>
+    </div>
+}
+
+@code {
+    private string? _aktuell;
+    private string? _vorher;
+
+    [Parameter] public string? Name { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Name == _aktuell) return;
+        _vorher = _aktuell;
+        _aktuell = Name;
+    }
+
+    private static string Stil(string name) => $"background-image: url('bereiche/{name}.jpg')";
+}

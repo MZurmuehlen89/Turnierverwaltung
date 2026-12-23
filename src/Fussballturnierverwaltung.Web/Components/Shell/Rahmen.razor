@@ -16,6 +16,7 @@
     <div class="@(ViewModel.IstDunkelModus ? "rahmen dunkel" : "rahmen")" data-testid="Hauptfenster">
         <nav class="menue" aria-label="Hauptmenü" data-testid="Hauptfenster.Menue">
             <div class="menue-kopf">
+                <div class="menue-ball" aria-hidden="true">⚽</div>
                 <div class="menue-titel">Turnierverwaltung</div>
                 <div class="menue-sitzung">Sitzung @Sitzung.Id</div>
             </div>
@@ -31,6 +32,7 @@
                     }
                 </div>
             }
+            <SpielfeldZeichnung />
         </nav>
 
         <main class="hauptbereich">
@@ -51,7 +53,10 @@
             </header>
             <Ladeanzeige />
 
+            <Bereichsbild Name="@ViewModel.AktuellesBereichsbild" />
+
             <section class="seite">
+                <div class="@(ViewModel.AktuellesBereichsbild is null ? "seiten-inhalt" : "seiten-inhalt seiten-panel")">
                 @if (_ausfuehrung.Meldung is { } meldung)
                 {
                     <Fehleranzeige Text="@meldung.Text" Wiederholen="WiederholenFuer(meldung)"
@@ -77,6 +82,7 @@
                         <Fehleranzeige Text="@($"Die Seite konnte nicht angezeigt werden: {fehler.Message}")" Wiederholen="() => _grenze?.Recover()" />
                     </ErrorContent>
                 </ErrorBoundary>
+                </div>
             </section>
         </main>
     </div>

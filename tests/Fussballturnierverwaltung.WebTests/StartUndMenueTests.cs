@@ -48,6 +48,26 @@ public sealed class StartUndMenueTests(WebServer server, ChromiumBrowser browser
     }
 
     [Fact]
+    public async Task Bereichsbild_WechseltMitDerSeite_WirdAusgeliefert_UndDasTabSymbolAuch()
+    {
+        var bild = Seite.GetByTestId("Hauptfenster.Bereichsbild");
+        await Expect(bild).ToHaveCountAsync(0);
+
+        await Seite.GetByTestId("Navigation.Mannschaften").ClickAsync();
+        await Expect(bild).ToHaveAttributeAsync("data-status", "bereich-mannschaften");
+        await Seite.GetByTestId("Navigation.Regelwerke").ClickAsync();
+        await Expect(bild).ToHaveAttributeAsync("data-status", "bereich-regelwerke");
+
+        var symbol = await Seite.Locator("link[rel='icon']").GetAttributeAsync("href");
+        foreach (var pfad in new[] { "bereiche/bereich-regelwerke.jpg", symbol! })
+        {
+            var antwort = await Seite.APIRequest.GetAsync(new Uri(new Uri(Seite.Url), pfad).ToString());
+            Assert.True(antwort.Ok, $"{pfad}: {antwort.Status}");
+            Assert.True((await antwort.BodyAsync()).Length > 1000, $"{pfad}: leer");
+        }
+    }
+
+    [Fact]
     public async Task MenueEintragRegelwerke_ZeigtDieSeiteMitListeUndFormular()
     {
         await Seite.GetByTestId("Navigation.Regelwerke").ClickAsync();

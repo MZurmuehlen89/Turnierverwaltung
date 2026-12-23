@@ -16,6 +16,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Bereichsbilder und App-Symbol liegen nur einmal, bei WinUi (#808). Eingebettet statt nach wwwroot verlinkt:
+         MapStaticAssets liefert verlinkte Dateien im Entwicklungsmodus leer aus -->
+    <EmbeddedResource Include="..\Fussballturnierverwaltung.WinUi\Assets\Bereiche\*.jpg" LogicalName="bereiche/%(Filename).jpg" />
+    <EmbeddedResource Include="..\Fussballturnierverwaltung.WinUi\Assets\AppIcon.ico" LogicalName="favicon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Fussballturnierverwaltung.Tests" />
   </ItemGroup>
 

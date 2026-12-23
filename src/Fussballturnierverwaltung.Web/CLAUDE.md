@@ -128,6 +128,10 @@ nur über `WebTests/Dateiwahl` setzen, sonst gehen sie verloren.
 
 ## CSS
 
+**Bereichsbild (#808):** `Shell/Bereichsbild` zeigt `MainViewModel.AktuellesBereichsbild`; Bilder und App-Symbol sind aus den
+WinUi-Assets **eingebettet** (`Bilder/OberflaechenBildEndpunkt`), weil `MapStaticAssets` verlinkte `wwwroot`-Dateien im
+Entwicklungsmodus mit 200 und leerem Inhalt ausliefert.
+
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist
 deshalb eigenes Markup statt `MudLayout`, setzt jede Eigenschaft selbst und hängt nur an eigenen Klassen. Farben aus dem
 Theme (`Oberflaeche/WebTheme.cs`) über `var(--mud-palette-…)`. Schmal (≤ 760 px) stapeln sich Spalten.

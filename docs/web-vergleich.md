@@ -1,0 +1,56 @@
+# Vergleich WinUI ↔ Web (#611 K4, #808)
+
+Stand 23.12.2026, geprüft gegen Menü, Befehlsleiste, Dialoge, Kontextmenüs, Gesten und Tastenkürzel der WinUI-App.
+
+**Spalte „Test“:** Web-Test, der die Funktion belegt. Ohne Zusatz ein Playwright-Test in
+`tests/Fussballturnierverwaltung.WebTests`, „bUnit“ liegt in `tests/Fussballturnierverwaltung.Tests/Web`. Die Zuordnung je
+FlaUI-Szenario steht in [ZUORDNUNG.md](../tests/Fussballturnierverwaltung.WebTests/ZUORDNUNG.md). Die Logik dahinter ist
+in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
+
+## Funktionen
+
+| Bereich | Funktion (WinUI) | Im Web | Test |
+|---|---|---|---|
+| Rahmen | Menü (Stammdaten, Turniere, Einzelspiel, Import/Export) | gleich | `StartUndMenueTests` |
+| Rahmen | Befehlsleiste (Neu, Speichern, Abbrechen, Löschen, Zusatzbefehle) | gleich | `RegelwerkeTests`, bUnit `BefehlsMenueTests` |
+| Rahmen | Hintergrundbild je Bereich (#269), Spielfeld-Zeichnung im Menü, App-Symbol | gleich, das App-Symbol steht im Browser-Tab | `StartUndMenueTests` |
+| Rahmen | Dunkles Design | Knopf „Dunkel“/„Hell“, je Browser gemerkt | bUnit `BrowserThemeSpeicherTests` |
+| Rahmen | Ladeanzeige, Fehlermeldungen | gleich | bUnit `BefehlsausfuehrungTests`, `SitzungsAblaufTests` |
+| Rahmen | Rückfrage bei ungespeicherten Änderungen (Menü, Schließen) | Dialog beim Menüwechsel, Browser-Rückfrage bei Neuladen und Zurück | `UngespeichertTests`, `UngespeicherteRundenTests` |
+| Stammdaten | Mannschaften: Filter, anlegen, bearbeiten, löschen, Wappen, Spielweise | gleich, Wappen per Dateiauswahl des Browsers | `MannschaftenTests` |
+| Stammdaten | Länder & Verbände | gleich | `LaenderUndVerbaendeTests` |
+| Stammdaten | Regelwerke | gleich | `RegelwerkeTests` |
+| Stammdaten | Ranglisten: anlegen, umsortieren (auch Ziehen), Punkte, Suche mit Eingabetaste, Länder, löschen | gleich | `RanglistenTests` |
+| Turniere | Turnierliste und Turnierkopf, Titelverteidiger, Gastgeber, Quoten | gleich | `TurnierkopfTests`, `KontingenteTests` |
+| Turniere | „Aus Vorlage erstellen“ | gleich | `AusVorlageTests` |
+| Turniere | Runden, Regeln, Tabellenbereiche, Übergänge mit Vorschlag | gleich; gesperrte Turniere bleiben ansehbar (A1) | `RundenTests`, `RundenFelderTests`, `UebergangsVorschlagTests` |
+| Turniere | Vorbelegung: Ziehen, Doppelklick, Entfernen, Abschließen, Zurücksetzen | gleich, anderer Weg zum Entfernen (A2) | `VorbelegungTests` |
+| Durchführung | Turnier wählen (Dialog) | gleich | bUnit `TurnierAuswahlDialogTests` |
+| Durchführung | Teilnehmerpool und Lostöpfe: Ziehen, Doppelklick, Kontextmenü | Ziehen und Doppelklick gleich, statt Kontextmenü Zielzeile und „×“ (A2) | `AuslosungTests` |
+| Durchführung | Auslosung durchführen und zurücksetzen, Paarungen, Gegnermatrix | gleich, Paarungen ohne Blättern (A3) | `AuslosungTests`, bUnit `AuslosungErgebnisTests` |
+| Durchführung | Ziehung: TV-Ablauf und von Hand | gleich, zusätzlich Vollbild | `ZiehungTests` |
+| Durchführung | Spielplan: Filter, Blättern, Ergebnis eingeben, simulieren, Kontextmenü, Strg+S, Escape, Eingabetaste | gleich, zusätzlich „⋮“ je Zeile | `SpielplanTests` |
+| Durchführung | Tabellen, Platzhalter-Vorschau, Schweizer System | gleich | `SpielplanTests` |
+| Durchführung | Turnierbaum rundenweise und gesamt, Zoom, Kartenmenü | gleich, andere Bedienung (A4) | `TurnierbaumTests` |
+| Durchführung | Simulation mit Spielbericht | gleich | `SimulationTests` |
+| Durchführung | Statistik mit Verlaufsdiagramm und Sprüngen | gleich | `StatistikTests` |
+| Einzelspiel | Einzelspiel-Simulation, Hin- und Rückspiel | gleich, Suchfeld statt Auswahlliste (A5) | `EinzelspielTests` |
+| Import/Export | CSV und JSON, Spielplan-Export | Hoch- und Herunterladen statt Dateidialoge | `ImportExportTests` |
+
+## Vom Nutzer bestätigte Abweichungen
+
+| Nr. | Abweichung | Bestätigt in |
+|---|---|---|
+| A1 | Gesperrte Turniere: Runden, Regeln und Bereiche ansehbar; K.-o.-Regelwerksfehler am Feld markiert | #816 |
+| A2 | „×“, Zielzeile und „Wählen, dann Platz anklicken“ statt Rechtsklick-Menü (Touch und Tastatur) | #800, #801 |
+| A3 | Paarungen ohne Blättern (die Seite rollt); Hinweise als Text, Fehler oben, Gegnermatrix rollt seitwärts | #801 |
+| A4 | Zoomknöpfe, Hin- und Rückspiel als Abschnitte im Kartenmenü, Anordnung nach Fensterbreite | #804 |
+| A5 | Mannschaftssuche, „Ohne Regelwerk“ wählbar, Karten ab 320 px | #805 |
+| A6 | Weitere Anpassungen für Touch und Handybreite (Umschalter, klebende Ergebnisleiste, Mannschaftsname als Knopf) | #802, #803, #806 |
+
+## Nur in WinUI
+
+| Funktion | Entscheidung |
+|---|---|
+| Datenbankwartung (Prüfen, Migrationen, Sicherung, Wiederherstellung) | #610 E1: gehört nicht in den Browser |
+| Startfenster mit Verbindungsformular | #795: der Web-Server liest die Verbindung aus der Konfiguration |

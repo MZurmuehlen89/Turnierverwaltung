@@ -99,6 +99,30 @@ body {
 
 /* ── Seite und Fehler ────────────────────────────────────────────────────── */
 .seite { flex: 1 1 auto; padding: 16px 20px; min-width: 0; }
+
+/* Bereichsbild (#269, #808): steht fest hinter der rollenden Seite; Menü und Kopf decken es ab. Farben wie die Brushes
+   BereichsbildUeberlagerungBrush und SeitenPanelBrush der WinUI */
+.rahmen { isolation: isolate; }
+.bereichsbild { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.bereichsbild-ebene, .bereichsbild-ueberlagerung { position: absolute; inset: 0; }
+.bereichsbild-ebene { background-position: center; background-size: cover; }
+.bereichsbild-ebene.einblenden { animation: bereichsbild-einblenden .2s linear; }
+@keyframes bereichsbild-einblenden { from { opacity: 0; } to { opacity: 1; } }
+.bereichsbild-ueberlagerung { background: rgba(255, 255, 255, .4); }
+.rahmen.dunkel .bereichsbild-ueberlagerung { background: rgba(0, 0, 0, .4); }
+.seiten-panel {
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 8px;
+    background: rgba(243, 243, 243, .5);
+}
+.rahmen.dunkel .seiten-panel { background: rgba(32, 32, 32, .5); }
+
+.menue-ball { font-size: 22px; }
+/* Die Menüleiste steht fest wie in WinUI, sonst läge die Zeichnung auf langen Seiten außerhalb des Fensters */
+@media (min-width: 761px) { .menue { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; } }
+.menue-spielfeld { width: 100%; height: auto; margin-top: auto; opacity: .16; pointer-events: none; }
 .hinweis { margin: 16px 4px; color: var(--mud-palette-text-secondary); }
 
 .fehleranzeige {
@@ -324,7 +348,7 @@ textarea.feld-eingabe { resize: vertical; }
 @media (max-width: 760px) {
     .rahmen { flex-direction: column; }
     .menue { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; }
-    .menue-kopf, .menue-gruppentitel { display: none; }
+    .menue-kopf, .menue-gruppentitel, .menue-spielfeld { display: none; }
     .menue-gruppe { flex-direction: row; flex-wrap: wrap; gap: 4px; }
     .menue-eintrag { width: auto; }
     .kopf, .seite { padding-left: 12px; padding-right: 12px; }
@@ -717,6 +741,7 @@ html.vollbild .menue, html.vollbild .turnierwahl, html.vollbild .auslosung-liste
 html.vollbild .auslosung-bereich > .abschnitt, html.vollbild .auslosung-bereich > .kopfdaten,
 html.vollbild .reiter-zeile { display: none; }
 html.vollbild .seite { padding: 8px 16px; }
+html.vollbild .seiten-panel { padding: 8px; }
 html.vollbild .kopf { padding: 6px 16px; }
 html.vollbild .auslosung-bereich { padding: 8px; border: 0; }
 html.vollbild .ziehungsbanner { padding: 10px 16px; }
