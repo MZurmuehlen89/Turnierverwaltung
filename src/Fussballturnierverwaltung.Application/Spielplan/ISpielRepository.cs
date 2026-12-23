@@ -48,8 +48,10 @@ public interface ISpielRepository : IRepository<Spiel>
     /// <summary>Lädt Spiel mit TurnierRunde (AuswaertstorRegelAktiv) und Hinspiel-Ergebnis (für Auswärtstorregel).</summary>
     Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Lädt alle Spiele einer Runde inklusive SpielEreignisse (für Fairplay-Wertung).</summary>
-    Task<IReadOnlyList<Spiel>> AlleNachRundeMitEreignissenAsync(int turnierRundeId, CancellationToken ct = default);
+    /// <summary>Lädt alle Spiele einer Runde für die Tabellenberechnung (#831). Die Spiele sind <b>nicht verfolgt</b>,
+    /// <see cref="Spiel.Ereignisse"/> enthält <b>nur Karten</b> (Fairplay-Wertung): nicht zum Speichern oder für
+    /// Spielberichte verwenden.</summary>
+    Task<IReadOnlyList<Spiel>> AlleNachRundeFuerTabelleAsync(int turnierRundeId, CancellationToken ct = default);
 
     /// <summary>Lädt alle Spiele eines Turniers mit Runde, Ergebnis, SpielEreignissen und den Mannschaften samt
     /// Land und Verband (für die Statistik, Issue #327).</summary>

@@ -340,20 +340,32 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .FirstOrDefaultAsync(s => s.Id == id, ct);
     }
 
-    public async Task<IReadOnlyList<Spiel>> AlleNachRundeMitEreignissenAsync(int turnierRundeId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Spiel>> AlleNachRundeFuerTabelleAsync(int turnierRundeId, CancellationToken ct = default)
     {
-        await Context.SpieleAuffrischenAsync(s => s.TurnierRundeId == turnierRundeId, mitEreignissen: true, ct);
-        return await Context.Spiele
+        // #831: Ohne Verfolgung kommt immer der Stand der Datenbank (kein Auffrischen nötig), und verfolgte Spiele
+        // anderer Leser behalten ihre Ereignisse. Die Karten als eigene Abfrage: deutlich schneller als ein Include.
+        var spiele = await Context.Spiele.AsNoTrackingWithIdentityResolution()
             .Include(s => s.HeimMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.AuswaertsMannschaft)
                 .ThenInclude(m => m!.Land)
             .Include(s => s.Ergebnis)
-            .Include(s => s.Ereignisse)
             .Where(s => s.TurnierRundeId == turnierRundeId)
             .OrderBy(s => s.Spieltag)
             .ThenBy(s => s.Spielnummer)
             .ToListAsync(ct);
+        await KartenAnhaengenAsync(turnierRundeId, spiele, ct);
+        return spiele;
+    }
+
+    private async Task KartenAnhaengenAsync(int turnierRundeId, List<Spiel> spiele, CancellationToken ct)
+    {
+        var karten = (await Context.SpielEreignisse.AsNoTracking()
+            .Where(e => e.Spiel.TurnierRundeId == turnierRundeId
+                && EreignisArtErweiterungen.Kartenarten.Contains(e.EreignisArt))
+            .ToListAsync(ct)).ToLookup(e => e.SpielId);
+        foreach (var spiel in spiele)
+            spiel.Ereignisse = [.. karten[spiel.Id]];
     }
 
     public async Task<IReadOnlyList<Spiel>> AlleNachInstanzMitEreignissenAsync(int turnierInstanzId, CancellationToken ct = default)

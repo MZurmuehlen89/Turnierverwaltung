@@ -114,7 +114,7 @@ public class TabellenService(
         var regelwerk = await regelwerkRepository.FindenNachIdMitAllenRegelnAsync(regelwerkId, ct)
             ?? throw new InvalidOperationException($"Regelwerk {regelwerkId} nicht gefunden.");
 
-        var alleSpiele = await spielRepository.AlleNachRundeMitEreignissenAsync(turnierRundeId, ct);
+        var alleSpiele = await spielRepository.AlleNachRundeFuerTabelleAsync(turnierRundeId, ct);
 
         var punkteRegel = regelwerk.PunkteRegeln.FirstOrDefault()
             ?? new PunkteRegel { PunkteFuerSieg = 3, PunkteFuerUnentschieden = 1, PunkteFuerNiederlage = 0 };

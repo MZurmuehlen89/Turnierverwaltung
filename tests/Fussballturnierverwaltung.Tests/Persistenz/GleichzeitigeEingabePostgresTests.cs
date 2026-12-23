@@ -60,11 +60,11 @@ public sealed class GleichzeitigeEingabePostgresTests(PostgresDatenbank datenban
         await NeuAnlegenAsync();
         await using var b = datenbank.NeuerContext();
         var repoB = new SpielRepository(b);
-        await repoB.AlleNachRundeMitEreignissenAsync(RUNDE, Ct);
+        await repoB.AlleNachInstanzMitEreignissenAsync(RuecknahmeTestdaten.INSTANZ, Ct);
 
         await SetzenAsync(X, 4);
 
-        await repoB.AlleNachRundeMitEreignissenAsync(RUNDE, Ct);
+        await repoB.AlleNachInstanzMitEreignissenAsync(RuecknahmeTestdaten.INSTANZ, Ct);
         await repoB.ErgebnisSetzenAsync(Y, Ergebnis(2), [Tor()], [], Ct);
 
         await ToreSollenSeinAsync((X, 4), (Y, 2));
@@ -89,7 +89,7 @@ public sealed class GleichzeitigeEingabePostgresTests(PostgresDatenbank datenban
         await NeuAnlegenAsync();
         await using var b = datenbank.NeuerContext();
         var repoB = new SpielRepository(b);
-        await repoB.AlleNachRundeMitEreignissenAsync(RUNDE, Ct);
+        await repoB.AlleNachInstanzMitEreignissenAsync(RuecknahmeTestdaten.INSTANZ, Ct);
 
         await SetzenAsync(X, 4);
 
