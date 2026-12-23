@@ -29,6 +29,8 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
     private IReadOnlyList<MannschaftsSpiel> _spiele = [];
     private int? _geladeneInstanzId;
     private int? _vorauswahlMannschaftId;
+    private string? _ausgangsFehler;
+    private string? _ladeFehler;
 
     public IReadOnlyList<StatistikAuswertung> Auswertungen { get; } =
     [
@@ -84,7 +86,12 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
     [ObservableProperty] private StatistikTabelle? _tabelle;
     [ObservableProperty] private TurnierSeite? _turnierSeite;
     [ObservableProperty] private string? _hinweis;
-    [ObservableProperty] private string? _fehlermeldung;
+
+    /// <summary>Beide Quellen getrennt, sonst räumt das Laden eines Verlaufs den Grund für die fehlenden
+    /// Platzierungen mit ab (#806).</summary>
+    public string? Fehlermeldung => _ausgangsFehler is null || _ladeFehler is null
+        ? _ausgangsFehler ?? _ladeFehler
+        : $"{_ausgangsFehler}{Environment.NewLine}{_ladeFehler}";
 
     /// <summary>„Alle Spiele des Teams anzeigen“ aus diesem Reiter — der Wechsel in den Spielplan ist Sache der
     /// Turnierdurchführung.</summary>
@@ -98,9 +105,9 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         _ausgangService = ausgangService;
         _logger = logger;
         TabellenVerlauf = tabellenVerlauf;
-        TabellenVerlauf.FehlerGemeldet += meldung => Fehlermeldung = meldung;
+        TabellenVerlauf.FehlerGemeldet += LadefehlerMelden;
         MannschaftsVerlauf = mannschaftsVerlauf;
-        MannschaftsVerlauf.FehlerGemeldet += meldung => Fehlermeldung = meldung;
+        MannschaftsVerlauf.FehlerGemeldet += LadefehlerMelden;
         Mannschaft.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MannschaftsStatistikViewModel.Seite)) MannschaftsVerlaufAktualisieren();
@@ -115,7 +122,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
     /// löst ohnehin einen neuen Aufruf aus.</summary>
     public async Task InstanzSetzenAsync(TurnierInstanz? instanz, bool istAktiv)
     {
-        Fehlermeldung = null;
+        FehlerSetzen(ausgang: null, laden: null);
 
         if (instanz is null || (!istAktiv && instanz.Id != _geladeneInstanzId))
         {
@@ -131,6 +138,9 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         SpieleUebernehmen(spiele, await AusgangErmittelnAsync(instanz.Id), instanz.Id, [.. instanz.Runden]);
         if (IstTabellenverlaufsbereich) await TabellenVerlauf.AnzeigenAsync();
     }
+
+    /// <summary>Fehler beim Laden, auch von außen (alle Reiter laden); <c>null</c> räumt ihn ab.</summary>
+    public void LadefehlerMelden(string? meldung) => FehlerSetzen(_ausgangsFehler, meldung);
 
     /// <summary>Kurve auf der Mannschaftsseite angeklickt (#480): in den Tabellenverlauf derselben Runde, mit den
     /// Mannschaften hervorgehoben und ggf. der Tabelle nach dem Spieltag.</summary>
@@ -151,9 +161,16 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "Turnierausgang nicht ermittelbar (Instanz {InstanzId}).", instanzId);
-            Fehlermeldung = $"Turniersieger nicht ermittelbar: {ex.Message}";
+            FehlerSetzen($"Turniersieger nicht ermittelbar: {ex.Message}", _ladeFehler);
             return Turnierausgang.Keiner;
         }
+    }
+
+    private void FehlerSetzen(string? ausgang, string? laden)
+    {
+        _ausgangsFehler = ausgang;
+        _ladeFehler = laden;
+        OnPropertyChanged(nameof(Fehlermeldung));
     }
 
     // Lädt nur, solange die Mannschaftsseite zu sehen ist; der Wechsel dorthin lädt nach.

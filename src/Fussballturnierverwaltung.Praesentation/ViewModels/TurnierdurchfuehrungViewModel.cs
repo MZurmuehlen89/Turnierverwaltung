@@ -209,7 +209,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
                     case AuslosungViewModel a: a.Fehlermeldung = ex.Message; break;
                     case SpielplanUndBaumViewModel s: s.SpielplanVm.Fehlermeldung = ex.Message; break;
                     case SimulationsViewModel sim: sim.Fehlermeldung = ex.Message; break;
-                    case StatistikViewModel stat: stat.Fehlermeldung = ex.Message; break;
+                    case StatistikViewModel stat: stat.LadefehlerMelden(ex.Message); break;
                 }
             });
 
