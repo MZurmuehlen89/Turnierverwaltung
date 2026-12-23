@@ -70,8 +70,7 @@ spränge hinein, die Liste schlösse sich und nähme den Fokus mit. `@onmousedow
 **Vorbelegung (#800):** Gezogen wird ein Objekt in der Komponente, der Browser trägt keine Daten. `AuswahlListe` bietet wahlweise `Aktiviert` (Doppelklick/Eingabetaste) und `ZiehenBeginnt`/`ZiehenEndet` (Zeilen dann `data-ziehbar`); ein Ablageziel trägt `data-ablage`, das JS setzt beim Überfahren `data-ablage-aktiv` ohne Weg zum Server (kein Klassenwechsel, Klassen verwaltet Blazor). Vor Neuladen/Schließen warnt `MainViewModel.WarntVorSchliessen` = ungespeichert **oder** `IVerlierbareEingaben` (Eingaben mit eigener Rückfrage, die nicht als „Ungespeichert“ angezeigt werden). Listen wie `Gruppen`/`KoPaarungen` beobachtet der `VmBeobachter` nicht; neu gezeichnet wird, weil jeder Zug `BelegungVollstaendig` meldet.
 
 **Auslosung (#801):** Seite `Seiten/Turnierdurchfuehrung/`. `MarkierListe` mit `Aktiviert`, `ZiehenBeginnt`/`AufListeGelegt`; mit `Zeilenhoehe` baut sie ab 100 Einträgen nur die
-sichtbaren Zeilen (nur ohne Trennband). Gemessen mit 384 Vereinen: Verschieben 210 → 140 ms (K10, `AuslosungMessungTests`;
-`@key` und `content-visibility` brachten nichts). Markiert ist immer nur in einer von mehreren Listen (die Ansicht hält
+sichtbaren Zeilen (nur ohne Trennband). Messung `AuslosungMessungTests` (`@key` und `content-visibility` brachten nichts). Markiert ist immer nur in einer von mehreren Listen (die Ansicht hält
 Liste und Markierung), verschoben wird auch über die `ZielLeiste`, also ohne Maus.
 
 **Ziehung (#802):** `TvZiehungAnsicht` und `HandZiehungAnsicht` zeigen das `ZiehungViewModel` bzw. `HandZiehungViewModel`
@@ -90,8 +89,7 @@ Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
 `TorFeld` meldet jede Eingabe sofort (wie WinUI), sonst bliebe „Speichern“ bis zum Verlassen gesperrt.
 
 - **Liste ohne eigene Rollhöhe:** Die Seite rollt, die Ergebnisleiste klebt unten (`scroll-margin` je Zeile hält die
-  gewählte Zeile darüber). Die Fokus-Liste baut ab 100 Spielen nur sichtbare Zeilen zu 28 px („Alle Spieltage“ mit 380
-  Spielen 294 → 107 ms, `SpielplanMessungTests`); `sichtbarMachen` rollt dann die Seite statt der Liste. Die Gesamtliste
+  gewählte Zeile darüber). Die Fokus-Liste baut ab 100 Spielen nur sichtbare Zeilen zu 28 px (`SpielplanMessungTests`); `sichtbarMachen` rollt dann die Seite statt der Liste. Die Gesamtliste
   hat ungleich hohe Zeilen und wird nicht virtualisiert.
 - **Kontextmenü:** `Shell/KontextMenue` (`role=menu`), Einträge und Sperrgründe aus `Praesentation/SpielMenue` wie in WinUI –
   nie in der Komponente nachbauen. Je Ziel ein neues `@key`; beim Wählen erst schließen und den Fokus zurückgeben, dann den
@@ -112,8 +110,7 @@ je Rendern holen. Die Rundenwahl der Spielliste blättert den Baum nicht.
 **Simulation und Einzelspiel (#805):** Der Spielbericht besteht aus den Bausteinen in `Components/Anzeige/` (`Spielbericht`
 = Spalten aus Karten und Platzhaltern, `SpielKopfAnzeige`, `Zeitstrahl`, Zeitleiste als Liste); Reiter `SimulationReiter`
 und `Seiten/EinzelspielSeite` zeigen nur, was ihre ViewModels liefern. Ein neues Ergebnis wird über einen **dauerhaft
-vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit: ohne gewählte Runde
-5 Abfragen (rund 5 ms), mit gewähltem Spiel dazu die Spielliste der Runde und der Bericht.
+vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit.
 
 **Statistik (#806):** `StatistikReiter` zeigt, was das `StatistikViewModel` liefert. Die Auswertungsliste ist fest, das
 Sperren ihrer Einträge sieht nur eine `Beobachtungsgruppe`; alle Mannschaftsnamen teilen ein `StatistikMannschaftsMenue`.
@@ -128,9 +125,8 @@ nur über `WebTests/Dateiwahl` setzen, sonst gehen sie verloren.
 
 ## CSS
 
-**Bereichsbild (#808):** `Shell/Bereichsbild` zeigt `MainViewModel.AktuellesBereichsbild`; Bilder und App-Symbol sind aus den
-WinUi-Assets **eingebettet** (`Bilder/OberflaechenBildEndpunkt`), weil `MapStaticAssets` verlinkte `wwwroot`-Dateien im
-Entwicklungsmodus mit 200 und leerem Inhalt ausliefert.
+**Bereichsbild (#808):** WinUi-Assets sind **eingebettet** (`Bilder/OberflaechenBildEndpunkt`): `MapStaticAssets` liefert
+verlinkte `wwwroot`-Dateien im Entwicklungsmodus leer aus.
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist
 deshalb eigenes Markup statt `MudLayout`, setzt jede Eigenschaft selbst und hängt nur an eigenen Klassen. Farben aus dem

@@ -3,15 +3,15 @@
 [![Unit-Tests](https://github.com/MZurmuehlen89/Turnierverwaltung/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/MZurmuehlen89/Turnierverwaltung/actions/workflows/unit-tests.yml)
 [![GUI-Tests](https://github.com/MZurmuehlen89/Turnierverwaltung/actions/workflows/gui-tests.yml/badge.svg)](https://github.com/MZurmuehlen89/Turnierverwaltung/actions/workflows/gui-tests.yml)
 
-Desktop-Anwendung zum Planen, Auslosen, Simulieren und Auswerten von Fußballturnieren – von der WM-Gruppenphase mit
+Anwendung mit Desktop- und Web-Oberfläche zum Planen, Auslosen, Simulieren und Auswerten von Fußballturnieren – von der WM-Gruppenphase mit
 Lostöpfen und Verbandsregeln bis zum Europapokal mit Hin- und Rückspiel und Auswärtstorregel. Geschrieben in C# mit
-WinUI 3 und Entity Framework Core, nach Clean Architecture und mit einer Testpyramide bis hinauf zu automatisierten
-GUI-Tests.
+WinUI 3, Blazor und Entity Framework Core, nach Clean Architecture und mit einer Testpyramide bis hinauf zu
+automatisierten Oberflächentests beider Oberflächen.
 
-> **English summary:** A Windows desktop app (C#, .NET 10, WinUI 3, EF Core, PostgreSQL) for configuring, drawing,
+> **English summary:** A Windows desktop app and a Blazor web UI (C#, .NET 10, WinUI 3, Blazor Server, EF Core, PostgreSQL) for configuring, drawing,
 > simulating and evaluating football tournaments of any format – groups, knockout rounds, two-legged ties, Swiss
 > system. Built with Clean Architecture and tested from unit to GUI level (xUnit, architecture tests, mutation
-> testing with Stryker.NET, FlaUI-based GUI tests in CI). The domain language and code are German. Developed together
+> testing with Stryker.NET, FlaUI and Playwright UI tests in CI). The domain language and code are German. Developed together
 > with Claude Code as AI pair programmer – see “Entstehung mit Claude Code” below.
 
 ![Live-Auslosung aus Lostöpfen](docs/bilder/auslosung.png)
@@ -41,17 +41,19 @@ GUI-Tests.
 | Bereich | Technik |
 |---|---|
 | Sprache, Plattform | C# 14, .NET 10 |
-| Oberfläche | WinUI 3 (Windows App SDK), MVVM mit CommunityToolkit.Mvvm |
+| Oberflächen | WinUI 3 (Windows App SDK) und Blazor Server mit MudBlazor, gemeinsame ViewModels (MVVM mit CommunityToolkit.Mvvm) |
 | Daten | Entity Framework Core 10 (Code First, Migrationen), PostgreSQL (Npgsql) |
 | Hosting, Logging | Microsoft.Extensions.Hosting (DI, Konfiguration), Serilog |
-| Tests | xUnit v3, FluentAssertions, NetArchTest, Stryker.NET, FlaUI (UI Automation) |
+| Tests | xUnit v3, FluentAssertions, NetArchTest, Stryker.NET, bUnit, Playwright, FlaUI (UI Automation) |
 | Statische Analyse | SonarAnalyzer.CSharp, Roslynator |
-| CI | GitHub Actions (Unit-Tests auf Linux, GUI-Tests auf Windows), Dependabot |
+| CI | GitHub Actions (Unit- und Web-Tests auf Linux, GUI-Tests auf Windows), Dependabot |
 
 ## Architektur in Kürze
 
 ```
-Domain  <──  Application  <──  Infrastructure  <──  WinUi
+Domain  <──  Application  <──  Praesentation  <──  WinUi, Web
+                  ^                                    │
+                  └──────────  Infrastructure  <───────┘
 ```
 
 | Projekt | Inhalt |
@@ -59,7 +61,9 @@ Domain  <──  Application  <──  Infrastructure  <──  WinUi
 | `Domain` | Entitäten und Enums, keine Abhängigkeiten |
 | `Application` | Fachlogik: Auslosung, Spielplangeneratoren, Simulation, Tabellenberechnung, Validierung; definiert die Repository-Schnittstellen |
 | `Infrastructure` | EF Core, Repositories, Migrationen, Seed, Import/Export |
-| `WinUi` | Oberfläche und einzige Kompositionswurzel |
+| `Praesentation` | ViewModels, Navigation, Befehlsleiste, plattformneutral |
+| `WinUi` | Desktop-Oberfläche (Startprojekt) |
+| `Web` | Blazor-Oberfläche mit denselben Funktionen (Startprojekt), [Vergleich](docs/web-vergleich.md) |
 
 Die Abhängigkeitsrichtung ist durch Architekturtests abgesichert. Fachbegriffe sind durchgängig deutsch
 (`Auslosung`, `Lostopf`, `TurnierRunde`), damit Code und Fußballregeln dieselbe Sprache sprechen. Domänenmodell und
@@ -73,6 +77,7 @@ Architekturentscheidungen: [ARCHITEKTUR.md](ARCHITEKTUR.md).
 | Architekturtests | Schichtabhängigkeiten und Namenskonventionen (NetArchTest) | `tests/…/Architektur` |
 | Mutationstests | Stryker.NET auf Auslosung, Spielplan, Tabelle und Simulation – prüft, ob die Tests Fehler auch finden | `build/Mutation-Ausfuehren.ps1` |
 | GUI-Tests | über 100 Szenarien, die die echte App per UI Automation bedienen, mit eigener Test-DB und festem Zufalls-Seed | `tests/Fussballturnierverwaltung.GuiTests`, eigenes Framework in `tests/GuiTest.Framework` |
+| Web-Tests | Playwright gegen den echten Web-Server, eigene Test-DB | `tests/Fussballturnierverwaltung.WebTests` |
 
 ## Entstehung mit Claude Code
 
@@ -118,12 +123,41 @@ pwsh build/PostgreSQL-Einrichten.ps1
 # Anwendung starten – legt die Datenbank beim ersten Start an, spielt Migrationen ein und ergänzt die mitgelieferten Daten
 dotnet run --project src/Fussballturnierverwaltung.WinUi
 
+# Web-Oberfläche statt der Desktop-App (öffnet http://localhost:5099)
+dotnet run --project src/Fussballturnierverwaltung.Web
+
 # Unit-Tests
 dotnet test --project tests/Fussballturnierverwaltung.Tests
 
 # GUI-Tests (steuern die echte App, eigene Test-DB; Maus und Tastatur währenddessen nicht benutzen)
 pwsh build/GuiTests-Ausfuehren.ps1
 ```
+
+### Web-Oberfläche betreiben
+
+Der Web-Server läuft in der Konsole (ein Windows-Dienst und ein Installer sind noch nicht eingerichtet) und ist **nur auf
+diesem Rechner** erreichbar, solange es keine Anmeldung gibt. Veröffentlichen und starten:
+
+```powershell
+dotnet publish src/Fussballturnierverwaltung.Web -c Release -o publish/web
+```
+
+```powershell
+$env:ConnectionStrings__Standard = 'Host=localhost;Port=5432;Database=turnierverwaltung;Username=turnierverwaltung'
+```
+
+```powershell
+publish/web/Fussballturnierverwaltung.Web.exe --urls http://localhost:5099
+```
+
+Danach im Browser `http://localhost:5099` öffnen; beendet wird mit Strg+C.
+
+- **Verbindung:** `ConnectionStrings:Standard`, als Umgebungsvariable wie oben oder dauerhaft in `appsettings.json`
+  neben der exe. Das Kennwort steht nicht darin, es kommt aus `pgpass.conf` (siehe Einrichtungsskript) oder `PGPASSFILE`.
+  Die Einstellungen der Desktop-App gelten hier nicht.
+- **Fehler beim Start:** Fehlt die Verbindung, ist sie falsch oder die Adresse nicht auf `localhost`, beendet sich der
+  Server mit Meldung und Exit-Code 1. Das Log liegt unter `%APPDATA%\Turnierverwaltung\logs`.
+- Desktop-App und Web-Server dürfen gleichzeitig laufen; die Datenbankwartung gibt es nur in der Desktop-App.
 
 ## Bildmaterial
 
