@@ -37,7 +37,8 @@
                     BorderBrush="{ThemeResource SystemFillColorCautionBrush}" BorderThickness="1"
                     CornerRadius="4" Padding="12,8" Margin="0,0,0,8"
                     Visibility="{Binding ImportDetail, Converter={StaticResource NullToCollapsed}}">
-                <TextBlock Text="{Binding ImportDetail}" Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                <TextBlock AutomationProperties.AutomationId="ImportExport.ImportDetail" Text="{Binding ImportDetail}"
+                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
                            FontSize="12" TextWrapping="Wrap" FontFamily="Consolas" />
             </Border>
 
@@ -113,7 +114,8 @@
                     <!-- Turnier-Auswahl -->
                     <StackPanel Margin="0,0,0,14">
                         <TextBlock Text="Turnier auswählen:" FontSize="12" Margin="0,0,0,4" />
-                        <ComboBox ItemsSource="{Binding Instanzen}"
+                        <ComboBox AutomationProperties.AutomationId="ImportExport.Turnier"
+                                  ItemsSource="{Binding Instanzen}"
                                   SelectedItem="{Binding AusgewaehlteInstanz, Mode=TwoWay}"
                                   DisplayMemberPath="Name"
                                   MaxWidth="360" HorizontalAlignment="Left" FontSize="13" />
@@ -132,7 +134,8 @@
                                 <TextBlock Text="Spielplan (CSV)" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4" />
                                 <TextBlock Text="Alle Spiele mit Ergebnissen" FontSize="11" Opacity="0.7"
                                            TextWrapping="Wrap" Margin="0,0,0,10" />
-                                <Button Content="Exportieren…" Command="{Binding SpielplanExportierenBefehl}"
+                                <Button AutomationProperties.AutomationId="ImportExport.SpielplanExportieren"
+                                        Content="Exportieren…" Command="{Binding SpielplanExportierenBefehl}"
                                         HorizontalAlignment="Left" />
                             </StackPanel>
                         </Border>
@@ -147,7 +150,8 @@
                                 <TextBlock Text="Turnierdaten (JSON)" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4" />
                                 <TextBlock Text="Vollständige Turnierdaten mit Runden" FontSize="11" Opacity="0.7"
                                            TextWrapping="Wrap" Margin="0,0,0,10" />
-                                <Button Content="Exportieren…" Command="{Binding TurnierJsonExportierenBefehl}"
+                                <Button AutomationProperties.AutomationId="ImportExport.TurnierJsonExportieren"
+                                        Content="Exportieren…" Command="{Binding TurnierJsonExportierenBefehl}"
                                         HorizontalAlignment="Left" />
                             </StackPanel>
                         </Border>

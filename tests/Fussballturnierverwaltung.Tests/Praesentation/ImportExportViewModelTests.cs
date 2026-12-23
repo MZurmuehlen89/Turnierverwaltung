@@ -31,16 +31,14 @@ public sealed class ImportExportViewModelTests : IDisposable
         => ((IAsyncRelayCommand)vm.SpeichernBefehl).ExecuteAsync(null);
 
     /// <summary>Ein Ziel, das mitschreibt, was bei ihm ankommt.</summary>
-    private DateiZiel ZielAnlegen(List<byte[]> geschrieben)
+    private void ZielAnlegen(List<byte[]> geschrieben)
     {
-        var ziel = new DateiZiel("Ordner/datei", async inhalt =>
+        _umgebung.Dialog.Ziel = new DateiZiel("Ordner/datei", async inhalt =>
         {
             using var puffer = new MemoryStream();
             await inhalt.CopyToAsync(puffer);
             geschrieben.Add(puffer.ToArray());
         });
-        _umgebung.Dialog.Ziel = ziel;
-        return ziel;
     }
 
     private TurnierInstanz TurnierAnlegen(string name)

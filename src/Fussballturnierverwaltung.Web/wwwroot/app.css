@@ -1151,3 +1151,11 @@ g:hover > .verlauf-grau { stroke: var(--mud-palette-text-primary); }
     .verlauf-chip { min-height: 44px; }
     .verlauf-wahl > .feld { flex: 1 1 100%; }
 }
+
+/* Import / Export (#807): eine schmale Spalte aus Karten wie in WinUI */
+.import-export { display: flex; flex-direction: column; gap: 16px; max-width: 680px; }
+.import-export-karte { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 20px; }
+.import-export-karte > .feld { width: 100%; max-width: 360px; }
+.import-export-turnier { display: flex; flex-wrap: wrap; gap: 16px; }
+.import-export-turnier > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 210px; }
+.import-detail { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }

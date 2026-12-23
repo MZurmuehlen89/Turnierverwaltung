@@ -1,0 +1,72 @@
+@inherits VmKomponente<ImportExportViewModel>
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Seite „Import / Export“ (#807): Mannschaften als CSV hoch- und herunterladen, Spielplan und Turnierdaten herunterladen.
+   Die Logik liegt im ImportExportViewModel, das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
+<div class="import-export">
+    <p class="nebentext">Mannschaften und Turnierdaten importieren oder exportieren.</p>
+
+    @if (ViewModel.IstLadend)
+    {
+        <p class="nebentext">Verarbeite…</p>
+    }
+    @if (ViewModel.Fehlermeldung is { } fehler)
+    {
+        <div role="alert" class="formular-meldung" data-testid="ImportExport.Fehlermeldung">@fehler</div>
+    }
+    @if (ViewModel.ImportDetail is { } detail)
+    {
+        <div class="hinweis-leiste import-detail" data-testid="ImportExport.ImportDetail">@detail</div>
+    }
+    @* Die Region bleibt stehen, damit das Ergebnis angesagt wird. *@
+    <div role="status">
+        @if (ViewModel.StatusMeldung is { } status)
+        {
+            <div class="hinweis-leiste" data-testid="ImportExport.Status">@status</div>
+        }
+    </div>
+
+    <section class="karte import-export-karte" aria-labelledby="ImportExport-Import">
+        <h2 class="abschnitt" id="ImportExport-Import">Mannschaften importieren (CSV)</h2>
+        <p class="nebentext">CSV-Datei mit Mannschaftsdaten einlesen (Name;Kurzname;Mannschaftsart;LandFifaCode;Ratings…).</p>
+        <div class="knopfreihe">
+            <BefehlsKnopf Titel="Datei auswählen und importieren…" Kennung="ImportExport.MannschaftenImportieren"
+                          Befehl="ViewModel.NeuBefehl" Primaer="true" />
+        </div>
+    </section>
+
+    <section class="karte import-export-karte" aria-labelledby="ImportExport-Stammdaten">
+        <h2 class="abschnitt" id="ImportExport-Stammdaten">Mannschaften exportieren (CSV)</h2>
+        <p class="nebentext">Alle Mannschaften inkl. Ratings als CSV-Datei herunterladen.</p>
+        <div class="knopfreihe">
+            <BefehlsKnopf Titel="Exportieren…" Kennung="ImportExport.MannschaftenExportieren"
+                          Befehl="ViewModel.SpeichernBefehl" Primaer="true" />
+        </div>
+    </section>
+
+    <section class="karte import-export-karte" aria-labelledby="ImportExport-Turnier">
+        <h2 class="abschnitt" id="ImportExport-Turnier">Turnierdaten exportieren</h2>
+        @if (ViewModel.Instanzen.Count == 0)
+        {
+            <p class="hinweis">Noch keine Turniere vorhanden.</p>
+        }
+        <AuswahlFeld T="TurnierInstanz" Bezeichnung="Turnier auswählen" Kennung="ImportExport.Turnier"
+                     Optionen="ViewModel.Instanzen" Text="i => i.Name" LeerText="Kein Turnier gewählt"
+                     Gewaehlt="ViewModel.AusgewaehlteInstanz" GewaehltChanged="i => ViewModel.AusgewaehlteInstanz = i" />
+        <div class="import-export-turnier">
+            <div>
+                <h3 class="abschnitt">Spielplan (CSV)</h3>
+                <p class="nebentext">Alle Spiele mit Ergebnissen</p>
+                <BefehlsKnopf Titel="Exportieren…" Kennung="ImportExport.SpielplanExportieren"
+                              Befehl="ViewModel.SpielplanExportierenBefehl" />
+            </div>
+            <div>
+                <h3 class="abschnitt">Turnierdaten (JSON)</h3>
+                <p class="nebentext">Vollständige Turnierdaten mit Runden</p>
+                <BefehlsKnopf Titel="Exportieren…" Kennung="ImportExport.TurnierJsonExportieren"
+                              Befehl="ViewModel.TurnierJsonExportierenBefehl" />
+            </div>
+        </div>
+    </section>
+</div>

@@ -37,5 +37,13 @@ public sealed class WebNavigationsMenue : INavigationsMenue
                 NavigationsEintrag.Erstellen<EinzelspielSimulationsViewModel>(navigation, "Einzelspiel-Simulation", "EinzelspielSimulation"),
             ],
         },
+        new()
+        {
+            Titel = "Import / Export",
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport"),
+            ],
+        },
     ];
 }
