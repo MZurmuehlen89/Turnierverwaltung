@@ -139,6 +139,17 @@ public sealed class ImportExportViewModelTests : IDisposable
         vm.IstLadend.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Vorschlagsname_ErsetztZeichenDieKeinDateisystemErlaubt_UndBehaeltUmlaute()
+    {
+        var vm = Erzeugen();
+        vm.AusgewaehlteInstanz = new TurnierInstanz { Id = 1, Name = "Über<>:\"/\\|?*\tCup", SaisonOderJahr = "26/27" };
+
+        await vm.SpielplanExportierenBefehl.ExecuteAsync(null);
+
+        _umgebung.Dialog.LetzterVorschlag.Should().Be("Spielplan_Über__________Cup_26_27.csv");
+    }
+
     [Theory]
     [InlineData("import")]
     [InlineData("mannschaften")]

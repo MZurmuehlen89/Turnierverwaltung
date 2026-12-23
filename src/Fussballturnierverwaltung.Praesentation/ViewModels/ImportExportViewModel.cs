@@ -215,6 +215,9 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         ImportDetail  = null;
     }
 
+    // Feste Liste statt Path.GetInvalidFileNameChars(): auf einem Linux-Host blieben sonst „:“ oder „?“ stehen (#807)
+    private const string UNZULAESSIG = "<>:\"/\\|?*";
+
     private static string Sicher(string name)
-        => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        => string.Concat(name.Select(c => char.IsControl(c) || UNZULAESSIG.Contains(c) ? '_' : c));
 }
