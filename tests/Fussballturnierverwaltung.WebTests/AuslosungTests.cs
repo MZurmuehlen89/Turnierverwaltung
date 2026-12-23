@@ -40,6 +40,8 @@ public sealed class AuslosungTests(WebServer server, ChromiumBrowser browser) : 
         await _auslosung.AnlegenAsync(GRUPPENPHASE, "Los 1", "Nach Töpfen");
 
         // Doppelklick, markieren und Zielknopf, Ziehen, „×“
+        // Die lange Liste baut beim ersten Zeichnen kurz ohne ihren ersten Eintrag auf: erst auf ihn warten
+        await Expect(_auslosung.Verfuegbar.First).ToHaveAttributeAsync("aria-rowindex", "1");
         var erster = await AuslosungSeite.Name(_auslosung.Verfuegbar.First).InnerTextAsync();
         await _auslosung.Verfuegbar.First.DblClickAsync();
         await Expect(AuslosungSeite.Name(_auslosung.Topf(1))).ToHaveTextAsync([erster]);
