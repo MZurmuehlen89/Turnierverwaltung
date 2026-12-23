@@ -23,6 +23,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
     private readonly RanglistenStammdaten _stammdaten;
     private readonly IDialogService _dialogService;
     private readonly ILogger<RanglistenViewModel> _logger;
+    private readonly AuswahlWechsel<Rangliste> _wechsel;
     private int _populiertGerade;
 
     // ── Liste ─────────────────────────────────────────────────────────────────
@@ -138,6 +139,8 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
             Ligapyramide.EintragsAnzahlSetzen(Eintragsliste.Eintraege.Count);
             OnPropertyChanged(nameof(ArtWaehlbar));
         };
+        _wechsel = new(dialogService, () => HatUngespeicherteAenderungen, SpeichernCommand,
+            r => Ausgewaehltes = r, id => Ranglisten.FirstOrDefault(r => r.Id == id), FormularAusFuellenMit);
     }
 
     public override async Task AktivierenAsync() => await LadenAsync();
@@ -159,7 +162,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         }
     }
 
-    partial void OnAusgewaehltesChanged(Rangliste? value) => FormularAusFuellenMit(value);
+    partial void OnAusgewaehltesChanged(Rangliste? value) => _wechsel.Gewaehlt(value);
 
     // Die Art ändert sich beim Laden (dann ohne Folgen) oder durch die Wahl beim Anlegen: die Eintragsliste richtet
     // sich danach aus, und die Ligapyramide wird geleert, damit verborgene Fehler dort das Speichern nicht sperren.
@@ -171,6 +174,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
 
     private void FormularAusFuellenMit(Rangliste? rangliste)
     {
+        _wechsel.Merken(rangliste);
         _populiertGerade++;
         try
         {
@@ -222,12 +226,14 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        if (!await _wechsel.KlaerenAsync()) return;
+        using (_wechsel.Stumm()) Ausgewaehltes = null;
+        _wechsel.Merken(null);
         _populiertGerade++;
         try
         {
-            Ausgewaehltes = null;
             FormularAktiv = true;
             IstNeuModus = true;
             Art = RanglistenArt.Mannschaften;
@@ -257,16 +263,15 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
             Rangliste? gespeichert;
             if (IstNeuModus)
                 gespeichert = await AnlegenAsync(eingabe);
-            else if (Ausgewaehltes is not null)
-                gespeichert = await AendernAsync(Ausgewaehltes.Id, eingabe);
+            // Gezeigt statt Ausgewaehltes: Die Suche kann den Eintrag aus der Liste genommen haben (#812)
+            else if (_wechsel.Gezeigt is { } gezeigt)
+                gespeichert = await AendernAsync(gezeigt.Id, eingabe);
             else
                 return;
 
-            // Explizit statt nur über die Ausgewaehltes-Zuweisung: EF Core gibt beim Neuladen
-            // innerhalb desselben DbContext-Scopes für bereits getrackte Entitäten dieselbe
-            // Instanz zurück (Identity Resolution) — die Zuweisung wäre dann referenzgleich und
-            // löste kein PropertyChanged aus, wodurch FormularAusFuellenMit nie liefe.
-            Ausgewaehltes = gespeichert;
+            using (_wechsel.Stumm()) Ausgewaehltes = gespeichert;
+            // Ausdrücklich: EF Core gibt beim Neuladen im selben DbContext-Scope für bereits getrackte Entitäten dieselbe
+            // Instanz zurück (Identity Resolution) — ohne ListView füllte die Auswahl dann nicht neu (#818)
             FormularAusFuellenMit(gespeichert);
         }
         catch (Exception ex)
@@ -314,7 +319,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
-    private void Abbrechen() => FormularAusFuellenMit(IstNeuModus ? null : Ausgewaehltes);
+    private void Abbrechen() => FormularAusFuellenMit(_wechsel.Aktuell);
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
     private async Task Loeschen()
@@ -332,7 +337,8 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
             var id = Ausgewaehltes.Id;
             await _service.LoeschenAsync(id);
             await LadenAsync();
-            Ausgewaehltes = null;
+            using (_wechsel.Stumm()) Ausgewaehltes = null;
+            FormularAusFuellenMit(null);
         }
         catch (Exception ex)
         {

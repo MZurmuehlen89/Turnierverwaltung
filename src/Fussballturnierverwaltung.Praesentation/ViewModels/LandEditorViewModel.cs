@@ -25,6 +25,7 @@ public partial class LandEditorViewModel : ObservableObject
     private readonly IDialogService _dialogService;
     private readonly ILogger<LandEditorViewModel> _logger;
     private Func<Task>? _neuLaden;
+    private readonly AuswahlWechsel<Land> _wechsel;
     private int _populiertGerade;
 
     private static readonly VerbandFilterOption AllesVerband = new("— Alle —", null);
@@ -144,6 +145,8 @@ public partial class LandEditorViewModel : ObservableObject
         _landValidator = landValidator;
         _dialogService = dialogService;
         _logger = logger;
+        _wechsel = new(dialogService, () => HatUngespeicherteAenderungen, SpeichernCommand,
+            l => AusgewaehltesLand = l, id => Laender.FirstOrDefault(l => l.Id == id), FormularAusFuellenMit);
     }
 
     /// <summary>Lädt nach dem Speichern oder Löschen die ganze Seite neu – Länder zeigen den Verband.</summary>
@@ -176,10 +179,11 @@ public partial class LandEditorViewModel : ObservableObject
         if (value is null) FilterKontinentOption = AllesKontinent;
     }
 
-    partial void OnAusgewaehltesLandChanged(Land? value) => FormularAusFuellenMit(value);
+    partial void OnAusgewaehltesLandChanged(Land? value) => _wechsel.Gewaehlt(value);
 
     private void FormularAusFuellenMit(Land? land)
     {
+        _wechsel.Merken(land);
         _populiertGerade++;
         try
         {
@@ -219,12 +223,14 @@ public partial class LandEditorViewModel : ObservableObject
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        if (!await _wechsel.KlaerenAsync()) return;
+        using (_wechsel.Stumm()) AusgewaehltesLand = null;
+        _wechsel.Merken(null);
         _populiertGerade++;
         try
         {
-            AusgewaehltesLand = null;
             FormularAktiv = true;
             IstNeuModus = true;
             Name = Kurzname = FifaCode = "";
@@ -261,21 +267,17 @@ public partial class LandEditorViewModel : ObservableObject
         Fehlermeldung = null;
         try
         {
+            // Gezeigt statt AusgewaehltesLand: Die Suche kann den Eintrag aus der Liste genommen haben (#812)
+            var id = _wechsel.Gezeigt?.Id ?? 0;
             if (IstNeuModus)
-            {
-                var neu = await _landService.ErstellenAsync(ErstellenEingabe());
-                await NeuLadenAsync();
-                AusgewaehltesLand = Laender.FirstOrDefault(l => l.Id == neu.Id);
-            }
-            else if (AusgewaehltesLand is not null)
-            {
-                var id = AusgewaehltesLand.Id;
+                id = (await _landService.ErstellenAsync(ErstellenEingabe())).Id;
+            else
                 await _landService.AktualisierenAsync(id, AktualisierenEingabe());
-                await NeuLadenAsync();
-                AusgewaehltesLand = Laender.FirstOrDefault(l => l.Id == id);
-            }
+            await NeuLadenAsync();
+            var gespeichert = Laender.FirstOrDefault(l => l.Id == id);
+            using (_wechsel.Stumm()) AusgewaehltesLand = gespeichert;
             // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
-            FormularAusFuellenMit(AusgewaehltesLand);
+            FormularAusFuellenMit(gespeichert);
         }
         catch (Exception ex)
         {
@@ -284,7 +286,7 @@ public partial class LandEditorViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
-    private void Abbrechen() => FormularAusFuellenMit(IstNeuModus ? null : AusgewaehltesLand);
+    private void Abbrechen() => FormularAusFuellenMit(_wechsel.Aktuell);
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
     private async Task Loeschen()
@@ -302,7 +304,8 @@ public partial class LandEditorViewModel : ObservableObject
         {
             await _landService.LoeschenAsync(AusgewaehltesLand.Id);
             await NeuLadenAsync();
-            AusgewaehltesLand = null;
+            using (_wechsel.Stumm()) AusgewaehltesLand = null;
+            FormularAusFuellenMit(null);
         }
         catch (Exception ex)
         {

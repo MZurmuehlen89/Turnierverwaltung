@@ -22,6 +22,7 @@ public partial class VerbandEditorViewModel : ObservableObject
     private readonly IDialogService _dialogService;
     private readonly ILogger<VerbandEditorViewModel> _logger;
     private Func<Task>? _neuLaden;
+    private readonly AuswahlWechsel<Verband> _wechsel;
     private int _populiertGerade;
 
     [ObservableProperty] private string? _fehlermeldung;
@@ -92,6 +93,8 @@ public partial class VerbandEditorViewModel : ObservableObject
         _verbandValidator = verbandValidator;
         _dialogService = dialogService;
         _logger = logger;
+        _wechsel = new(dialogService, () => HatUngespeicherteAenderungen, SpeichernCommand,
+            v => AusgewaehlterVerband = v, id => Verbaende.FirstOrDefault(v => v.Id == id), FormularAusFuellenMit);
     }
 
     /// <summary>Lädt nach dem Speichern oder Löschen die ganze Seite neu – Länder zeigen den Verband.</summary>
@@ -112,10 +115,11 @@ public partial class VerbandEditorViewModel : ObservableObject
 
     public bool HatUngespeicherteAenderungen => FormularAktiv && IsDirty;
 
-    partial void OnAusgewaehlterVerbandChanged(Verband? value) => FormularAusFuellenMit(value);
+    partial void OnAusgewaehlterVerbandChanged(Verband? value) => _wechsel.Gewaehlt(value);
 
     private void FormularAusFuellenMit(Verband? verband)
     {
+        _wechsel.Merken(verband);
         _populiertGerade++;
         try
         {
@@ -151,12 +155,14 @@ public partial class VerbandEditorViewModel : ObservableObject
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        if (!await _wechsel.KlaerenAsync()) return;
+        using (_wechsel.Stumm()) AusgewaehlterVerband = null;
+        _wechsel.Merken(null);
         _populiertGerade++;
         try
         {
-            AusgewaehlterVerband = null;
             FormularAktiv = true;
             IstNeuModus = true;
             Name = Kurzname = "";
@@ -192,21 +198,17 @@ public partial class VerbandEditorViewModel : ObservableObject
         Fehlermeldung = null;
         try
         {
+            // Gezeigt statt AusgewaehlterVerband: Die Suche kann den Eintrag aus der Liste genommen haben (#812)
+            var id = _wechsel.Gezeigt?.Id ?? 0;
             if (IstNeuModus)
-            {
-                var neu = await _verbandService.ErstellenAsync(ErstellenEingabe());
-                await NeuLadenAsync();
-                AusgewaehlterVerband = Verbaende.FirstOrDefault(v => v.Id == neu.Id);
-            }
-            else if (AusgewaehlterVerband is not null)
-            {
-                var id = AusgewaehlterVerband.Id;
+                id = (await _verbandService.ErstellenAsync(ErstellenEingabe())).Id;
+            else
                 await _verbandService.AktualisierenAsync(id, AktualisierenEingabe());
-                await NeuLadenAsync();
-                AusgewaehlterVerband = Verbaende.FirstOrDefault(v => v.Id == id);
-            }
+            await NeuLadenAsync();
+            var gespeichert = Verbaende.FirstOrDefault(v => v.Id == id);
+            using (_wechsel.Stumm()) AusgewaehlterVerband = gespeichert;
             // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
-            FormularAusFuellenMit(AusgewaehlterVerband);
+            FormularAusFuellenMit(gespeichert);
         }
         catch (Exception ex)
         {
@@ -215,7 +217,7 @@ public partial class VerbandEditorViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
-    private void Abbrechen() => FormularAusFuellenMit(IstNeuModus ? null : AusgewaehlterVerband);
+    private void Abbrechen() => FormularAusFuellenMit(_wechsel.Aktuell);
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
     private async Task Loeschen()
@@ -232,7 +234,8 @@ public partial class VerbandEditorViewModel : ObservableObject
         {
             await _verbandService.LoeschenAsync(AusgewaehlterVerband.Id);
             await NeuLadenAsync();
-            AusgewaehlterVerband = null;
+            using (_wechsel.Stumm()) AusgewaehlterVerband = null;
+            FormularAusFuellenMit(null);
         }
         catch (Exception ex)
         {

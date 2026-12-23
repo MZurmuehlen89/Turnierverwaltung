@@ -31,6 +31,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     private readonly MannschaftValidator _validator;
     private readonly IDialogService _dialogService;
     private readonly ILogger<MannschaftenViewModel> _logger;
+    private readonly AuswahlWechsel<Mannschaft> _wechsel;
     private int _populiertGerade;
 
     private static readonly LandFilterOption AllesLand = new("— Alle —", null);
@@ -203,6 +204,8 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         _logger = logger;
         Spielweise.Geaendert += FormularFeldGeaendert;
         Spielweise.RatingsAktualisieren(OffensivRating, DefensivRating);
+        _wechsel = new(dialogService, () => HatUngespeicherteAenderungen, SpeichernCommand,
+            m => Ausgewaehlte = m, id => Mannschaften.FirstOrDefault(m => m.Id == id), FormularAusFuellenMit);
     }
 
     public override async Task AktivierenAsync() => await LadenAsync();
@@ -246,13 +249,14 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         if (value is null) FilterArtOption = AllesArt;
     }
 
-    partial void OnAusgewaehlteChanged(Mannschaft? value) => FormularAusFuellenMit(value);
+    partial void OnAusgewaehlteChanged(Mannschaft? value) => _wechsel.Gewaehlt(value);
 
     partial void OnOffensivRatingChanged(int value) => Spielweise.RatingsAktualisieren(value, DefensivRating);
     partial void OnDefensivRatingChanged(int value) => Spielweise.RatingsAktualisieren(OffensivRating, value);
 
     private void FormularAusFuellenMit(Mannschaft? mannschaft)
     {
+        _wechsel.Merken(mannschaft);
         _populiertGerade++;
         try
         {
@@ -298,12 +302,14 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        if (!await _wechsel.KlaerenAsync()) return;
+        using (_wechsel.Stumm()) Ausgewaehlte = null;
+        _wechsel.Merken(null);
         _populiertGerade++;
         try
         {
-            Ausgewaehlte = null;
             FormularAktiv = true;
             IstNeuModus = true;
             Name = Kurzname = "";
@@ -343,21 +349,17 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         Fehlermeldung = null;
         try
         {
+            // Gezeigt statt Ausgewaehlte: Die Suche kann den Eintrag aus der Liste genommen haben (#812)
+            var id = _wechsel.Gezeigt?.Id ?? 0;
             if (IstNeuModus)
-            {
-                var neu = await _mannschaftService.ErstellenAsync(ErstellenEingabe());
-                await LadenAsync();
-                Ausgewaehlte = Mannschaften.FirstOrDefault(m => m.Id == neu.Id);
-            }
-            else if (Ausgewaehlte is not null)
-            {
-                var id = Ausgewaehlte.Id;
+                id = (await _mannschaftService.ErstellenAsync(ErstellenEingabe())).Id;
+            else
                 await _mannschaftService.AktualisierenAsync(id, AktualisierenEingabe());
-                await LadenAsync();
-                Ausgewaehlte = Mannschaften.FirstOrDefault(m => m.Id == id);
-            }
+            await LadenAsync();
+            var gespeichert = Mannschaften.FirstOrDefault(m => m.Id == id);
+            using (_wechsel.Stumm()) Ausgewaehlte = gespeichert;
             // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
-            FormularAusFuellenMit(Ausgewaehlte);
+            FormularAusFuellenMit(gespeichert);
         }
         catch (Exception ex)
         {
@@ -366,7 +368,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
-    private void Abbrechen() => FormularAusFuellenMit(IstNeuModus ? null : Ausgewaehlte);
+    private void Abbrechen() => FormularAusFuellenMit(_wechsel.Aktuell);
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
     private async Task Loeschen()
@@ -385,7 +387,8 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
             var id = Ausgewaehlte.Id;
             await _mannschaftService.LoeschenAsync(id);
             await LadenAsync();
-            Ausgewaehlte = null;
+            using (_wechsel.Stumm()) Ausgewaehlte = null;
+            FormularAusFuellenMit(null);
         }
         catch (Exception ex)
         {
