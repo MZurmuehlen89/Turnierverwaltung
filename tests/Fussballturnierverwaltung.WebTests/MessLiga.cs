@@ -1,4 +1,5 @@
-﻿using Microsoft.Playwright;
+﻿using System.Text.RegularExpressions;
+using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
 namespace Fussballturnierverwaltung.WebTests;
@@ -30,5 +31,16 @@ internal static class MessLiga
         await auslosung.TurnierWaehlenAsync(name);
         await auslosung.RundeAuslosenAsync(LIGA, 20);
         return name;
+    }
+
+    /// <summary>Simuliert die ganze Runde der ausgelosten Liga und lässt den Spielplan offen.</summary>
+    public static async Task SpielenAsync(IPage seite, SpielplanSeite spielplan)
+    {
+        await spielplan.OeffnenAsync();
+        await spielplan.RundeWaehlenAsync(LIGA);
+        await seite.GetByTestId("Befehlsleiste.Simulieren").ClickAsync();
+        await seite.GetByTestId("Befehlsleiste.SimulierenRunde").ClickAsync();
+        await Expect(spielplan.Ergebnisse.Last).ToContainTextAsync(new Regex(@"\d"), new LocatorAssertionsToContainTextOptions { Timeout = 60_000 });
+        await spielplan.BereitAsync();
     }
 }

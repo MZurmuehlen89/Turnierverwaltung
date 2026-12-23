@@ -1,7 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -47,7 +46,7 @@ public sealed class SimulationMessungTests(WebServer server, ChromiumBrowser bro
         await seite.SetViewportSizeAsync(1920, 1080);
         var spielplan = new SpielplanSeite(seite);
         await MessLiga.AuslosenAsync(seite);
-        await LigaSpielenAsync(seite, spielplan);
+        await MessLiga.SpielenAsync(seite, spielplan);
 
         List<double> ansehen = [];
         for (var lauf = 0; lauf < LAEUFE; lauf++)
@@ -91,16 +90,6 @@ public sealed class SimulationMessungTests(WebServer server, ChromiumBrowser bro
             + " && document.querySelector(\"[data-testid='Hauptfenster.Ladezustand']\").dataset.status === 'Bereit'",
             () => knopf.ClickAsync());
 
-    private static async Task LigaSpielenAsync(IPage seite, SpielplanSeite spielplan)
-    {
-        await spielplan.OeffnenAsync();
-        await spielplan.RundeWaehlenAsync(MessLiga.LIGA);
-        await seite.GetByTestId("Befehlsleiste.Simulieren").ClickAsync();
-        await seite.GetByTestId("Befehlsleiste.SimulierenRunde").ClickAsync();
-        await Expect(spielplan.Ergebnisse.Last).ToContainTextAsync(new Regex(@"\d"), new LocatorAssertionsToContainTextOptions { Timeout = 60_000 });
-        await spielplan.BereitAsync();
-    }
-
     // Der Reiter Simulation behält Runde und Spiel und lädt beides bei jedem Reiterwechsel mit. Verglichen werden zwei
     // Sitzungen auf derselben gespielten Saison, eine mit geöffnetem Spielverlauf und eine ohne, abwechselnd gemessen:
     // So treffen Last und Aufwärmen beide Reihen gleich. Eine nur ausgeloste Liga (Messung_Reiterwechsel) taugt nicht
@@ -112,7 +101,7 @@ public sealed class SimulationMessungTests(WebServer server, ChromiumBrowser bro
         await offen.Seite.SetViewportSizeAsync(1920, 1080);
         var spielplanOffen = new SpielplanSeite(offen.Seite);
         var turnier = await MessLiga.AuslosenAsync(offen.Seite);
-        await LigaSpielenAsync(offen.Seite, spielplanOffen);
+        await MessLiga.SpielenAsync(offen.Seite, spielplanOffen);
         await SpielverlaufOeffnenAsync(offen.Seite, spielplanOffen);
 
         await using var ohne = await BrowserSitzung.OeffnenAsync(server, browser, "simo");
