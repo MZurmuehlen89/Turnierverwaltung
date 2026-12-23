@@ -43,8 +43,6 @@ public interface ISpielRepository : IRepository<Spiel>
     /// <summary>Lädt Spiel mit Teams, Ergebnis und Runde inkl. Regelwerk (für Simulation).</summary>
     Task<Spiel?> FindenNachIdFuerSimulationAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Fügt SpielEreignisse zu einem bereits gespeicherten Spiel hinzu.</summary>
-
     /// <summary>Lädt Spiel mit TurnierRunde (AuswaertstorRegelAktiv) und Hinspiel-Ergebnis (für Auswärtstorregel).</summary>
     Task<Spiel?> FindenNachIdMitRundeUndHinspielAsync(int id, CancellationToken ct = default);
 

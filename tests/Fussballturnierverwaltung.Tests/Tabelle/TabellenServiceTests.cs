@@ -92,28 +92,6 @@ public class TabellenServiceTests
         ctx.SaveChanges();
     }
 
-    /// <summary>#831 K2: Die Tabelle lädt nur die Karten – beide Arten müssen ankommen. Ohne sie bliebe es bei der
-    /// Reihenfolge Team A vor Team B; mit nur einer Art kippt je einer der beiden Fälle.</summary>
-    [Theory]
-    [InlineData(EreignisArt.RoteKarte, 1, EreignisArt.GelbeKarte, 1)]
-    [InlineData(EreignisArt.GelbeKarte, 4, EreignisArt.RoteKarte, 1)]
-    public async Task Fairplay_ZaehltBeideKartenarten(
-        EreignisArt kartenTeamA, int anzahlTeamA, EreignisArt kartenTeamB, int anzahlTeamB)
-    {
-        await using var ctx = NeuerContext();
-        FairplaySetupAnlegen(ctx);
-        SpielHinzufuegen(ctx, 1, rundeId: 1, heimId: 1, auswaertsId: 2, heimTore: 1, auswaertsTore: 1);
-        ctx.SpielEreignisse.AddRange(Enumerable.Range(0, anzahlTeamA).Select(_ => Ereignis(kartenTeamA, mannschaftId: 1)));
-        ctx.SpielEreignisse.AddRange(Enumerable.Range(0, anzahlTeamB).Select(_ => Ereignis(kartenTeamB, mannschaftId: 2)));
-        ctx.SpielEreignisse.AddRange(Ereignis(EreignisArt.Tor, 1), Ereignis(EreignisArt.Grosschance, 2));
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
-        ctx.ChangeTracker.Clear();
-
-        var tabelle = await ServiceFuer(ctx).TabelleBerechnenAsync(1, ct: TestContext.Current.CancellationToken);
-
-        tabelle.Select(e => e.Mannschaft.Id).Should().Equal(2, 1);
-    }
-
     private static SpielEreignis Ereignis(EreignisArt art, int mannschaftId) =>
         new() { SpielId = 1, MannschaftId = mannschaftId, EreignisArt = art, Minute = 30 };
 
@@ -131,16 +109,6 @@ public class TabellenServiceTests
             ],
         };
         ctx.SaveChanges();
-    }
-
-    /// <summary>#831 K5: Die Liste, nach der die Tabelle lädt, und die Wertung nennen dieselben Kartenarten.
-    /// Gerechnet wird im Speicher, weil die Abfrage schon nach der Liste filtert.</summary>
-    [Fact]
-    public void Kartenarten_SindGenauDieVonDerFairplayWertungGezaehlten()
-    {
-        var gezaehlt = Enum.GetValues<EreignisArt>().Where(KostetDenRang);
-
-        gezaehlt.Should().BeEquivalentTo(EreignisArtErweiterungen.Kartenarten);
     }
 
     private static bool KostetDenRang(EreignisArt art)
@@ -161,6 +129,39 @@ public class TabellenServiceTests
     }
 
     // ── Tests ──────────────────────────────────────────────────────────────
+
+    /// <summary>#831 K2: Die Tabelle lädt nur die Karten – beide Arten müssen ankommen. Ohne sie bliebe es bei der
+    /// Reihenfolge Team A vor Team B; mit nur einer Art kippt je einer der beiden Fälle.</summary>
+    [Theory]
+    [InlineData(EreignisArt.RoteKarte, 1, EreignisArt.GelbeKarte, 1)]
+    [InlineData(EreignisArt.GelbeKarte, 4, EreignisArt.RoteKarte, 1)]
+    [InlineData(EreignisArt.GelbeKarte, 1, EreignisArt.RoteKarte, 0)]
+    public async Task Fairplay_ZaehltBeideKartenarten(
+        EreignisArt kartenTeamA, int anzahlTeamA, EreignisArt kartenTeamB, int anzahlTeamB)
+    {
+        await using var ctx = NeuerContext();
+        FairplaySetupAnlegen(ctx);
+        SpielHinzufuegen(ctx, 1, rundeId: 1, heimId: 1, auswaertsId: 2, heimTore: 1, auswaertsTore: 1);
+        ctx.SpielEreignisse.AddRange(Enumerable.Range(0, anzahlTeamA).Select(_ => Ereignis(kartenTeamA, mannschaftId: 1)));
+        ctx.SpielEreignisse.AddRange(Enumerable.Range(0, anzahlTeamB).Select(_ => Ereignis(kartenTeamB, mannschaftId: 2)));
+        ctx.SpielEreignisse.AddRange(Ereignis(EreignisArt.Tor, 1), Ereignis(EreignisArt.Grosschance, 2));
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        ctx.ChangeTracker.Clear();
+
+        var tabelle = await ServiceFuer(ctx).TabelleBerechnenAsync(1, ct: TestContext.Current.CancellationToken);
+
+        tabelle.Select(e => e.Mannschaft.Id).Should().Equal(2, 1);
+    }
+
+    /// <summary>#831 K5: Die Liste, nach der die Tabelle lädt, und die Wertung nennen dieselben Kartenarten.
+    /// Gerechnet wird im Speicher, weil die Abfrage schon nach der Liste filtert.</summary>
+    [Fact]
+    public void Kartenarten_SindGenauDieVonDerFairplayWertungGezaehlten()
+    {
+        var gezaehlt = Enum.GetValues<EreignisArt>().Where(KostetDenRang);
+
+        gezaehlt.Should().BeEquivalentTo(EreignisArtErweiterungen.Kartenarten);
+    }
 
     [Fact]
     public async Task LeereSpielliste_GibtLeereTabelle()
@@ -288,67 +289,6 @@ public class TabellenServiceTests
         var teamA = tabelle.First(e => e.Mannschaft.Id == 1);
         teamA.Spiele.Should().Be(1, "nur das abgeschlossene Spiel zählt");
         teamA.Punkte.Should().Be(3);
-    }
-
-    [Fact]
-    public async Task FairplayRankingRegel_BestimmtRangBeiSonstGleichenStats()
-    {
-        // Regeln: Punkte → Tordifferenz → ErzielteTore → FairplayWertung
-        await using var ctx = NeuerContext();
-        var regelSet = new RankingRegelSet { Id = 1, Name = "FIFA" };
-        var regeln = new[]
-        {
-            new RankingRegel { Id = 1, Regelart = RankingRegelArt.Punkte,         Sortierrichtung = Sortierrichtung.Absteigend },
-            new RankingRegel { Id = 2, Regelart = RankingRegelArt.Tordifferenz,   Sortierrichtung = Sortierrichtung.Absteigend },
-            new RankingRegel { Id = 3, Regelart = RankingRegelArt.ErzielteTore,   Sortierrichtung = Sortierrichtung.Absteigend },
-            new RankingRegel { Id = 4, Regelart = RankingRegelArt.FairplayWertung, Sortierrichtung = Sortierrichtung.Absteigend },
-        };
-        var eintraege = regeln.Select((r, i) => new RankingRegelSetEintrag
-            { Id = i + 1, RankingRegelSetId = 1, RankingRegelId = r.Id, Reihenfolge = i + 1 }).ToArray();
-
-        var regelwerk = new Regelwerk { Id = 1, Name = "Standard", RankingRegelSetId = 1 };
-        ctx.RankingRegelSets.Add(regelSet);
-        ctx.RankingRegeln.AddRange(regeln);
-        ctx.RankingRegelSetEintraege.AddRange(eintraege);
-        ctx.Regelwerke.Add(regelwerk);
-        ctx.PunkteRegeln.Add(new PunkteRegel
-            { Id = 1, RegelwerkId = 1, PunkteFuerSieg = 3, PunkteFuerUnentschieden = 1, PunkteFuerNiederlage = 0 });
-        ctx.TurnierRunden.Add(new TurnierRunde
-            { Id = 1, TurnierInstanzId = 1, Name = "Liga", Rundenart = Rundenart.Liga, RegelwerkId = 1, Reihenfolge = 1 });
-        ctx.Mannschaften.AddRange(
-            new Mannschaft { Id = 1, Name = "Team A", Kurzname = "TA", LandId = 1 },
-            new Mannschaft { Id = 2, Name = "Team B", Kurzname = "TB", LandId = 1 });
-        ctx.SaveChanges();
-
-        // 1:1 Unentschieden → beide 1 Punkt, 0 GD, 1 Tor
-        var spiel = new Spiel
-        {
-            Id = 1, TurnierInstanzId = 1, TurnierRundeId = 1,
-            Spielnummer = 1, HeimMannschaftId = 1, AuswaertsMannschaftId = 2,
-            Status = SpielStatus.Abgeschlossen
-        };
-        ctx.Spiele.Add(spiel);
-        ctx.SpielErgebnisse.Add(new SpielErgebnis
-        {
-            Id = 1, SpielId = 1,
-            HeimToreRegulaer = 1, AuswaertsToreRegulaer = 1,
-            EntscheidungArt = EntscheidungArt.RegulaereSpielzeit, SiegerMannschaftId = null
-        });
-        // Team B bekommt eine Gelbe Karte (MannschaftId = 2)
-        ctx.SpielEreignisse.Add(new SpielEreignis
-        {
-            Id = 1, SpielId = 1, MannschaftId = 2,
-            EreignisArt = EreignisArt.GelbeKarte, Minute = 30
-        });
-        ctx.SaveChanges();
-
-        var service = ServiceFuer(ctx);
-        var tabelle = await service.TabelleBerechnenAsync(1);
-
-        tabelle.Should().HaveCount(2);
-        tabelle[0].Mannschaft.Id.Should().Be(1,
-            "Team A ohne Karten soll dank FairplayWertung besser stehen als Team B mit Gelber Karte");
-        tabelle[1].Mannschaft.Id.Should().Be(2);
     }
 
     [Theory]
