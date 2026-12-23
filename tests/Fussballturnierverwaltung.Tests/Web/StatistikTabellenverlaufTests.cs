@@ -67,7 +67,7 @@ public class StatistikTabellenverlaufTests
         await using var kontext = StatistikWebAufbau.Umgebung();
         var (reiter, vm) = await OeffnenAsync(kontext);
         var namen = vm.TabellenVerlauf.Verlauf!.Mannschaften.Select(m => m.Mannschaft.Name).ToList();
-        reiter.FindAll($"{HERVORHEBEN} option").Select(o => o.TextContent).Should().Equal(["auswählen …", .. namen.Skip(1)]);
+        reiter.FindAll($"{HERVORHEBEN} option").Select(o => o.TextContent).Should().Equal(namen.Skip(1).Prepend("auswählen …"));
 
         await reiter.AusloesenAsync(HERVORHEBEN, e => e.Change("1"));
 

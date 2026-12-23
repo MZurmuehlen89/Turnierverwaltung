@@ -248,7 +248,7 @@ public class SpielplanMenueTests
         {
             statistik.IstMannschaftsbereich.Should().BeTrue();
             statistik.Mannschaft.Seite.Should().NotBeNull();
-            statistik.Mannschaft.Seite!.Mannschaft.Name.Should().Be(name);
+            statistik.Mannschaft.Seite.Mannschaft.Name.Should().Be(name);
         }, TimeSpan.FromSeconds(10));
         await FokusAufReiterAsync(kontext, seite, STATISTIK);
     }

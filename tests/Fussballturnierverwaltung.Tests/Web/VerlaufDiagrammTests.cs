@@ -55,7 +55,7 @@ public class VerlaufDiagrammTests
 
         var layout = VerlaufDiagrammRechner.Berechnen(Verlauf(), [], BREIT);
         diagramm.FindAll(GRAU).Select(l => l.GetAttribute("points")).Should().Equal(layout.Linien.Select(linie =>
-            string.Join(' ', linie.Punkte.Select(p => FormattableString.Invariant($"{p.X},{p.Y}")))));
+            string.Join(' ', linie.Punkte.Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.X},{p.Y}")))));
     }
 
     [Fact]
