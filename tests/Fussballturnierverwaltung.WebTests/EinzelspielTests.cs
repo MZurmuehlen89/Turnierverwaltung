@@ -10,6 +10,7 @@ public sealed class EinzelspielTests(WebServer server, ChromiumBrowser browser) 
 {
     private const string HEIM = "Deutschland";
     private const string SPIEL = "Spielbericht.Spiel";
+    private const int VERZOEGERUNG_MS = 150;
     private const string WIEDERHOLUNG_MIT_LOS = "Historisch: Wiederholungsspiel + Los";
     // Mit festem Seed zieht jedes Rückspiel dieselbe Zufallsfolge: erst andere Gegner und Hinspielstände bringen andere
     // Verläufe, gleich starke spielen gleich (wie im FlaUI-Test, #691)
@@ -124,6 +125,39 @@ public sealed class EinzelspielTests(WebServer server, ChromiumBrowser browser) 
 
         await Expect(_einzel.Element("Sieger")).ToBeVisibleAsync();
         await Expect(_einzel.Element("Rueckspiel").GetByRole(AriaRole.List).First).ToBeVisibleAsync();
+    }
+
+    // Die Antworten kommen wie in einem langsamen Netz verzögert an. Überschriebe ein älterer Stand die inzwischen
+    // weitergetippte Eingabe, fiele das sonst nur auf langsamen Rechnern auf.
+    [Fact]
+    public async Task Suchfeld_BeiLangsamerVerbindung_BehaeltDasGetippte()
+    {
+        await using var langsam = await BrowserSitzung.OeffnenAsync(server, browser, "langsam",
+            seite => seite.RouteWebSocketAsync("**/_blazor**", VerzoegertWeiterleiten));
+        var einzel = new EinzelspielSeite(langsam.Seite);
+        await einzel.OeffnenAsync();
+        await einzel.Element("Auswaerts").ClickAsync();
+
+        await langsam.Seite.Keyboard.TypeAsync("Frankreich", new KeyboardTypeOptions { Delay = 40 });
+        await langsam.Seite.Keyboard.PressAsync("Enter");
+
+        await Expect(einzel.Element("Auswaerts")).ToHaveValueAsync("Frankreich");
+    }
+
+    // Alles vom Server in derselben Reihenfolge, aber später
+    private static void VerzoegertWeiterleiten(IWebSocketRoute seite)
+    {
+        var gegenstelle = seite.ConnectToServer();
+        var zuletzt = Task.CompletedTask;
+        gegenstelle.OnMessage(nachricht => zuletzt = WeiterleitenAsync(seite, nachricht, zuletzt, Task.Delay(VERZOEGERUNG_MS)));
+    }
+
+    private static async Task WeiterleitenAsync(IWebSocketRoute seite, IWebSocketFrame nachricht, Task davor, Task faellig)
+    {
+        await davor;
+        await faellig;
+        if (nachricht.Binary is { } daten) seite.Send(daten);
+        else seite.Send(nachricht.Text!);
     }
 
     private async Task TippenUndUebernehmenAsync(string feld, string mannschaft)

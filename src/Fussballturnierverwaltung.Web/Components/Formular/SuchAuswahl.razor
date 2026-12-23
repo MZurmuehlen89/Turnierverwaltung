@@ -12,11 +12,14 @@
     Ableiten();
 }
 <div class="suchauswahl">
+    @* @bind statt value + @oninput: Nur so lässt Blazor beim Zurückzeichnen stehen, was inzwischen getippt wurde. Sonst
+       verschluckt eine langsame Verbindung Buchstaben (#805). *@
     <input id="@_id" class="feld-eingabe" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
-           aria-label="@Bezeichnung" placeholder="@Platzhalter" value="@ViewModel.SuchText" data-testid="@Kennung"
+           aria-label="@Bezeichnung" placeholder="@Platzhalter" data-testid="@Kennung"
+           @bind:get="ViewModel.SuchText" @bind:set="Eingabe" @bind:event="oninput"
            aria-expanded="@(_offen ? "true" : "false")" aria-controls="@_listeId"
            aria-activedescendant="@(_offen && _aktiv >= 0 ? OptionId(_aktiv) : null)"
-           @oninput="Eingabe" @onfocus="FokusGewonnen" @onclick="Oeffnen" @onkeydown="TasteAsync" @onblur="VerlassenAsync" />
+           @onfocus="FokusGewonnen" @onclick="Oeffnen" @onkeydown="TasteAsync" @onblur="VerlassenAsync" />
     @if (_offen)
     {
         @* mousedown würde den Fokus der Eingabe nehmen und den Klick auf einen Vorschlag durch das Schließen verschlucken *@
@@ -112,11 +115,11 @@
         _offen = true;
     }
 
-    private void Eingabe(ChangeEventArgs e)
+    private void Eingabe(string? eingabe)
     {
         _aktiv = -1;
         _offen = true;
-        ViewModel.Suchen(e.Value as string ?? "");
+        ViewModel.Suchen(eingabe ?? "");
     }
 
     private async Task TasteAsync(KeyboardEventArgs e)
