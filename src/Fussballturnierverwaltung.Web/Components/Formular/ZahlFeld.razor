@@ -5,10 +5,11 @@
    gehen ins ViewModel; bleibt beim Verlassen etwas Unvollständiges stehen ("", "-"), zeigt das Feld wieder dessen
    Wert. Ungültige Werte (negativ, Sieg ≤ Unentschieden) meldet die Live-Prüfung des ViewModels. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text" disabled="@Gesperrt"
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" disabled="@Gesperrt"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-           data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
+           data-testid="@Kennung"
+           @bind:get="_text" @bind:set="EingabeAsync" @bind:event="oninput" @onchange="Verlassen" />
 </FeldRahmen>
 
 @code {
@@ -38,9 +39,9 @@
         if (_angezeigterWert != Wert) TextAusWert();
     }
 
-    private Task EingabeAsync(ChangeEventArgs e)
+    private Task EingabeAsync(string? eingabe)
     {
-        _text = e.Value as string ?? "";
+        _text = eingabe ?? "";
         if (!int.TryParse(_text, out var zahl) || zahl < Minimum) return Task.CompletedTask;
         _angezeigterWert = zahl;
         return WertChanged.InvokeAsync(zahl);

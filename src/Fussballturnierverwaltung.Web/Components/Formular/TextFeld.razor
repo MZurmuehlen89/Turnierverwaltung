@@ -1,22 +1,26 @@
 @using Fussballturnierverwaltung.Application.Abstraktionen
 
 @* Textfeld mit Feldfehler (#794). Jede Eingabe geht sofort ins ViewModel: dessen Live-Prüfung (#602) und der
-   Ungespeichert-Zustand folgen dem Tippen wie in WinUI (UpdateSourceTrigger=PropertyChanged). *@
+   Ungespeichert-Zustand folgen dem Tippen wie in WinUI (UpdateSourceTrigger=PropertyChanged). Gebunden mit @bind statt
+   value + @oninput, sonst verschluckt eine langsame Verbindung Buchstaben (#829). Aus demselben Grund stellt ein Feld mit
+   Großbuchstaben den Text erst beim Verlassen um: Bis dahin zeigt ihn nur das CSS groß. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     @if (Zeilen > 1)
     {
-        <textarea id="@_id" class="feld-eingabe" rows="@Zeilen" value="@Wert" placeholder="@Platzhalter"
+        <textarea id="@_id" class="feld-eingabe" rows="@Zeilen" placeholder="@Platzhalter"
+                  @bind:get="_text" @bind:set="EingabeAsync" @bind:event="oninput"
                   aria-invalid="@(_fehlertext is null ? null : "true")"
                   aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-                  data-testid="@Kennung" @oninput="EingabeAsync"></textarea>
+                  data-testid="@Kennung"></textarea>
     }
     else
     {
-        <input id="@_id" class="@(Grossbuchstaben ? "feld-eingabe grossbuchstaben" : "feld-eingabe")" type="text" value="@Wert"
+        <input id="@_id" class="@(Grossbuchstaben ? "feld-eingabe grossbuchstaben" : "feld-eingabe")" type="text"
+               @bind:get="_text" @bind:set="EingabeAsync" @bind:event="oninput" @onchange="Verlassen"
                placeholder="@Platzhalter" inputmode="@InputMode" maxlength="@MaxLaenge"
                aria-invalid="@(_fehlertext is null ? null : "true")"
                aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-               data-testid="@Kennung" @oninput="EingabeAsync" />
+               data-testid="@Kennung" />
     }
 </FeldRahmen>
 
@@ -33,7 +37,7 @@
     [Parameter] public int Zeilen { get; set; } = 1;
     /// <summary>Höchstzahl der Zeichen (der Browser lässt mehr nicht zu); ohne Angabe unbegrenzt.</summary>
     [Parameter] public int? MaxLaenge { get; set; }
-    /// <summary>Wie <c>CharacterCasing="Upper"</c> in WinUI: Das ViewModel bekommt die Großbuchstaben, das Feld zeigt sie auch.</summary>
+    /// <summary>Wie <c>CharacterCasing="Upper"</c> in WinUI: Das ViewModel bekommt die Großbuchstaben, das Feld zeigt sie auch so.</summary>
     [Parameter] public bool Grossbuchstaben { get; set; }
 
     /// <summary>Feldbezug der Validierung (Name der Eingabe-Eigenschaft); ohne ihn zeigt das Feld keine Fehler.</summary>
@@ -42,16 +46,21 @@
 
     private string _id = "";
     private string? _fehlertext;
+    private string _text = "";
 
     protected override void OnParametersSet()
     {
         _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        var vergleich = Grossbuchstaben ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.Equals(_text, Wert, vergleich)) _text = Wert;
     }
 
-    private Task EingabeAsync(ChangeEventArgs e)
+    private Task EingabeAsync(string? eingabe)
     {
-        var text = e.Value as string ?? "";
-        return WertChanged.InvokeAsync(Grossbuchstaben ? text.ToUpperInvariant() : text);
+        _text = eingabe ?? "";
+        return WertChanged.InvokeAsync(Grossbuchstaben ? _text.ToUpperInvariant() : _text);
     }
+
+    private void Verlassen() => _text = Wert;
 }

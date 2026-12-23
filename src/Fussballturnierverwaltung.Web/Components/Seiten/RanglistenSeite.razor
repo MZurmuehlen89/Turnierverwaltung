@@ -1,6 +1,5 @@
 @inherits VmKomponente<RanglistenViewModel>
 @using System.Globalization
-@using System.Runtime.CompilerServices
 @using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten
 @using Fussballturnierverwaltung.Praesentation.ViewModels
 @using Fussballturnierverwaltung.Web.Components.Anzeige
@@ -209,10 +208,10 @@
                         <span role="gridcell"><Bild Daten="eintrag.Wappen" Ersatz="🏳" Groesse="20" /></span>
                         <span role="gridcell" class="eintrag-name" data-testid="Ranglisten.EintragName">@eintrag.Name</span>
                         <span role="gridcell">
-                            <input class="feld-eingabe punkte" type="text" inputmode="decimal" value="@eintrag.PunkteText"
+                            <input class="feld-eingabe punkte" type="text" inputmode="decimal"
                                    aria-label="@($"Punkte {eintrag.Name}")" data-testid="Ranglisten.EintragPunkte"
                                    title="Optionaler Zusatzwert (z. B. FIFA-Punkte). Rein informativ."
-                                   @oninput="PunkteEingabe(eintrag)" @onclick:stopPropagation @onkeydown:stopPropagation />
+                                   @bind="eintrag.PunkteText" @bind:event="oninput" @onclick:stopPropagation @onkeydown:stopPropagation />
                         </span>
                     </Zeile>
                 </MarkierListe>
@@ -235,7 +234,6 @@
     // Tabelle meldet Änderungen des Nutzers zurück. Das ist Ansicht, keine Logik (wie RanglistenPage.xaml.cs).
     private IReadOnlyList<RanglistenEintragZeile> _markierung = [];
     private RanglistenEintraegeViewModel? _abonniert;
-    private readonly ConditionalWeakTable<RanglistenEintragZeile, Action<ChangeEventArgs>> _punkteEingaben = new();
 
     // Je Zeichnen einmal gelesen: RanglistenGefiltert entsteht bei jedem Zugriff neu
     private void Ableiten()
@@ -267,9 +265,6 @@
     }
 
     private void Gelegt(RanglistenEintragZeile ziel) => ViewModel.Eintragsliste.MarkierteAufRang(ziel.Rang);
-
-    private Action<ChangeEventArgs> PunkteEingabe(RanglistenEintragZeile zeile) =>
-        _punkteEingaben.GetValue(zeile, z => e => z.PunkteText = e.Value as string ?? "");
 
     // Die NumberBox der WinUI liefert NaN für „leer“, das Webfeld null
     private int? ZielRang

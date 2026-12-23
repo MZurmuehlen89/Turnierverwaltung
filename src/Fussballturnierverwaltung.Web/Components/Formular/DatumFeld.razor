@@ -2,15 +2,19 @@
 
 @* Datumsfeld mit Feldfehler (#798): ein <input type="date"> statt des CalendarDatePicker der WinUI. Wert und Rückgabe sind
    DateTimeOffset? wie dort; ein geleertes Feld liefert null. Der Browser liefert und erwartet ISO-Text (jjjj-MM-tt),
-   unabhängig von der Anzeige-Kultur. *@
+   unabhängig von der Anzeige-Kultur. Wie <c>ZahlFeld</c> hält das Feld den Text des Browsers selbst: Beim Tippen der
+   Jahreszahl meldet er jede Ziffer, ein Zurückschreiben träfe die nächste (#829). *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="date" value="@_text"
+    <input id="@_id" class="feld-eingabe" type="@ART"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-           data-testid="@Kennung" @onchange="GeaendertAsync" />
+           data-testid="@Kennung"
+           @bind:get="_text" @bind:set="GeaendertAsync" />
 </FeldRahmen>
 
 @code {
+    // Nicht fest im Markup: Zu type="date" bindet Razor nur DateTime, und zurück ginge dann nicht der Text des Browsers
+    private const string ART = "date";
     private const string FORMAT = "yyyy-MM-dd";
 
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
@@ -23,23 +27,36 @@
     private string _id = "";
     private string? _fehlertext;
     private string _text = "";
+    private DateTimeOffset? _angezeigterWert;
+    private bool _angezeigt;
 
     protected override void OnParametersSet()
     {
         _id = FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        // Nur ein von außen geänderter Wert (andere Rangliste, „Neu“) ersetzt den getippten Text
+        if (_angezeigt && _angezeigterWert == Wert) return;
         _text = Wert?.ToString(FORMAT, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        _angezeigterWert = Wert;
+        _angezeigt = true;
     }
 
-    private Task GeaendertAsync(ChangeEventArgs e)
+    private Task GeaendertAsync(string? eingabe)
     {
-        if (!DateTime.TryParseExact(e.Value as string, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
+        _text = eingabe ?? "";
+        if (!DateTime.TryParseExact(_text, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var datum))
-            return WertChanged.InvokeAsync(null);
+            return MeldenAsync(null);
 
         // Beim Tippen der Jahreszahl meldet der Browser Zwischenwerte wie 0001-01-01. Am Rand des Wertebereichs passt
         // der Zeitzonenversatz nicht mehr in DateTimeOffset (Ausnahme, die Sitzung bräche ab). Nichts melden statt null:
         // sonst leerte sich das Feld unter den Fingern.
-        return datum.Year is > 1 and < 9999 ? WertChanged.InvokeAsync(new DateTimeOffset(datum)) : Task.CompletedTask;
+        return datum.Year is > 1 and < 9999 ? MeldenAsync(new DateTimeOffset(datum)) : Task.CompletedTask;
+    }
+
+    private Task MeldenAsync(DateTimeOffset? wert)
+    {
+        _angezeigterWert = wert;
+        return WertChanged.InvokeAsync(wert);
     }
 }

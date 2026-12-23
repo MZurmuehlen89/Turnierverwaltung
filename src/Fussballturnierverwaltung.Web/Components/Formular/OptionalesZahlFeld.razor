@@ -5,11 +5,12 @@
    geleertes Feld sofort zurück. Ein leeres Feld meldet <c>null</c>; Unvollständiges („-“) meldet nichts, beim Verlassen
    zeigt das Feld wieder den Wert. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum" value="@_text"
+    <input id="@_id" class="feld-eingabe" type="number" inputmode="numeric" step="1" min="@Minimum"
            placeholder="@Platzhalter"
            aria-invalid="@(_fehlertext is null ? null : "true")"
            aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-           data-testid="@Kennung" @oninput="EingabeAsync" @onchange="Verlassen" />
+           data-testid="@Kennung"
+           @bind:get="_text" @bind:set="EingabeAsync" @bind:event="oninput" @onchange="Verlassen" />
 </FeldRahmen>
 
 @code {
@@ -39,9 +40,9 @@
         if (!_angezeigt || _angezeigterWert != Wert) TextAusWert();
     }
 
-    private Task EingabeAsync(ChangeEventArgs e)
+    private Task EingabeAsync(string? eingabe)
     {
-        _text = e.Value as string ?? "";
+        _text = eingabe ?? "";
         int? zahl;
         if (_text.Length == 0) zahl = null;
         else if (int.TryParse(_text, out var gelesen)) zahl = gelesen;

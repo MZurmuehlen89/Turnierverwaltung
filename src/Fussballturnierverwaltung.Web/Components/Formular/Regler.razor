@@ -5,10 +5,11 @@
    anderen Formularfelder. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <div class="regler">
-        <input id="@_id" class="regler-eingabe" type="range" min="@Min" max="@Max" step="@Schritt" value="@Wert"
+        <input id="@_id" class="regler-eingabe" type="range" min="@Min" max="@Max" step="@Schritt"
                aria-valuetext="@Anzeige" aria-invalid="@(_fehlertext is null ? null : "true")"
                aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-               data-testid="@Kennung" @oninput="EingabeAsync" />
+               data-testid="@Kennung"
+               @bind:get="_stellung" @bind:set="EingabeAsync" @bind:event="oninput" />
         <output class="regler-wert" for="@_id" data-testid="@(Kennung + ".Wert")">@Anzeige</output>
     </div>
 </FeldRahmen>
@@ -28,6 +29,9 @@
 
     private string _id = "";
     private string? _fehlertext;
+    // Die Stellung hält das Feld selbst, aus demselben Grund wie TorFeld seinen Text (#829)
+    private int _stellung;
+    private int? _angezeigterWert;
 
     private string Anzeige => Einheit is null ? $"{Wert}" : $"{Wert} {Einheit}";
 
@@ -35,8 +39,12 @@
     {
         _id = FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
+        if (_angezeigterWert != Wert) _angezeigterWert = _stellung = Wert;
     }
 
-    private Task EingabeAsync(ChangeEventArgs e) =>
-        int.TryParse(e.Value as string, out var zahl) ? WertChanged.InvokeAsync(Math.Clamp(zahl, Min, Max)) : Task.CompletedTask;
+    private Task EingabeAsync(int zahl)
+    {
+        _angezeigterWert = _stellung = Math.Clamp(zahl, Min, Max);
+        return WertChanged.InvokeAsync(_stellung);
+    }
 }

@@ -1,7 +1,10 @@
 @* Torfeld der Ergebnisleiste (#803): die Zahl als Text, geprüft wird im ViewModel. Jede Eingabe geht sofort dorthin, wie
-   in WinUI (UpdateSourceTrigger=PropertyChanged). Ohne sichtbare Beschriftung, die Zeile trägt sie. *@
-<input class="tor-feld" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="@Wert"
-       aria-label="@Bezeichnung" data-testid="@Kennung" @oninput="EingabeAsync" />
+   in WinUI (UpdateSourceTrigger=PropertyChanged). Ohne sichtbare Beschriftung, die Zeile trägt sie.
+   Das Feld hält den Text selbst (#829): Zwischen der Eingabe und dem neuen Parameter (er kommt über die TorZeile) zeichnet
+   Blazor das Feld einmal mit dem alten Wert, und der träfe das inzwischen Weitergetippte. *@
+<input class="tor-feld" type="text" inputmode="numeric" maxlength="2" autocomplete="off"
+       aria-label="@Bezeichnung" data-testid="@Kennung"
+       @bind:get="_text" @bind:set="EingabeAsync" @bind:event="oninput" />
 
 @code {
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
@@ -9,5 +12,18 @@
     [Parameter] public string Wert { get; set; } = "";
     [Parameter] public EventCallback<string> WertChanged { get; set; }
 
-    private Task EingabeAsync(ChangeEventArgs e) => WertChanged.InvokeAsync(e.Value as string ?? "");
+    private string _text = "";
+    private string? _angezeigterWert;
+
+    protected override void OnParametersSet()
+    {
+        // Nur ein von außen geänderter Wert (anderes Spiel) ersetzt den getippten Text
+        if (_angezeigterWert != Wert) _text = _angezeigterWert = Wert;
+    }
+
+    private Task EingabeAsync(string? eingabe)
+    {
+        _text = _angezeigterWert = eingabe ?? "";
+        return WertChanged.InvokeAsync(_text);
+    }
 }
