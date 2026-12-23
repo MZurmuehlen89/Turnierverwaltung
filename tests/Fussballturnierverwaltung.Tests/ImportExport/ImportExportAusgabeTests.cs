@@ -407,6 +407,28 @@ public sealed class ImportExportAusgabeTests : IDisposable
 }
 """;
 
+    // ── Kodierung (#807, K1) ──────────────────────────────────────────────
+
+    /// <summary>Excel erkennt an der UTF-8-BOM die Umlaute; sie gehört zu jeder der drei Ausgaben.</summary>
+    [Theory]
+    [InlineData("mannschaften")]
+    [InlineData("spielplan")]
+    [InlineData("turnier")]
+    public async Task Export_BeginntMitUtf8Bom(string art)
+    {
+        TurnierAnlegen();
+
+        Task export = art switch
+        {
+            "mannschaften" => Service().MannschaftenExportierenCsvAsync(_datei),
+            "spielplan" => ExportService().SpielplanExportierenCsvAsync(1, _datei),
+            _ => ExportService().TurnierExportierenJsonAsync(1, _datei),
+        };
+        await export;
+
+        (await File.ReadAllBytesAsync(_datei)).Should().StartWith(new byte[] { 0xEF, 0xBB, 0xBF });
+    }
+
     // ── Import (K2, K3) ───────────────────────────────────────────────────
 
     private const string ImportKopf =
