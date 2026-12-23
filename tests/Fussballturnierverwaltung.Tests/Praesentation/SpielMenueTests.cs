@@ -17,7 +17,7 @@ public class SpielMenueTests
         using var umgebung = new ViewModelUmgebung();
         var vm = umgebung.Erzeugen<SpielplanViewModel>();
 
-        var menue = SpielMenue.Zeile(vm, _anzeige, Zeile(), [Zeile()], TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Zeile(vm, _anzeige, Zeile(), [Zeile()]);
 
         Beschriftungen(menue).Should().Equal(
             "Ergebnis eingeben", "Simulieren", "Ausführlich simulieren …",
@@ -32,7 +32,7 @@ public class SpielMenueTests
         var vm = umgebung.Erzeugen<SpielplanViewModel>();
         var zeile = Zeile(hatErgebnis: true);
 
-        var menue = SpielMenue.Zeile(vm, mannschaftsZiel: null, zeile, [zeile], TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Zeile(vm, mannschaftsZiel: null, zeile, [zeile]);
 
         Beschriftungen(menue).Should().Equal(
             "Ergebnis ändern", "Simulieren (hat schon ein Ergebnis)", "Ausführlich simulieren …",
@@ -46,7 +46,7 @@ public class SpielMenueTests
         var vm = umgebung.Erzeugen<SpielplanViewModel>();
         var zeile = new SpielZeile { Id = 1, IstPlatzhalterSpiel = true, HeimName = "Sieger 1", AuswaertsName = "Sieger 2" };
 
-        var menue = SpielMenue.Zeile(vm, _anzeige, zeile, [zeile], TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Zeile(vm, _anzeige, zeile, [zeile]);
 
         Beschriftungen(menue).Should().Equal(
             "Ergebnis eingeben (Gegner stehen noch nicht fest)", "Simulieren (Gegner stehen noch nicht fest)",
@@ -62,22 +62,9 @@ public class SpielMenueTests
         SpielZeile[] auswahl = [Zeile(), Zeile(hatErgebnis: true)];
         vm.AktualisiereMehrfachAuswahl(auswahl);
 
-        var menue = SpielMenue.Zeile(vm, _anzeige, auswahl[0], auswahl, TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Zeile(vm, _anzeige, auswahl[0], auswahl);
 
         Beschriftungen(menue).Should().Equal("Auswahl (1) simulieren", "Ergebnisse löschen (1)");
-    }
-
-    [Fact]
-    public void OhneSimulationUndStatistik_FehlenDieEintraege()
-    {
-        using var umgebung = new ViewModelUmgebung();
-        var vm = umgebung.Erzeugen<SpielplanViewModel>();
-
-        var menue = SpielMenue.Zeile(vm, _anzeige, Zeile(), [Zeile()], new(Simulation: false, Statistik: false));
-
-        Beschriftungen(menue).Should().Equal(
-            "Ergebnis eingeben", "Simulieren", "Ergebnis löschen (noch kein Ergebnis)", TRENNER,
-            "Alle Spiele von Heim", "Alle Spiele von Gast");
     }
 
     [Fact]
@@ -89,7 +76,7 @@ public class SpielMenueTests
             HeimMannschaftId = 7, HeimName = "Heim",
         };
 
-        var menue = SpielMenue.Karte(karte, () => _anzeige, _anzeige, TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Karte(karte, () => _anzeige, _anzeige);
 
         Beschriftungen(menue).Should().Equal("Hinspiel", "Rückspiel", TRENNER, "Alle Spiele von Heim", "Statistik von Heim");
         Beschriftungen(menue[0].Unterpunkte).Should()
@@ -102,14 +89,14 @@ public class SpielMenueTests
 
     [Fact]
     public void Karte_Freilos_HatKeinMenue() =>
-        SpielMenue.Karte(new BracketKnotenAnzeige { IstFreilos = true }, () => _anzeige, _anzeige, TurnierReiterAngebot.ALLE)
+        SpielMenue.Karte(new BracketKnotenAnzeige { IstFreilos = true }, () => _anzeige, _anzeige)
             .Should().BeEmpty();
 
     [Fact]
     public void Mannschaft_FragtZielUndIdErstBeimAusfuehren()
     {
         int id = 1;
-        var menue = SpielMenue.Mannschaft(() => id, () => _anzeige, TurnierReiterAngebot.ALLE);
+        var menue = SpielMenue.Mannschaft(() => id, () => _anzeige);
         id = 5;
 
         foreach (var eintrag in menue) eintrag.Befehl!.Execute(null);

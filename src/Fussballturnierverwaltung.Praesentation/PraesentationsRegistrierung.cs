@@ -15,7 +15,6 @@ public static class PraesentationsRegistrierung
     {
         StammdatenViewModelsRegistrieren(services);
         AblaufViewModelsRegistrieren(services);
-        services.TryAddSingleton(TurnierReiterAngebot.ALLE);
         return services;
     }
 

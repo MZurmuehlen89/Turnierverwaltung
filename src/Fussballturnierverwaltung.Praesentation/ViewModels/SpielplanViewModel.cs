@@ -42,7 +42,6 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly SpielplanRundenKontext _kontext;
     private readonly TurnierInstanzService _instanzService;
     private readonly IDialogService _dialogService;
-    private readonly TurnierReiterAngebot _reiterAngebot;
     private readonly ILogger<SpielplanViewModel> _logger;
 
     private readonly SpiellistenQuelle _quelle;
@@ -534,7 +533,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         },
     ];
 
-    private IEnumerable<RibbonAktion> SimulationsReiterAktionen() => !_reiterAngebot.Simulation ? [] :
+    private IEnumerable<RibbonAktion> SimulationsReiterAktionen() =>
     [
         new RibbonAktion
         {
@@ -585,11 +584,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         SimulationsService simulationsService,
         TurnierInstanzService instanzService,
         IDialogService dialogService,
-        TurnierReiterAngebot reiterAngebot,
         ILogger<SpielplanViewModel> logger)
 #pragma warning restore S107
     {
-        _reiterAngebot = reiterAngebot;
         _spielService = spielService;
         _schweizerRundenfolge = schweizerRundenfolge;
         _quelle = quelle;

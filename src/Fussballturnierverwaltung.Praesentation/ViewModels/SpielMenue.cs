@@ -21,7 +21,7 @@ public static class SpielMenue
     /// werden aktiv, sobald das Formular des Spiels geladen ist. Die Mannschaftseinträge führt
     /// <paramref name="mannschaftsZiel"/> aus.</summary>
     public static IReadOnlyList<MenueEintrag> Zeile(SpielplanViewModel vm, IMannschaftsAnzeige? mannschaftsZiel,
-        SpielZeile zeile, IReadOnlyList<SpielZeile> auswahl, TurnierReiterAngebot angebot)
+        SpielZeile zeile, IReadOnlyList<SpielZeile> auswahl)
     {
         if (auswahl.Count > 1) return Mehrfach(vm, auswahl);
 
@@ -34,17 +34,14 @@ public static class SpielMenue
                 new RelayCommand(() => _ = vm.SpielZeigenAsync(zeile.RundeId, zeile.Id)), grundOffen),
             new("Simulieren", Symbol.Starten, vm.Mengen.SpielSimulierenBefehl,
                 grundOffen ?? (zeile.HatErgebnis ? "hat schon ein Ergebnis" : null)),
+            new("Ausführlich simulieren …", Symbol.Ausfuehrlich, vm.AusfuehrlichSimulierenBefehl, grundOffen),
+            new("Spielverlauf ansehen", Symbol.Verlauf, vm.SpielverlaufAnsehenBefehl, grundOhneErgebnis),
+            new("Ergebnis löschen", Symbol.Loeschen, vm.LoeschenBefehl, grundOhneErgebnis),
         ];
-        if (angebot.Simulation)
-        {
-            menue.Add(new("Ausführlich simulieren …", Symbol.Ausfuehrlich, vm.AusfuehrlichSimulierenBefehl, grundOffen));
-            menue.Add(new("Spielverlauf ansehen", Symbol.Verlauf, vm.SpielverlaufAnsehenBefehl, grundOhneErgebnis));
-        }
-        menue.Add(new("Ergebnis löschen", Symbol.Loeschen, vm.LoeschenBefehl, grundOhneErgebnis));
 
         // „Alle Spiele“ in der Mannschaftsansicht nur für den Gegner — die der gewählten Mannschaft stehen schon da.
         int? gezeigt = vm.Mannschaftsfilter.Gewaehlt?.Id;
-        menue.AddRange(Mannschaften(mannschaftsZiel, angebot,
+        menue.AddRange(Mannschaften(mannschaftsZiel,
             (zeile.HeimMannschaftId, zeile.HeimName, zeile.HeimMannschaftId != gezeigt),
             (zeile.AuswaertsMannschaftId, zeile.AuswaertsName, zeile.AuswaertsMannschaftId != gezeigt)));
         return menue;
@@ -67,12 +64,12 @@ public static class SpielMenue
     /// <summary>Menü einer Turnierbaum-Karte, bei Hin- und Rückspiel mit je einem Untermenü. Ein Freilos hat keins.
     /// <paramref name="spielZiel"/> wird erst beim Ausführen gefragt.</summary>
     public static IReadOnlyList<MenueEintrag> Karte(BracketKnotenAnzeige karte, Func<ISpielAnzeige?> spielZiel,
-        IMannschaftsAnzeige? mannschaftsZiel, TurnierReiterAngebot angebot)
+        IMannschaftsAnzeige? mannschaftsZiel)
     {
         if (karte.SpielId is not { } spielId || karte.TurnierRundeId is null) return [];
 
         IReadOnlyList<MenueEintrag> Spiel(int id, bool hatErgebnis) =>
-            KartenSpiel(spielZiel, angebot, karte, id, hatErgebnis);
+            KartenSpiel(spielZiel, karte, id, hatErgebnis);
 
         List<MenueEintrag> menue = karte.RueckspielId is { } rueckspielId
             ?
@@ -82,52 +79,48 @@ public static class SpielMenue
             ]
             : [.. Spiel(spielId, karte.SpielHatErgebnis)];
 
-        menue.AddRange(Mannschaften(mannschaftsZiel, angebot,
+        menue.AddRange(Mannschaften(mannschaftsZiel,
             (karte.HeimMannschaftId, karte.HeimName, true), (karte.AuswaertsMannschaftId, karte.AuswaertsName, true)));
         return menue;
     }
 
-    private static List<MenueEintrag> KartenSpiel(Func<ISpielAnzeige?> ziel, TurnierReiterAngebot angebot,
-        BracketKnotenAnzeige karte, int spielId, bool hatErgebnis)
+    private static List<MenueEintrag> KartenSpiel(Func<ISpielAnzeige?> ziel, BracketKnotenAnzeige karte, int spielId,
+        bool hatErgebnis)
     {
         int rundeId = karte.TurnierRundeId!.Value;
-        List<MenueEintrag> eintraege =
+        return
         [
             new("Im Spielplan zeigen", Symbol.Bearbeiten, new RelayCommand(() => _ = ziel()?.SpielZeigenAsync(rundeId, spielId))),
+            new("Ausführlich simulieren …", Symbol.Ausfuehrlich,
+                new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: false)),
+                karte.IstPlatzhalterSpiel ? GRUND_GEGNER_OFFEN : null),
+            new("Spielverlauf ansehen", Symbol.Verlauf,
+                new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: true)),
+                hatErgebnis ? null : GRUND_KEIN_ERGEBNIS),
         ];
-        if (!angebot.Simulation) return eintraege;
-
-        eintraege.Add(new("Ausführlich simulieren …", Symbol.Ausfuehrlich,
-            new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: false)),
-            karte.IstPlatzhalterSpiel ? GRUND_GEGNER_OFFEN : null));
-        eintraege.Add(new("Spielverlauf ansehen", Symbol.Verlauf,
-            new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: true)),
-            hatErgebnis ? null : GRUND_KEIN_ERGEBNIS));
-        return eintraege;
     }
 
     // ── Mannschaften ──────────────────────────────────────────────────────────
 
     /// <summary>Menü an einer Mannschaft außerhalb der Spiellisten und Karten (Tabellen). Mannschaft und Ziel werden
     /// erst beim Ausführen gefragt.</summary>
-    public static IReadOnlyList<MenueEintrag> Mannschaft(
-        Func<int?> mannschaftId, Func<IMannschaftsAnzeige?> ziel, TurnierReiterAngebot angebot)
+    public static IReadOnlyList<MenueEintrag> Mannschaft(Func<int?> mannschaftId, Func<IMannschaftsAnzeige?> ziel)
     {
         ICommand Befehl(Action<IMannschaftsAnzeige, int> aktion) => new RelayCommand(() =>
         {
             if (mannschaftId() is { } id && ziel() is { } anzeige) aktion(anzeige, id);
         });
 
-        List<MenueEintrag> menue =
-            [new(ALLE_SPIELE_TEXT, Symbol.Liste, Befehl((anzeige, id) => _ = anzeige.MannschaftsSpieleAnzeigenAsync(id)))];
-        if (angebot.Statistik)
-            menue.Add(new(STATISTIK_TEXT, Symbol.Statistik, Befehl((anzeige, id) => anzeige.MannschaftsStatistikAnzeigen(id))));
-        return menue;
+        return
+        [
+            new(ALLE_SPIELE_TEXT, Symbol.Liste, Befehl((anzeige, id) => _ = anzeige.MannschaftsSpieleAnzeigenAsync(id))),
+            new(STATISTIK_TEXT, Symbol.Statistik, Befehl((anzeige, id) => anzeige.MannschaftsStatistikAnzeigen(id))),
+        ];
     }
 
     /// <summary>Trennstrich, dann je feststehender Mannschaft „Alle Spiele von …“ (wo <c>AlleSpiele</c>) und
     /// „Statistik von …“ (#324).</summary>
-    private static List<MenueEintrag> Mannschaften(IMannschaftsAnzeige? ziel, TurnierReiterAngebot angebot,
+    private static List<MenueEintrag> Mannschaften(IMannschaftsAnzeige? ziel,
         params (int? Id, string Name, bool AlleSpiele)[] mannschaften)
     {
         List<MenueEintrag> eintraege = [];
@@ -139,9 +132,8 @@ public static class SpielMenue
             if (alleSpiele)
                 eintraege.Add(new($"Alle Spiele von {name}", Symbol.Liste,
                     new RelayCommand(() => _ = ziel.MannschaftsSpieleAnzeigenAsync(mannschaftId))));
-            if (angebot.Statistik)
-                eintraege.Add(new($"Statistik von {name}", Symbol.Statistik,
-                    new RelayCommand(() => ziel.MannschaftsStatistikAnzeigen(mannschaftId))));
+            eintraege.Add(new($"Statistik von {name}", Symbol.Statistik,
+                new RelayCommand(() => ziel.MannschaftsStatistikAnzeigen(mannschaftId))));
         }
         if (eintraege.Count > 0) eintraege.Insert(0, MenueEintrag.Trenner());
         return eintraege;

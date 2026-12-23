@@ -105,19 +105,6 @@ public class TurnierdurchfuehrungViewModelTests
         vm.SimulationTab.Vorauswahl.Should().BeNull();
     }
 
-    [Fact]
-    public async Task OhneSimulationsReiter_WirdErWederGeladenNochAngeboten()
-    {
-        using var umgebung = new ViewModelUmgebung(dienste =>
-            dienste.AddSingleton(new TurnierReiterAngebot(Simulation: false, Statistik: false)));
-        var (vm, spielplan) = await MitEingabeAsync(umgebung);
-
-        vm.SimulationTab.Runden.Should().BeEmpty();
-        spielplan.RibbonZusatzGruppen.SelectMany(g => g.Aktionen).Select(a => a.AutomationId).Should()
-            .Contain("Befehlsleiste.Simulieren")
-            .And.NotContain(["Befehlsleiste.AusfuehrlichSimulieren", "Befehlsleiste.SpielverlaufAnsehen"]);
-    }
-
     /// <summary>Gruppenphase mit offenem Spiel, im Spielplan gewählt, 2:0 eingetippt und nicht gespeichert.</summary>
     private static async Task<(TurnierdurchfuehrungViewModel, SpielplanViewModel)> MitEingabeAsync(ViewModelUmgebung umgebung)
     {

@@ -3,7 +3,6 @@
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using MudBlazor
 @inject IJSRuntime Js
-@inject TurnierReiterAngebot Angebot
 
 @* Turnierdurchführung (#801, #803) mit den Reitern Auslosung, Spielplan (samt Turnierbaum, #804), Simulation (#805) und
    Statistik (#806). Die Logik liegt im TurnierdurchfuehrungViewModel und in den ViewModels der Reiter, die auch
@@ -15,7 +14,7 @@
                OnClick="() => AusfuehrenAsync(ViewModel.TurnierWaehlenCommand)">Turnier wählen …</MudButton>
 </div>
 
-<Reiter Kennung="@REITER" Bezeichnung="Bereiche" Titel="Titel" Kennungen="Titel"
+<Reiter Kennung="@REITER" Bezeichnung="Bereiche" Titel="_titel" Kennungen="_titel"
         AktiverIndex="ViewModel.TabKoordinator.AktiverTabIndex"
         AktiverIndexChanged="i => ViewModel.TabKoordinator.AktiverTabIndex = i" />
 
@@ -49,12 +48,9 @@
     private const int SIMULATION = 2;
     private const int STATISTIK = 3;
 
-    private static readonly string[] _ohneStatistik = ["Auslosung", "Spielplan", "Simulation"];
-    private static readonly string[] _alle = [.. _ohneStatistik, "Statistik"];
-    private int _gezeigterReiter;
-
     // Beschriftung und Kennung der Reiter sind dieselben Wörter
-    private string[] Titel => Angebot.Statistik ? _alle : _ohneStatistik;
+    private static readonly string[] _titel = ["Auslosung", "Spielplan", "Simulation", "Statistik"];
+    private int _gezeigterReiter;
 
     // Nur die eigenen Angaben und der Koordinator; die Reiter beobachten ihre ViewModels selbst.
     protected override int Beobachtungstiefe => 1;

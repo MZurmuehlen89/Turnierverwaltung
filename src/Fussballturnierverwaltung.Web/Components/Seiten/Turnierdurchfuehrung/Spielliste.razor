@@ -3,7 +3,6 @@
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
-@inject TurnierReiterAngebot Angebot
 
 @* Spielliste des Web-Spielplans (#803): Kopfzeile, Blättern nach Gruppe und Spieltag und je nach Ansicht die Gesamt-,
    Fokus- oder Mannschaftsliste mit denselben Spalten wie in WinUI. Markiert wird wie in der WinUI-ListView; das zuerst
@@ -181,7 +180,7 @@ else if (_eintraege.Count == 0)
         // Gehört die ungespeicherte Eingabe zu keinem Spiel der Auswahl, gehört der Schirm der Rückfrage; die Einträge
         // arbeiteten sonst auf der alten Auswahl, wenn sie mit „Abbrechen“ stehen bleibt.
         if (ViewModel.Formular.IsDirty && anfrage.Auswahl.All(s => s.Id != ViewModel.Formular.SpielId)) return;
-        _menue = new KontextMenueOrt(SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl, Angebot),
+        _menue = new KontextMenueOrt(SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl),
             anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;
     }

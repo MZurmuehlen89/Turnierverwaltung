@@ -28,7 +28,6 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
     IVerlierbareEingaben
 {
     private readonly IDialogService _dialogService;
-    private readonly TurnierReiterAngebot _reiterAngebot;
     private readonly ILogger<TurnierdurchfuehrungViewModel> _logger;
 
     public AuslosungViewModel AuslosungTab { get; }
@@ -49,12 +48,10 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         SpielplanUndBaumViewModel spielplanUndBaumTab,
         SimulationsViewModel simulationTab,
         StatistikViewModel statistikTab,
-        TurnierReiterAngebot reiterAngebot,
         IDialogService dialogService,
         ILogger<TurnierdurchfuehrungViewModel> logger)
 #pragma warning restore S107
     {
-        _reiterAngebot = reiterAngebot;
         _dialogService = dialogService;
         _logger = logger;
         AuslosungTab = auslosungTab;
@@ -193,9 +190,8 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
                 using var vorgang = _logger.Vorgang($"Turnierdurchführung: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
                 await AuslosungTab.InstanzSetzenAsync(instanz);
                 await SpielplanUndBaumTab.InstanzSetzenAsync(instanz);
-                if (_reiterAngebot.Simulation) await SimulationTab.InstanzSetzenAsync(instanz);
-                if (_reiterAngebot.Statistik)
-                    await StatistikTab.InstanzSetzenAsync(instanz, istAktiv: TabKoordinator.AktivesTab == StatistikTab);
+                await SimulationTab.InstanzSetzenAsync(instanz);
+                await StatistikTab.InstanzSetzenAsync(instanz, istAktiv: TabKoordinator.AktivesTab == StatistikTab);
             },
             ex =>
             {

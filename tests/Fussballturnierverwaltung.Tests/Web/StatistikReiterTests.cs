@@ -93,26 +93,15 @@ public class StatistikReiterTests
             .Should().Be(vm.Tabelle!.Fussnote).And.StartWith("Aus 1 von ");
     }
 
-    /// <summary>Den Reiter gibt es nur, wenn die Oberfläche ihn anbietet.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Seite_ZeigtDenReiterNurMitAngebot(bool angeboten)
+    [Fact]
+    public async Task Seite_OeffnetDenReiterStatistik()
     {
-        const string REITER = "[data-testid='Turnierdurchfuehrung.Reiter.Statistik']";
-        await using var kontext = KomponentenUmgebung.Erstellen(dienste =>
-            dienste.AddSingleton(new TurnierReiterAngebot(Simulation: true, Statistik: angeboten)));
+        await using var kontext = KomponentenUmgebung.Erstellen();
         var vm = kontext.Services.GetRequiredService<TurnierdurchfuehrungViewModel>();
         await vm.AktivierenAsync();
         var seite = kontext.Render<TurnierdurchfuehrungSeite>(p => p.Add(s => s.ViewModel, vm));
 
-        if (!angeboten)
-        {
-            seite.WaitForAssertion(() => seite.FindAll("[role='tab']").Should().HaveCount(3));
-            seite.FindAll(REITER).Should().BeEmpty();
-            return;
-        }
-        await seite.AusloesenAsync(REITER, e => e.Click());
+        await seite.AusloesenAsync("[data-testid='Turnierdurchfuehrung.Reiter.Statistik']", e => e.Click());
 
         seite.WaitForAssertion(() => seite.Find(HINWEIS).TextContent.Should().Be("Kein Turnier gewählt"),
             TimeSpan.FromSeconds(10));

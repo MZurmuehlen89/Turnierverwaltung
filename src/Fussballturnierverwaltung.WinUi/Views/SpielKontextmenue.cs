@@ -11,7 +11,7 @@ public static class SpielKontextmenue
 {
     public static MenuFlyout ZeilenMenue(
         SpielplanViewModel vm, IMannschaftsAnzeige? mannschaftsZiel, SpielZeile zeile, IReadOnlyList<SpielZeile> auswahl) =>
-        MenueZeichner.Menue(SpielMenue.Zeile(vm, mannschaftsZiel, zeile, auswahl, TurnierReiterAngebot.ALLE));
+        MenueZeichner.Menue(SpielMenue.Zeile(vm, mannschaftsZiel, zeile, auswahl));
 
     /// <summary>Hängt an eine Turnierbaum-Karte (Wert: die <see cref="BracketKnotenAnzeige"/>) das Spielmenü. Ausgeführt
     /// wird es vom nächsten <see cref="ISpielAnzeige"/> im DataContext eines übergeordneten Elements. Ein Freilos hat
@@ -29,7 +29,7 @@ public static class SpielKontextmenue
         element.ContextFlyout = e.NewValue is BracketKnotenAnzeige { SpielId: not null, TurnierRundeId: not null } karte
             ? MenueZeichner.Menue(SpielMenue.Karte(karte,
                 () => MannschaftsKontextmenue.ZielFinden<ISpielAnzeige>(element),
-                MannschaftsKontextmenue.ZielFinden<IMannschaftsAnzeige>(element), TurnierReiterAngebot.ALLE))
+                MannschaftsKontextmenue.ZielFinden<IMannschaftsAnzeige>(element)))
             : null;
     }
 }

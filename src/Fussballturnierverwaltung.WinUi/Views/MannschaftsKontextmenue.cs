@@ -26,7 +26,7 @@ public static class MannschaftsKontextmenue
         if (d is not UIElement element) return;
         element.ContextFlyout = e.NewValue is int
             ? MenueZeichner.Menue(SpielMenue.Mannschaft(() => GetMannschaftId(element) as int?,
-                () => ZielFinden<IMannschaftsAnzeige>(element), TurnierReiterAngebot.ALLE))
+                () => ZielFinden<IMannschaftsAnzeige>(element)))
             : null;
     }
 

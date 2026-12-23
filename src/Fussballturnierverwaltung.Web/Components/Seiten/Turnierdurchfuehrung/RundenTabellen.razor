@@ -3,7 +3,6 @@
 @using Fussballturnierverwaltung.Application.Tabelle
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
-@inject TurnierReiterAngebot Angebot
 
 @* Tabellen der fokussierten Gruppen- oder Ligarunde (#803), wie RundenTabellenAnzeige in WinUI: Gruppenkarten samt
    Rangfolge der Besten bzw. Ligatabelle mit Ansichten, jeweils mit Zonenlegende. Ein Klick auf eine Karte filtert den
@@ -93,7 +92,7 @@ else if (ViewModel.ZeigtLigaTabelle)
 
     private void MenueOeffnen(MenueAnfrage<int> anfrage)
     {
-        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => anfrage.Zeile, () => MannschaftsZiel, Angebot),
+        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => anfrage.Zeile, () => MannschaftsZiel),
             anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;
     }

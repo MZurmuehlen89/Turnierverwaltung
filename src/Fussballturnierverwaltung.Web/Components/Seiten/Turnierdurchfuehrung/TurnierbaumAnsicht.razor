@@ -1,7 +1,6 @@
 @inherits VmKomponente<TurnierBaumViewModel>
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
-@inject TurnierReiterAngebot Angebot
 
 @* Turnierbaum im Reiter „Spielplan“ (#804): Kopfzeile mit Blättern und Umschalten, rundenweise Ansicht oder
    Gesamtübersicht. Die Logik liegt
@@ -64,7 +63,7 @@ else if (ViewModel.ZeigtBracketInhalt)
     private void MenueOeffnen(MenueAnfrage<BracketKnotenAnzeige> anfrage)
     {
         if (Seite is null) return;
-        var eintraege = SpielMenue.Karte(anfrage.Zeile, () => Seite, Seite, Angebot);
+        var eintraege = SpielMenue.Karte(anfrage.Zeile, () => Seite, Seite);
         if (eintraege.Count == 0) return;
         _menue = new KontextMenueOrt(eintraege, anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;

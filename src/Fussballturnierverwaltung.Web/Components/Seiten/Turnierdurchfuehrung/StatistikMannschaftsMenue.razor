@@ -1,5 +1,4 @@
 @using System.Windows.Input
-@inject TurnierReiterAngebot Angebot
 @inject IJSRuntime Js
 
 @* Das eine Mannschaftsmenü des Statistik-Reiters (#806): Jeder StatistikMannschaftsName darin öffnet es. *@
@@ -25,7 +24,7 @@
 
     public void Oeffnen(int mannschaftId, string ankerId, MouseEventArgs e)
     {
-        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => mannschaftId, () => Ziel, Angebot),
+        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => mannschaftId, () => Ziel),
             e.ClientX, e.ClientY, ankerId);
         _menueNummer++;
         // Das Ereignis kam von einem Namen weiter unten
