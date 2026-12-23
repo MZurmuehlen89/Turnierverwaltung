@@ -149,71 +149,41 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         }
     }
 
-    // ── Export – Mannschaften ─────────────────────────────────────────────────
+    // ── Export ────────────────────────────────────────────────────────────────
 
-    private async Task MannschaftenExportierenAsync()
-    {
-        var ziel = await _dialogService.DateiSpeichernUnterAsync("Mannschaften.csv", "csv", "CSV-Datei");
-        if (ziel is null) return;
-
-        ResetStatus();
-        IstLadend = true;
-        try
-        {
-            using var puffer = new MemoryStream();
-            int anzahl = await _service.MannschaftenExportierenCsvAsync(puffer);
-            puffer.Position = 0;
-            await ziel.SchreibenAsync(puffer);
-            StatusMeldung = $"{anzahl} Mannschaft(en) exportiert → {ziel.Bezeichnung}";
-        }
-        catch (Exception ex)
-        {
-            Fehlermeldung = ex.Message;
-        }
-        finally
-        {
-            IstLadend = false;
-        }
-    }
-
-    // ── Export – Spielplan CSV ────────────────────────────────────────────────
+    private Task MannschaftenExportierenAsync() => ExportierenAsync(
+        "Mannschaften.csv", "csv", "CSV-Datei",
+        async inhalt => $"{await _service.MannschaftenExportierenCsvAsync(inhalt)} Mannschaft(en) exportiert");
 
     private async Task SpielplanExportierenAsync()
     {
-        if (AusgewaehlteInstanz is null) return;
+        if (AusgewaehlteInstanz is not { } instanz) return;
 
-        var vorschlag = Sicher($"Spielplan_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.csv");
-        var ziel = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "csv", "CSV-Datei");
-        if (ziel is null) return;
-
-        ResetStatus();
-        IstLadend = true;
-        try
-        {
-            using var puffer = new MemoryStream();
-            int anzahl = await _turnierExport.SpielplanExportierenCsvAsync(AusgewaehlteInstanz.Id, puffer);
-            puffer.Position = 0;
-            await ziel.SchreibenAsync(puffer);
-            StatusMeldung = $"{anzahl} Spiel(e) exportiert → {ziel.Bezeichnung}";
-        }
-        catch (Exception ex)
-        {
-            Fehlermeldung = ex.Message;
-        }
-        finally
-        {
-            IstLadend = false;
-        }
+        await ExportierenAsync(
+            Sicher($"Spielplan_{instanz.Name}_{instanz.SaisonOderJahr}.csv"), "csv", "CSV-Datei",
+            async inhalt => $"{await _turnierExport.SpielplanExportierenCsvAsync(instanz.Id, inhalt)} Spiel(e) exportiert");
     }
-
-    // ── Export – Turnier JSON ─────────────────────────────────────────────────
 
     private async Task TurnierJsonExportierenAsync()
     {
-        if (AusgewaehlteInstanz is null) return;
+        if (AusgewaehlteInstanz is not { } instanz) return;
 
-        var vorschlag = Sicher($"Turnier_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.json");
-        var ziel = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "json", "JSON-Datei");
+        await ExportierenAsync(
+            Sicher($"Turnier_{instanz.Name}_{instanz.SaisonOderJahr}.json"), "json", "JSON-Datei",
+            async inhalt =>
+            {
+                await _turnierExport.TurnierExportierenJsonAsync(instanz.Id, inhalt);
+                return "Turnierdaten exportiert";
+            });
+    }
+
+    /// <summary>Der gemeinsame Ablauf der drei Exporte. Der Inhalt entsteht erst vollständig im Speicher: Scheitert der
+    /// Export, bleibt eine vorhandene Zieldatei unberührt (#807).</summary>
+    /// <param name="erzeugen">Schreibt den Inhalt und liefert den Anfang der Statusmeldung.</param>
+    private async Task ExportierenAsync(
+        string vorschlag, string erweiterung, string dateiTyp, Func<Stream, Task<string>> erzeugen)
+    {
+        var ziel = await _dialogService.DateiSpeichernUnterAsync(vorschlag, erweiterung, dateiTyp);
         if (ziel is null) return;
 
         ResetStatus();
@@ -221,10 +191,10 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         try
         {
             using var puffer = new MemoryStream();
-            await _turnierExport.TurnierExportierenJsonAsync(AusgewaehlteInstanz.Id, puffer);
+            var meldung = await erzeugen(puffer);
             puffer.Position = 0;
             await ziel.SchreibenAsync(puffer);
-            StatusMeldung = $"Turnierdaten exportiert → {ziel.Bezeichnung}";
+            StatusMeldung = $"{meldung} → {ziel.Bezeichnung}";
         }
         catch (Exception ex)
         {
