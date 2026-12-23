@@ -1,7 +1,9 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Components.Anzeige;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
 
@@ -34,6 +36,29 @@ public class StatistikTabellenverlaufTests
         reiter.FindAll("polyline.verlauf-grau").Should().HaveCount(3);
         reiter.FindAll("polyline.verlauf-hervor").Should().ContainSingle();
         reiter.WaitForAssertion(() => reiter.FindAll("[data-testid='Tabelle.Gruppe']").Should().NotBeEmpty(), WARTEN);
+    }
+
+    [Fact]
+    public async Task Rundenwahl_ErscheintErstMitZweiTabellenrunden_UndWechseltDenVerlauf()
+    {
+        await using var kontext = StatistikWebAufbau.Umgebung();
+        var (reiter, vm) = await StatistikWebAufbau.ReiterAsync(kontext, anpassen: daten => daten.TurnierRunden.Add(new TurnierRunde
+        {
+            TurnierInstanzId = daten.TurnierInstanzen.Single().Id, Name = "Abschlussliga", Reihenfolge = 3,
+            Rundenart = Rundenart.Liga, EingangsMannschaftsanzahl = 4, AusgangsMannschaftsanzahl = 1
+        }));
+        await WaehlenAsync(reiter, vm);
+        reiter.WaitForAssertion(() => reiter.FindAll($"{RUNDE} option").Select(o => o.TextContent)
+            .Should().Equal(ViewModelTestdaten.GRUPPENPHASE, "Abschlussliga"), WARTEN);
+
+        await reiter.AusloesenAsync(RUNDE, e => e.Change("1"));
+
+        reiter.WaitForAssertion(() =>
+        {
+            vm.TabellenVerlauf.AusgewaehlteRunde!.Name.Should().Be("Abschlussliga");
+            reiter.Find(HINWEIS).TextContent.Should().Be(vm.TabellenVerlauf.Hinweis);
+            reiter.FindAll(DIAGRAMM).Should().BeEmpty("die Liga hat noch keine Spiele");
+        }, WARTEN);
     }
 
     [Fact]

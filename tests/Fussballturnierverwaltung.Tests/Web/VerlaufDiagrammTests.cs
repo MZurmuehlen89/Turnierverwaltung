@@ -20,6 +20,7 @@ public class VerlaufDiagrammTests
     private const string PUNKT = "circle.verlauf-punkt";
     private const string SPALTE = "rect.verlauf-spalte";
     private const string NAME = ".verlauf-name";
+    private const string STRICH = "line.verlauf-strich";
 
     [Fact]
     public async Task OhneGemesseneBreite_ZeichnetNochNichts()
@@ -138,11 +139,14 @@ public class VerlaufDiagrammTests
         var diagramm = await ZeichnenAsync(kontext, p => p.Add(d => d.Hervorhebungen, [new(1, "Anton", 1), new(3, "Cäsar", 2)]));
 
         diagramm.FindAll(NAME).Select(n => n.TextContent.Trim()).Should().Equal("Anton", "Cäsar");
+        diagramm.FindAll(STRICH).Select(s => s.GetAttribute("class")).Should()
+            .Equal("verlauf-strich verlauf-farbe-1", "verlauf-strich verlauf-farbe-2");
         diagramm.Find(SVG).GetAttribute("width").Should().Be("800");
 
         await diagramm.InvokeAsync(() => diagramm.Instance.BreiteGemessen(SCHMAL));
 
         diagramm.FindAll(NAME).Should().BeEmpty();
+        diagramm.FindAll(STRICH).Should().BeEmpty("ohne Namen gibt es nichts zu verbinden");
         diagramm.Find(SVG).GetAttribute("width").Should().Be("400");
     }
 

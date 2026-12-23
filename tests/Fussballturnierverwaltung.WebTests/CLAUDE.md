@@ -61,4 +61,5 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
   `aria-rowcount` lesen (`AuslosungMessungTests`). Die Champions-League-Vorlage des Seeds ist mit dem Test-Seed und der
   UEFA-Rangliste nicht auslosbar („Keine gültige Topf-Zuordnung“); Ligaphasen-Szenarien nehmen die Conference League.
 - Messungen (`WEBTESTS_MESSUNG=1`, Release): `MannschaftenMessungTests`, `AuslosungMessungTests`, `TurnierbaumMessungTests` (#804), `ZiehungMessungTests` (#802:
-  Ziehung bei 1920×1080, prüft zusätzlich, ob das Vollbild ohne Rollen auskommt, und legt Bildschirmfotos ab).
+  Ziehung bei 1920×1080, prüft zusätzlich, ob das Vollbild ohne Rollen auskommt, und legt Bildschirmfotos ab), `StatistikMessungTests` (#806).
+- Ziele in einem SVG liegen übereinander: per Koordinate klicken und mit `elementFromPoint` bestimmen, was oben liegt (`StatistikSeite`).

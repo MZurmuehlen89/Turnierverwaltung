@@ -111,6 +111,13 @@ und `Seiten/EinzelspielSeite` zeigen nur, was ihre ViewModels liefern. Ein neues
 vorhandenen** `role=status` angesagt. Der Reiter lädt bei jedem Turnier- und Reiterwechsel mit: ohne gewählte Runde
 5 Abfragen (rund 5 ms), mit gewähltem Spiel dazu die Spielliste der Runde und der Bericht.
 
+**Statistik (#806):** `StatistikReiter` zeigt, was das `StatistikViewModel` liefert. Die Auswertungsliste ist fest, das
+Sperren ihrer Einträge sieht nur eine `Beobachtungsgruppe`; alle Mannschaftsnamen teilen ein `StatistikMannschaftsMenue`.
+**Verlaufsdiagramm** (`Anzeige/VerlaufDiagramm`, eigenes SVG, Geometrie aus `VerlaufDiagrammRechner`): Die Breite meldet
+der Browser, das SVG wird nie skaliert, unter 620 px entfallen die Namen. Fallstricke: `<text>` ist in Razor vergeben
+(von Hand bauen); ein `@key` muss auch über zwei `foreach` hinweg eindeutig sein, sonst bleibt das SVG beim nächsten
+Zeichnen stehen. Ladezeit der Tabelle: #831.
+
 ## CSS
 
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist
