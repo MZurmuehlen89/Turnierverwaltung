@@ -106,6 +106,7 @@ public class EinzelspielSeiteTests
         var (seite, vm) = await PaarungAsync(kontext, OHNE_WIEDERHOLUNG, mitRueckspiel: true);
         seite.Find(LEERTEXT).TextContent.Should().Be("Hinspiel oben simulieren oder Ergebnis eintippen und übernehmen.");
         seite.FindAll(AUSWAERTSTOR).Should().ContainSingle();
+        Knoepfe(vm).Should().NotContain(WIEDERHOLUNG_KNOPF, "dieses Regelwerk kennt kein Wiederholungsspiel");
 
         await HinspielAsync(seite, 3, 1);
 
