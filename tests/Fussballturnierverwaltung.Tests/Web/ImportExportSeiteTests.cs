@@ -47,6 +47,7 @@ public sealed class ImportExportSeiteTests
 
         var (seite, _) = await Rendern(kontext, new TurnierInstanz { Name = "Vorlage", Status = TurnierStatus.Vorlage });
 
+        seite.Find("h1").TextContent.Should().Be("Import / Export", "die Befehlsleiste zeigt für diese Seite keinen Titel");
         seite.Markup.Should().Contain("Noch keine Turniere vorhanden.");
         seite.FindAll("[data-testid='ImportExport.Turnier'] option").Select(o => o.TextContent)
             .Should().Equal("Kein Turnier gewählt");

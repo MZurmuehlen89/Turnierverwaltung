@@ -153,10 +153,9 @@ public sealed class MannschaftenTests(WebServer server, ChromiumBrowser browser)
         await Expect(_seite.Feld("WappenEntfernen")).ToBeDisabledAsync();
 
         await _seite.Feld("WappenWaehlen").ClickAsync();
-        await Seite.GetByTestId("BildAuswahl.Datei").SetInputFilesAsync(
+        await Dateiwahl.SetzenAsync(Seite, "BildAuswahl",
             new FilePayload { Name = "wappen.png", MimeType = "image/png", Buffer = _wappen });
 
-        await Expect(Seite.GetByTestId("BildAuswahl")).ToHaveCountAsync(0);
         await Expect(_seite.Formular.Locator("img[src^='/bild/']")).ToBeVisibleAsync();
         await Expect(_seite.Feld("WappenEntfernen")).ToBeEnabledAsync();
         await _seite.Speichern.ClickAsync();

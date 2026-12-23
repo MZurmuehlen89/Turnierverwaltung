@@ -35,10 +35,7 @@ public sealed class ImportExportSeite(IPage seite)
     public async Task HochladenAsync(string inhalt)
     {
         await Feld("MannschaftenImportieren").ClickAsync();
-        // Blazor meldet den Handler der Dateieingabe erst nach dem Zeichnen an: Eine vorher gesetzte Datei ginge verloren
-        await Expect(seite.GetByTestId("CsvAuswahl.Datei")).ToHaveJSPropertyAsync("_blazorInputFileNextFileId", 0);
-        await seite.GetByTestId("CsvAuswahl.Datei").SetInputFilesAsync(
+        await Dateiwahl.SetzenAsync(seite, "CsvAuswahl",
             new FilePayload { Name = "mannschaften.csv", MimeType = "text/csv", Buffer = System.Text.Encoding.UTF8.GetBytes(inhalt) });
-        await Expect(seite.GetByTestId("CsvAuswahl")).ToHaveCountAsync(0);
     }
 }

@@ -5,6 +5,7 @@
 @* Seite „Import / Export“ (#807): Mannschaften als CSV hoch- und herunterladen, Spielplan und Turnierdaten herunterladen.
    Die Logik liegt im ImportExportViewModel, das auch die WinUI-Seite nutzt; Kennungen wie deren AutomationIds. *@
 <div class="import-export">
+    <h1 class="seitentitel">@ViewModel.RibbonTabTitel</h1>
     <p class="nebentext">Mannschaften und Turnierdaten importieren oder exportieren.</p>
 
     @if (ViewModel.IstLadend)

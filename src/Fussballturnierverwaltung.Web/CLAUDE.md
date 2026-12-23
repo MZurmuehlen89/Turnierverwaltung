@@ -119,8 +119,8 @@ der Browser, das SVG wird nie skaliert, unter 620 px entfallen die Namen. Fallst
 Zeichnen stehen. Ladezeit der Tabelle: #831.
 
 **Import/Export (#807):** Dateien nur über `DateiQuelle`/`DateiZiel` (`Praesentation/Dialoge`). Im Web startet der Download erst beim Schreiben
-(`turnierverwaltung.dateiHerunterladen`, kein HTTP-Endpunkt). Tests: `InputFile` meldet seinen Handler erst nach dem Zeichnen an – vor
-`SetInputFiles` auf `_blazorInputFileNextFileId` warten, sonst geht die Datei verloren.
+(`turnierverwaltung.dateiHerunterladen`, kein HTTP-Endpunkt). Tests: `InputFile` meldet seinen Handler erst nach dem Zeichnen an – Dateien
+nur über `WebTests/Dateiwahl` setzen, sonst gehen sie verloren.
 
 ## CSS
 
