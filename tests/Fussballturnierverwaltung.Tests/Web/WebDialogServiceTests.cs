@@ -162,7 +162,7 @@ public class WebDialogServiceTests
         var dienst = kontext.Services.GetRequiredService<WebDialogService>();
         Task<byte[]?>? wahl = null;
         await anbieter.InvokeAsync(() => { wahl = dienst.BilddateiWaehlenAsync(); });
-        var gross = new byte[BildAuswahlDialog.TRANSPORTGRENZE + 1];
+        var gross = new byte[DateiAuswahlDialog.TRANSPORTGRENZE + 1];
 
         anbieter.WaitForElement("[data-testid='BildAuswahl.Datei']");
         anbieter.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(gross, "riesig.png", contentType: "image/png"));

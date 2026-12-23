@@ -44,10 +44,20 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
 
     /// <summary>Die Bytes der gewählten Datei; „Abbrechen“, Escape und das Ende der Sitzung liefern <c>null</c>. Die
     /// Größe prüft der Validator des Formulars wie in WinUI (#797).</summary>
-    public async Task<byte[]?> BilddateiWaehlenAsync()
+    public Task<byte[]?> BilddateiWaehlenAsync() =>
+        DateiWaehlenAsync("Bild wählen", "BildAuswahl", ".png,.jpg,.jpeg", "Bild wählen (PNG oder JPG)");
+
+    /// <summary>Die Bytes der im <see cref="DateiAuswahlDialog"/> gewählten Datei, oder <c>null</c> bei Abbruch.</summary>
+    private async Task<byte[]?> DateiWaehlenAsync(string titel, string kennung, string endungen, string beschriftung)
     {
+        var parameter = new DialogParameters<DateiAuswahlDialog>
+        {
+            { d => d.Kennung, kennung },
+            { d => d.Endungen, endungen },
+            { d => d.Beschriftung, beschriftung },
+        };
         var optionen = new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
-        return await ZeigenAsync<BildAuswahlDialog>("Bild wählen", new DialogParameters<BildAuswahlDialog>(), optionen)
+        return await ZeigenAsync<DateiAuswahlDialog>(titel, parameter, optionen)
             is { Canceled: false, Data: byte[] daten } ? daten : null;
     }
 

@@ -1,21 +1,22 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using MudBlazor
 
-@* Bilddatei wählen (#797, K3), gezeigt vom WebDialogService: Der Browser öffnet nach „Bild wählen…“ seinen Dateidialog, die
-   Bytes gehen als Ergebnis zurück. Die Größenprüfung (2 MB) gehört allein dem Validator des Formulars; hier gilt nur die
-   Grenze für `OpenReadStream` (die Datei kommt in Blöcken über den Circuit), darüber lehnt der Dialog selbst ab. *@
-<MudDialog data-testid="BildAuswahl">
+@* Datei wählen (#797 Bild, #807 CSV), gezeigt vom WebDialogService: Der Browser öffnet über das Eingabefeld seinen
+   Dateidialog, die Bytes gehen als Ergebnis zurück. Die fachliche Größenprüfung (Bild: 2 MB) gehört allein dem Validator
+   des Formulars; hier gilt nur die Grenze für `OpenReadStream` (die Datei kommt in Blöcken über den Circuit), darüber
+   lehnt der Dialog selbst ab. *@
+<MudDialog data-testid="@Kennung">
     <DialogContent>
         @* Das Eingabefeld selbst ist der Knopf: so bleibt es mit der Tastatur erreichbar und der Browser benennt es. *@
-        <InputFile id="BildAuswahl-Datei" data-testid="BildAuswahl.Datei" class="bild-wahl" accept=".png,.jpg,.jpeg"
-                   aria-label="Bild wählen (PNG oder JPG)" OnChange="DateiGewaehlt" />
+        <InputFile id="@($"{Kennung}-Datei")" data-testid="@($"{Kennung}.Datei")" class="datei-wahl" accept="@Endungen"
+                   aria-label="@Beschriftung" OnChange="DateiGewaehlt" />
         @if (_meldung is not null)
         {
-            <p role="alert" class="feld-fehler" data-testid="BildAuswahl.Fehler">@_meldung</p>
+            <p role="alert" class="feld-fehler" data-testid="@($"{Kennung}.Fehler")">@_meldung</p>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Outlined" data-testid="BildAuswahl.Abbrechen" OnClick="() => Dialog.Cancel()">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Outlined" data-testid="@($"{Kennung}.Abbrechen")" OnClick="() => Dialog.Cancel()">Abbrechen</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -24,6 +25,14 @@
     public const long TRANSPORTGRENZE = 10 * 1024 * 1024;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    /// <summary>Anfang aller Testkennungen des Dialogs.</summary>
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+
+    /// <summary>Zulässige Endungen für <c>accept</c>.</summary>
+    [Parameter, EditorRequired] public string Endungen { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Beschriftung { get; set; } = "";
 
     private string? _meldung;
 

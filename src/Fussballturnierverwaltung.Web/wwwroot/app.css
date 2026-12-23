@@ -415,8 +415,8 @@ textarea.feld-eingabe { resize: vertical; }
 .bild { object-fit: contain; flex: none; }
 .bild-ersatz { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 
-/* Bildauswahl (#797): die Dateieingabe selbst, nur ihr Knopf in der Schrift der Seite */
-.bild-wahl { font: inherit; color: inherit; max-width: 100%; }
+/* Dateiauswahl (#797, #807): die Dateieingabe selbst, nur ihr Knopf in der Schrift der Seite */
+.datei-wahl { font: inherit; color: inherit; max-width: 100%; }
 
 /* Regler (#797) */
 .regler { display: flex; align-items: center; gap: 10px; }
