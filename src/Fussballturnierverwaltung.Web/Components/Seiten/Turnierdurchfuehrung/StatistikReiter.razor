@@ -1,4 +1,5 @@
 @inherits VmKomponente<StatistikViewModel>
+@using System.Windows.Input
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
 
@@ -43,10 +44,24 @@
         {
             <p class="hinweis mitte" data-testid="Statistik.Laedt">Lädt …</p>
         }
-        @if (HatTurnier && ViewModel.Tabelle is { } tabelle)
+        @if (HatTurnier)
         {
-            <StatistikRangliste Tabelle="tabelle" Ziel="ViewModel" MannschaftGewaehlt="MannschaftZeigenAsync"
-                                 BefehlGewaehlt="befehl => AusfuehrenAsync(befehl)" />
+            <StatistikMannschaftsMenue Ziel="ViewModel" BefehlGewaehlt="MenueBefehlAsync">
+                @if (ViewModel.Tabelle is { } tabelle)
+                {
+                    <StatistikRangliste Tabelle="tabelle" MannschaftGewaehlt="MannschaftZeigenAsync" />
+                }
+                @if (ViewModel is { IstTurnierbereich: true, TurnierSeite: { } turnier })
+                {
+                    <StatistikTurnier Seite="turnier" />
+                }
+                @if (ViewModel.IstMannschaftsbereich)
+                {
+                    <StatistikMannschaft ViewModel="ViewModel.Mannschaft">
+                        <StatistikMannschaftsVerlauf ViewModel="ViewModel.MannschaftsVerlauf" Oeffnen="VerlaufOeffnenAsync" />
+                    </StatistikMannschaft>
+                }
+            </StatistikMannschaftsMenue>
         }
     </section>
 </div>
@@ -90,6 +105,22 @@
     private async Task MannschaftZeigenAsync(int mannschaftId)
     {
         ViewModel.MannschaftsStatistikAnzeigen(mannschaftId);
-        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", TITEL);
+        await TitelFokussierenAsync();
     }
+
+    private async Task VerlaufOeffnenAsync(MannschaftsVerlaufBlock block)
+    {
+        ViewModel.TabellenVerlaufOeffnen(block.RundeId, [block.MannschaftId], spieltag: null);
+        await TitelFokussierenAsync();
+    }
+
+    // „Statistik anzeigen“ ersetzt den Bereich samt dem Namen, auf den der Fokus zurückging
+    private async Task MenueBefehlAsync(ICommand? befehl)
+    {
+        var vorher = (ViewModel.AusgewaehlteAuswertung, ViewModel.Mannschaft.Seite);
+        await AusfuehrenAsync(befehl);
+        if (vorher != (ViewModel.AusgewaehlteAuswertung, ViewModel.Mannschaft.Seite)) await TitelFokussierenAsync();
+    }
+
+    private ValueTask TitelFokussierenAsync() => Js.InvokeVoidAsync("turnierverwaltung.fokussieren", TITEL);
 }

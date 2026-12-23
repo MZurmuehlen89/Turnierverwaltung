@@ -1,0 +1,35 @@
+@* Ein Block Kennzahlen (#806): Bezeichnung, Wert und daneben Platz bzw. Anteil. *@
+<section class="karte statistik-karte" data-testid="Statistik.Block">
+    <h3>@Block.Titel</h3>
+    @if (Block.Kennzahlen.Count > 0)
+    {
+        <div class="tabellen-rahmen">
+            <table class="statistik-liste statistik-kennzahlen">
+                @if (Block.HatSpaltenkoepfe)
+                {
+                    <thead>
+                        <tr><td></td><th scope="col">@Block.WertTitel</th><th scope="col">@Block.ZusatzTitel</th></tr>
+                    </thead>
+                }
+                <tbody>
+                    @foreach (var kennzahl in Block.Kennzahlen)
+                    {
+                        <tr title="@kennzahl.Erlaeuterung">
+                            <th scope="row">@kennzahl.Bezeichnung</th>
+                            <td class="st-fett">@kennzahl.Wert</td>
+                            <td>@kennzahl.Zusatz</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Block.Hinweis is { } hinweis)
+    {
+        <p class="nebentext">@hinweis</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public KennzahlBlock Block { get; set; } = null!;
+}

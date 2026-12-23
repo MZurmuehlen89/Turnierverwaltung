@@ -1,0 +1,98 @@
+@inherits VmKomponente<MannschaftsStatistikViewModel>
+@using Fussballturnierverwaltung.Application.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+
+@* Bereich „Mannschaft“ (#806): Suchfeld, darunter Kopf, Bilanz, Tabellenplatz je Runde, Kennzahlen und Spiele. *@
+<div class="statistik-suche">
+    <SuchAuswahl ViewModel="ViewModel.Auswahl" Bezeichnung="Mannschaft" Kennung="Statistik.Mannschaftswahl"
+                 Platzhalter="Mannschaft suchen …" />
+</div>
+@if (ViewModel.Hinweis is { } hinweis)
+{
+    <p class="hinweis" data-testid="Statistik.Mannschaftshinweis">@hinweis</p>
+}
+@if (ViewModel.Seite is { } seite)
+{
+    <div class="statistik-kopf" data-testid="Statistik.Kopf">
+        @if (MannschaftsIcon.Fuer(seite.Mannschaft) is { Length: > 0 } wappen)
+        {
+            <Bild Daten="wappen" Groesse="36" />
+        }
+        <div class="st-kopftext">
+            <h3>@seite.Mannschaft.Name</h3>
+            <p class="nebentext">@seite.Untertitel</p>
+        </div>
+        <div class="st-form" title="Älteste links, das jüngste Spiel rechts">
+            <span class="nebentext">Letzte Spiele</span>
+            <div>
+                @foreach (var kaestchen in seite.Form)
+                {
+                    <Formkaestchen Kaestchen="kaestchen" />
+                }
+            </div>
+        </div>
+    </div>
+
+    <section class="karte statistik-karte" data-testid="Statistik.Bilanz">
+        <h3>Bilanz</h3>
+        <StatistikRangliste Tabelle="seite.Bilanz" RangTitel="Platz"
+                            RangErlaeuterung="Platz in der Rangliste Gesamt, Heim bzw. Auswärts" />
+    </section>
+
+    @ChildContent
+
+    @foreach (var block in seite.Bloecke)
+    {
+        <StatistikKennzahlen Block="block" />
+    }
+    <StatistikKennzahlen Block="Torabschnitte(seite)" />
+
+    <section class="karte statistik-karte">
+        <div class="st-kartenkopf">
+            <h3>Spiele im Turnier</h3>
+            <button type="button" class="st-verweis" data-testid="Statistik.AlleSpiele"
+                    title="Wechselt in „Spielplan &amp; Baum“ – dort auch die noch offenen Spiele"
+                    @onclick="() => AusfuehrenAsync(ViewModel.AlleSpieleZeigenCommand)">Alle Spiele im Spielplan zeigen</button>
+        </div>
+        <div class="tabellen-rahmen">
+            <table class="statistik-liste">
+                <thead class="nur-vorlesen">
+                    <tr>
+                        <th scope="col">Ausgang</th>
+                        <th scope="col">Runde</th>
+                        <th scope="col">Ort</th>
+                        <th scope="col">Gegner</th>
+                        <th scope="col">Ergebnis</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var spiel in seite.Spiele)
+                    {
+                        <tr data-testid="Statistik.Spiel">
+                            <td data-feld="ausgang"><Formkaestchen Kaestchen="spiel.Ausgang" /></td>
+                            <td class="st-runde" data-feld="runde">@spiel.Runde</td>
+                            <td title="H = Heim, A = Auswärts, N = neutraler Platz" data-feld="ort">@spiel.Ort</td>
+                            <td class="st-name" data-feld="gegner"><StatistikMannschaftsName Mannschaft="spiel.Gegner" /></td>
+                            <td><b data-feld="ergebnis">@spiel.Ergebnis</b><small data-feld="detail">@spiel.Detail</small></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>Steht zwischen Bilanz und Kennzahlen (Tabellenplatz je Runde).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Die Box zeichnet sich selbst, die Seite wird als Ganzes ersetzt
+    protected override int Beobachtungstiefe => 1;
+
+    private static KennzahlBlock Torabschnitte(MannschaftsSeite seite) => new(
+        "Tore nach Spielabschnitt",
+        [.. seite.Torabschnitte.Select(a => new Kennzahl(a.Bezeichnung, a.Tore.ToString(), a.Gegentore.ToString()))],
+        seite.TorabschnittHinweis,
+        seite.HatTorabschnitte ? "Tore" : null, seite.HatTorabschnitte ? "Gegentore" : null);
+}

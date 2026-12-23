@@ -1,0 +1,32 @@
+@using Fussballturnierverwaltung.Application.Stammdaten
+@using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+
+@* Wappen und Name einer Mannschaft als Knopf (#806). Rechtsklick und Menütaste öffnen das Mannschaftsmenü wie in WinUI;
+   der Klick führt zum angegebenen Ziel, ohne eines öffnet auch er das Menü. *@
+<span class="spiel-team">
+    @if (MannschaftsIcon.Fuer(Mannschaft) is { Length: > 0 } wappen)
+    {
+        <Bild Daten="wappen" Groesse="16" />
+    }
+    <button type="button" class="pt-name st-knopf" id="@_id" aria-haspopup="menu" data-testid="@Kennung" @onclick="KlickAsync"
+            @oncontextmenu="MenueOeffnen" @oncontextmenu:preventDefault>@Mannschaft.Name</button>
+</span>
+
+@code {
+    private readonly string _id = $"statistik-mannschaft-{Guid.NewGuid():N}";
+
+    [CascadingParameter] private StatistikMannschaftsMenue? Menue { get; set; }
+
+    [Parameter, EditorRequired] public Mannschaft Mannschaft { get; set; } = null!;
+    [Parameter] public string Kennung { get; set; } = "Statistik.Mannschaft";
+    [Parameter] public EventCallback Geklickt { get; set; }
+
+    private async Task KlickAsync(MouseEventArgs e)
+    {
+        if (Geklickt.HasDelegate) await Geklickt.InvokeAsync();
+        else MenueOeffnen(e);
+    }
+
+    private void MenueOeffnen(MouseEventArgs e) => Menue?.Oeffnen(Mannschaft.Id, _id, e);
+}

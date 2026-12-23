@@ -1,0 +1,92 @@
+@* Bereich „Turnier“ (#806) in der Reihenfolge von WinUI: Platzierungen, Kacheln, Verteilungen, Spiellisten und zuletzt
+   Ergebnisse und Torabschnitte. *@
+@if (Seite.Platzierungen is { } platzierungen)
+{
+    <section class="karte statistik-karte" data-testid="Statistik.Platzierungen">
+        <h3>@platzierungen.Titel</h3>
+        @if (platzierungen.Hinweis is { } offen)
+        {
+            <p class="nebentext" data-testid="Statistik.TurnierausgangOffen">@offen</p>
+        }
+        @if (platzierungen.Zeilen.Count > 0)
+        {
+            <div class="tabellen-rahmen">
+                <table class="statistik-liste">
+                    <tbody>
+                        @foreach (var zeile in platzierungen.Zeilen)
+                        {
+                            <tr class="@(zeile.IstSieger ? "st-sieger" : null)">
+                                <td class="st-rang">@zeile.PlatzText</td>
+                                <td class="st-name"><StatistikMannschaftsName Mannschaft="zeile.Mannschaft" Kennung="@zeile.AutomationId" /></td>
+                                <td class="st-erlaeuterung">@zeile.Erlaeuterung</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<dl class="statistik-kacheln">
+    @foreach (var kachel in Seite.Kacheln)
+    {
+        <div class="karte" title="@kachel.Erlaeuterung" data-testid="Statistik.Kachel">
+            <dt>@kachel.Bezeichnung</dt>
+            <dd>@kachel.Wert</dd>
+        </div>
+    }
+</dl>
+
+@foreach (var block in Seite.Verteilungen)
+{
+    <StatistikKennzahlen Block="block" />
+}
+
+@foreach (var liste in Seite.Spiellisten)
+{
+    <section class="karte statistik-karte" data-testid="Statistik.Spielliste">
+        <h3>@liste.Titel</h3>
+        @if (liste.HatZeilen)
+        {
+            <div class="tabellen-rahmen">
+                <table class="statistik-liste">
+                    <thead>
+                        <tr>
+                            <th scope="col">Runde</th>
+                            <th scope="col">Heim</th>
+                            <th scope="col">Ergebnis</th>
+                            <th scope="col">Auswärts</th>
+                            <th scope="col">@liste.WertTitel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var spiel in liste.Zeilen)
+                        {
+                            <tr data-testid="Statistik.Spiel">
+                                <td class="st-runde" data-feld="runde">@spiel.Runde</td>
+                                <td class="st-heim" data-feld="heim"><StatistikMannschaftsName Mannschaft="spiel.Heim" /></td>
+                                <td><b data-feld="ergebnis">@spiel.Ergebnis</b><small data-feld="detail">@spiel.Detail</small></td>
+                                <td class="st-name" data-feld="auswaerts"><StatistikMannschaftsName Mannschaft="spiel.Auswaerts" /></td>
+                                <td class="st-fett" data-feld="wert">@spiel.Wert</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (liste.Hinweis is { } hinweis)
+        {
+            <p class="nebentext">@hinweis</p>
+        }
+    </section>
+}
+
+@foreach (var block in Seite.Weitere)
+{
+    <StatistikKennzahlen Block="block" />
+}
+
+@code {
+    [Parameter, EditorRequired] public TurnierSeite Seite { get; set; } = null!;
+}

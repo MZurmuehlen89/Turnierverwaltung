@@ -1,0 +1,20 @@
+@inherits VmKomponente<MannschaftsVerlaufViewModel>
+
+@* Tabellenplatz je Runde mit Tabelle auf der Mannschaftsseite (#806); die Kurve folgt mit dem Verlaufsdiagramm. *@
+@foreach (var block in ViewModel.Bloecke)
+{
+    <section class="karte statistik-karte" data-testid="Statistik.Verlauf">
+        <div class="st-kartenkopf">
+            <h3>Tabellenplatz · @block.Titel</h3>
+            <button type="button" class="st-verweis" data-testid="Statistik.VerlaufOeffnen"
+                    title="Mit allen Mannschaften und der Tabelle zu jedem Spieltag"
+                    @onclick="() => Oeffnen.InvokeAsync(block)">Im Tabellenverlauf öffnen</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public EventCallback<MannschaftsVerlaufBlock> Oeffnen { get; set; }
+
+    protected override int Beobachtungstiefe => 1;
+}

@@ -1,0 +1,49 @@
+@using System.Windows.Input
+@inject TurnierReiterAngebot Angebot
+@inject IJSRuntime Js
+
+@* Das eine Mannschaftsmenü des Statistik-Reiters (#806): Jeder StatistikMannschaftsName darin öffnet es. *@
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+
+@if (_menue is not null)
+{
+    <KontextMenue @key="_menueNummer" Kennung="Statistik.Menue" Bezeichnung="Mannschaft" Ort="_menue"
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="MenueSchliessenAsync" />
+}
+
+@code {
+    private KontextMenueOrt? _menue;
+    private int _menueNummer;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Ziel der Menüeinträge.</summary>
+    [Parameter, EditorRequired] public IMannschaftsAnzeige Ziel { get; set; } = null!;
+
+    /// <summary>Gewählter Menüeintrag: Der Reiter führt seinen Befehl aus.</summary>
+    [Parameter] public EventCallback<ICommand?> BefehlGewaehlt { get; set; }
+
+    public void Oeffnen(int mannschaftId, string ankerId, MouseEventArgs e)
+    {
+        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => mannschaftId, () => Ziel, Angebot),
+            e.ClientX, e.ClientY, ankerId);
+        _menueNummer++;
+        // Das Ereignis kam von einem Namen weiter unten
+        StateHasChanged();
+    }
+
+    private async Task MenueGewaehltAsync(MenueEintrag eintrag)
+    {
+        await MenueSchliessenAsync();
+        Ablaufprotokoll.Bedienung(eintrag.Text);
+        await BefehlGewaehlt.InvokeAsync(eintrag.Befehl);
+    }
+
+    // Der Fokus geht zurück auf den Mannschaftsnamen, sonst begänne die Tastatur wieder am Seitenanfang
+    private async Task MenueSchliessenAsync()
+    {
+        var anker = _menue?.AnkerId;
+        _menue = null;
+        if (anker is not null) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", anker);
+    }
+}
