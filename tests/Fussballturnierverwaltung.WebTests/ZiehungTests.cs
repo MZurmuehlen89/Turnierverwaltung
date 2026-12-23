@@ -15,6 +15,7 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
     // Der Fortschritt zählt gezogene Teams, auch wenn ihre Gruppe noch aussteht: fertig ist erst die Schlussansage
     private const string FERTIG = "Alle Teams sind gezogen";
 
+    private readonly LangsameVerbindung _verbindung = new();
     private BrowserSitzung _sitzung = null!;
     private TurniereSeite _turniere = null!;
     private AuslosungSeite _auslosung = null!;
@@ -23,7 +24,7 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
 
     public async ValueTask InitializeAsync()
     {
-        _sitzung = await BrowserSitzung.OeffnenAsync(server, browser, "z");
+        _sitzung = await BrowserSitzung.OeffnenAsync(server, browser, "z", _verbindung.AnschliessenAsync);
         _turniere = new TurniereSeite(Seite);
         _auslosung = new AuslosungSeite(Seite);
     }
@@ -54,9 +55,12 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
         await Expect(_auslosung.Zuweisung).ToContainTextAsync($"Alle {TEAMS} Teams zugewiesen");
         await _auslosung.VerlassenGeschuetztAsync(false);
 
+        // Der Fokus folgt auch, wenn die Antworten verspätet kommen; ein Test, der nicht auf den Zug wartet, fällt auf (#828)
         await StartenAsync();
+        _verbindung.VerzoegerungMs = LangsameVerbindung.LANGSAM_MS;
         await BisZumEndeZiehenAsync();
         await Expect(_auslosung.Befehl("AuslosungAbschliessen")).ToBeFocusedAsync();
+        _verbindung.VerzoegerungMs = 0;
         await Seite.Keyboard.PressAsync("Enter");
 
         await Expect(_auslosung.Kopfzeile).ToContainTextAsync("Abgeschlossen");
@@ -145,7 +149,9 @@ public sealed class ZiehungTests(WebServer server, ChromiumBrowser browser) : IA
     private async Task ZiehenAsync()
     {
         await Expect(_auslosung.HandWaehlbarImFokus).ToHaveCountAsync(1);
-        var vorher = await _auslosung.HandBanner.InnerTextAsync();
+        // Nicht InnerText: Der liefert den Titel in Großbuchstaben (CSS), ToHaveText vergleicht den Text im DOM. Beide sind nie
+        // gleich, die Prüfung wäre sofort erfüllt und wartete nicht auf den Zug (#828)
+        var vorher = await _auslosung.HandBanner.TextContentAsync() ?? "";
         await Seite.Keyboard.PressAsync("Enter");
         await Expect(_auslosung.HandBanner).Not.ToHaveTextAsync(vorher);
     }

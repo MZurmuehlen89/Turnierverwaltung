@@ -47,6 +47,10 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
 - Bedienelemente zuerst über Rolle und sichtbare Beschriftung suchen (`GetByRole`, `GetByLabel`); `GetByTestId`
   (`data-testid` = AutomationId-Name, `View.Element`) nur für Elemente ohne eindeutige Rolle.
 - Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`.
+- „Hat sich geändert“ (`Not.ToHaveTextAsync(vorher)`): den alten Stand mit `TextContentAsync` lesen, nicht `InnerTextAsync`.
+  `innerText` wendet `text-transform` an, `ToHaveText` vergleicht `textContent`: Bei CSS-Großbuchstaben ist die Prüfung sofort
+  erfüllt und wartet nie (#828).
+- Wackelt ein Test nur in CI, die Antworten mit `LangsameVerbindung` verzögern (`vorbereitung` von `BrowserSitzung.OeffnenAsync`).
 - Nach einer Änderung an einem **bestehenden** Eintrag mit `SpeichernAsync()` speichern (`Befehlsleiste`): Liste und
   gesperrter Knopf zeigen „fertig“, bevor die Datenbank geschrieben ist (#799, mit Tabellensperre belegt).
 - `beforeunload` zeigt Chromium nur nach einer Nutzeraktion auf der Seite; den Dialog über `page.Dialog` mit
