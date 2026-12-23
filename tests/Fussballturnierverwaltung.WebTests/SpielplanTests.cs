@@ -239,9 +239,9 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await _spielplan.Spieltag.SelectOptionAsync(new SelectOptionValue { Label = "Alle Spieltage" });
         await Expect(_spielplan.Zeilen).ToHaveCountAsync(6);
 
-        // Rechtsklick: die Statistik fehlt im Web noch; „Ergebnis eingeben“ setzt den Cursor ins Torfeld
+        // Rechtsklick: „Ergebnis eingeben“ setzt den Cursor ins Torfeld
         await _spielplan.Zeilen.First.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
-        await Expect(_spielplan.Menue.GetByRole(AriaRole.Menuitem)).ToHaveCountAsync(7);
+        await Expect(_spielplan.Menue.GetByRole(AriaRole.Menuitem)).ToHaveCountAsync(9);
         await Expect(_spielplan.Menueeintrag("Ergebnis löschen (noch kein Ergebnis)")).ToBeDisabledAsync();
         await _spielplan.Menueeintrag("Ergebnis eingeben").ClickAsync();
         await Expect(_spielplan.Feld("HeimTore")).ToBeFocusedAsync();
@@ -277,12 +277,17 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await _spielplan.RundeWaehlenAsync(ENDRUNDE);
         await Expect(_spielplan.Ergebnisse).ToHaveTextAsync("-:-");
 
-        // Mannschaft in der Tabelle
+        // Mannschaft in der Tabelle: in die Statistik und zurück, der Fokus folgt jeweils auf den Zielreiter (#806 K6)
         await _spielplan.RundeWaehlenAsync(VORRUNDE);
         var name = _spielplan.Tabellenzeilen.First.GetByTestId("Tabelle.Mannschaft");
         var mannschaft = await name.InnerTextAsync();
         await name.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
-        await Seite.GetByTestId("Tabelle.Menue").GetByRole(AriaRole.Menuitem).ClickAsync();
+        await Seite.GetByTestId("Tabelle.Menue")
+            .GetByRole(AriaRole.Menuitem, new LocatorGetByRoleOptions { Name = "Statistik anzeigen" }).ClickAsync();
+        await Expect(Seite.GetByTestId("Turnierdurchfuehrung.Reiter.Statistik")).ToBeFocusedAsync();
+        await Expect(Seite.GetByTestId("Statistik.Kopf")).ToContainTextAsync(mannschaft);
+        await Seite.GetByTestId("Statistik.AlleSpiele").ClickAsync();
+        await Expect(_spielplan.Reiter).ToBeFocusedAsync();
         await Expect(_spielplan.Kopfzeile).ToContainTextAsync($"{mannschaft} · ");
     }
 

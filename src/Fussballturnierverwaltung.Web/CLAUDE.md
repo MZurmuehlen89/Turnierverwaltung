@@ -80,9 +80,9 @@ der `VmBeobachter` nicht verfolgt: `Bindung/Beobachtungsgruppe` abonniert sie ge
 die Klasse an `<html>`, Escape und das Ende der Ziehung beenden es. **Fallstrick:** `Js.InvokeVoidAsync(name, string[])`
 verteilt das Feld auf die Argumente (Kovarianz zu `params object[]`): `(object)feld` übergeben.
 
-**Spielplan (#803):** `SpielplanReiter` = Rundenfilter, `Spielliste`, `ErgebnisLeiste`, `RundenTabellen`/`TabellenZeilen`. Die
-Sitzung hat keinen Reiter Statistik (`TurnierReiterAngebot`); dessen Befehle und Menüeinträge bieten die ViewModels dann
-nicht an (#806). Tastatur: Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
+**Spielplan (#803):** `SpielplanReiter` = Rundenfilter, `Spielliste`, `ErgebnisLeiste`, `RundenTabellen`/`TabellenZeilen`. Nach
+jedem Reiterwechsel setzt die Seite den Fokus auf den Zielreiter (Sprünge entfernen ihren Auslöser, #806). Tastatur:
+Strg+S drückt den Knopf mit `data-speichern`, Escape hebt die Auswahl auf.
 `TorFeld` meldet jede Eingabe sofort (wie WinUI), sonst bliebe „Speichern“ bis zum Verlassen gesperrt.
 
 - **Liste ohne eigene Rollhöhe:** Die Seite rollt, die Ergebnisleiste klebt unten (`scroll-margin` je Zeile hält die

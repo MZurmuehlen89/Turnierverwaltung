@@ -71,7 +71,7 @@ else if (ViewModel.ZeigtBracketInhalt)
     }
 
     // Erst schließen und den Fokus zurückgeben, dann ausführen: Der Befehl setzt ihn womöglich weiter (Torfeld, Dialog).
-    // Jeder Kartenbefehl führt in den Spielplan bzw. zur Spielliste.
+    // Die Befehle führen zur Spielliste oder verlassen den Reiter („Statistik von …“).
     private async Task MenueGewaehltAsync(MenueEintrag eintrag)
     {
         await MenueSchliessenAsync();

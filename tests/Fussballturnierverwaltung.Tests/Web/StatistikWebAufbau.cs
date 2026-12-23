@@ -12,12 +12,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Fussballturnierverwaltung.Tests.Web;
 
 /// <summary>Der Web-Reiter „Statistik“ (#806) über dem Turnier aus zwei Vierergruppen und Halbfinale
-/// (<see cref="ViewModelTestdaten"/>). Die Daten entstehen in einem eigenen Scope, damit das ViewModel sie laden muss.
-/// Die Umgebung bietet den Reiter an; in der App folgt das mit den Sprüngen.</summary>
+/// (<see cref="ViewModelTestdaten"/>). Die Daten entstehen in einem eigenen Scope, damit das ViewModel sie laden muss.</summary>
 internal static class StatistikWebAufbau
 {
-    public static BunitContext Umgebung() =>
-        KomponentenUmgebung.Erstellen(dienste => dienste.AddSingleton(TurnierReiterAngebot.ALLE));
+    public static BunitContext Umgebung() => KomponentenUmgebung.Erstellen();
 
     /// <param name="mitErgebnissen">Alle Gruppenspiele sind gespielt, sonst nur ausgelost.</param>
     /// <param name="anpassen">Ändert die angelegten Daten, bevor das ViewModel sie lädt.</param>
@@ -49,7 +47,7 @@ internal static class StatistikWebAufbau
     }
 
     // Verschiedene Ergebnisse samt Halbzeitstand, damit die Ranglisten sich unterscheiden
-    private static void SpieleSpielen(TurnierverwaltungDbContext daten)
+    internal static void SpieleSpielen(TurnierverwaltungDbContext daten)
     {
         var spiele = daten.Spiele.Where(s => s.HeimMannschaftId != null).OrderBy(s => s.Id).ToList();
         foreach (var (spiel, i) in spiele.Select((s, i) => (s, i)))

@@ -183,7 +183,26 @@ public class TurnierbaumAnsichtTests
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='TurnierBaum.Menue'] [role='menuitem']")
             .Select(e => e.TextContent.Trim())
             .Should().Equal("Im Spielplan zeigen", "Ausführlich simulieren …", "Spielverlauf ansehen (noch kein Ergebnis)",
-                "Alle Spiele von Team 1", "Alle Spiele von Team 2"));
+                "Alle Spiele von Team 1", "Statistik von Team 1", "Alle Spiele von Team 2", "Statistik von Team 2"));
+    }
+
+    /// <summary>#806 K6: Die Karte meldet der Seite genau diese Mannschaft.</summary>
+    [Fact]
+    public async Task Kartenmenue_StatistikVon_MeldetGenauDieseMannschaft()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var seite = await BaumAsync(kontext);
+        int? angefordert = null;
+        seite.Instance.Seite!.MannschaftsStatistikAngefordert += (_, id) => angefordert = id;
+        await seite.AusloesenAsync(() => seite.FindAll(KARTEN)[0], e => e.ContextMenu());
+
+        await seite.AusloesenAsync(() => seite.FindAll("[data-testid='TurnierBaum.Menue'] [role='menuitem']")
+            .Single(e => e.TextContent.Trim() == "Statistik von Team 2"), e => e.Click());
+
+        using var scope = kontext.Services.CreateScope();
+        var team2 = scope.ServiceProvider.GetRequiredService<TurnierverwaltungDbContext>()
+            .Mannschaften.Single(m => m.Name == "Team 2").Id;
+        seite.WaitForAssertion(() => angefordert.Should().Be(team2));
     }
 
     [Theory]

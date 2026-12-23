@@ -43,7 +43,8 @@ public class SimulationReiterTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await ReiterAsync(kontext);
 
-        seite.FindAll("[role='tab']").Select(t => t.TextContent.Trim()).Should().Equal("Auslosung", "Spielplan", "Simulation");
+        seite.FindAll("[role='tab']").Select(t => t.TextContent.Trim()).Should()
+            .Equal("Auslosung", "Spielplan", "Simulation", "Statistik");
         seite.Find(REITER).GetAttribute("aria-selected").Should().Be("true");
         seite.FindAll($"{RUNDE} option").Select(o => o.TextContent).Should().Equal("", "Gruppenphase", "Halbfinale");
         seite.FindAll(SPIEL).Should().BeEmpty();
@@ -147,8 +148,9 @@ public class SimulationReiterTests
         seite.WaitForAssertion(() => seite.Find($"{KARTE} [data-testid='SpielKopf.HeimName']").TextContent.Should().Be(heim), _warten);
         seite.Find(REITER).GetAttribute("aria-selected").Should().Be("true");
         var reiterId = Reiter.TabId("Turnierdurchfuehrung.Reiter", 2);
-        await seite.AbwartenAsync(() => kontext.JSInterop.Invocations[FOKUSSIEREN]
-            .Should().ContainSingle().Which.Arguments.Should().Equal(reiterId));
+        // Zuvor setzte schon der Wechsel in den Spielplan den Fokus: Es zählt der letzte Aufruf
+        await seite.AbwartenAsync(() => kontext.JSInterop.Invocations[FOKUSSIEREN][^1]
+            .Arguments.Should().Equal(reiterId));
         var stand = seite.Find($"{KARTE} [data-testid='SpielKopf.Score']").TextContent;
 
         await seite.AusloesenAsync(SpielplanWebAufbau.REITER, e => e.Click());

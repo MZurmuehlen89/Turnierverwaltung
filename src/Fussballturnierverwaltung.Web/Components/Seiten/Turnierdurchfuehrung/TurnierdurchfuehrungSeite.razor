@@ -59,13 +59,13 @@
     // Nur die eigenen Angaben und der Koordinator; die Reiter beobachten ihre ViewModels selbst.
     protected override int Beobachtungstiefe => 1;
 
-    // Ein Sprung aus dem Spielplan („Ausführlich simulieren“, „Spielverlauf ansehen“) entfernt den Auslöser: Der Fokus
-    // gehört dann auf den neuen Reiter. Beim Klick auf den Reiter steht er dort schon.
+    // Ein Sprung zwischen den Reitern („Spielverlauf ansehen“, „Statistik von …“, „Alle Spiele“) entfernt den Auslöser:
+    // Der Fokus gehört dann auf den neuen Reiter. Beim Klick auf den Reiter steht er dort schon.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var reiter = ViewModel.TabKoordinator.BestaetigterTabIndex;
         if (reiter == _gezeigterReiter) return;
         _gezeigterReiter = reiter;
-        if (reiter == SIMULATION) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", Reiter.TabId(REITER, reiter));
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", Reiter.TabId(REITER, reiter));
     }
 }
