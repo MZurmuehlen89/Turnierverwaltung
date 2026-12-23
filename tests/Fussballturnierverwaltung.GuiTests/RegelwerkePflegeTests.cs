@@ -83,6 +83,37 @@ public sealed class RegelwerkePflegeTests(TurnierverwaltungApp app) : IClassFixt
         _seite.Editor.NichtMehrGelistetAbwarten(name).Should().BeTrue("das Regelwerk ist gelöscht");
     }
 
+    /// <summary>Listenwechsel und Suche verwerfen ungespeicherte Änderungen nicht (#812): Nach „Abbrechen“ steht die
+    /// Auswahl wieder auf dem alten Eintrag, und auch ausgeblendet lässt er sich speichern. Die Antworten „Speichern“ und
+    /// „Verwerfen“ prüft <c>RegelwerkeViewModelTests</c>.</summary>
+    [Fact]
+    public void ListenwechselMitAenderungen_FragtUndSpringtZurueck()
+    {
+        string stamm = EindeutigerName();
+        string alt = $"{stamm} A", andere = $"{stamm} B", neu = $"{stamm} C";
+        _seite.Anlegen(alt, new Punkte(3, 1, 0));
+        _seite.Anlegen(andere, new Punkte(3, 1, 0));
+        _seite.Editor.Suchen(stamm);
+
+        _seite.Editor.Anklicken(alt);
+        _seite.Editor.FormularAbwarten(alt);
+        app.Hauptfenster.OffeneDialoge.Should().BeEmpty("ohne Änderungen fragt ein Wechsel nicht");
+
+        _seite.Editor.WertSetzen("Name", neu);
+        _seite.Editor.Anklicken(andere);
+        app.Hauptfenster.UngespeichertAbbrechen();
+
+        _seite.Editor.GewaehltAbwarten(alt).Should().Be(alt, "die Auswahl springt zurück");
+        _seite.Editor.Wert("Name").Should().Be(neu);
+
+        _seite.Editor.Suchen(andere);
+        _seite.Editor.Wert("Name").Should().Be(neu, "die Suche blendet den Eintrag nur aus");
+        _seite.Editor.Speichern();
+
+        _seite.Gelistet(neu).Should().Be(neu);
+        _seite.Gelistet(andere).Should().Be(andere);
+    }
+
     // Ein abgebrochener Test lässt sonst ein ungespeichertes Formular offen, und die Rückfrage beim nächsten
     // Seitenwechsel hält jeden folgenden Test der Klasse auf (Gegenprobe #602).
     public void Dispose()

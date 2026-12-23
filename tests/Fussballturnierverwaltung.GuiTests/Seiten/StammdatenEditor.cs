@@ -83,9 +83,28 @@ public sealed class StammdatenEditor(
     public void Auswaehlen(string name)
     {
         Eintrag(name, e => e).Activate();
+        FormularAbwarten(name);
+    }
+
+    /// <summary>Wählt den Eintrag in der Liste, wie sie gerade steht, ohne zu suchen und ohne auf das Formular zu warten – bei
+    /// ungespeicherten Änderungen erscheint erst die Rückfrage (#812).</summary>
+    public void Anklicken(string name) =>
+        Wait.UntilFound(() => Zeile(name, e => e), Wait.DefaultTimeout, $"'{name}' in der Liste").Activate();
+
+    /// <summary>Wartet, bis die Liste <paramref name="name"/> als gewählt zeigt, und liefert sonst den gewählten Eintrag.</summary>
+    public string GewaehltAbwarten(string name)
+    {
+        string Gewaehlt() => fenster.FindById($"{_listenPraefix}.Liste")
+            .ReadAllItems(e => e.Patterns.SelectionItem.Pattern.IsSelected.Value ? e.TextOf($"{_listenPraefix}.ListeName") : null)
+            .FirstOrDefault() ?? string.Empty;
+        Wait.Within(() => Gewaehlt() == name, Wait.DefaultTimeout);
+        return Gewaehlt();
+    }
+
+    /// <summary>Wartet, bis das Formular <paramref name="name"/> zeigt.</summary>
+    public void FormularAbwarten(string name) =>
         Wait.Until(() => fenster.TryFindById($"{praefix}.Name") is not null && Wert("Name") == name,
             Wait.DefaultTimeout, $"Formular zeigt '{name}'");
-    }
 
     /// <summary>Löscht den gewählten Eintrag über die Befehlsleiste und beantwortet die Rückfrage.</summary>
     public void Loeschen(bool bestaetigen)
