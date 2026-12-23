@@ -7,6 +7,9 @@ namespace Fussballturnierverwaltung.WebTests;
 /// und Bedienen; gewartet wird, bis der Zustand steht. Die Kennungen sind die AutomationIds der WinUI.</summary>
 public sealed class AuslosungSeite(IPage seite)
 {
+    /// <summary>Rangliste des Seeds, nach der die Szenarien ihre Töpfe füllen.</summary>
+    public const string KLUB_RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
+
     public ILocator Menueeintrag => seite.GetByTestId("Navigation.Turnierdurchfuehrung");
 
     public ILocator Turniername => seite.GetByTestId("Turnierdurchfuehrung.Turniername");
@@ -117,6 +120,21 @@ public sealed class AuslosungSeite(IPage seite)
         await Befehl("Speichern").ClickAsync();
         await Expect(Kopfzeile).ToContainTextAsync(name);
         await BereitAsync();
+    }
+
+    /// <summary>Der ganze Weg im Reiter „Auslosung“: neue Auslosung der Runde anlegen, die Töpfe nach dem Klub-Koeffizienten
+    /// füllen und losen.</summary>
+    public async Task RundeAuslosenAsync(string runde, int? teams = null, string? art = null)
+    {
+        await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Auslosung").ClickAsync();
+        // Erst wenn die Befehlsleiste zum Reiter passt, gehört „Neu“ zur Auslosung
+        await Expect(Befehl("Toepfe")).ToBeVisibleAsync();
+        await BereitAsync();
+        await AnlegenAsync(runde, "Los 1", art);
+        await RanglisteWaehlenAsync(KLUB_RANGLISTE);
+        await AutomatischBefuellenAsync();
+        if (teams is { } anzahl) await Expect(Zuweisung).ToContainTextAsync($"Alle {anzahl} Teams zugewiesen");
+        await DurchfuehrenAsync();
     }
 
     public async Task RanglisteWaehlenAsync(string rangliste) =>

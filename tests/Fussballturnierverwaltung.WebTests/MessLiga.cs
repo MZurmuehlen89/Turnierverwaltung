@@ -8,7 +8,6 @@ internal static class MessLiga
 {
     public const string LIGA = "Liga";
     public const string ENDRUNDE = "Endrunde";
-    private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
 
     public static async Task<string> AuslosenAsync(IPage seite)
     {
@@ -29,11 +28,7 @@ internal static class MessLiga
 
         await auslosung.OeffnenAsync();
         await auslosung.TurnierWaehlenAsync(name);
-        await auslosung.AnlegenAsync(LIGA, "Messung");
-        await auslosung.RanglisteWaehlenAsync(RANGLISTE);
-        await auslosung.AutomatischBefuellenAsync();
-        await Expect(auslosung.Zuweisung).ToContainTextAsync("Alle 20 Teams zugewiesen");
-        await auslosung.DurchfuehrenAsync();
+        await auslosung.RundeAuslosenAsync(LIGA, 20);
         return name;
     }
 }

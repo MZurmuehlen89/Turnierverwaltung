@@ -15,7 +15,6 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
     private const string ENDRUNDE = "Endrunde";
     // Entscheidungsart, wie die Datenbank sie speichert (EntscheidungArt)
     private const int REGULAER = 0, SILVER_GOAL = 3, ELFMETER = 4, LOS = 7;
-    private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
 
     private BrowserSitzung _sitzung = null!;
     private TurniereSeite _turniere = null!;
@@ -438,16 +437,6 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         WHERE i."Name" = @n ORDER BY s."Spielnummer"
         """, ("n", turnier));
 
-    private async Task AuslosenAsync(string runde = GRUPPENPHASE, int? teams = null, string? art = "Nach Töpfen")
-    {
-        await Seite.GetByTestId("Turnierdurchfuehrung.Reiter.Auslosung").ClickAsync();
-        // Erst wenn die Befehlsleiste zum Reiter passt, gehört „Neu“ zur Auslosung
-        await Expect(_auslosung.Befehl("Toepfe")).ToBeVisibleAsync();
-        await _auslosung.BereitAsync();
-        await _auslosung.AnlegenAsync(runde, "Los 1", art);
-        await _auslosung.RanglisteWaehlenAsync(RANGLISTE);
-        await _auslosung.AutomatischBefuellenAsync();
-        if (teams is { } anzahl) await Expect(_auslosung.Zuweisung).ToContainTextAsync($"Alle {anzahl} Teams zugewiesen");
-        await _auslosung.DurchfuehrenAsync();
-    }
+    private Task AuslosenAsync(string runde = GRUPPENPHASE, int? teams = null, string? art = "Nach Töpfen") =>
+        _auslosung.RundeAuslosenAsync(runde, teams, art);
 }
