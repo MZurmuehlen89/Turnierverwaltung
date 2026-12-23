@@ -1,4 +1,5 @@
 @inherits VmKomponente<RundenTabellenViewModel>
+@using System.Windows.Input
 @using Fussballturnierverwaltung.Application.Tabelle
 @using Fussballturnierverwaltung.Web.Components.Formular
 @inject IJSRuntime Js
@@ -85,6 +86,9 @@ else if (ViewModel.ZeigtLigaTabelle)
     /// <summary>Ziel des Eintrags „Alle Spiele des Teams anzeigen“.</summary>
     [Parameter] public IMannschaftsAnzeige? MannschaftsZiel { get; set; }
 
+    /// <summary>Wer dem Menüeintrag noch etwas folgen lässt (Fokus), führt den Befehl selbst aus.</summary>
+    [Parameter] public EventCallback<ICommand?> BefehlGewaehlt { get; set; }
+
     protected override int Beobachtungstiefe => 1;
 
     private void MenueOeffnen(MenueAnfrage<int> anfrage)
@@ -98,7 +102,8 @@ else if (ViewModel.ZeigtLigaTabelle)
     {
         await MenueSchliessenAsync();
         Ablaufprotokoll.Bedienung(eintrag.Text);
-        await AusfuehrenAsync(eintrag.Befehl);
+        if (BefehlGewaehlt.HasDelegate) await BefehlGewaehlt.InvokeAsync(eintrag.Befehl);
+        else await AusfuehrenAsync(eintrag.Befehl);
     }
 
     // Der Fokus geht zurück auf den Mannschaftsnamen, sonst begänne die Tastatur wieder am Seitenanfang

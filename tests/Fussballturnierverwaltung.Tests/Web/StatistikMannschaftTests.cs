@@ -2,11 +2,12 @@ using Bunit;
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Web.Components.Anzeige;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turnierdurchfuehrung;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
-/// <summary>#806 K4: der Bereich „Mannschaft“ im Web, ohne das Verlaufsdiagramm.</summary>
+/// <summary>#806 K4: der Bereich „Mannschaft“ im Web samt Kurve je Tabellenrunde (K5).</summary>
 public class StatistikMannschaftTests
 {
     private const string SUCHE = "[data-testid='Statistik.Mannschaftswahl']";
@@ -111,6 +112,59 @@ public class StatistikMannschaftTests
         }, TimeSpan.FromSeconds(10));
         reiter.WaitForAssertion(() => kontext.JSInterop.Invocations
             .Last(i => i.Identifier == "turnierverwaltung.fokussieren").Arguments[0].Should().Be("Statistik.Titel"));
+    }
+
+    [Fact]
+    public async Task TabellenplatzKarte_ZeigtDieKurveMitDerMannschaftHervorgehoben()
+    {
+        await using var kontext = StatistikWebAufbau.Umgebung();
+        var (reiter, vm) = await StatistikWebAufbau.ReiterAsync(kontext);
+
+        await KurveZeigenAsync(reiter, vm);
+
+        var mannschaft = vm.Mannschaft.Seite!.Mannschaft;
+        reiter.Find($"{VERLAUF} polyline.verlauf-hervor").GetAttribute("data-mannschaft").Should().Be($"{mannschaft.Id}");
+        reiter.FindAll($"{VERLAUF} polyline.verlauf-grau").Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Kurve_KlickAufEinenSpieltag_OeffnetDenVerlaufZuDiesemStand()
+    {
+        await using var kontext = StatistikWebAufbau.Umgebung();
+        var (reiter, vm) = await StatistikWebAufbau.ReiterAsync(kontext);
+        await KurveZeigenAsync(reiter, vm);
+        var mannschaft = vm.Mannschaft.Seite!.Mannschaft;
+
+        await reiter.AusloesenAsync($"{VERLAUF} rect.verlauf-spalte[data-spieltag='2']", e => e.Click());
+
+        vm.IstTabellenverlaufsbereich.Should().BeTrue();
+        reiter.WaitForAssertion(() =>
+        {
+            vm.TabellenVerlauf.Tabellen.BisSpieltag.Should().Be(2);
+            vm.TabellenVerlauf.Hervorhebungen.Select(h => h.MannschaftId).Should().Equal(mannschaft.Id);
+        }, TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task Kurve_KlickAufEineAndereLinie_OeffnetDenVerlaufMitBeiden()
+    {
+        await using var kontext = StatistikWebAufbau.Umgebung();
+        var (reiter, vm) = await StatistikWebAufbau.ReiterAsync(kontext);
+        await KurveZeigenAsync(reiter, vm);
+        var mannschaft = vm.Mannschaft.Seite!.Mannschaft;
+        var andere = vm.MannschaftsVerlauf.Bloecke.Single().Verlauf.Mannschaften.First(m => m.Mannschaft.Id != mannschaft.Id).Mannschaft;
+
+        await reiter.AusloesenAsync($"{VERLAUF} polyline.verlauf-treffer[data-mannschaft='{andere.Id}']", e => e.Click());
+
+        reiter.WaitForAssertion(() => vm.TabellenVerlauf.Hervorhebungen.Select(h => h.MannschaftId)
+            .Should().Equal(mannschaft.Id, andere.Id), TimeSpan.FromSeconds(10));
+    }
+
+    private static async Task KurveZeigenAsync(IRenderedComponent<StatistikReiter> reiter, StatistikViewModel vm)
+    {
+        await ZeigenAsync(reiter, vm);
+        reiter.WaitForAssertion(() => reiter.FindAll(VERLAUF).Should().ContainSingle(), TimeSpan.FromSeconds(10));
+        await reiter.InvokeAsync(() => reiter.FindComponent<VerlaufDiagramm>().Instance.BreiteGemessen(800));
     }
 
     private static async Task ZeigenAsync(IRenderedComponent<StatistikReiter> reiter, StatistikViewModel vm)

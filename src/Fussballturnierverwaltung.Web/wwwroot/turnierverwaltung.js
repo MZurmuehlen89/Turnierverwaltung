@@ -8,6 +8,8 @@
 
     // Offene Gesamtübersichten des Turnierbaums, je Fenster-Id
     const baeume = new Map();
+    // Breitenbeobachter der Verlaufsdiagramme, je Rahmen-Id
+    const diagramme = new Map();
 
     window.turnierverwaltung = {
         // Ein Jahr gültig, nur für diese Anwendung (Theme je Browser, K9)
@@ -172,6 +174,32 @@
         baumEntfernen: (id) => {
             baeume.get(id)?.beobachter.disconnect();
             baeume.delete(id);
+        },
+
+        // Verlaufsdiagramm (VerlaufDiagramm.razor): meldet die Breite seines Rahmens. Der Rahmen rollt, sein Inhalt
+        // macht ihn also nicht breiter.
+        diagrammBeobachten: (id, dotnet) => {
+            const rahmen = document.getElementById(id);
+            if (!rahmen) return;
+            let wartend = 0;
+            let breite = 0;
+            const melden = () => {
+                const neu = rahmen.clientWidth;
+                if (neu <= 0 || neu === breite) return;
+                breite = neu;
+                dotnet.invokeMethodAsync("BreiteGemessen", neu).catch(() => { });
+            };
+            const beobachter = new ResizeObserver(() => {
+                clearTimeout(wartend);
+                wartend = setTimeout(melden, 100);
+            });
+            beobachter.observe(rahmen);
+            melden();
+            diagramme.set(id, beobachter);
+        },
+        diagrammEntfernen: (id) => {
+            diagramme.get(id)?.disconnect();
+            diagramme.delete(id);
         },
 
         // Meldungsleiste (MeldungsLeiste.razor): Ein Feld in einem eben geöffneten Bereich ist erst nach dem nächsten

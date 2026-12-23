@@ -1,20 +1,25 @@
 @inherits VmKomponente<MannschaftsVerlaufViewModel>
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 
-@* Tabellenplatz je Runde mit Tabelle auf der Mannschaftsseite (#806); die Kurve folgt mit dem Verlaufsdiagramm. *@
+@* Tabellenplatz je Runde mit Tabelle auf der Mannschaftsseite (#806). Jeder Klick in die Kurve öffnet den
+   Tabellenverlauf dieser Runde: eine Linie als zweite Hervorhebung, ein Spieltag mit der Tabelle danach. *@
 @foreach (var block in ViewModel.Bloecke)
 {
-    <section class="karte statistik-karte" data-testid="Statistik.Verlauf">
+    <section class="karte statistik-karte" data-testid="Statistik.Verlauf" @key="block.RundeId">
         <div class="st-kartenkopf">
             <h3>Tabellenplatz · @block.Titel</h3>
             <button type="button" class="st-verweis" data-testid="Statistik.VerlaufOeffnen"
                     title="Mit allen Mannschaften und der Tabelle zu jedem Spieltag"
-                    @onclick="() => Oeffnen.InvokeAsync(block)">Im Tabellenverlauf öffnen</button>
+                    @onclick="() => Oeffnen.InvokeAsync(new(block))">Im Tabellenverlauf öffnen</button>
         </div>
+        <VerlaufDiagramm Verlauf="block.Verlauf" Zonen="block.Zonen" Hervorhebungen="block.Hervorhebung"
+                         MannschaftGeklickt="id => Oeffnen.InvokeAsync(new(block, WeitereMannschaft: id))"
+                         SpieltagGeklickt="tag => Oeffnen.InvokeAsync(new(block, Spieltag: tag))" />
     </section>
 }
 
 @code {
-    [Parameter] public EventCallback<MannschaftsVerlaufBlock> Oeffnen { get; set; }
+    [Parameter] public EventCallback<VerlaufSprung> Oeffnen { get; set; }
 
     protected override int Beobachtungstiefe => 1;
 }

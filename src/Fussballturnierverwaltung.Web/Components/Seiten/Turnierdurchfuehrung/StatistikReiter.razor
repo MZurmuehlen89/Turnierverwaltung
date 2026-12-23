@@ -61,6 +61,11 @@
                         <StatistikMannschaftsVerlauf ViewModel="ViewModel.MannschaftsVerlauf" Oeffnen="VerlaufOeffnenAsync" />
                     </StatistikMannschaft>
                 }
+                @if (ViewModel.IstTabellenverlaufsbereich)
+                {
+                    <StatistikTabellenverlauf ViewModel="ViewModel.TabellenVerlauf" MannschaftsZiel="ViewModel"
+                                              BefehlGewaehlt="MenueBefehlAsync" />
+                }
             </StatistikMannschaftsMenue>
         }
     </section>
@@ -108,9 +113,13 @@
         await TitelFokussierenAsync();
     }
 
-    private async Task VerlaufOeffnenAsync(MannschaftsVerlaufBlock block)
+    private async Task VerlaufOeffnenAsync(VerlaufSprung sprung)
     {
-        ViewModel.TabellenVerlaufOeffnen(block.RundeId, [block.MannschaftId], spieltag: null);
+        var block = sprung.Block;
+        IReadOnlyList<int> mannschaften = sprung.WeitereMannschaft is int weitere
+            ? [block.MannschaftId, weitere]
+            : [block.MannschaftId];
+        ViewModel.TabellenVerlaufOeffnen(block.RundeId, mannschaften, sprung.Spieltag);
         await TitelFokussierenAsync();
     }
 

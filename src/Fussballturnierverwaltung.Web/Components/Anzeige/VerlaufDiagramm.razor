@@ -1,0 +1,203 @@
+@using Fussballturnierverwaltung.Application.Tabelle
+@using Microsoft.AspNetCore.Components.Rendering
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@* Verlauf des Tabellenplatzes als eigenes SVG (#806), wie TabellenVerlaufDiagramm in WinUI. Die Geometrie rechnet
+   VerlaufDiagrammRechner; die Breite meldet der Browser. Das SVG wird nie skaliert (die Schrift schrumpfte mit): Passen
+   die Spieltage nicht, rollt der Rahmen. Unter ENG Pixeln entfallen die Namen am rechten Rand. Für Tastatur und
+   Vorlesen ist es ein Bild mit Beschreibung; hervorgehoben und Spieltag gewählt wird dafür in den Feldern daneben. *@
+<div class="verlauf-diagramm" id="@_id" data-testid="Tabellenverlauf.Diagramm">
+    @if (_layout is { } layout)
+    {
+        <svg width="@Zahl(Breite(layout))" height="@Zahl(Hoehe(layout))" role="img" aria-label="@Beschreibung()">
+            @foreach (var band in layout.Baender)
+            {
+                <rect class="verlauf-zone zone-@band.Farbe.ToString().ToLowerInvariant()" x="@Zahl(layout.PlotLinks - RAND)"
+                      y="@Zahl(band.Oben)" width="@Zahl(layout.PlotRechts - layout.PlotLinks + 2 * RAND)"
+                      height="@Zahl(band.Unten - band.Oben)" />
+            }
+            @foreach (var spalte in layout.Spalten)
+            {
+                var gewaehlt = spalte.Spieltag == AusgewaehlterSpieltag;
+                <rect class="verlauf-spalte" data-spieltag="@spalte.Spieltag"
+                      data-status="@(gewaehlt ? "gewaehlt" : null)" x="@Zahl(spalte.Links)" y="@Zahl(layout.PlotOben)"
+                      width="@Zahl(spalte.Rechts - spalte.Links)" height="@Zahl(layout.Hoehe - layout.PlotOben)"
+                      @onclick="() => SpieltagGeklickt.InvokeAsync(spalte.Spieltag)">
+                    <title>@Spaltenhinweis(spalte.Spieltag, gewaehlt)</title>
+                </rect>
+            }
+            @foreach (var marke in layout.PlatzMarken)
+            {
+                <line class="verlauf-raster" x1="@Zahl(layout.PlotLinks - RAND)" x2="@Zahl(layout.PlotRechts + RAND)"
+                      y1="@Zahl(marke.Position)" y2="@Zahl(marke.Position)" />
+                @Text(layout.PlotLinks - RAND - 4, marke.Position + 4, "end", marke.Text)
+            }
+            @foreach (var marke in layout.SpieltagMarken)
+            {
+                @Text(marke.Position, layout.PlotUnten + 18, "middle", marke.Text)
+            }
+            @foreach (var linie in layout.Linien.Where(l => Hervorhebung(l.MannschaftId) is null))
+            {
+                <g @key="@($"grau-{linie.MannschaftId}")">
+                    <polyline class="verlauf-grau" data-mannschaft="@linie.MannschaftId" points="@Punkte(linie)" />
+                    <polyline class="verlauf-treffer" data-mannschaft="@linie.MannschaftId" points="@Punkte(linie)"
+                              @onclick="() => MannschaftGeklickt.InvokeAsync(linie.MannschaftId)">
+                        <title>@($"{Name(linie.MannschaftId)} – klicken zum Hervorheben")</title>
+                    </polyline>
+                </g>
+            }
+            @foreach (var (hervorhebung, linie) in Hervorgehobene(layout))
+            {
+                var mannschaft = Verlauf.Mannschaften.First(m => m.Mannschaft.Id == hervorhebung.MannschaftId);
+                <g @key="@($"hervor-{hervorhebung.MannschaftId}")">
+                    <polyline class="verlauf-hervor verlauf-farbe-@hervorhebung.Farbe" data-mannschaft="@linie.MannschaftId"
+                              points="@Punkte(linie)" />
+                    <polyline class="verlauf-treffer" data-mannschaft="@linie.MannschaftId" points="@Punkte(linie)"
+                              @onclick="() => MannschaftGeklickt.InvokeAsync(linie.MannschaftId)">
+                        <title>@($"{hervorhebung.Name} – klicken zum Ausblenden")</title>
+                    </polyline>
+                    @foreach (var (punkt, ort) in mannschaft.Punkte.Zip(linie.Punkte))
+                    {
+                        <circle class="@($"verlauf-punkt verlauf-farbe-{hervorhebung.Farbe}{(punkt.SpielAusstehend ? " ausstehend" : "")}")"
+                                data-mannschaft="@linie.MannschaftId" data-spieltag="@punkt.Spieltag" cx="@Zahl(ort.X)"
+                                cy="@Zahl(ort.Y)" r="5.5" @onclick="() => SpieltagGeklickt.InvokeAsync(punkt.Spieltag)">
+                            <title>@($"{hervorhebung.Name}\n{punkt.Beschreibung(hervorhebung.MannschaftId)}")</title>
+                        </circle>
+                    }
+                </g>
+            }
+            @foreach (var namensschild in Namensschilder(layout))
+            {
+                <line class="verlauf-strich verlauf-farbe-@namensschild.Farbe" x1="@Zahl(layout.PlotRechts + 9)"
+                      y1="@Zahl(namensschild.LinienEnde)" x2="@Zahl(layout.PlotRechts + 16)" y2="@Zahl(namensschild.Y)" />
+                <foreignObject x="@Zahl(layout.PlotRechts + 20)" y="@Zahl(namensschild.Y - 9)"
+                               width="@Zahl(VerlaufDiagrammRechner.RAND_RECHTS - 28)" height="18">
+                    <div class="verlauf-name" title="@namensschild.Name">@namensschild.Name</div>
+                </foreignObject>
+            }
+        </svg>
+    }
+</div>
+
+@code {
+    private const double ENG = 620;
+    private const double RAND_ENG = 18;
+    private const double RAND = VerlaufDiagrammRechner.MIN_SPALTENBREITE / 2;
+
+    private sealed record Namensschild(string Name, int Farbe, double LinienEnde, double Y);
+
+    private readonly string _id = $"verlauf-{Guid.NewGuid():N}";
+    private DotNetObjectReference<VerlaufDiagramm>? _selbst;
+    private VerlaufDiagrammLayout? _layout;
+    private double _breite;
+
+    [Parameter, EditorRequired] public TabellenVerlauf Verlauf { get; set; } = null!;
+    [Parameter] public IReadOnlyList<TabellenZone> Zonen { get; set; } = [];
+    [Parameter] public IReadOnlyList<VerlaufHervorhebung> Hervorhebungen { get; set; } = [];
+    /// <summary>Spieltag, dessen Tabelle darunter steht; <c>null</c> = aktueller Stand.</summary>
+    [Parameter] public int? AusgewaehlterSpieltag { get; set; }
+    [Parameter] public EventCallback<int> MannschaftGeklickt { get; set; }
+    [Parameter] public EventCallback<int> SpieltagGeklickt { get; set; }
+
+    private bool Eng => _breite < ENG;
+
+    protected override void OnParametersSet() => Berechnen();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _selbst = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("turnierverwaltung.diagrammBeobachten", _id, _selbst);
+    }
+
+    /// <summary>Vom Browser gemeldet: beim Öffnen und bei jeder geänderten Breite.</summary>
+    [JSInvokable]
+    public Task BreiteGemessen(double breite) => InvokeAsync(() =>
+    {
+        _breite = breite;
+        Berechnen();
+        StateHasChanged();
+    });
+
+    private void Berechnen()
+    {
+        if (_breite <= 0 || !Verlauf.HatSpieltage)
+        {
+            _layout = null;
+            return;
+        }
+        // Schmal fällt der Platz für die Namen weg: entsprechend breiter rechnen, der Rest liegt außerhalb des SVG
+        var breite = Eng ? _breite + VerlaufDiagrammRechner.RAND_RECHTS - RAND_ENG : _breite;
+        _layout = VerlaufDiagrammRechner.Berechnen(Verlauf, Zonen, breite);
+    }
+
+    private double Breite(VerlaufDiagrammLayout layout) => Eng ? layout.PlotRechts + RAND_ENG : layout.Breite;
+
+    // Auseinandergeschobene Namen können unter die Spieltage rutschen
+    private double Hoehe(VerlaufDiagrammLayout layout) =>
+        Namensschilder(layout).Select(n => n.Y + 10).Append(layout.Hoehe).Max();
+
+    private VerlaufHervorhebung? Hervorhebung(int mannschaftId) =>
+        Hervorhebungen.FirstOrDefault(h => h.MannschaftId == mannschaftId);
+
+    private IEnumerable<(VerlaufHervorhebung Hervorhebung, VerlaufDiagrammLinie Linie)> Hervorgehobene(VerlaufDiagrammLayout layout) =>
+        from h in Hervorhebungen
+        join l in layout.Linien on h.MannschaftId equals l.MannschaftId
+        select (h, l);
+
+    private IReadOnlyList<Namensschild> Namensschilder(VerlaufDiagrammLayout layout)
+    {
+        if (Eng) return [];
+        var hervorgehobene = Hervorgehobene(layout).ToList();
+        var enden = hervorgehobene.Select(h => h.Linie.Punkte[^1].Y).ToList();
+        var orte = VerlaufDiagrammRechner.BeschriftungenVerteilen(enden);
+        return [.. hervorgehobene.Select((h, i) => new Namensschild(h.Hervorhebung.Name, h.Hervorhebung.Farbe, enden[i], orte[i]))];
+    }
+
+    private string Name(int mannschaftId) => Verlauf.Mannschaften.First(m => m.Mannschaft.Id == mannschaftId).Mannschaft.Name;
+
+    private string Spaltenhinweis(int spieltag, bool gewaehlt) => gewaehlt
+        ? $"Darunter steht die Tabelle nach dem {spieltag}. Spieltag – erneut klicken für den aktuellen Stand"
+        : $"Tabelle nach dem {spieltag}. Spieltag zeigen";
+
+    private string Beschreibung()
+    {
+        var anzahl = Verlauf.Spieltage.Count;
+        var tage = anzahl == 1 ? "einen Spieltag" : $"{anzahl} Spieltage";
+        var hervorgehoben = Hervorhebungen
+            .Select(h => (h.Name, Punkte: Verlauf.Mannschaften.FirstOrDefault(m => m.Mannschaft.Id == h.MannschaftId)?.Punkte))
+            .Where(h => h.Punkte is { Count: > 0 })
+            .Select(h => $"{h.Name}, zuletzt Platz {h.Punkte![^1].Platz}")
+            .ToList();
+        var wer = hervorgehoben.Count == 0 ? "Keine Mannschaft hervorgehoben." : $"Hervorgehoben: {string.Join("; ", hervorgehoben)}.";
+        return $"Verlauf des Tabellenplatzes über {tage}. {wer}";
+    }
+
+    // <text> ist in Razor vergeben (Wechsel zu reinem Text), darum von Hand gebaut
+    private static RenderFragment Text(double x, double y, string anker, string inhalt) => (RenderTreeBuilder builder) =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "class", "verlauf-achse");
+        builder.AddAttribute(2, "x", Zahl(x));
+        builder.AddAttribute(3, "y", Zahl(y));
+        builder.AddAttribute(4, "text-anchor", anker);
+        builder.AddContent(5, inhalt);
+        builder.CloseElement();
+    };
+
+    private static string Punkte(VerlaufDiagrammLinie linie) =>
+        string.Join(' ', linie.Punkte.Select(p => $"{Zahl(p.X)},{Zahl(p.Y)}"));
+
+    private static string Zahl(double wert) => wert.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("turnierverwaltung.diagrammEntfernen", _id);
+        }
+        catch (JSDisconnectedException) { /* Sitzung beendet: nichts mehr zu lösen */ }
+        _selbst?.Dispose();
+    }
+}

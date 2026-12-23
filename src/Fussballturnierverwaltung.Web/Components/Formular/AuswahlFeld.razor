@@ -5,7 +5,8 @@
    gebraucht für Kontinent, Verband, Rangliste, Land, Art und die Filter. Mit <see cref="LeerText"/> gibt es einen Eintrag
    für „nichts gewählt“ (liefert <c>default</c>). *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" BezeichnungVerborgen="BezeichnungVerborgen" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <select id="@_id" class="feld-eingabe" data-testid="@Kennung" value="@_index" @onchange="GewaehltAsync"
+    @* bind:get/set setzt die Anzeige auf den Stand des ViewModels zurück, auch wenn der sich nicht geändert hat *@
+    <select id="@_id" class="feld-eingabe" data-testid="@Kennung" @bind:get="_wert" @bind:set="GewaehltAsync"
             disabled="@Gesperrt" aria-invalid="@(_fehlertext is null ? null : "true")"
             aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))">
         @if (LeerText is not null)
@@ -42,12 +43,14 @@
     private string _id = "";
     private string? _fehlertext;
     private int _index = -1;
+    private string _wert = "-1";
 
     protected override void OnParametersSet()
     {
         _id = ElementId ?? FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
         _index = Gewaehlt is null ? -1 : IndexVon(Gewaehlt);
+        _wert = _index.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private int IndexVon(T gesucht)
@@ -57,8 +60,8 @@
         return -1;
     }
 
-    private Task GewaehltAsync(ChangeEventArgs e) =>
-        int.TryParse(e.Value as string, out var index) && index >= 0 && index < Optionen.Count
+    private Task GewaehltAsync(string? wert) =>
+        int.TryParse(wert, out var index) && index >= 0 && index < Optionen.Count
             ? GewaehltChanged.InvokeAsync(Optionen[index])
             : LeerText is not null ? GewaehltChanged.InvokeAsync(default) : Task.CompletedTask;
 }

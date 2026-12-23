@@ -1,0 +1,111 @@
+@inherits VmKomponente<TabellenVerlaufViewModel>
+@using System.Windows.Input
+@using Fussballturnierverwaltung.Application.Tabelle
+@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@inject IJSRuntime Js
+
+@* Bereich „Tabellenverlauf“ (#806): Runde und Gruppe, die Kurve des Tabellenplatzes und darunter die Tabellen der Runde
+   zum gewählten Spieltag. Hervorgehoben wird per Klick auf eine Linie oder über das Auswahlfeld, der Spieltag per Klick
+   in seine Spalte oder über „Tabelle“ – beides also auch ohne Maus. *@
+<div class="verlauf-wahl">
+    @if (ViewModel.HatMehrereRunden)
+    {
+        <AuswahlFeld T="TurnierRunde" Bezeichnung="Runde" Kennung="Tabellenverlauf.Runde" Optionen="ViewModel.Runden"
+                     Text="r => r.Name" Gewaehlt="ViewModel.AusgewaehlteRunde"
+                     GewaehltChanged="r => ViewModel.AusgewaehlteRunde = r" />
+    }
+    @if (ViewModel.HatGruppen)
+    {
+        <div class="feld">
+            <span class="feld-bezeichnung" aria-hidden="true">Gruppe</span>
+            <KnopfGruppe T="VerlaufGruppe" Kennung="Tabellenverlauf.Gruppe" Bezeichnung="Gruppe" Eintraege="ViewModel.Gruppen"
+                         IstGewaehlt="g => g == ViewModel.AusgewaehlteGruppe" Text="g => g.Name"
+                         EintragKennung="@(g => $"Tabellenverlauf.Gruppe.{g.Nummer}")"
+                         Gewaehlt="g => ViewModel.AusgewaehlteGruppe = g" />
+        </div>
+    }
+    @if (ViewModel is { HatVerlauf: true, Verlauf: { } waehlbar })
+    {
+        <AuswahlFeld T="MannschaftsVerlauf" Bezeichnung="Mannschaft hervorheben" Kennung="@HERVORHEBEN"
+                     Optionen="NichtHervorgehobene(waehlbar)" Text="m => m.Mannschaft.Name" LeerText="auswählen …"
+                     GewaehltChanged="Hervorheben" />
+    }
+</div>
+
+@if (ViewModel.Hinweis is { } hinweis)
+{
+    <p class="hinweis" data-testid="Tabellenverlauf.Hinweis">@hinweis</p>
+}
+@if (ViewModel is { HatVerlauf: true, Verlauf: { } verlauf })
+{
+    @if (ViewModel.HatHervorhebungen)
+    {
+        <div class="verlauf-legende">
+            @foreach (var hervorhebung in ViewModel.Hervorhebungen)
+            {
+                <button type="button" class="verlauf-chip" data-testid="Tabellenverlauf.Hervorhebung" title="Hervorhebung aufheben"
+                        aria-label="@($"Hervorhebung von {hervorhebung.Name} aufheben")" @key="hervorhebung.MannschaftId"
+                        @onclick="() => EntfernenAsync(hervorhebung)">
+                    <span class="verlauf-marke verlauf-farbe-@hervorhebung.Farbe" aria-hidden="true"></span>
+                    @hervorhebung.Name
+                    <span class="nebentext" aria-hidden="true">✕</span>
+                </button>
+            }
+        </div>
+    }
+    <p class="nebentext">Klick auf eine Linie hebt die Mannschaft hervor (bis zu drei), Klick auf einen Spieltag zeigt darunter die Tabelle nach diesem Spieltag.</p>
+    <section class="karte">
+        <VerlaufDiagramm Verlauf="verlauf" Zonen="ViewModel.Tabellen.Zonen" Hervorhebungen="ViewModel.Hervorhebungen"
+                         AusgewaehlterSpieltag="ViewModel.Tabellen.BisSpieltag" MannschaftGeklickt="LinieGeklickt"
+                         SpieltagGeklickt="SpieltagGeklickt" />
+    </section>
+}
+
+<div class="verlauf-stand">
+    <AuswahlFeld T="TabellenStandOption" Bezeichnung="Tabelle" Kennung="Tabellenverlauf.Stand"
+                 Optionen="ViewModel.TabellenStandOptionen" Text="o => o.Text" Gewaehlt="ViewModel.AusgewaehlteTabellenStandOption"
+                 GewaehltChanged="o => ViewModel.AusgewaehlteTabellenStandOption = o" />
+</div>
+<RundenTabellen ViewModel="ViewModel.Tabellen" MannschaftsZiel="MannschaftsZiel" BefehlGewaehlt="BefehlGewaehlt" />
+
+@code {
+    private const string HERVORHEBEN = "Tabellenverlauf.Hervorheben";
+
+    /// <summary>Ziel der Einträge im Mannschaftsmenü der Tabellen.</summary>
+    [Parameter] public IMannschaftsAnzeige? MannschaftsZiel { get; set; }
+
+    [Parameter] public EventCallback<ICommand?> BefehlGewaehlt { get; set; }
+
+    protected override int Beobachtungstiefe => 1;
+
+    private IReadOnlyList<MannschaftsVerlauf> NichtHervorgehobene(TabellenVerlauf verlauf) =>
+        [.. verlauf.Mannschaften.Where(m => ViewModel.Hervorhebungen.All(h => h.MannschaftId != m.Mannschaft.Id))];
+
+    private void Hervorheben(MannschaftsVerlauf? mannschaft)
+    {
+        if (mannschaft is null) return;
+        Ablaufprotokoll.Bedienung($"Statistik: Tabellenverlauf hervorheben {mannschaft.Mannschaft.Name}");
+        ViewModel.MannschaftUmschalten(mannschaft.Mannschaft.Id);
+    }
+
+    // Der Knopf verschwindet mit der Hervorhebung: Der Fokus geht auf das Feld, das sie zurückholt
+    private async Task EntfernenAsync(VerlaufHervorhebung hervorhebung)
+    {
+        ViewModel.HervorhebungEntfernenCommand.Execute(hervorhebung);
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", FeldRahmen.IdAus(HERVORHEBEN));
+    }
+
+    private void LinieGeklickt(int mannschaftId)
+    {
+        Ablaufprotokoll.Bedienung($"Statistik: Tabellenverlauf Linie {mannschaftId}");
+        ViewModel.MannschaftUmschalten(mannschaftId);
+    }
+
+    private void SpieltagGeklickt(int spieltag)
+    {
+        Ablaufprotokoll.Bedienung($"Statistik: Tabellenverlauf Spieltag {spieltag}");
+        ViewModel.SpieltagWaehlen(spieltag);
+    }
+}
