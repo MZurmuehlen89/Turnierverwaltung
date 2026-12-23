@@ -30,6 +30,7 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
     private readonly RegelwerkValidator _validator;
     private readonly IDialogService _dialogService;
     private readonly ILogger<RegelwerkeViewModel> _logger;
+    private readonly AuswahlWechsel<Regelwerk> _wechsel;
     private int _populiertGerade;
 
     private static readonly RankingSetOption _keinRankingSet = new("— Keines —", null);
@@ -164,6 +165,8 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         _validator = validator;
         _dialogService = dialogService;
         _logger = logger;
+        _wechsel = new(dialogService, () => HatUngespeicherteAenderungen, SpeichernCommand,
+            r => Ausgewaehltes = r, id => Regelwerke.FirstOrDefault(r => r.Id == id), FormularAusFuellenMit);
     }
 
     public override async Task AktivierenAsync() => await LadenAsync();
@@ -184,10 +187,11 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         }
     }
 
-    partial void OnAusgewaehltesChanged(Regelwerk? value) => FormularAusFuellenMit(value);
+    partial void OnAusgewaehltesChanged(Regelwerk? value) => _wechsel.Gewaehlt(value);
 
     private void FormularAusFuellenMit(Regelwerk? regelwerk)
     {
+        _wechsel.Merken(regelwerk);
         _populiertGerade++;
         try
         {
@@ -241,12 +245,14 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        if (!await _wechsel.KlaerenAsync()) return;
+        using (_wechsel.Stumm()) Ausgewaehltes = null;
+        _wechsel.Merken(null);
         _populiertGerade++;
         try
         {
-            Ausgewaehltes = null;
             FormularAktiv = true;
             IstNeuModus = true;
             Name = Beschreibung = GueltigVon = GueltigBis = "";
@@ -276,24 +282,20 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         try
         {
             var eingabe = Eingabe();
+            // Gezeigt statt Ausgewaehltes: Die Suche kann den Eintrag aus der Liste genommen haben (#812)
+            var id = _wechsel.Gezeigt?.Id ?? 0;
             if (IstNeuModus)
-            {
-                var neu = await _service.ErstellenAsync(eingabe);
-                await LadenAsync();
-                Ausgewaehltes = Regelwerke.FirstOrDefault(r => r.Id == neu.Id);
-            }
-            else if (Ausgewaehltes is not null)
-            {
-                var id = Ausgewaehltes.Id;
+                id = (await _service.ErstellenAsync(eingabe)).Id;
+            else
                 await _service.AktualisierenAsync(id, new RegelwerkAktualisierenEingabe(
                     eingabe.Name, eingabe.Beschreibung, eingabe.GueltigVon, eingabe.GueltigBis,
                     eingabe.RankingRegelSetId, eingabe.PunkteFuerSieg, eingabe.PunkteFuerUnentschieden,
                     eingabe.PunkteFuerNiederlage, eingabe.EntscheidungsVerfahrenReihenfolge));
-                await LadenAsync();
-                Ausgewaehltes = Regelwerke.FirstOrDefault(r => r.Id == id);
-            }
+            await LadenAsync();
+            var gespeichert = Regelwerke.FirstOrDefault(r => r.Id == id);
+            using (_wechsel.Stumm()) Ausgewaehltes = gespeichert;
             // Ausdrücklich: Bleibt es dieselbe Instanz (EF, ohne ListView im Web), füllt die Auswahl nicht neu (#818)
-            FormularAusFuellenMit(Ausgewaehltes);
+            FormularAusFuellenMit(gespeichert);
         }
         catch (Exception ex)
         {
@@ -302,7 +304,7 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
-    private void Abbrechen() => FormularAusFuellenMit(IstNeuModus ? null : Ausgewaehltes);
+    private void Abbrechen() => FormularAusFuellenMit(_wechsel.Aktuell);
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
     private async Task Loeschen()
@@ -318,7 +320,8 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
             var id = Ausgewaehltes.Id;
             await _service.LoeschenAsync(id);
             await LadenAsync();
-            Ausgewaehltes = null;
+            using (_wechsel.Stumm()) Ausgewaehltes = null;
+            FormularAusFuellenMit(null);
         }
         catch (Exception ex)
         {

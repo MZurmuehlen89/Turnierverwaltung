@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
@@ -153,6 +154,154 @@ public class RegelwerkeViewModelTests
 
         seite.Fehlermeldung.Should().BeNull();
         seite.HatUngespeicherteAenderungen.Should().BeFalse("die Änderung ist gespeichert");
+    }
+
+    // ── Auswahlwechsel mit ungespeicherten Änderungen (#812) ──────────────────
+
+    [Fact]
+    public async Task Listenwechsel_Abbrechen_LaesstAuswahlUndEingabeStehen()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+
+        seite.Ausgewaehltes!.Name.Should().Be("Erstes");
+        seite.Name.Should().Be("Geändert");
+        seite.HatUngespeicherteAenderungen.Should().BeTrue();
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Listenwechsel_Verwerfen_ZeigtDenNeuenEintrag()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Verwerfen;
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+
+        seite.Name.Should().Be("Zweites");
+        seite.Ausgewaehltes!.Name.Should().Be("Zweites");
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Listenwechsel_Speichern_SpeichertUndZeigtDenNeuenEintrag()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+
+        seite.Regelwerke.Select(r => r.Name).Should().BeEquivalentTo("Geändert", "Zweites");
+        seite.Name.Should().Be("Zweites");
+        seite.Ausgewaehltes!.Name.Should().Be("Zweites");
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Listenwechsel_SpeichernMitMeldung_BleibtBeimAltenEintrag()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+        seite.Name = "";
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+
+        seite.Ausgewaehltes!.Name.Should().Be("Erstes");
+        seite.Name.Should().BeEmpty();
+        seite.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Listenwechsel_SpeichernScheitertInDerDatenbank_BleibtBeimAltenEintrag()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+        umgebung.Vorbereiten(ctx => ctx.Regelwerke.Remove(ctx.Regelwerke.Single(r => r.Name == "Erstes")));
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+
+        seite.Fehlermeldung.Should().NotBeNull();
+        seite.Name.Should().Be("Geändert");
+        seite.Ausgewaehltes!.Name.Should().Be("Erstes");
+    }
+
+    [Fact]
+    public async Task Listenwechsel_OhneAenderungen_FragtNicht()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+        seite.AbbrechenCommand.Execute(null);
+
+        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Waehlen(seite.Regelwerke, "Erstes", seite);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(0);
+        seite.Name.Should().Be("Erstes");
+    }
+
+    // Die ListView leert die Auswahl, wenn die Suche den Eintrag ausblendet
+    [Fact]
+    public async Task SucheBlendetEintragAus_FormularBleibtUndSpeichernTrifftIhn()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+
+        seite.Suchbegriff = "Zweites";
+        seite.Ausgewaehltes = null;
+
+        seite.Name.Should().Be("Geändert");
+        umgebung.Dialog.Rueckfragen.Should().Be(0);
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Regelwerke.Select(r => r.Name).Should().BeEquivalentTo("Geändert", "Zweites");
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Neu_FragtBeiAenderungen_AbbrechenLaesstAllesStehen()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await MitAenderungAmErstenAsync(umgebung);
+
+        await seite.NeuCommand.ExecuteAsync(null);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        seite.IstNeuModus.Should().BeFalse();
+        seite.Name.Should().Be("Geändert");
+        seite.Ausgewaehltes!.Name.Should().Be("Erstes");
+
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Verwerfen;
+        await seite.NeuCommand.ExecuteAsync(null);
+
+        seite.IstNeuModus.Should().BeTrue();
+        seite.Name.Should().BeEmpty();
+        seite.Ausgewaehltes.Should().BeNull();
+    }
+
+    private static void Waehlen(IEnumerable<Regelwerk> regelwerke, string name, RegelwerkeViewModel seite) =>
+        seite.Ausgewaehltes = regelwerke.Single(r => r.Name == name);
+
+    /// <summary>Zwei Regelwerke, das erste gewählt und umbenannt.</summary>
+    private static async Task<RegelwerkeViewModel> MitAenderungAmErstenAsync(ViewModelUmgebung umgebung)
+    {
+        umgebung.Vorbereiten(ctx =>
+        {
+            ViewModelTestdaten.RegelwerkOhneVerfahren(ctx, "Erstes");
+            ViewModelTestdaten.RegelwerkOhneVerfahren(ctx, "Zweites");
+        });
+        var seite = umgebung.Erzeugen<RegelwerkeViewModel>();
+        await seite.AktivierenAsync();
+        Waehlen(seite.Regelwerke, "Erstes", seite);
+        seite.Name = "Geändert";
+        return seite;
     }
 
     /// <summary>Die Seite mit einem Regelwerk und drei Ranking-Regelsets.</summary>
