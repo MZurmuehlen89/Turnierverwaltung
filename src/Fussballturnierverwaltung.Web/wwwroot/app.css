@@ -110,6 +110,9 @@ body {
 @keyframes bereichsbild-einblenden { from { opacity: 0; } to { opacity: 1; } }
 .bereichsbild-ueberlagerung { background: rgba(255, 255, 255, .4); }
 .rahmen.dunkel .bereichsbild-ueberlagerung { background: rgba(0, 0, 0, .4); }
+/* Das Panel füllt wie in WinUI den ganzen Inhaltsbereich */
+section.seite { display: flex; flex-direction: column; }
+section.seite > .seiten-panel { flex: 1 0 auto; }
 .seiten-panel {
     box-sizing: border-box;
     padding: 16px;
@@ -122,7 +125,8 @@ body {
 .menue-ball { font-size: 22px; }
 /* Die Menüleiste steht fest wie in WinUI, sonst läge die Zeichnung auf langen Seiten außerhalb des Fensters */
 @media (min-width: 761px) { .menue { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; } }
-.menue-spielfeld { width: 100%; height: auto; margin-top: auto; opacity: .16; pointer-events: none; }
+/* Nimmt nur den freien Rest der Höhe: allein wegen der Zeichnung soll das Menü nicht rollen */
+.menue-spielfeld { flex: 1 1 0; min-height: 0; width: 100%; opacity: .16; pointer-events: none; }
 .hinweis { margin: 16px 4px; color: var(--mud-palette-text-secondary); }
 
 .fehleranzeige {
@@ -935,7 +939,7 @@ legend.tor-titel { float: left; }
 .spielplan.baum-gesamt > .spielplan-baum { display: flex; grid-column: 1 / -1; }
 .baum-gesamt-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .baum-zoom-anzeige { min-width: 44px; font-size: 12px; text-align: right; opacity: .7; }
-.baum-gesamt-fenster { display: flex; height: max(420px, calc(100vh - 290px)); overflow: auto; cursor: grab; }
+.baum-gesamt-fenster { display: flex; height: max(420px, calc(100vh - 324px)); overflow: auto; cursor: grab; }
 .baum-gesamt-fenster.zieht { cursor: grabbing; user-select: none; }
 .baum-gesamt-zoom { flex: none; margin: 0 auto; }
 .baum-gesamt-flaeche { position: relative; }

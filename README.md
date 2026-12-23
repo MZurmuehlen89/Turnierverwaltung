@@ -123,7 +123,7 @@ pwsh build/PostgreSQL-Einrichten.ps1
 # Anwendung starten – legt die Datenbank beim ersten Start an, spielt Migrationen ein und ergänzt die mitgelieferten Daten
 dotnet run --project src/Fussballturnierverwaltung.WinUi
 
-# Web-Oberfläche statt der Desktop-App (öffnet http://localhost:5099)
+# Web-Oberfläche statt der Desktop-App – danach http://localhost:5099 im Browser öffnen
 dotnet run --project src/Fussballturnierverwaltung.Web
 
 # Unit-Tests

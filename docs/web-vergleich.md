@@ -45,7 +45,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | A2 | „×“, Zielzeile und „Wählen, dann Platz anklicken“ statt Rechtsklick-Menü (Touch und Tastatur) | #800, #801 |
 | A3 | Paarungen ohne Blättern (die Seite rollt); Hinweise als Text, Fehler oben, Gegnermatrix rollt seitwärts | #801 |
 | A4 | Zoomknöpfe, Hin- und Rückspiel als Abschnitte im Kartenmenü, Anordnung nach Fensterbreite | #804 |
-| A5 | Mannschaftssuche, „Ohne Regelwerk“ wählbar, Karten ab 320 px | #805 |
+| A5 | Mannschaftssuche (die Wahl bleibt beim Wechsel des Verbandsfilters stehen), „Ohne Regelwerk“ wählbar, Karten ab 320 px | #805 |
 | A6 | Weitere Anpassungen für Touch und Handybreite (Umschalter, klebende Ergebnisleiste, Mannschaftsname als Knopf) | #802, #803, #806 |
 
 ## Nur in WinUI
