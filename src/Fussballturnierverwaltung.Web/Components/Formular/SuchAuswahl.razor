@@ -22,8 +22,12 @@
            @onfocus="FokusGewonnen" @onclick="Oeffnen" @onkeydown="TasteAsync" @onblur="VerlassenAsync" />
     @if (_offen)
     {
-        @* mousedown würde den Fokus der Eingabe nehmen und den Klick auf einen Vorschlag durch das Schließen verschlucken *@
-        <div id="@_listeId" role="listbox" class="suchauswahl-liste" aria-label="Vorschläge" data-testid="@(Kennung).Vorschlaege">
+        @* tabindex -1: Einen rollbaren Bereich ohne tabindex nimmt der Browser in die Tab-Reihenfolge auf. Der Tab spränge aus
+           dem Feld in die Liste, sie schlösse sich und nähme den Fokus mit (#830).
+           mousedown würde den Fokus der Eingabe nehmen und den Klick auf einen Vorschlag durch das Schließen verschlucken;
+           an der ganzen Liste, damit auch Rand und Rollbalken sie offen lassen. *@
+        <div id="@_listeId" role="listbox" tabindex="-1" class="suchauswahl-liste" aria-label="Vorschläge" data-testid="@(Kennung).Vorschlaege"
+             @onmousedown:preventDefault>
             @if (_vorschlaege.Count == 0)
             {
                 <div class="auswahlliste-leer" data-testid="@(Kennung).KeinTreffer">Kein Treffer</div>
@@ -33,7 +37,7 @@
                 var option = _vorschlaege[i];
                 <div id="@OptionId(i)" role="option" class="auswahlliste-eintrag suchauswahl-eintrag"
                      aria-selected="@(i == _aktiv ? "true" : "false")"
-                     @onmousedown:preventDefault @onclick="() => WaehlenAsync(option)">
+                     @onclick="() => WaehlenAsync(option)">
                     @if (option.Wappen is { Length: > 0 })
                     {
                         <Bild Daten="option.Wappen" Groesse="20" />

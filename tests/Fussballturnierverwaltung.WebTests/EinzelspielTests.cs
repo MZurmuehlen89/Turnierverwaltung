@@ -143,6 +143,40 @@ public sealed class EinzelspielTests(WebServer server, ChromiumBrowser browser) 
         await Expect(einzel.Element("Auswaerts")).ToHaveValueAsync("Frankreich");
     }
 
+    // Die offene Liste ist rollbar; ohne tabindex nähme der Browser sie in die Tab-Reihenfolge auf. Sie schließt sich beim
+    // Verlassen des Felds und nähme den Fokus mit (#830)
+    [Fact]
+    public async Task Suchfeld_TabBeiOffenerListe_FuehrtZumNaechstenFeld()
+    {
+        await _einzel.Element("Heim").FocusAsync();
+        await Expect(_einzel.Element("Heim.Vorschlaege")).ToBeVisibleAsync();
+
+        await TabAsync(_einzel.Element("AuswaertsVerband"));
+
+        await Expect(_einzel.Element("Heim.Vorschlaege")).ToHaveCountAsync(0);
+        await Expect(_einzel.Element("AuswaertsVerband")).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Suchfeld_EingabetasteUndTabBeiLangsamerVerbindung_FuehrtZumNaechstenFeld()
+    {
+        var verbindung = new LangsameVerbindung { VerzoegerungMs = LangsameVerbindung.LANGSAM_MS };
+        await using var langsam = await BrowserSitzung.OeffnenAsync(server, browser, "langsam", verbindung.AnschliessenAsync);
+        var einzel = new EinzelspielSeite(langsam.Seite);
+        await einzel.OeffnenAsync();
+        await einzel.Element("Heim").FocusAsync();
+        await Expect(einzel.Element("Heim.Vorschlaege")).ToBeVisibleAsync();
+
+        await langsam.Seite.Keyboard.TypeAsync(HEIM);
+        await langsam.Seite.Keyboard.PressAsync("Enter");
+        await langsam.Seite.Keyboard.PressAsync("Tab");
+
+        // Erst die geschlossene Liste zeigt, dass der Server alles verarbeitet hat
+        await Expect(einzel.Element("Heim.Vorschlaege")).ToHaveCountAsync(0);
+        await Expect(einzel.Element("AuswaertsVerband")).ToBeFocusedAsync();
+        await Expect(einzel.Element("Heim")).ToHaveValueAsync(HEIM);
+    }
+
     private async Task TippenUndUebernehmenAsync(string feld, string mannschaft)
     {
         await Seite.Keyboard.TypeAsync(mannschaft);
