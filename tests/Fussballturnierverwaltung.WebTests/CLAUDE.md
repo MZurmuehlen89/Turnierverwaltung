@@ -46,7 +46,9 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
 
 - Bedienelemente zuerst über Rolle und sichtbare Beschriftung suchen (`GetByRole`, `GetByLabel`); `GetByTestId`
   (`data-testid` = AutomationId-Name, `View.Element`) nur für Elemente ohne eindeutige Rolle.
-- Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`.
+- Warten **nur** über `Expect(...)` (automatische Wiederholung), nie `WaitForTimeoutAsync`/`Task.Delay`. Einzige Ausnahme:
+  `LangsameVerbindung.AbwartenAsync` wartet auf Ruhe auf der Leitung, wenn eine späte Antwort etwas zerstören könnte, das
+  `Expect` vorher schon erfüllt sieht (#829).
 - „Hat sich geändert“ (`Not.ToHaveTextAsync(vorher)`): den alten Stand mit `TextContentAsync` lesen, nicht `InnerTextAsync`.
   `innerText` wendet `text-transform` an, `ToHaveText` vergleicht `textContent`: Bei CSS-Großbuchstaben ist die Prüfung sofort
   erfüllt und wartet nie (#828).

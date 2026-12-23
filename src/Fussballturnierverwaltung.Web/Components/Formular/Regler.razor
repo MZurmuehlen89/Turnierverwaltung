@@ -31,7 +31,6 @@
     private string? _fehlertext;
     // Die Stellung hält das Feld selbst, aus demselben Grund wie TorFeld seinen Text (#829)
     private int _stellung;
-    private int? _angezeigterWert;
 
     private string Anzeige => Einheit is null ? $"{Wert}" : $"{Wert} {Einheit}";
 
@@ -39,12 +38,12 @@
     {
         _id = FeldRahmen.IdAus(Kennung);
         _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
-        if (_angezeigterWert != Wert) _angezeigterWert = _stellung = Wert;
+        _stellung = Wert;
     }
 
     private Task EingabeAsync(int zahl)
     {
-        _angezeigterWert = _stellung = Math.Clamp(zahl, Min, Max);
+        _stellung = Math.Clamp(zahl, Min, Max);
         return WertChanged.InvokeAsync(_stellung);
     }
 }

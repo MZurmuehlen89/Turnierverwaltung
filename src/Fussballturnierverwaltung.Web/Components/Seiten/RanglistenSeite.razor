@@ -208,10 +208,7 @@
                         <span role="gridcell"><Bild Daten="eintrag.Wappen" Ersatz="🏳" Groesse="20" /></span>
                         <span role="gridcell" class="eintrag-name" data-testid="Ranglisten.EintragName">@eintrag.Name</span>
                         <span role="gridcell">
-                            <input class="feld-eingabe punkte" type="text" inputmode="decimal"
-                                   aria-label="@($"Punkte {eintrag.Name}")" data-testid="Ranglisten.EintragPunkte"
-                                   title="Optionaler Zusatzwert (z. B. FIFA-Punkte). Rein informativ."
-                                   @bind="eintrag.PunkteText" @bind:event="oninput" @onclick:stopPropagation @onkeydown:stopPropagation />
+                            <PunkteFeld Zeile="eintrag" />
                         </span>
                     </Zeile>
                 </MarkierListe>

@@ -1,0 +1,28 @@
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+
+@* Punktefeld einer Zeile der Ranglisten-Tabelle (#829). Eine eigene Komponente, die sich nur bei neuem Wert zeichnet: So
+   bleibt ihr Handler derselbe. Sonst schickte jedes Zeichnen der Seite je Zeile ein Handler-Update, bei 1000 Zeilen rund
+   60 KB (#797 K5). *@
+<input class="feld-eingabe punkte" type="text" inputmode="decimal"
+       aria-label="@($"Punkte {Zeile.Name}")" data-testid="Ranglisten.EintragPunkte"
+       title="Optionaler Zusatzwert (z. B. FIFA-Punkte). Rein informativ."
+       @bind:get="_text" @bind:set="Eingeben" @bind:event="oninput" @onclick:stopPropagation @onkeydown:stopPropagation />
+
+@code {
+    [Parameter, EditorRequired] public RanglistenEintragZeile Zeile { get; set; } = null!;
+
+    private RanglistenEintragZeile? _zeile;
+    private string _text = "";
+    private bool _neu;
+
+    protected override void OnParametersSet()
+    {
+        // Die Liste verwendet die Komponente für eine andere Zeile weiter: dann gilt deren Wert
+        _neu = !ReferenceEquals(_zeile, Zeile) || _text != Zeile.PunkteText;
+        (_zeile, _text) = (Zeile, Zeile.PunkteText);
+    }
+
+    protected override bool ShouldRender() => _neu;
+
+    private void Eingeben(string? eingabe) => Zeile.PunkteText = _text = eingabe ?? "";
+}

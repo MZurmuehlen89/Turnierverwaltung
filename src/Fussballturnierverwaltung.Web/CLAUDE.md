@@ -53,8 +53,9 @@ nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, 
 **Eingaben binden (#805):** Text während des Tippens nur mit `@bind:get` / `@bind:set` / `@bind:event="oninput"`, nie mit
 `value=` + `@oninput`: Antwortet der Server verzögert, überschreibt sonst der ältere Stand das Getippte (nachgestellt in
 `EingabeVerzoegertTests`, je Feldbaustein ein Fall: ein neuer Baustein bekommt dort seinen eigenen). `@bind` allein genügt nicht:
-Ein Feldbaustein bindet an **eigenen** Zustand (wie `ZahlFeld`) und übernimmt den Parameter nur bei Änderung von außen, denn
-kommt der Wert über eine Zwischenkomponente (`TorZeile`), wird das Feld dazwischen mit dem alten gezeichnet. Ändert das
+Ein Feldbaustein bindet an **eigenen** Zustand, den schon der Setzer nachführt, nie an den Parameter: Kommt der Wert über eine
+Zwischenkomponente (`TorZeile`), wird das Feld dazwischen mit dem alten gezeichnet. In langen Listen zusätzlich den Handler
+stabil halten (`PunkteFeld`: `ShouldRender` nur bei neuem Wert). Ändert das
 Feld den Text selbst (Großbuchstaben), erst beim Verlassen zurückschreiben.
 
 **Rollbare Aufklappliste (#830):** `tabindex="-1"` setzen, sonst nimmt der Browser sie in die Tab-Reihenfolge auf: Der Tab

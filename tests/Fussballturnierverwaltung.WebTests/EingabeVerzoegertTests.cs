@@ -1,3 +1,4 @@
+using FluentAssertions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -30,6 +31,8 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         await TippenAsync(turniere.Feld("Name"), "Langsame Verbindung 2027");
 
         await Expect(turniere.Feld("Name")).ToHaveValueAsync("Langsame Verbindung 2027");
+        await SpeichernOhneVerzoegerungAsync(turniere.Feld("Saison"), "2027", turniere.Speichern);
+        await Expect(turniere.Zeile("Langsame Verbindung 2027")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -41,7 +44,11 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         await TippenAsync(feld, "Erste Zeile\nZweite Zeile");
 
         await Expect(feld).ToHaveValueAsync("Erste Zeile\nZweite Zeile");
-        await Expect(regelwerke.UngespeichertAnzeige).ToBeVisibleAsync();
+        var name = RegelwerkeSeite.EindeutigerName();
+        await SpeichernOhneVerzoegerungAsync(regelwerke.Name, name, regelwerke.Speichern);
+        await Expect(regelwerke.Eintrag(name)).ToBeVisibleAsync();
+        (await GespeichertAsync("""SELECT "Beschreibung" FROM "Regelwerke" WHERE "Name" = @name""", name))
+            .Should().Be("Erste Zeile\nZweite Zeile");
     }
 
     [Fact]
@@ -91,12 +98,15 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
 
         await TippenAsync(feld, "123456");
         await Expect(feld).ToHaveValueAsync("123456");
+        // Die Kopfzeile fasst den Stand des ViewModels zusammen
+        await Expect(ranglisten.LigapyramideKopf).ToContainTextAsync("Profigrenze Spielklasse 123456");
 
         await Seite.Keyboard.PressAsync("Control+a");
         await Seite.Keyboard.PressAsync("Delete");
         await Seite.Keyboard.PressAsync("Tab");
         await _verbindung.AbwartenAsync();
         await Expect(feld).ToHaveValueAsync("");
+        await Expect(ranglisten.LigapyramideKopf).Not.ToContainTextAsync("Profigrenze Spielklasse");
     }
 
     [Fact]
@@ -114,6 +124,9 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         await _verbindung.AbwartenAsync();
 
         await Expect(feld).ToHaveValueAsync("2027-11-11");
+        var name = RanglistenSeite.EindeutigerName();
+        await SpeichernOhneVerzoegerungAsync(ranglisten.Feld("Name"), name, ranglisten.Speichern);
+        await Expect(ranglisten.Zeile(name)).ToContainTextAsync("11.11.2027");
     }
 
     [Fact]
@@ -160,12 +173,19 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
     {
         var ranglisten = new RanglistenSeite(Seite);
         await ranglisten.OeffnenAsync();
-        await ranglisten.AnlegenAsync(RanglistenSeite.EindeutigerName(), "Argentinien");
+        var name = RanglistenSeite.EindeutigerName();
+        await ranglisten.AnlegenAsync(name, "Argentinien");
         var feld = ranglisten.Punkte("Argentinien");
 
         await TippenAsync(feld, "1234567");
 
         await Expect(feld).ToHaveValueAsync("1234567");
+        _verbindung.VerzoegerungMs = 0;
+        await ranglisten.SpeichernAsync();
+        (await GespeichertAsync("""
+            SELECT e."Punkte"::int::text FROM "RanglistenEintraege" e
+            JOIN "Ranglisten" r ON r."Id" = e."RanglisteId" WHERE r."Name" = @name
+            """, name)).Should().Be("1234567");
     }
 
     private async Task TippenAsync(ILocator feld, string text)
@@ -176,6 +196,17 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         await Seite.Keyboard.TypeAsync(text, new KeyboardTypeOptions { Delay = TASTENABSTAND_MS });
         await _verbindung.AbwartenAsync();
     }
+
+    /// <summary>Füllt das letzte Pflichtfeld und speichert: Was danach gespeichert ist, hatte das ViewModel.</summary>
+    private async Task SpeichernOhneVerzoegerungAsync(ILocator pflichtfeld, string wert, ILocator speichern)
+    {
+        _verbindung.VerzoegerungMs = 0;
+        await pflichtfeld.FillAsync(wert);
+        await speichern.ClickAsync();
+    }
+
+    private async Task<string> GespeichertAsync(string abfrage, string name) =>
+        (await server.Datenbank.SpalteLesenAsync(abfrage, ("name", name))).Single();
 
     private async Task<RegelwerkeSeite> NeuesRegelwerkAsync()
     {

@@ -13,17 +13,12 @@
     [Parameter] public EventCallback<string> WertChanged { get; set; }
 
     private string _text = "";
-    private string? _angezeigterWert;
 
-    protected override void OnParametersSet()
-    {
-        // Nur ein von außen geänderter Wert (anderes Spiel) ersetzt den getippten Text
-        if (_angezeigterWert != Wert) _text = _angezeigterWert = Wert;
-    }
+    protected override void OnParametersSet() => _text = Wert;
 
     private Task EingabeAsync(string? eingabe)
     {
-        _text = _angezeigterWert = eingabe ?? "";
+        _text = eingabe ?? "";
         return WertChanged.InvokeAsync(_text);
     }
 }
