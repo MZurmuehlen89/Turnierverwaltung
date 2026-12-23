@@ -10,7 +10,7 @@ internal static class MessLiga
     public const string ENDRUNDE = "Endrunde";
     private const string RANGLISTE = "UEFA-Klub-Koeffizient (Kassies)";
 
-    public static async Task AuslosenAsync(IPage seite)
+    public static async Task<string> AuslosenAsync(IPage seite)
     {
         var turniere = new TurniereSeite(seite);
         var runden = new RundenReiter(seite);
@@ -34,5 +34,6 @@ internal static class MessLiga
         await auslosung.AutomatischBefuellenAsync();
         await Expect(auslosung.Zuweisung).ToContainTextAsync("Alle 20 Teams zugewiesen");
         await auslosung.DurchfuehrenAsync();
+        return name;
     }
 }
