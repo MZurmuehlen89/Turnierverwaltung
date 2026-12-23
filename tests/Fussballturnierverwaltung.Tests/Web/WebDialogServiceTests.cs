@@ -185,6 +185,74 @@ public class WebDialogServiceTests
 
         (await wahl!.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
     }
+
+    // ── CSV-Datei und Download (#807, K6, K8) ──────────────
+
+    [Fact]
+    public async Task CsvDateiOeffnen_Datei_LiefertDieBytesAlsQuelle()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var wahl = await CsvWahlOeffnen(kontext, anbieter);
+
+        anbieter.WaitForElement("[data-testid='CsvAuswahl.Datei']").GetAttribute("accept").Should().Be(".csv");
+        anbieter.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "m.csv", contentType: "text/csv"));
+
+        var quelle = await wahl.WaitAsync(TimeSpan.FromSeconds(5));
+        using var inhalt = quelle!.Oeffnen();
+        using var puffer = new MemoryStream();
+        await inhalt.CopyToAsync(puffer, Xunit.TestContext.Current.CancellationToken);
+        puffer.ToArray().Should().Equal(1, 2, 3);
+    }
+
+    [Theory]
+    [InlineData("abbrechen")]
+    [InlineData("escape")]
+    [InlineData("sitzungsende")]
+    public async Task CsvDateiOeffnen_Abbruch_LiefertNull(string art)
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var wahl = await CsvWahlOeffnen(kontext, anbieter);
+        anbieter.WaitForElement("[data-testid='CsvAuswahl']");
+
+        if (art == "abbrechen")
+            await anbieter.AusloesenAsync("[data-testid='CsvAuswahl.Abbrechen']", e => e.Click());
+        else if (art == "escape")
+        {
+            // Die Taste fängt MudBlazor im Browser ab (bUnit kann sie nicht auslösen): Sie muss gelten und bricht ab
+            var dialog = (IMudDialogInstance)anbieter.FindComponent<MudDialogContainer>().Instance;
+            dialog.Options.CloseOnEscapeKey.Should().BeTrue();
+            await anbieter.InvokeAsync(dialog.Cancel);
+        }
+        else
+            await kontext.Services.GetRequiredService<SitzungsAblauf>().OnCircuitClosedAsync(null!, CancellationToken.None);
+
+        (await wahl.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task DateiSpeichernUnter_StehtSofortFest_UndLaedtErstBeimSchreibenHerunter()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var dienst = kontext.Services.GetRequiredService<WebDialogService>();
+
+        var ziel = await dienst.DateiSpeichernUnterAsync("Spielplan_Über_2026.csv", "csv", "CSV-Datei");
+
+        ziel!.Bezeichnung.Should().Be("Spielplan_Über_2026.csv");
+        kontext.JSInterop.Invocations["turnierverwaltung.dateiHerunterladen"].Should().BeEmpty();
+        await ziel.SchreibenAsync(new MemoryStream([1]));
+        kontext.JSInterop.Invocations["turnierverwaltung.dateiHerunterladen"].Should().ContainSingle()
+            .Which.Arguments[0].Should().Be("Spielplan_Über_2026.csv");
+    }
+
+    private static async Task<Task<DateiQuelle?>> CsvWahlOeffnen(BunitContext kontext, IRenderedComponent<MudDialogProvider> anbieter)
+    {
+        var dienst = kontext.Services.GetRequiredService<WebDialogService>();
+        Task<DateiQuelle?>? wahl = null;
+        await anbieter.InvokeAsync(() => { wahl = dienst.CsvDateiOeffnenAsync(); });
+        return wahl!;
+    }
 }
 
 /// <summary>Das echte Turnier-Repository, nur <c>HinzufuegenAsync</c> liefert die Freigabe des Tests: ein langsames

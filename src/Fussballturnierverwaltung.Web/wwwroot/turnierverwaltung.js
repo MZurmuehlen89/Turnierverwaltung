@@ -24,6 +24,19 @@
             else window.removeEventListener("beforeunload", verlassenWarnen);
         },
 
+        // Export (#807): Der Server überträgt den Inhalt als Strom, der Browser speichert ihn wie jeden Download
+        dateiHerunterladen: async (name, strom) => {
+            const url = URL.createObjectURL(new Blob([await strom.arrayBuffer()]));
+            const verweis = document.createElement("a");
+            verweis.href = url;
+            verweis.download = name;
+            document.body.appendChild(verweis);
+            verweis.click();
+            verweis.remove();
+            // erst nach dem Klick freigeben, sonst bricht der Download in manchen Browsern ab
+            setTimeout(() => URL.revokeObjectURL(url), 0);
+        },
+
         // Der per Pfeiltaste gewählte Listeneintrag (AuswahlListe.razor) rollt in den sichtbaren Bereich
         // Virtualisierte Liste (AuswahlListe): Ist die Zeile noch nicht gebaut, rollt die Liste zur berechneten Position.
         sichtbarMachen: (id, listeId, index, hoehe) => {

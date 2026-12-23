@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
+using Microsoft.JSInterop;
 using MudBlazor;
 using IDialogService = Fussballturnierverwaltung.Praesentation.Dialoge.IDialogService;
 using IMudDialogService = MudBlazor.IDialogService;
@@ -8,12 +9,12 @@ using IMudDialogService = MudBlazor.IDialogService;
 namespace Fussballturnierverwaltung.Web.Sitzung;
 
 /// <summary>Dialoge der Web-Oberfläche, einer je Sitzung (#794): Rückfrage und Bestätigung als MudDialog
-/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. CSV-Dateien folgen
-/// mit ihrem Bereich (#807) – bis dahin bietet das Menü die Seiten, die sie brauchen, nicht an.
+/// (<see cref="RueckfrageDialog"/>), mit denselben Texten wie der <c>DialogService</c> der WinUI. Dateien kommen per
+/// <see cref="DateiAuswahlDialog"/> vom Browser und gehen als Download zurück (#807).
 /// <para>Endet die Sitzung mit offenem Dialog (<see cref="SitzungsAblauf.Beendet"/>), gilt er als abgebrochen: Er
 /// verschwindet mit dem Browser-Tab, sein Ergebnis käme nie, und der wartende Befehl bliebe für immer offen.</para>
 /// <para>Bewusst nicht <c>IDisposable</c>, siehe <see cref="SitzungsDienste"/>.</para></summary>
-public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblauf sitzung) : IDialogService
+public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblauf sitzung, IJSRuntime js) : IDialogService
 {
     public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null) =>
         await FragenAsync("Ungespeicherte Änderungen", IDialogService.UngespeichertText(bereich),
@@ -72,10 +73,21 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
         return beendet == dialog.Result ? await dialog.Result ?? DialogResult.Cancel() : DialogResult.Cancel();
     }
 
-    public Task<DateiQuelle?> CsvDateiOeffnenAsync() => throw new NotSupportedException("#807");
+    public async Task<DateiQuelle?> CsvDateiOeffnenAsync() =>
+        await DateiWaehlenAsync("CSV-Datei wählen", "CsvAuswahl", ".csv", "CSV-Datei wählen") is { } daten
+            ? new DateiQuelle(() => new MemoryStream(daten, writable: false))
+            : null;
 
+    /// <summary>Im Browser gibt es keinen Speicherort zu wählen: Das Ziel steht sofort fest, der Download startet erst,
+    /// wenn der Inhalt erzeugt ist (#807).</summary>
     public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
-        => throw new NotSupportedException("#807");
+        => Task.FromResult<DateiZiel?>(new DateiZiel(vorschlagsname, inhalt => HerunterladenAsync(vorschlagsname, inhalt)));
+
+    private async Task HerunterladenAsync(string name, Stream inhalt)
+    {
+        using var referenz = new DotNetStreamReference(inhalt, leaveOpen: true);
+        await js.InvokeVoidAsync("turnierverwaltung.dateiHerunterladen", name, referenz);
+    }
 
     public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)
     {
