@@ -1,3 +1,4 @@
+@using System.Windows.Input
 @using Fussballturnierverwaltung.Application.Stammdaten
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
@@ -87,6 +88,9 @@
 
     [Parameter] public EventCallback<int> MannschaftGewaehlt { get; set; }
 
+    /// <summary>Gewählter Menüeintrag: Der Reiter führt seinen Befehl wie jeden anderen aus.</summary>
+    [Parameter] public EventCallback<ICommand?> BefehlGewaehlt { get; set; }
+
     private string KnopfId(int mannschaftId) => $"{_id}-{mannschaftId}";
 
     private void MenueOeffnen(int mannschaftId, MouseEventArgs e)
@@ -100,7 +104,7 @@
     {
         await MenueSchliessenAsync();
         Ablaufprotokoll.Bedienung(eintrag.Text);
-        eintrag.Befehl?.Execute(null);
+        await BefehlGewaehlt.InvokeAsync(eintrag.Befehl);
     }
 
     // Der Fokus geht zurück auf den Mannschaftsnamen, sonst begänne die Tastatur wieder am Seitenanfang

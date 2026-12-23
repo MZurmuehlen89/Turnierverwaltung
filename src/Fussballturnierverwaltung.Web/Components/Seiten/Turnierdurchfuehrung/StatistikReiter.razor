@@ -45,7 +45,8 @@
         }
         @if (HatTurnier && ViewModel.Tabelle is { } tabelle)
         {
-            <StatistikRangliste Tabelle="tabelle" Ziel="ViewModel" MannschaftGewaehlt="MannschaftZeigenAsync" />
+            <StatistikRangliste Tabelle="tabelle" Ziel="ViewModel" MannschaftGewaehlt="MannschaftZeigenAsync"
+                                 BefehlGewaehlt="befehl => AusfuehrenAsync(befehl)" />
         }
     </section>
 </div>
