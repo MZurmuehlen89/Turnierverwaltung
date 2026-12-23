@@ -1,0 +1,94 @@
+@inherits VmKomponente<StatistikViewModel>
+@using Fussballturnierverwaltung.Web.Components.Formular
+@inject IJSRuntime Js
+
+@* Reiter „Statistik“ (#806): links die Auswertungen (schmal als Auswahlfeld), rechts die gewählte. Alles, was darin
+   steht, liefert das StatistikViewModel, das auch die WinUI-Ansicht nutzt. *@
+<div class="statistik">
+    <section class="karte statistik-auswertungen" aria-label="Auswertungen">
+        <AuswahlListe T="StatistikAuswertung" Kennung="Statistik.Auswertungen" Bezeichnung="Auswertungen"
+                      Eintraege="ViewModel.Auswertungen" Ausgewaehlt="ViewModel.AusgewaehlteAuswertung"
+                      AusgewaehltChanged="Waehlen">
+            <EintragVorlage Context="auswertung">
+                <span class="@(auswertung.IstVerfuegbar ? "statistik-eintrag" : "statistik-eintrag statistik-gesperrt")">
+                    <span class="statistik-titel-eintrag">@auswertung.Titel</span>
+                    @if (auswertung.Hinweis is { } grund)
+                    {
+                        <small>@grund</small>
+                    }
+                </span>
+            </EintragVorlage>
+        </AuswahlListe>
+    </section>
+    <div class="statistik-wahl">
+        <AuswahlFeld T="StatistikAuswertung" Bezeichnung="Auswertung" Kennung="Statistik.Auswertungswahl"
+                     Optionen="ViewModel.Auswertungen" Text="Optionstext" Gewaehlt="ViewModel.AusgewaehlteAuswertung"
+                     GewaehltChanged="a => Waehlen(a!)" />
+    </div>
+    <section class="karte statistik-inhalt" aria-labelledby="@TITEL">
+        <h2 class="abschnitt" id="@TITEL" tabindex="-1">@ViewModel.AusgewaehlteAuswertung.Titel</h2>
+        @if (ViewModel.Fehlermeldung is { } fehler)
+        {
+            <p class="fehler-meldung statistik-fehler" role="alert" data-testid="Statistik.Fehler">@fehler</p>
+        }
+        @if (!HatTurnier)
+        {
+            <p class="hinweis mitte" data-testid="Statistik.Hinweis">Kein Turnier gewählt</p>
+        }
+        else if (ViewModel.Hinweis is { } hinweis)
+        {
+            <p class="hinweis mitte" data-testid="Statistik.Hinweis">@hinweis</p>
+        }
+        else if (Laedt)
+        {
+            <p class="hinweis mitte" data-testid="Statistik.Laedt">Lädt …</p>
+        }
+        @if (HatTurnier && ViewModel.Tabelle is { } tabelle)
+        {
+            <StatistikRangliste Tabelle="tabelle" Ziel="ViewModel" MannschaftGewaehlt="MannschaftZeigenAsync" />
+        }
+    </section>
+</div>
+
+@code {
+    private const string TITEL = "Statistik.Titel";
+    private Beobachtungsgruppe? _auswertungen;
+
+    [Parameter] public bool HatTurnier { get; set; }
+
+    // Das ViewModel selbst; die Bereiche beobachten ihre ViewModels in eigenen Komponenten.
+    protected override int Beobachtungstiefe => 1;
+
+    // Eine Rangliste hat nach dem Laden immer eine Tabelle oder einen Hinweis
+    private bool Laedt => ViewModel is
+    {
+        Tabelle: null, Fehlermeldung: null,
+        IstMannschaftsbereich: false, IstTurnierbereich: false, IstTabellenverlaufsbereich: false
+    };
+
+    // Die Liste der Auswertungen ist fest, ihre Einträge werden gesperrt und freigegeben
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _auswertungen ??= new Beobachtungsgruppe(NeuZeichnenPlanen);
+        _auswertungen.Setzen(ViewModel, () => ViewModel.Auswertungen);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _auswertungen?.Dispose();
+        base.Dispose(disposing);
+    }
+
+    private void Waehlen(StatistikAuswertung auswertung) => ViewModel.AusgewaehlteAuswertung = auswertung;
+
+    private static string Optionstext(StatistikAuswertung auswertung) =>
+        auswertung.IstVerfuegbar ? auswertung.Titel : $"{auswertung.Titel} (nicht verfügbar)";
+
+    // Mit der Tabelle verschwindet der angeklickte Name: Der Fokus geht auf die Überschrift
+    private async Task MannschaftZeigenAsync(int mannschaftId)
+    {
+        ViewModel.MannschaftsStatistikAnzeigen(mannschaftId);
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", TITEL);
+    }
+}

@@ -462,6 +462,8 @@ textarea.feld-eingabe { resize: vertical; }
 .reiter-tab:hover { background: var(--mud-palette-action-default-hover); }
 .reiter-tab:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
 .reiter-tab.aktiv { border-bottom-color: var(--mud-palette-primary); color: var(--mud-palette-primary); font-weight: 500; }
+/* Vier Reiter passen sonst nicht auf ein Handy */
+@media (max-width: 760px) { .reiter { flex-wrap: wrap; } .reiter-tab { padding: 8px 10px; } }
 
 .grossbuchstaben { text-transform: uppercase; }
 
@@ -1042,3 +1044,35 @@ legend.tor-titel { float: left; }
     background: color-mix(in srgb, var(--mud-palette-warning) 18%, var(--mud-palette-surface)); }
 .trenner-start > span, .trenner-ende > span, .trenner-beinabschnitt > span { border-color: var(--mud-palette-text-secondary);
     background: var(--mud-palette-text-secondary); color: var(--mud-palette-surface); }
+
+/* Statistik (#806): Auswertungen links, schmal als Auswahlfeld. Die Seite rollt, breite Tabellen in ihrer Karte. */
+.statistik { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.statistik-auswertungen .auswahlliste { max-height: none; }
+.statistik-wahl { display: none; }
+.statistik-eintrag { display: flex; flex-direction: column; }
+.statistik-gesperrt { opacity: .55; }
+.statistik-eintrag small { font-size: 11px; line-height: 1.3; }
+.statistik-inhalt { display: flex; flex-direction: column; gap: 8px; }
+.statistik-fehler { white-space: pre-line; }
+.statistik-tabelle { border-collapse: collapse; font-size: 13px; }
+.statistik-tabelle th { padding: 6px 8px; font-size: 11px; font-weight: 600; color: var(--mud-palette-text-secondary);
+    border-bottom: 1px solid var(--mud-palette-lines-default); white-space: nowrap; }
+.statistik-tabelle td { padding: 5px 8px; text-align: center; white-space: nowrap;
+    border-bottom: 1px solid var(--mud-palette-lines-default); }
+.statistik-tabelle .st-name { min-width: 160px; text-align: left; white-space: normal; }
+.statistik-tabelle .st-rang { font-weight: 600; color: var(--mud-palette-text-secondary); }
+.st-fett { font-weight: 700; }
+.st-knopf { cursor: pointer; }
+.st-knopf:hover { text-decoration: underline; }
+.st-form .formkaestchen + .formkaestchen { margin-left: 4px; }
+.formkaestchen { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 4px; font-size: 11px; font-weight: 600; color: #fff; }
+.formkaestchen.sieg { background: #2e7d32; }
+.formkaestchen.unentschieden { background: #6b6b6b; }
+.formkaestchen.niederlage { background: #c62828; }
+@media (max-width: 760px) {
+    .statistik { grid-template-columns: minmax(0, 1fr); }
+    .statistik-auswertungen { display: none; }
+    .statistik-wahl { display: block; }
+    .statistik-wahl .feld-eingabe { width: 100%; min-height: 44px; }
+}

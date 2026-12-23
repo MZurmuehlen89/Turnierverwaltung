@@ -1,0 +1,113 @@
+@using Fussballturnierverwaltung.Application.Stammdaten
+@using Fussballturnierverwaltung.Web.Components.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Formular
+@inject TurnierReiterAngebot Angebot
+@inject IJSRuntime Js
+
+@* Eine Rangliste des Statistik-Reiters (#806) mit Spalten, Erklärungen und Fußnote wie in WinUI. Der Mannschaftsname ist
+   ein Knopf: Klick öffnet ihre Seite, Rechtsklick oder Menütaste das Mannschaftsmenü. Verbandszeilen haben keine
+   Mannschaft und damit keine Aktion. *@
+<div class="tabellen-rahmen">
+    <table class="statistik-tabelle" data-testid="Statistik.Tabelle">
+        <thead>
+            <tr>
+                <th scope="col" title="Platz">#</th>
+                <th scope="col" class="st-name">@Tabelle.NamensTitel</th>
+                @if (Tabelle.FormBreite > 0)
+                {
+                    <th scope="col" title="Älteste links, das jüngste Spiel rechts">Letzte Spiele</th>
+                }
+                @foreach (var spalte in Tabelle.Spalten)
+                {
+                    <th scope="col" title="@spalte.Erlaeuterung" data-testid="Statistik.Spaltenkopf">@spalte.Titel</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var zeile in Tabelle.Zeilen)
+            {
+                <tr data-testid="Statistik.Zeile">
+                    <td class="st-rang">@zeile.Rang</td>
+                    <td class="st-name">
+                        <span class="spiel-team">
+                            @if (zeile.Mannschaft is { } mannschaft)
+                            {
+                                @if (MannschaftsIcon.Fuer(mannschaft) is { Length: > 0 } wappen)
+                                {
+                                    <Bild Daten="wappen" Groesse="16" />
+                                }
+                                <button type="button" class="pt-name st-knopf" id="@KnopfId(mannschaft.Id)" aria-haspopup="menu"
+                                        data-testid="Statistik.Mannschaft" @onclick="() => MannschaftGewaehlt.InvokeAsync(mannschaft.Id)"
+                                        @oncontextmenu="e => MenueOeffnen(mannschaft.Id, e)" @oncontextmenu:preventDefault>@zeile.Name</button>
+                            }
+                            else
+                            {
+                                <span data-testid="Statistik.Mannschaft">@zeile.Name</span>
+                            }
+                        </span>
+                    </td>
+                    @if (Tabelle.FormBreite > 0)
+                    {
+                        <td class="st-form">
+                            @foreach (var kaestchen in zeile.Form)
+                            {
+                                <Formkaestchen Kaestchen="kaestchen" />
+                            }
+                        </td>
+                    }
+                    @foreach (var zelle in zeile.Zellen)
+                    {
+                        <td class="@(zelle.Hervorgehoben ? "st-fett" : null)" data-testid="Statistik.Zelle">@zelle.Text</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Tabelle.Fussnote is { } fussnote)
+{
+    <p class="nebentext" data-testid="Statistik.Fussnote">@fussnote</p>
+}
+
+@if (_menue is not null)
+{
+    <KontextMenue @key="_menueNummer" Kennung="Statistik.Menue" Bezeichnung="Mannschaft" Ort="_menue"
+                  Gewaehlt="MenueGewaehltAsync" Geschlossen="MenueSchliessenAsync" />
+}
+
+@code {
+    private readonly string _id = $"statistik-{Guid.NewGuid():N}";
+    private KontextMenueOrt? _menue;
+    private int _menueNummer;
+
+    [Parameter, EditorRequired] public StatistikTabelle Tabelle { get; set; } = null!;
+
+    /// <summary>Ziel der Menüeinträge.</summary>
+    [Parameter, EditorRequired] public IMannschaftsAnzeige Ziel { get; set; } = null!;
+
+    [Parameter] public EventCallback<int> MannschaftGewaehlt { get; set; }
+
+    private string KnopfId(int mannschaftId) => $"{_id}-{mannschaftId}";
+
+    private void MenueOeffnen(int mannschaftId, MouseEventArgs e)
+    {
+        _menue = new KontextMenueOrt(SpielMenue.Mannschaft(() => mannschaftId, () => Ziel, Angebot),
+            e.ClientX, e.ClientY, KnopfId(mannschaftId));
+        _menueNummer++;
+    }
+
+    private async Task MenueGewaehltAsync(MenueEintrag eintrag)
+    {
+        await MenueSchliessenAsync();
+        Ablaufprotokoll.Bedienung(eintrag.Text);
+        eintrag.Befehl?.Execute(null);
+    }
+
+    // Der Fokus geht zurück auf den Mannschaftsnamen, sonst begänne die Tastatur wieder am Seitenanfang
+    private async Task MenueSchliessenAsync()
+    {
+        var anker = _menue?.AnkerId;
+        _menue = null;
+        if (anker is not null) await Js.InvokeVoidAsync("turnierverwaltung.fokussieren", anker);
+    }
+}

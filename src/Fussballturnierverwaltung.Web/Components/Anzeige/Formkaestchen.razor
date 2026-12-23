@@ -1,0 +1,11 @@
+@* Ein Spiel der Formreihe (#806) wie in WinUI: Sieg grün, Unentschieden grau, Niederlage rot. Der Buchstabe steht immer
+   dabei, zum Vorlesen der ausgeschriebene Ausgang. *@
+<span class="formkaestchen @Klasse" role="img" aria-label="@Name" title="@Name">@Kaestchen.Buchstabe</span>
+
+@code {
+    [Parameter, EditorRequired] public FormKaestchen Kaestchen { get; set; } = null!;
+
+    private string Name => Kaestchen.IstSieg ? "Sieg" : Kaestchen.IstUnentschieden ? "Unentschieden" : "Niederlage";
+
+    private string Klasse => Name.ToLowerInvariant();
+}
