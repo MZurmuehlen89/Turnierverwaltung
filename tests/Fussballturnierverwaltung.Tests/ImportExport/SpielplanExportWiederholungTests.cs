@@ -15,14 +15,14 @@ namespace Fussballturnierverwaltung.Tests.ImportExport;
 /// Wiederholungsspiel lässt die Felder leer.</summary>
 public sealed class SpielplanExportWiederholungTests : IDisposable
 {
-    private readonly string _csv = Path.Combine(Path.GetTempPath(), $"spielplan-{Guid.NewGuid():N}.csv");
-    private readonly string _json = Path.Combine(Path.GetTempPath(), $"turnier-{Guid.NewGuid():N}.json");
+    private readonly MemoryStream _csv = new();
+    private readonly MemoryStream _json = new();
     private readonly TurnierverwaltungDbContext _ctx = SimulationsDienste.NeuerContext();
 
     public void Dispose()
     {
-        File.Delete(_csv);
-        File.Delete(_json);
+        _csv.Dispose();
+        _json.Dispose();
         _ctx.Dispose();
     }
 
@@ -63,7 +63,7 @@ public sealed class SpielplanExportWiederholungTests : IDisposable
 
         await Service().SpielplanExportierenCsvAsync(1, _csv);
 
-        var zeilen = await File.ReadAllLinesAsync(_csv);
+        string[] zeilen = Datenstrom.Text(_csv).ReplaceLineEndings("\n").Split('\n');
         string[] kopf = zeilen[0].Split(';');
         string[] daten = zeilen[1].Split(';');
         string Wert(string spalte) => daten[Array.IndexOf(kopf, spalte)];
@@ -78,7 +78,7 @@ public sealed class SpielplanExportWiederholungTests : IDisposable
 
         await Service().TurnierExportierenJsonAsync(1, _json);
 
-        string json = await File.ReadAllTextAsync(_json);
+        string json = Datenstrom.Text(_json);
         json.Should().Contain("\"heimToreWdh\": 1").And.Contain("\"auswaertsToreWdhNV\": 0");
     }
 }

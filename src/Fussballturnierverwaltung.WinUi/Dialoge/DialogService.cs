@@ -89,17 +89,17 @@ public class DialogService : IDialogService
         return ms.ToArray();
     }
 
-    public async Task<string?> CsvDateiOeffnenAsync()
+    public async Task<DateiQuelle?> CsvDateiOeffnenAsync()
     {
         var picker = new FileOpenPicker();
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(_fenster));
         picker.FileTypeFilter.Add(".csv");
 
         var datei = await picker.PickSingleFileAsync();
-        return datei?.Path;
+        return datei is null ? null : DateiQuelle.AusPfad(datei.Path);
     }
 
-    public async Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
+    public async Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
     {
         var picker = new FileSavePicker();
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(_fenster));
@@ -108,6 +108,6 @@ public class DialogService : IDialogService
         picker.FileTypeChoices.Add(dateiTypAnzeige, [$".{erweiterungOhnePunkt}"]);
 
         var datei = await picker.PickSaveFileAsync();
-        return datei?.Path;
+        return datei is null ? null : DateiZiel.AusPfad(datei.Path);
     }
 }

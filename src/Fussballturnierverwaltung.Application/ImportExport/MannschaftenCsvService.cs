@@ -27,11 +27,11 @@ public class MannschaftenCsvService(
 
     // ── IMPORT ────────────────────────────────────────────────────────────
 
-    /// <summary>Importiert Mannschaften aus einer CSV-Datei.</summary>
+    /// <summary>Importiert Mannschaften aus einer CSV-Datei; der Strom bleibt offen.</summary>
     public async Task<ImportErgebnis> MannschaftenImportierenAsync(
-        string dateipfad, CancellationToken ct = default)
+        Stream quelle, CancellationToken ct = default)
     {
-        var datensaetze = await DatensaetzeLesenAsync(dateipfad, ct);
+        var datensaetze = await DatensaetzeLesenAsync(quelle, ct);
         var landLookup = await LandLookupLadenAsync(ct);
 
         var bilanz = new ImportBilanz();
@@ -46,12 +46,10 @@ public class MannschaftenCsvService(
     }
 
     private static async Task<IReadOnlyList<IDictionary<string, string>>> DatensaetzeLesenAsync(
-        string dateipfad, CancellationToken ct)
+        Stream quelle, CancellationToken ct)
     {
-        if (!File.Exists(dateipfad))
-            throw new FileNotFoundException($"Datei nicht gefunden: {dateipfad}");
-
-        var text = await File.ReadAllTextAsync(dateipfad, Encoding.UTF8, ct);
+        using var leser = new StreamReader(quelle, Encoding.UTF8, leaveOpen: true);
+        var text = await leser.ReadToEndAsync(ct);
         var datensaetze = ParseCsv(text);
 
         if (datensaetze.Count == 0)
@@ -165,10 +163,9 @@ public class MannschaftenCsvService(
 
     /// <summary>Exportiert alle Mannschaften als CSV.</summary>
     public async Task<int> MannschaftenExportierenCsvAsync(
-        string dateipfad, CancellationToken ct = default)
+        Stream ziel, CancellationToken ct = default)
     {
         var mannschaften = await mannschaftRepository.AlleFindenMitLandAsync(ct);
-        SicherstellenVerzeichnis(dateipfad);
 
         var sb = new StringBuilder();
         sb.AppendLine(KopfZeile(
@@ -187,8 +184,8 @@ public class MannschaftenCsvService(
                 m.Nervenstaerke.ToString()));
         }
 
-        await File.WriteAllTextAsync(dateipfad, sb.ToString(), Encoding.UTF8, ct);
-        logger.LogInformation("{Anz} Mannschaften nach '{Pfad}' exportiert.", mannschaften.Count, dateipfad);
+        await SchreibenAsync(ziel, sb.ToString(), ct);
+        logger.LogInformation("{Anz} Mannschaften exportiert.", mannschaften.Count);
         return mannschaften.Count;
     }
 }

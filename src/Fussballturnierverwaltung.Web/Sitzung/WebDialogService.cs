@@ -62,9 +62,9 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
         return beendet == dialog.Result ? await dialog.Result ?? DialogResult.Cancel() : DialogResult.Cancel();
     }
 
-    public Task<string?> CsvDateiOeffnenAsync() => throw new NotSupportedException("#807");
+    public Task<DateiQuelle?> CsvDateiOeffnenAsync() => throw new NotSupportedException("#807");
 
-    public Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
+    public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
         => throw new NotSupportedException("#807");
 
     public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)

@@ -56,8 +56,8 @@ public class NavigationServiceTests
 
         public Task<bool> BestaetigenAsync(string titel, string nachricht) => throw new NotSupportedException();
         public Task<byte[]?> BilddateiWaehlenAsync() => throw new NotSupportedException();
-        public Task<string?> CsvDateiOeffnenAsync() => throw new NotSupportedException();
-        public Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
+        public Task<DateiQuelle?> CsvDateiOeffnenAsync() => throw new NotSupportedException();
+        public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
             => throw new NotSupportedException();
         public Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel) => throw new NotSupportedException();
         public Task TurnierAuswahlAnzeigenAsync(TurnierTabKoordinator tabKoordinator) => throw new NotSupportedException();

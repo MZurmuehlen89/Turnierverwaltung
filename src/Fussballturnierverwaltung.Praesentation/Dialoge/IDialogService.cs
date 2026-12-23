@@ -31,15 +31,15 @@ public interface IDialogService
     /// oder null bei Abbruch.</summary>
     Task<byte[]?> BilddateiWaehlenAsync();
 
-    /// <summary>Öffnet den Datei-Auswahldialog für eine CSV-Datei und liefert deren vollen Pfad,
-    /// oder null bei Abbruch (#290, Import/Export).</summary>
-    Task<string?> CsvDateiOeffnenAsync();
+    /// <summary>Öffnet den Datei-Auswahldialog für eine CSV-Datei und liefert sie, oder null bei Abbruch
+    /// (#290, Import/Export).</summary>
+    Task<DateiQuelle?> CsvDateiOeffnenAsync();
 
-    /// <summary>Öffnet den Speicherort-Dialog für eine Datei mit Vorschlagsnamen und liefert den
-    /// vollen Pfad, oder null bei Abbruch (#290, Import/Export). WinUI 3 kennt anders als WPFs
-    /// SaveFileDialog kein InitialDirectory für einen beliebigen Pfad — der Nutzer landet im
-    /// Standardordner (Dokumente) und muss ggf. selbst navigieren.</summary>
-    Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige);
+    /// <summary>Liefert das Ziel für eine Datei mit Vorschlagsnamen, oder null bei Abbruch (#290, Import/Export).
+    /// WinUI fragt dafür den Speicherort ab, bevor etwas erzeugt wird; WinUI 3 kennt anders als WPFs SaveFileDialog
+    /// kein InitialDirectory für einen beliebigen Pfad — der Nutzer landet im Standardordner (Dokumente) und muss
+    /// ggf. selbst navigieren. Im Web gibt es keinen Ort: das Ziel lädt erst beim Schreiben herunter (#807).</summary>
+    Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige);
 
     /// <summary>Zeigt den „Aus Vorlage erstellen“-Dialog (#297) für das übergebene ViewModel; das Ergebnis steht danach
     /// in <see cref="AusVorlageErstellenViewModel.ErstellteInstanz"/>. Die Rückfrage vor dem Öffnen gehört dem Aufrufer:

@@ -39,10 +39,10 @@ internal sealed class DialogAttrappe : IDialogService
 
     public Task<byte[]?> BilddateiWaehlenAsync() => Task.FromResult<byte[]?>(null);
 
-    public Task<string?> CsvDateiOeffnenAsync() => Task.FromResult<string?>(null);
+    public Task<DateiQuelle?> CsvDateiOeffnenAsync() => Task.FromResult<DateiQuelle?>(null);
 
-    public Task<string?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
-        => Task.FromResult<string?>(null);
+    public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
+        => Task.FromResult<DateiZiel?>(null);
 
     public Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel) => Task.CompletedTask;
 

@@ -18,12 +18,12 @@ namespace Fussballturnierverwaltung.Tests.ImportExport;
 /// unverändert.</summary>
 public sealed class MannschaftenCsvTests : IDisposable
 {
-    private readonly string _datei = Path.Combine(Path.GetTempPath(), $"mannschaften-{Guid.NewGuid():N}.csv");
+    private readonly MemoryStream _datei = new();
     private readonly TurnierverwaltungDbContext _ctx = SimulationsDienste.NeuerContext();
 
     public void Dispose()
     {
-        File.Delete(_datei);
+        _datei.Dispose();
         _ctx.Dispose();
     }
 
@@ -34,6 +34,12 @@ public sealed class MannschaftenCsvTests : IDisposable
             mannschaftRepo, new LandRepository(_ctx),
             new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
             new ImportValidator(), NullLogger<MannschaftenCsvService>.Instance);
+    }
+
+    private async Task<ImportErgebnis> Importieren()
+    {
+        _datei.Position = 0;
+        return await Service().MannschaftenImportierenAsync(_datei);
     }
 
     private Mannschaft TeamAnlegen(Grundausrichtung grundausrichtung, Flexibilitaet flexibilitaet)
@@ -66,7 +72,7 @@ public sealed class MannschaftenCsvTests : IDisposable
         team.Flexibilitaet = Flexibilitaet.Flexibel;
         _ctx.SaveChanges();
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         ergebnis.Aktualisiert.Should().Be(1);
         var neu = await Neugeladen(team.Id);
@@ -86,12 +92,12 @@ public sealed class MannschaftenCsvTests : IDisposable
         var vorher = (team.Name, team.Kurzname, team.LandId, team.OffensivRating, team.MittelfeldRating, team.DefensivRating,
             team.Heimstaerke, team.Auswaertsstaerke);
         await Service().MannschaftenExportierenCsvAsync(_datei);
-        (await File.ReadAllTextAsync(_datei)).Should().Contain(team.Name, "die Datei enthält die Mannschaft");
+        Datenstrom.Text(_datei).Should().Contain(team.Name, "die Datei enthält die Mannschaft");
         _ctx.Mannschaften.Remove(team);
         _ctx.SaveChanges();
         (await _ctx.Mannschaften.AnyAsync(m => m.Name == "Testelf")).Should().BeFalse();
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         (ergebnis.Neu, ergebnis.Fehler).Should().Be((1, 0), "nur die gelöschte Mannschaft fehlte: " + string.Join("; ", ergebnis.FehlerMeldungen));
         ergebnis.Aktualisiert.Should().Be(1, "die vorhandene wird mit ihren eigenen Werten überschrieben");
@@ -111,11 +117,11 @@ public sealed class MannschaftenCsvTests : IDisposable
         team.Kondition = Kondition.Stark;
         _ctx.SaveChanges();
         await Service().MannschaftenExportierenCsvAsync(_datei);
-        File.ReadAllLines(_datei)[0].Should().EndWith(";Kondition;Nervenstaerke");
+        Datenstrom.Text(_datei).ReplaceLineEndings("\n").Split('\n')[0].Should().EndWith(";Kondition;Nervenstaerke");
         team.Kondition = Kondition.Schwach;
         _ctx.SaveChanges();
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         (await Neugeladen(team.Id)).Kondition.Should().Be(Kondition.Stark);
     }
@@ -126,14 +132,13 @@ public sealed class MannschaftenCsvTests : IDisposable
         var team = TeamAnlegen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal);
         team.Kondition = Kondition.Schwach;
         _ctx.SaveChanges();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke",
             "Testelf;TE;Verein;TST;81;78;76;75;65",
             "Neuelf;NE;Verein;TST;70;70;70;75;65"
         ]);
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         (await Neugeladen(team.Id)).Kondition.Should().Be(Kondition.Schwach);
         _ctx.ChangeTracker.Clear();
@@ -149,11 +154,11 @@ public sealed class MannschaftenCsvTests : IDisposable
         team.Nervenstaerke = Nervenstaerke.Stark;
         _ctx.SaveChanges();
         await Service().MannschaftenExportierenCsvAsync(_datei);
-        File.ReadAllLines(_datei)[0].Should().EndWith(";Nervenstaerke");
+        Datenstrom.Text(_datei).ReplaceLineEndings("\n").Split('\n')[0].Should().EndWith(";Nervenstaerke");
         team.Nervenstaerke = Nervenstaerke.Schwach;
         _ctx.SaveChanges();
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         (await Neugeladen(team.Id)).Nervenstaerke.Should().Be(Nervenstaerke.Stark);
     }
@@ -164,14 +169,13 @@ public sealed class MannschaftenCsvTests : IDisposable
         var team = TeamAnlegen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal);
         team.Nervenstaerke = Nervenstaerke.Schwach;
         _ctx.SaveChanges();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke",
             "Testelf;TE;Verein;TST;81;78;76;75;65",
             "Neuelf;NE;Verein;TST;70;70;70;75;65"
         ]);
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         (await Neugeladen(team.Id)).Nervenstaerke.Should().Be(Nervenstaerke.Schwach);
         _ctx.ChangeTracker.Clear();
@@ -182,13 +186,12 @@ public sealed class MannschaftenCsvTests : IDisposable
     public async Task ImportOhneSpielweiseSpalten_LaesstSieUnveraendert()
     {
         var team = TeamAnlegen(Grundausrichtung.Defensiv, Flexibilitaet.Flexibel);
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke",
             "Testelf;TE;Verein;TST;81;78;76;75;65"
         ]);
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         var neu = await Neugeladen(team.Id);
         neu.OffensivRating.Should().Be(81, "der Import hat die Mannschaft aktualisiert");
@@ -205,13 +208,12 @@ public sealed class MannschaftenCsvTests : IDisposable
         var team = TeamAnlegen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal);
         team.Wappen = _wappen;
         _ctx.SaveChanges();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke",
             "Testelf;TE;Verein;TST;81;78;76;75;65"
         ]);
 
-        await Service().MannschaftenImportierenAsync(_datei);
+        await Importieren();
 
         var neu = await Neugeladen(team.Id);
         neu.OffensivRating.Should().Be(81, "der Import hat die Mannschaft aktualisiert");

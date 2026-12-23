@@ -111,14 +111,15 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
 
     private async Task MannschaftenImportierenAsync()
     {
-        var pfad = await _dialogService.CsvDateiOeffnenAsync();
-        if (pfad is null) return;
+        var quelle = await _dialogService.CsvDateiOeffnenAsync();
+        if (quelle is null) return;
 
         ResetStatus();
         IstLadend = true;
         try
         {
-            var ergebnis = await _service.MannschaftenImportierenAsync(pfad);
+            await using var inhalt = quelle.Oeffnen();
+            var ergebnis = await _service.MannschaftenImportierenAsync(inhalt);
 
             if (ergebnis.Neu > 0 || ergebnis.Aktualisiert > 0)
             {
@@ -152,15 +153,18 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
 
     private async Task MannschaftenExportierenAsync()
     {
-        var pfad = await _dialogService.DateiSpeichernUnterAsync("Mannschaften.csv", "csv", "CSV-Datei");
-        if (pfad is null) return;
+        var ziel = await _dialogService.DateiSpeichernUnterAsync("Mannschaften.csv", "csv", "CSV-Datei");
+        if (ziel is null) return;
 
         ResetStatus();
         IstLadend = true;
         try
         {
-            int anzahl = await _service.MannschaftenExportierenCsvAsync(pfad);
-            StatusMeldung = $"{anzahl} Mannschaft(en) exportiert → {pfad}";
+            using var puffer = new MemoryStream();
+            int anzahl = await _service.MannschaftenExportierenCsvAsync(puffer);
+            puffer.Position = 0;
+            await ziel.SchreibenAsync(puffer);
+            StatusMeldung = $"{anzahl} Mannschaft(en) exportiert → {ziel.Bezeichnung}";
         }
         catch (Exception ex)
         {
@@ -179,15 +183,18 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         if (AusgewaehlteInstanz is null) return;
 
         var vorschlag = Sicher($"Spielplan_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.csv");
-        var pfad = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "csv", "CSV-Datei");
-        if (pfad is null) return;
+        var ziel = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "csv", "CSV-Datei");
+        if (ziel is null) return;
 
         ResetStatus();
         IstLadend = true;
         try
         {
-            int anzahl = await _turnierExport.SpielplanExportierenCsvAsync(AusgewaehlteInstanz.Id, pfad);
-            StatusMeldung = $"{anzahl} Spiel(e) exportiert → {pfad}";
+            using var puffer = new MemoryStream();
+            int anzahl = await _turnierExport.SpielplanExportierenCsvAsync(AusgewaehlteInstanz.Id, puffer);
+            puffer.Position = 0;
+            await ziel.SchreibenAsync(puffer);
+            StatusMeldung = $"{anzahl} Spiel(e) exportiert → {ziel.Bezeichnung}";
         }
         catch (Exception ex)
         {
@@ -206,15 +213,18 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         if (AusgewaehlteInstanz is null) return;
 
         var vorschlag = Sicher($"Turnier_{AusgewaehlteInstanz.Name}_{AusgewaehlteInstanz.SaisonOderJahr}.json");
-        var pfad = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "json", "JSON-Datei");
-        if (pfad is null) return;
+        var ziel = await _dialogService.DateiSpeichernUnterAsync(vorschlag, "json", "JSON-Datei");
+        if (ziel is null) return;
 
         ResetStatus();
         IstLadend = true;
         try
         {
-            await _turnierExport.TurnierExportierenJsonAsync(AusgewaehlteInstanz.Id, pfad);
-            StatusMeldung = $"Turnierdaten exportiert → {pfad}";
+            using var puffer = new MemoryStream();
+            await _turnierExport.TurnierExportierenJsonAsync(AusgewaehlteInstanz.Id, puffer);
+            puffer.Position = 0;
+            await ziel.SchreibenAsync(puffer);
+            StatusMeldung = $"Turnierdaten exportiert → {ziel.Bezeichnung}";
         }
         catch (Exception ex)
         {

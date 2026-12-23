@@ -20,12 +20,12 @@ namespace Fussballturnierverwaltung.Tests.ImportExport;
 /// vor dem Vergleich vereinheitlicht.</summary>
 public sealed class ImportExportAusgabeTests : IDisposable
 {
-    private readonly string _datei = Path.Combine(Path.GetTempPath(), $"ausgabe-{Guid.NewGuid():N}.tmp");
+    private readonly MemoryStream _datei = new();
     private readonly TurnierverwaltungDbContext _ctx = SimulationsDienste.NeuerContext();
 
     public void Dispose()
     {
-        File.Delete(_datei);
+        _datei.Dispose();
         _ctx.Dispose();
     }
 
@@ -43,7 +43,13 @@ public sealed class ImportExportAusgabeTests : IDisposable
 
     private static string Normal(string text) => text.Replace("\r\n", "\n");
 
-    private string Gelesen() => Normal(File.ReadAllText(_datei));
+    private string Gelesen() => Normal(Datenstrom.Text(_datei));
+
+    private async Task<ImportErgebnis> Importieren()
+    {
+        _datei.Position = 0;
+        return await Service().MannschaftenImportierenAsync(_datei);
+    }
 
     // ── Testdaten ─────────────────────────────────────────────────────────
 
@@ -186,23 +192,6 @@ public sealed class ImportExportAusgabeTests : IDisposable
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke;Grundausrichtung;Flexibilitaet;Kondition;Nervenstaerke\n");
     }
 
-    [Fact]
-    public async Task MannschaftenCsv_LegtFehlendesZielverzeichnisAn()
-    {
-        string verzeichnis = Path.Combine(Path.GetTempPath(), $"export-{Guid.NewGuid():N}", "unter");
-        string ziel = Path.Combine(verzeichnis, "m.csv");
-        try
-        {
-            await Service().MannschaftenExportierenCsvAsync(ziel);
-
-            File.Exists(ziel).Should().BeTrue();
-        }
-        finally
-        {
-            Directory.Delete(Path.GetDirectoryName(verzeichnis)!, recursive: true);
-        }
-    }
-
     // ── Ausgabe: Spielplan-CSV (K1) ───────────────────────────────────────
 
     [Fact]
@@ -229,7 +218,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
         Func<Task> aktion = () => ExportService().SpielplanExportierenCsvAsync(99, _datei);
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("Turnier 99 nicht gefunden.");
-        File.Exists(_datei).Should().BeFalse();
+        _datei.Length.Should().Be(0);
     }
 
     // ── Ausgabe: Turnier-JSON (K1) ────────────────────────────────────────
@@ -254,7 +243,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
         Func<Task> aktion = () => ExportService().TurnierExportierenJsonAsync(99, _datei);
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("Turnier 99 nicht gefunden.");
-        File.Exists(_datei).Should().BeFalse();
+        _datei.Length.Should().Be(0);
     }
 
     /// <summary>Reihenfolge und Namen der Eigenschaften gehören zur Ausgabe; „exportiertAm“ ist durch ZEIT ersetzt.</summary>
@@ -409,7 +398,8 @@ public sealed class ImportExportAusgabeTests : IDisposable
 
     // ── Kodierung (#807, K1) ──────────────────────────────────────────────
 
-    /// <summary>Excel erkennt an der UTF-8-BOM die Umlaute; sie gehört zu jeder der drei Ausgaben.</summary>
+    /// <summary>Excel erkennt an der UTF-8-BOM die Umlaute; sie gehört zu jeder der drei Ausgaben. Der Strom gehört dem
+    /// Aufrufer und bleibt offen.</summary>
     [Theory]
     [InlineData("mannschaften")]
     [InlineData("spielplan")]
@@ -426,7 +416,8 @@ public sealed class ImportExportAusgabeTests : IDisposable
         };
         await export;
 
-        (await File.ReadAllBytesAsync(_datei)).Should().StartWith(new byte[] { 0xEF, 0xBB, 0xBF });
+        _datei.ToArray().Should().StartWith(new byte[] { 0xEF, 0xBB, 0xBF });
+        _datei.CanWrite.Should().BeTrue();
     }
 
     // ── Import (K2, K3) ───────────────────────────────────────────────────
@@ -435,19 +426,11 @@ public sealed class ImportExportAusgabeTests : IDisposable
         "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating;Heimstaerke;Auswaertsstaerke;Grundausrichtung;Flexibilitaet;Kondition;Nervenstaerke";
 
     [Fact]
-    public async Task Import_DateiFehlt_WirftFileNotFound()
-    {
-        Func<Task> aktion = () => Service().MannschaftenImportierenAsync(_datei);
-
-        (await aktion.Should().ThrowAsync<FileNotFoundException>()).WithMessage($"Datei nicht gefunden: {_datei}");
-    }
-
-    [Fact]
     public async Task Import_NurKopfzeile_WirftKeineDatenzeilen()
     {
-        File.WriteAllLines(_datei, [ImportKopf]);
+        Datenstrom.Zeilen(_datei, [ImportKopf]);
 
-        Func<Task> aktion = () => Service().MannschaftenImportierenAsync(_datei);
+        Func<Task> aktion = Importieren;
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("Die Datei enthält keine Datenzeilen.");
     }
@@ -463,8 +446,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
             Wappen = [9, 9]
         });
         _ctx.SaveChanges();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             ImportKopf,
             "Neu Eins;N1;Nationalmannschaft;lan;81;82;83;84;85;Offensiv;Flexibel;Stark;Schwach",    // Zeile 2: neu
             "Vorhanden;VX;Verein;ZWE;71;72;73;74;75;;;;",                                          // Zeile 3: aktualisiert
@@ -475,7 +457,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
             "Zu Hoch;ZH;Verein;LAN;101;70;70;75;65;;;;"                                            // Zeile 7: Rating zu hoch
         ]);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         ergebnis.Neu.Should().Be(2);
         ergebnis.Aktualisiert.Should().Be(1);
@@ -518,7 +500,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
         MannschaftenAnlegen();
         await Service().MannschaftenExportierenCsvAsync(_datei);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((0, 3, 0));
         _ctx.ChangeTracker.Clear();
@@ -538,7 +520,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
         _ctx.SaveChanges();
         await Service().MannschaftenExportierenCsvAsync(_datei);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((0, 1, 0));
         _ctx.ChangeTracker.Clear();
@@ -549,14 +531,13 @@ public sealed class ImportExportAusgabeTests : IDisposable
     public async Task Import_NichtGeschlossenesAnfuehrungszeichen_WirftStattRestDerDateiZuVerschlucken()
     {
         LaenderAnlegen();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             ImportKopf,
             "Verein 5\" Zoll;VZ;Verein;LAN;70;70;70;75;65;;;;",
             "Zweite;ZW;Verein;LAN;70;70;70;75;65;;;;"
         ]);
 
-        Func<Task> aktion = () => Service().MannschaftenImportierenAsync(_datei);
+        Func<Task> aktion = Importieren;
 
         (await aktion.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*nicht geschlossen*");
     }
@@ -565,10 +546,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
     public async Task Import_CrLfOhneSchlusszeilenumbruch_LiestAlleZeilen()
     {
         LaenderAnlegen();
-        File.WriteAllText(_datei,
-            ImportKopf + "\r\nEins;E1;Verein;LAN;70;70;70;75;65;;;;\r\n\r\nZwei;Z2;Verein;LAN;70;70;70;75;65;;;;");
+        Datenstrom.Schreiben(_datei, ImportKopf + "\r\nEins;E1;Verein;LAN;70;70;70;75;65;;;;\r\n\r\nZwei;Z2;Verein;LAN;70;70;70;75;65;;;;");
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((2, 0, 0));
     }
@@ -577,9 +557,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
     public async Task Import_ZeileNurAusTrennzeichen_WirdAlsFehlerGemeldet()
     {
         LaenderAnlegen();
-        File.WriteAllLines(_datei, [ImportKopf, ";;;;;;;;;;;;", "Eins;E1;Verein;LAN;70;70;70;75;65;;;;"]);
+        Datenstrom.Zeilen(_datei, [ImportKopf, ";;;;;;;;;;;;", "Eins;E1;Verein;LAN;70;70;70;75;65;;;;"]);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         ergebnis.Neu.Should().Be(1);
         ergebnis.FehlerMeldungen.Should().Contain("Zeile 2: Pflichtfeld 'Name' fehlt oder ist leer.");
@@ -589,13 +569,12 @@ public sealed class ImportExportAusgabeTests : IDisposable
     public async Task Import_FehlendeOptionaleSpalten_NutzenDieStandardwerte()
     {
         LaenderAnlegen();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating",
             "Nur Pflicht;NP;LAN;66;67;68"
         ]);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((1, 0, 0));
         var m = await _ctx.Mannschaften.SingleAsync();
@@ -607,8 +586,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
     public async Task Import_FehlerBeimSpeichern_WirdMitZeilennummerGemeldet_DieUebrigenLaufenWeiter()
     {
         LaenderAnlegen();
-        File.WriteAllLines(_datei,
-        [
+        Datenstrom.Zeilen(_datei, [
             "Name;Kurzname;Mannschaftsart;LandFifaCode;OffensivRating;MittelfeldRating;DefensivRating",
             "Gut Eins;G1;Verein;LAN;70;70;70",
             // Der Name ist länger als die erlaubten 100 Zeichen → der MannschaftService lehnt ab
@@ -616,7 +594,7 @@ public sealed class ImportExportAusgabeTests : IDisposable
             "Gut Zwei;G2;Verein;LAN;70;70;70"
         ]);
 
-        var ergebnis = await Service().MannschaftenImportierenAsync(_datei);
+        var ergebnis = await Importieren();
 
         ergebnis.Neu.Should().Be(2);
         ergebnis.Fehler.Should().Be(1);

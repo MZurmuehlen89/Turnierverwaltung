@@ -105,11 +105,11 @@ internal static class CsvFormat
         return wert;
     }
 
-    internal static void SicherstellenVerzeichnis(string dateipfad)
+    /// <summary>Schreibt den Text als UTF-8 mit BOM (daran erkennt Excel die Umlaute); der Strom bleibt offen.</summary>
+    internal static async Task SchreibenAsync(Stream ziel, string text, CancellationToken ct)
     {
-        var verz = Path.GetDirectoryName(dateipfad);
-        if (!string.IsNullOrWhiteSpace(verz))
-            Directory.CreateDirectory(verz);
+        await using var schreiber = new StreamWriter(ziel, Encoding.UTF8, leaveOpen: true);
+        await schreiber.WriteAsync(text.AsMemory(), ct);
     }
 
     internal static string Wert(IDictionary<string, string> zeile, string feld, string standard = "")

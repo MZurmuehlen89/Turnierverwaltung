@@ -40,10 +40,9 @@ public class TurnierExportService(
 
     /// <summary>Exportiert alle Spiele eines Turniers als CSV (mit Ergebnissen).</summary>
     public async Task<int> SpielplanExportierenCsvAsync(
-        int turnierInstanzId, string dateipfad, CancellationToken ct = default)
+        int turnierInstanzId, Stream ziel, CancellationToken ct = default)
     {
         var instanz = await InstanzLadenAsync(turnierInstanzId, ct);
-        SicherstellenVerzeichnis(dateipfad);
 
         var sb = new StringBuilder();
         sb.AppendLine(KopfZeile(SpielplanSpalten));
@@ -59,8 +58,8 @@ public class TurnierExportService(
             }
         }
 
-        await File.WriteAllTextAsync(dateipfad, sb.ToString(), Encoding.UTF8, ct);
-        logger.LogInformation("{Anz} Spiele nach '{Pfad}' exportiert.", gesamt, dateipfad);
+        await SchreibenAsync(ziel, sb.ToString(), ct);
+        logger.LogInformation("{Anz} Spiele exportiert.", gesamt);
         return gesamt;
     }
 
@@ -91,10 +90,9 @@ public class TurnierExportService(
 
     /// <summary>Exportiert vollständige Turnierdaten (Runden, Spiele, Ergebnisse) als JSON.</summary>
     public async Task TurnierExportierenJsonAsync(
-        int turnierInstanzId, string dateipfad, CancellationToken ct = default)
+        int turnierInstanzId, Stream ziel, CancellationToken ct = default)
     {
         var instanz = await InstanzLadenAsync(turnierInstanzId, ct);
-        SicherstellenVerzeichnis(dateipfad);
 
         var rundenDtos = new List<object>();
         foreach (var runde in RundenGeordnet(instanz))
@@ -113,9 +111,9 @@ public class TurnierExportService(
         };
 
         var json = JsonSerializer.Serialize(export, JsonOptionen);
-        await File.WriteAllTextAsync(dateipfad, json, Encoding.UTF8, ct);
+        await SchreibenAsync(ziel, json, ct);
 
-        logger.LogInformation("Turnier '{Name}' nach '{Pfad}' exportiert.", instanz.Name, dateipfad);
+        logger.LogInformation("Turnier '{Name}' exportiert.", instanz.Name);
     }
 
     // Die anonymen Typen bleiben: benannte Typen würden Namen oder Reihenfolge der JSON-Eigenschaften verändern.
