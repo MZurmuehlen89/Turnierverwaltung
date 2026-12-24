@@ -87,6 +87,7 @@ public class LadefehlerTests
         vm.FormularAktiv.Should().BeTrue();
         vm.Fehlermeldung.Should().BeNull();
         vm.Name.Should().Be(ANDERES);
+        vm.Quoten.Offen.Should().BeTrue("das Turnier hat eine Quote");
     }
 
     private ViewModelUmgebung Umgebung(Type ausfallend) => new(dienste =>

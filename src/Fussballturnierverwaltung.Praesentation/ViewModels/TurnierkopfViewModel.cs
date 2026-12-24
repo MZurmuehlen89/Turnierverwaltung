@@ -282,7 +282,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     public async Task InstanzSetzenAsync(TurnierInstanz? instanz)
     {
         using var vorgang = _logger.Vorgang($"Turnierkopf: Turnier setzen (Instanz {instanz?.Id})");
-        var instanzGewechselt = AktuelleInstanz?.Id != instanz?.Id || IstNeuModus;
+        var instanzGewechselt = AktuelleInstanz?.Id != instanz?.Id || IstNeuModus || IstLadenGescheitert;
         AktuelleInstanz = instanz;
         BefuellenBeginnen();
         try
