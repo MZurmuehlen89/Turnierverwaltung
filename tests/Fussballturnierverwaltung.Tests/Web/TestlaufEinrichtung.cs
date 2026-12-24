@@ -4,9 +4,11 @@ using System.Runtime.CompilerServices;
 namespace Fussballturnierverwaltung.Tests.Web;
 
 /// <summary>Stellt die parallel laufenden Web-Tests auf Last ein, einmal für die ganze Testassembly (Empfehlungen von
-/// bUnit). Threadpool: Die Tests blockieren mit <c>WaitForAssertion</c> und <c>Click</c> Threads; war der Pool
-/// ausgehungert, lief die wartende Prüfung nie („Check count: 0“). Wartezeit: Die voreingestellte Sekunde reicht unter
-/// Last nicht (#823); gelingt die Prüfung, wartet niemand länger.</summary>
+/// bUnit). Threadpool (#817): Rechnende Tests belegen alle Threads der Vorgabe (einer je Kern), und bei ausgelasteter CPU
+/// legt .NET nur langsam neue an – nachgestellt stand der Pool 12 s still. Dann läuft weder die wartende Prüfung noch
+/// der Ablauf der Wartezeit; welcher zuerst einen Thread bekommt, ist Zufall („The wait condition was never checked“).
+/// Eine längere Wartezeit allein hilft dagegen nicht. Wartezeit: Die voreingestellte Sekunde reicht unter Last nicht
+/// (#823); gelingt die Prüfung, wartet niemand länger.</summary>
 internal static class TestlaufEinrichtung
 {
     [ModuleInitializer]
