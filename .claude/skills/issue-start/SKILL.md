@@ -14,9 +14,20 @@ Auslöser: der Nutzer nennt ein Issue. Reihenfolge einhalten.
    - Fehlt `## Grobplan`: erst ergänzen (mit Empfehlung), dann ansagen.
 3. **Jeder spätere Wechsel wird vorab angesagt** (Plan fertig → Sonnet; Sonnet hängt zweimal oder rote Messung → sofort Opus; Opus-Frage beantwortet → zurück zu Sonnet), immer mit Angabe, ob mit oder ohne `/clear`. Läuft die Arbeit im richtigen Modell weiter, keine Modellfrage. Das verwendete Modell kommt in den Schlusskommentar.
 4. **Sperr-/Aktualitätsprüfung:** `blocked-by` prüfen (Blocker auch dann melden, wenn er irrelevant scheint; hart vs. weich benennen); bei älteren Issues aktuellen Code gegen die Beschreibung prüfen, bei Abweichung mit dem Nutzer abstimmen. Prio-Label muss gesetzt sein, sonst nicht bearbeiten.
+   - **Bug-Issue:** zusätzlich die Erreichbarkeit prüfen (Abschnitt unten), bevor Kriterien oder Code entstehen. Steht im Issue schon `## Erreichbarkeit`, nur gegen den aktuellen Code bestätigen. Lohnt die Umsetzung danach nicht: anhalten und dem Nutzer vorlegen (schließen, parken oder trotzdem umsetzen).
 5. **Offene Dependabot-PRs** ansehen (`gh pr list --author app/dependabot`), Ablauf: Skill `dependabot-prs`.
 6. **`## Kriterien`** in den Issue-Body schreiben, **bevor** Code entsteht (K1, K2 … mit Test je Kriterium; bei `hard` zusammen mit dem Plan-Recap). Inhalt je Typ: Tabelle unten. Bei `hard` zusätzlich **Plan-Recap** vorlegen (Konzept, Schichten/Dateien, Reihenfolge) und bei sichtbarer UI-Änderung ein klickbares Mockup; erst nach Bestätigung codieren.
-7. Beim Anlegen neuer Issues: Titel-Präfix `Bug:`/`Feature:`/`Verbesserung:`, Labels Typ + Aufwand (selbst eingeschätzt) + Prio, Phase (Meilenstein, außer `prio: parked`), `## Grobplan` mit `Modell-Empfehlung`. Issue-Nummern nie raten — erst `gh issue create`.
+7. Beim Anlegen neuer Issues: Titel-Präfix `Bug:`/`Feature:`/`Verbesserung:`, Labels Typ + Aufwand (selbst eingeschätzt) + Prio, Phase (Meilenstein, außer `prio: parked`), `## Grobplan` mit `Modell-Empfehlung`. **Bug:** vor dem Anlegen die Erreichbarkeit prüfen und als `## Erreichbarkeit` in den Body schreiben; lohnt die Umsetzung nicht, erst mit dem Nutzer klären, ob überhaupt ein Issue entsteht. Issue-Nummern nie raten — erst `gh issue create`.
+
+## Erreichbarkeit eines Bugs
+
+Gilt für bestehende Bug-Issues (beim Start), neue Bug-Einträge (vor dem Anlegen) und Funde aus Review oder Messung, bevor sie behoben werden.
+
+1. **Von Hand auslösbar, per Maus und per Tastatur?** Beide Wege einzeln prüfen: Die Tastatur ist oft schneller (Pfeiltasten, Eingabetaste, Strg+S, gehaltene Taste, vorab getippte Folge).
+2. **Zeitfenster gegen Hand:** Ladezeit und Reaktionszeit der Oberfläche und die menschliche Reaktions- und Bewegungszeit einrechnen. Sagen, was gemessen und was geschätzt ist. Per Automation nachgestellt belegt keine Handbedienung.
+3. **Aufwand und Schaden:** Wie viele Zeilen, sind die Änderungen schon bekannt? Was passiert schlimmstenfalls (sichtbar und zurücknehmbar oder Datenverlust)?
+
+Umsetzen ergibt Sinn, wenn der Fehler trotz Punkt 2 erreichbar ist **oder** der Aufwand gering ist (wenige Zeilen, Änderung bekannt). Sonst entscheidet der Nutzer; bei drohendem Datenverlust das ausdrücklich dazusagen. Ergebnis in zwei bis drei Zeilen: Maus, Tastatur, Aufwand/Schaden, Empfehlung.
 
 ## Kriterien je Issue-Typ
 

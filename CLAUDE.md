@@ -107,6 +107,7 @@ the issue's `## Grobplan`; (2) the switch instruction. Then wait. Details and th
 
 - **Plan abweichend → stoppen:** Läuft die Umsetzung anders als der Grobplan (neue Erkenntnis, unerwarteter Umfang), nicht weiterbauen, sondern anhalten und den Plan neu fassen.
 - **Bugfix = Ursache belegen:** Die Ursache wird vollständig belegt (DB-Werte, Log, Repro-Test), bevor ein Fix entsteht. Keine Kandidaten-Fixes, keine temporären Workarounds.
+- **Bugs: erst Erreichbarkeit** (Maus **und** Tastatur) prüfen, beim Anlegen und beim Start – Skill `issue-start`.
 
 ## Definition of Done (#665)
 
