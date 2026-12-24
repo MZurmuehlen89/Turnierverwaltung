@@ -151,6 +151,40 @@ public class ListenwechselEditorTests
         umgebung.Dialog.Rueckfragen.Should().Be(0);
     }
 
+    /// <summary>Beim Neuladen schreibt jede ComboBox <c>null</c> zurück, sobald ihre Einträge ersetzt werden – vor der
+    /// ListView. Das offene Formular des anderen Reiters behält seine Auswahl, das unveränderte wird nicht „geändert“.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LaenderUndVerbaende_GeleerteComboBoxen_AndererReiterBehaeltSeinenStand(bool geaendert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await LaenderSeiteAsync(umgebung);
+        var laender = seite.LandEditor;
+        var verbaende = seite.VerbandEditor;
+        laender.AusgewaehltesLand = laender.Laender.Single(l => l.Name == ERSTES);
+        verbaende.AusgewaehlterVerband = verbaende.Verbaende.Single(v => v.Name == ERSTES);
+        if (geaendert) laender.Name = "Land neu";
+        var verbandId = laender.Verband!.Id;
+        verbaende.Name = "Verband neu";
+        laender.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(laender.RanglistenOptionen)) laender.Rangliste = null!;
+            if (e.PropertyName == nameof(laender.Verbaende)) laender.Verband = null;
+            if (e.PropertyName == nameof(laender.Laender)) laender.AusgewaehltesLand = null;
+        };
+
+        await verbaende.SpeichernCommand.ExecuteAsync(null);
+
+        laender.HatUngespeicherteAenderungen.Should().Be(geaendert);
+        laender.FormularAktiv.Should().Be(geaendert, "ohne Änderungen leert die Liste das Formular wie bisher");
+        if (!geaendert) return;
+        laender.Name.Should().Be("Land neu");
+        laender.Verband!.Id.Should().Be(verbandId);
+        laender.Rangliste.Should().Be(RanglistenOption.Keine);
+        laender.SpeichernCommand.CanExecute(null).Should().BeTrue();
+    }
+
     // ── Die Editoren unter einer gemeinsamen Sicht ────────────────────────────
 
     private sealed record Editor(

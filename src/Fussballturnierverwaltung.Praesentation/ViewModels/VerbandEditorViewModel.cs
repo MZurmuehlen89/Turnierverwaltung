@@ -107,8 +107,25 @@ public partial class VerbandEditorViewModel : ObservableObject
     public async Task LadenAsync(IReadOnlyList<RanglistenOption> ranglistenOptionen)
     {
         var verbaende = await _verbandService.AlleAbrufenAsync();
-        RanglistenOptionen = ranglistenOptionen;
-        Verbaende = new ObservableCollection<Verband>(verbaende.OrderBy(v => v.Name));
+        var (ranglisteId, vereinsRanglisteId) = (Rangliste?.Id, VereinsRangliste?.Id);
+        // Die ComboBoxen schreiben beim Ersetzen ihrer Einträge null zurück – das ist keine Änderung (#812)
+        _populiertGerade++;
+        try
+        {
+            RanglistenOptionen = ranglistenOptionen;
+            Verbaende = new ObservableCollection<Verband>(verbaende.OrderBy(v => v.Name));
+            // Speichern im anderen Reiter füllt ein offenes Formular nicht neu: seine Wahl wiederherstellen
+            if (FormularAktiv)
+            {
+                Rangliste = RanglistenOption.Fuer(RanglistenOptionen, ranglisteId);
+                VereinsRangliste = RanglistenOption.Fuer(RanglistenOptionen, vereinsRanglisteId);
+            }
+        }
+        finally
+        {
+            _populiertGerade--;
+        }
+        AktualisiereFehler();
     }
 
     public void MeldungVerwerfen() => Fehlermeldung = null;

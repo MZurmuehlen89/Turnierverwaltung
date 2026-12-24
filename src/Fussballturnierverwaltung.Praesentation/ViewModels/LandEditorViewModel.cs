@@ -159,9 +159,26 @@ public partial class LandEditorViewModel : ObservableObject
     public async Task LadenAsync(IReadOnlyList<Verband> verbaende, IReadOnlyList<RanglistenOption> ranglistenOptionen)
     {
         var laender = await _landService.AlleAbrufenMitVerbandAsync();
-        RanglistenOptionen = ranglistenOptionen;
-        Laender = new ObservableCollection<Land>(laender.OrderBy(l => l.Name));
-        Verbaende = verbaende;
+        var (verbandId, ranglisteId) = (Verband?.Id, Rangliste?.Id);
+        // Die ComboBoxen schreiben beim Ersetzen ihrer Einträge null zurück – das ist keine Änderung (#812)
+        _populiertGerade++;
+        try
+        {
+            RanglistenOptionen = ranglistenOptionen;
+            Laender = new ObservableCollection<Land>(laender.OrderBy(l => l.Name));
+            Verbaende = verbaende;
+            // Speichern im anderen Reiter füllt ein offenes Formular nicht neu: seine Wahl wiederherstellen
+            if (FormularAktiv)
+            {
+                Verband = Verbaende.FirstOrDefault(v => v.Id == verbandId);
+                Rangliste = RanglistenOption.Fuer(RanglistenOptionen, ranglisteId);
+            }
+        }
+        finally
+        {
+            _populiertGerade--;
+        }
+        AktualisiereFehler();
     }
 
     public void MeldungVerwerfen() => Fehlermeldung = null;

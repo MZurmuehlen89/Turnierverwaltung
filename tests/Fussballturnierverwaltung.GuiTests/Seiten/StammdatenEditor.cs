@@ -89,14 +89,16 @@ public sealed class StammdatenEditor(
     /// <summary>Wählt den Eintrag in der Liste, wie sie gerade steht, ohne zu suchen und ohne auf das Formular zu warten – bei
     /// ungespeicherten Änderungen erscheint erst die Rückfrage (#812).</summary>
     public void Anklicken(string name) =>
-        Wait.UntilFound(() => Zeile(name, e => e), Wait.DefaultTimeout, $"'{name}' in der Liste").Activate();
+        // Nur die gebauten Zeilen: ReadAllItems rollte eine lange Liste weiter, und der gefundene Eintrag wäre weggeräumt
+        Wait.UntilFound(() => Zeilen().FirstOrDefault(e => e.TextOf($"{_listenPraefix}.ListeName") == name),
+            Wait.DefaultTimeout, $"'{name}' in der Liste").Activate();
 
     /// <summary>Die Namen der ersten <paramref name="anzahl"/> Einträge, ohne die ganze Liste zu durchlaufen.</summary>
     public IReadOnlyList<string> ErsteEintraege(int anzahl) =>
-        [.. fenster.FindById($"{_listenPraefix}.Liste")
-            .FindAllDescendants(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem))
-            .Take(anzahl)
-            .Select(e => e.TextOf($"{_listenPraefix}.ListeName"))];
+        [.. Zeilen().Take(anzahl).Select(e => e.TextOf($"{_listenPraefix}.ListeName"))];
+
+    private AutomationElement[] Zeilen() => fenster.FindById($"{_listenPraefix}.Liste")
+        .FindAllDescendants(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem));
 
     /// <summary>Wartet, bis die Liste <paramref name="name"/> als gewählt zeigt, und liefert sonst den gewählten Eintrag.</summary>
     public string GewaehltAbwarten(string name)
