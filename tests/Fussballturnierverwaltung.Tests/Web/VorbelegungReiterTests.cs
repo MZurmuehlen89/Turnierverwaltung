@@ -1,9 +1,11 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Components.Seiten.Turniere;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +31,19 @@ public class VorbelegungReiterTests
         var (reiter, _) = await RendernAsync(kontext, mitRunde ? [Runde(festePaarung)] : []);
 
         reiter.Find(HINWEIS).TextContent.Should().Be(erwartet);
+    }
+
+    [Fact]
+    public async Task GescheitertesLaden_ZeigtNurDieMeldung()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen(dienste =>
+            dienste.AddScoped(_ => AusfallendeAbfrage.Als<IAuslosungRepository>()));
+
+        var (reiter, _) = await RendernAsync(kontext, [Runde(true)]);
+
+        reiter.Find("[data-testid='Vorbelegung.Fehlermeldung']").TextContent.Should().Be(AusfallendeAbfrage.MELDUNG);
+        reiter.FindAll(HINWEIS).Should().BeEmpty();
+        reiter.FindAll("[data-testid='Vorbelegung.Runden']").Should().BeEmpty();
     }
 
     [Fact]

@@ -76,13 +76,23 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     [NotifyPropertyChangedFor(nameof(ZeigtRundenBereich))]
     private bool _hatUeberhauptRunden;
 
-    public bool HatKeineRunden => !KeinTurnierGewaehlt && !HatUeberhauptRunden;
-    public bool HatKeineFestVorgegebenenRunden => !KeinTurnierGewaehlt && HatUeberhauptRunden && Runden.Count == 0;
+    /// <summary>Nach einem gescheiterten Laden ist über das Turnier nichts bekannt: Dann steht nur die Fehlermeldung da,
+    /// kein Hinweis und keine Runde (#822).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HatKeineRunden))]
+    [NotifyPropertyChangedFor(nameof(HatKeineFestVorgegebenenRunden))]
+    [NotifyPropertyChangedFor(nameof(ZeigtRundenBereich))]
+    private bool _istLadenGescheitert;
+
+    private bool HatTurnierStand => !KeinTurnierGewaehlt && !IstLadenGescheitert;
+
+    public bool HatKeineRunden => HatTurnierStand && !HatUeberhauptRunden;
+    public bool HatKeineFestVorgegebenenRunden => HatTurnierStand && HatUeberhauptRunden && Runden.Count == 0;
 
     /// <summary>Turnier gewählt, hat Runden, und mindestens eine davon ist als Vorbelegung-Kandidat
     /// sichtbar — der eigentliche Runden-/Workspace-Bereich ist dann an der Reihe (statt eines der drei
     /// Platzhalter-Hinweise oben).</summary>
-    public bool ZeigtRundenBereich => !KeinTurnierGewaehlt && !HatKeineRunden && !HatKeineFestVorgegebenenRunden;
+    public bool ZeigtRundenBereich => HatTurnierStand && !HatKeineRunden && !HatKeineFestVorgegebenenRunden;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RundeNichtEditierbarHier))]
@@ -143,17 +153,14 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         // Nur beim Wechsel: ein Neuladen desselben Turniers lässt die Anzeige stehen.
         IstLadend = instanz is not null && instanz.Id != _instanz?.Id;
         KeinTurnierGewaehlt = instanz is null;
+        IstLadenGescheitert = false;
         _rundenAuswahlOhneRueckfrage = true;
         try { AusgewaehlteRunde = null; }
         finally { _rundenAuswahlOhneRueckfrage = false; }
 
         if (instanz is null)
         {
-            _instanz = null;
-            _instanzRunden = [];
-            _teilnehmerpool = null;
-            Runden = [];
-            HatUeberhauptRunden = false;
+            TurnierstandVerwerfen();
             return;
         }
 
@@ -188,8 +195,23 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
             Runden = new ObservableCollection<RundenVorbelegungsEintrag>(
                 sichtbareRunden.Select(r => EintragErstellen(r, auslosungNachRundeId.GetValueOrDefault(r.Id))));
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex)
+        {
+            // Sonst blieben die Runden des vorigen Turniers stehen und bedienbar (#822).
+            TurnierstandVerwerfen();
+            IstLadenGescheitert = true;
+            Fehlermeldung = ex.Message;
+        }
         finally { IstLadend = false; }
+    }
+
+    private void TurnierstandVerwerfen()
+    {
+        _instanz = null;
+        _instanzRunden = [];
+        _teilnehmerpool = null;
+        Runden = [];
+        HatUeberhauptRunden = false;
     }
 
     private static RundenVorbelegungsEintrag EintragErstellen(TurnierRunde runde, Auslosung? auslosung) => new()

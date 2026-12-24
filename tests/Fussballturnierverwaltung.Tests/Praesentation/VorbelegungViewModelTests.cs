@@ -1,9 +1,12 @@
 ﻿using FluentAssertions;
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
@@ -189,6 +192,50 @@ public class VorbelegungViewModelTests
         }
         using (await vm.DbContextSchutz.BetretenAsync())
             vm.Workspace.IstLadend.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(typeof(ITurnierInstanzRepository))]
+    [InlineData(typeof(IAuslosungRepository))]
+    public async Task Turnierwechsel_MitGescheitertemLaden_ZeigtNurDieMeldung(Type ausfallend)
+    {
+        var scheitert = false;
+        using var umgebung = new ViewModelUmgebung(dienste =>
+        {
+            if (ausfallend == typeof(ITurnierInstanzRepository))
+                dienste.AddScoped(sp => AusfallendeAbfrage.Umschaltbar<ITurnierInstanzRepository>(
+                    ActivatorUtilities.CreateInstance<TurnierInstanzRepository>(sp), () => scheitert));
+            else
+                dienste.AddScoped(sp => AusfallendeAbfrage.Umschaltbar<IAuslosungRepository>(
+                    ActivatorUtilities.CreateInstance<AuslosungRepository>(sp), () => scheitert));
+        });
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        umgebung.Vorbereiten(ctx => Turnier(ctx, name: "Anderes Turnier"));
+        var anderes = umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == "Anderes Turnier");
+        var vm = umgebung.Erzeugen<VorbelegungViewModel>();
+        await vm.InstanzSetzenAsync(instanz);
+        vm.AusgewaehlteRunde = vm.Runden.Single();
+        using (await vm.DbContextSchutz.BetretenAsync())
+            vm.Workspace.Should().NotBeNull();
+        scheitert = true;
+
+        await vm.InstanzSetzenAsync(anderes);
+
+        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Runden.Should().BeEmpty();
+        vm.AusgewaehlteRunde.Should().BeNull();
+        vm.Workspace.Should().BeNull();
+        vm.RibbonZusatzGruppen.Should().BeEmpty();
+        vm.HatKeineRunden.Should().BeFalse("über das Turnier ist nichts bekannt");
+        vm.HatKeineFestVorgegebenenRunden.Should().BeFalse();
+        vm.ZeigtRundenBereich.Should().BeFalse();
+
+        scheitert = false;
+        await vm.InstanzSetzenAsync(instanz);
+
+        vm.Fehlermeldung.Should().BeNull();
+        vm.ZeigtRundenBereich.Should().BeTrue();
+        vm.Runden.Should().ContainSingle();
     }
 
     [Theory]
