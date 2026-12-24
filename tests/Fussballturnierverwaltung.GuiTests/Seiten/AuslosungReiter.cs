@@ -45,6 +45,19 @@ public sealed class AuslosungReiter(Window fenster, Hauptfenster hauptfenster)
         hauptfenster.WarteBisRuhig();
     }
 
+    /// <summary>Wählt in der Liste links die bestehende Auslosung der Runde <paramref name="runde"/> — beim Öffnen
+    /// der Seite ist keine gewählt (#784).</summary>
+    public void Waehlen(string runde)
+    {
+        var eintrag = Wait.UntilFound(
+            () => fenster.FindById("Auslosung.Liste")
+                .FindItem(e => e.DisplayedTexts().Any(t => t.StartsWith(runde, StringComparison.Ordinal))),
+            Hauptfenster.Ladezeit, $"Auslosung für '{runde}' in der Liste");
+        eintrag.Activate();
+        Wait.Until(() => Runde == runde, Hauptfenster.Ladezeit, $"Auslosung für '{runde}' angezeigt");
+        hauptfenster.WarteBisRuhig();
+    }
+
     public void RanglisteWaehlen(string rangliste)
     {
         fenster.FindById("Auslosung.Rangliste").AsComboBox().SelectItem(rangliste);

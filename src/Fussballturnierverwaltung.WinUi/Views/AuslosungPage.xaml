@@ -284,7 +284,7 @@
             <TextBlock Grid.Row="0" Text="Kein Turnier gewählt" Opacity="0.5" Margin="12"
                        Visibility="{Binding KeinTurnierGewaehlt, Converter={StaticResource BoolToVisibility}}" />
 
-            <ListView Grid.Row="1"
+            <ListView Grid.Row="1" AutomationProperties.AutomationId="Auslosung.Liste"
                       Visibility="{Binding KeinTurnierGewaehlt, Converter={StaticResource InverseBoolToVisibility}}"
                       ItemsSource="{Binding Auslosungen}"
                       SelectedItem="{Binding AusgewaehlteAuslosung, Mode=TwoWay}"
