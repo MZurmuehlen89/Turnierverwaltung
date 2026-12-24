@@ -48,8 +48,7 @@ mismatch (found in #280's manual test).
 
 **Only one `ContentDialog` can be shown at a time per `XamlRoot`** — a second `ShowAsync()` while one is
 already open throws. This blocks any WPF-Window-dialog pattern that nests a child dialog inside a parent
-dialog (found while porting the Ranglisten-Import in #285; the import was removed in #596). Two independent
-workarounds: (1) merge a parent-dialog + child-dialog pair into one ContentDialog with a list+form layout, or
+dialog (#285). Two workarounds: (1) merge a parent-dialog + child-dialog pair into one ContentDialog with a list+form layout, or
 better make it a page tab, which avoids the problem entirely; (2) replace a child dialog with an inline expanding
 form directly in the triggering row/element instead of a popup. A `ViewModel`-owned
 `ContentDialog` also has no `XamlRoot` of its own: `IDialogService` has one method per dialog
@@ -73,6 +72,7 @@ editor) and a form is populated before its ComboBoxes finish loading (log: `Sele
 to a nullable wrapper property that ignores `null` and re-raises `PropertyChanged` on a low-priority
 `DispatcherQueue` tick; option-record ComboBoxes likewise restore their value from the backing record instead of
 keeping `null` (see `RundenFormularViewModel.RundenartAuswahl`).
+A new `ItemsSource` after loading blanks the box: keep one collection (#747).
 
 **`CheckBox`/`ToggleButton`-derived controls reserve significant content space even with no `Content` set** —
 their `ButtonBase` ancestry defaults to a `MinWidth` around 120px that applies to the whole control regardless
