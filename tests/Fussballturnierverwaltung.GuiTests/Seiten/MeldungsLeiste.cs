@@ -7,9 +7,13 @@ namespace Fussballturnierverwaltung.GuiTests.Seiten;
 /// <summary>Die Meldungsleiste eines Formulars (#594): eine Kante <c>&lt;Präfix&gt;.Meldungen</c> mit Zähler, die die
 /// Meldungen <c>.Fehlermeldung</c>, <c>.Fehler</c> und <c>.Hinweis</c> aufklappt. Eingeklappt stehen die Meldungen
 /// nicht im UIA-Baum – jede Abfrage klappt die Leiste darum erst auf, sofern sie da ist (ohne Meldung fehlt sie).
+/// Gelesen wird erst, wenn die Liste alle Meldungen zeigt, die die Kante zählt: Direkt nach dem ersten Aufklappen fehlen
+/// sie im UIA-Baum noch, die Leiste läse sich dann als fehlerfrei (#834).
 /// Die Abfragen eignen sich für Warteschleifen: Aufklappen ist wiederholbar.</summary>
 public sealed class MeldungsLeiste(Window fenster, string praefix)
 {
+    private static readonly string[] _meldungsarten = ["Fehler", "Fehlermeldung", "Hinweis"];
+
     /// <summary>Die Speicher-/Statusmeldung; leer, solange keine angezeigt wird.</summary>
     public string Fehlermeldung => Aufgeklappt(() => fenster.TryFindById($"{praefix}.Fehlermeldung")?.NameOrEmpty() ?? string.Empty);
 
@@ -47,6 +51,15 @@ public sealed class MeldungsLeiste(Window fenster, string praefix)
     {
         var umschalter = fenster.TryFindById($"{praefix}.Meldungen")?.Patterns.Toggle.PatternOrDefault;
         if (umschalter?.ToggleState.Value == ToggleState.Off) umschalter.Toggle();
+        Wait.Within(ListeVollstaendig, Wait.DefaultTimeout);
         return lesen();
+    }
+
+    // Ohne Kante gibt es keine Meldung. Ihr Name zählt sonst alle: „2 Fehler“, „1 Hinweis“ oder „2 Fehler · 1 Hinweis“
+    private bool ListeVollstaendig()
+    {
+        if (fenster.TryFindById($"{praefix}.Meldungen") is not { } kante) return true;
+        int erwartet = kante.NameOrEmpty().Split(' ').Sum(teil => int.TryParse(teil, out int anzahl) ? anzahl : 0);
+        return _meldungsarten.Sum(art => fenster.FindAllById($"{praefix}.{art}").Count) >= erwartet;
     }
 }

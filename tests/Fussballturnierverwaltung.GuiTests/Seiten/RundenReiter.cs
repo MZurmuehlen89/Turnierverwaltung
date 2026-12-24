@@ -404,18 +404,12 @@ public sealed class RundenReiter(Window fenster, Hauptfenster hauptfenster)
 
     /// <summary>Die Meldungen der Live-Prüfung, sobald eine davon <paramref name="enthaelt"/> enthält – sonst die
     /// tatsächlichen.</summary>
-    public IReadOnlyList<string> FehlerAbwarten(string enthaelt)
-    {
-        Wait.Within(() => Fehler.Any(f => f.Contains(enthaelt, StringComparison.Ordinal)), Wait.DefaultTimeout);
-        return Fehler;
-    }
+    public IReadOnlyList<string> FehlerAbwarten(string enthaelt) => Wait.UntilExpected(
+        () => Fehler, ist => ist.Any(f => f.Contains(enthaelt, StringComparison.Ordinal)), Wait.DefaultTimeout);
 
     /// <summary>Wartet, bis keine Meldung mehr dasteht, und liefert die verbliebenen.</summary>
-    public IReadOnlyList<string> KeineFehlerAbwarten()
-    {
-        Wait.Within(() => Fehler.Count == 0, Wait.DefaultTimeout);
-        return Fehler;
-    }
+    public IReadOnlyList<string> KeineFehlerAbwarten() =>
+        Wait.UntilExpected(() => Fehler, ist => ist.Count == 0, Wait.DefaultTimeout);
 
     public bool SpeichernFreigabeAbwarten(bool erwartet)
     {

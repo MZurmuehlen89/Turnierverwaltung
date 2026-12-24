@@ -199,5 +199,9 @@ public sealed class RundenVonHandTests(TurnierverwaltungApp app) : IClassFixture
         runden.Rundennamen.Should().Equal(GRUPPENPHASE);
     }
 
-    public void Dispose() => app.BeiFehlschlagBelegeSichern();
+    public void Dispose()
+    {
+        app.BeiFehlschlagBelegeSichern();
+        app.Hauptfenster.Aufraeumen(); // ungespeicherte Runden eines gescheiterten Tests hielten die folgenden auf (#834)
+    }
 }

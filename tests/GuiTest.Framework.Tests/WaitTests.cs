@@ -47,6 +47,37 @@ public class WaitTests
         dauer.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
     }
 
+    // ── Erwarteter Wert (#834) ───────────────────────────────────────────
+
+    [Fact]
+    public void UntilExpected_LiefertDenWertDerDasWartenBeendet_OhneNeuZuLesen()
+    {
+        int gelesen = 0;
+
+        var ergebnis = Wait.UntilExpected(() => ++gelesen, wert => wert == 2, TimeSpan.FromSeconds(5));
+
+        ergebnis.Should().Be(2);
+        gelesen.Should().Be(2);
+    }
+
+    [Fact]
+    public void UntilExpected_NieErwartet_LiefertDenZuletztGelesenenWert()
+    {
+        int gelesen = 0;
+
+        var ergebnis = Wait.UntilExpected(() => ++gelesen, _ => false, _kurz);
+
+        ergebnis.Should().Be(gelesen).And.BePositive();
+    }
+
+    [Fact]
+    public void UntilExpected_NieLesbar_MeldetDenFehlerDesLesens()
+    {
+        var aktion = () => Wait.UntilExpected<string>(() => throw new COMException("weg"), _ => true, _kurz);
+
+        aktion.Should().Throw<COMException>();
+    }
+
     // ── UIA-Zeitüberschreitung (#741) ────────────────────────────────────
 
     [Fact]

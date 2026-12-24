@@ -56,6 +56,22 @@ public static class Wait
         }
     }
 
+    /// <summary>Reads until <paramref name="expected"/> accepts the value and returns that very value; on a timeout the
+    /// last one read, so a failing assertion shows what was there. Reading again after the wait instead could return
+    /// something else than what ended it (#834).</summary>
+    public static T UntilExpected<T>(Func<T> read, Func<T, bool> expected, TimeSpan timeout)
+    {
+        T last = default!;
+        bool hasRead = false;
+        Within(() =>
+        {
+            last = read();
+            hasRead = true;
+            return expected(last);
+        }, timeout);
+        return hasRead ? last : read();
+    }
+
     /// <summary>Waits until <paramref name="condition"/> has been true without interruption for
     /// <paramref name="stableFor"/> — for states that flicker, e.g. a busy flag between two loading steps.</summary>
     public static void UntilStable(Func<bool> condition, TimeSpan stableFor, TimeSpan timeout, string description)

@@ -33,11 +33,8 @@ public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
 
     /// <summary>Die Meldungen der Live-Prüfung im Turnierkopf, sobald sie <paramref name="erwartet"/> entsprechen
     /// (Reihenfolge egal) – sonst die tatsächlichen.</summary>
-    public IReadOnlyList<string> KopfFehlerAbwarten(params string[] erwartet)
-    {
-        Wait.Within(() => KopfFehler.Order().SequenceEqual(erwartet.Order()), Wait.DefaultTimeout);
-        return KopfFehler;
-    }
+    public IReadOnlyList<string> KopfFehlerAbwarten(params string[] erwartet) => Wait.UntilExpected(
+        () => KopfFehler, ist => ist.Order().SequenceEqual(erwartet.Order()), Wait.DefaultTimeout);
 
     private IReadOnlyList<string> KopfFehler => new MeldungsLeiste(fenster, "Turnierkopf").Fehler;
 

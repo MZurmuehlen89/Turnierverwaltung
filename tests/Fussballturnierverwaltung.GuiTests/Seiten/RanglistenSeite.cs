@@ -234,9 +234,6 @@ public sealed class RanglistenSeite(Window fenster, Hauptfenster hauptfenster)
 
     private IReadOnlyList<AutomationElement> AbschnittsFelder(string feld) => fenster.FindAllById($"Ranglisten.Abschnitt{feld}");
 
-    private static T Abwarten<T>(Func<T> lesen, Func<T, bool> erfuellt)
-    {
-        Wait.Within(() => erfuellt(lesen()), Wait.DefaultTimeout);
-        return lesen();
-    }
+    private static T Abwarten<T>(Func<T> lesen, Func<T, bool> erfuellt) =>
+        Wait.UntilExpected(lesen, erfuellt, Wait.DefaultTimeout);
 }

@@ -27,11 +27,8 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
     // tatsächlichen – ein Fehlschlag zeigt so den echten Wert statt einer Zeitüberschreitung.
 
     /// <summary>Die Meldungen der Live-Prüfung, sobald sie <paramref name="erwartet"/> entsprechen (Reihenfolge egal).</summary>
-    public IReadOnlyList<string> FehlerAbwarten(params string[] erwartet)
-    {
-        Wait.Within(() => Fehler.Order().SequenceEqual(erwartet.Order()), Wait.DefaultTimeout);
-        return Fehler;
-    }
+    public IReadOnlyList<string> FehlerAbwarten(params string[] erwartet) => Wait.UntilExpected(
+        () => Fehler, ist => ist.Order().SequenceEqual(erwartet.Order()), Wait.DefaultTimeout);
 
     public bool SpeichernFreigabeAbwarten(bool erwartet)
     {
