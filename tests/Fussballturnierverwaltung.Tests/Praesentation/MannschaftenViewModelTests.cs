@@ -136,7 +136,9 @@ public class MannschaftenViewModelTests
         var seite = await SeiteOeffnenAsync(umgebung);
         var laender = seite.LandFilterOptionen;
         var verbaende = seite.VerbandFilterOptionen;
+        using var takt = new SammelKontext();
         seite.FilterLandOption = laender.Single(o => o.Anzeige == "Deutschland");
+        takt.AllesAusfuehren();
         seite.FilterVerbandOption = verbaende.Single(o => o.Anzeige == "UEFA");
 
         await seite.AktivierenAsync(); // derselbe Ladeweg wie nach dem Speichern
@@ -145,7 +147,7 @@ public class MannschaftenViewModelTests
         seite.VerbandFilterOptionen.Should().BeSameAs(verbaende);
         laender.Should().Contain(o => ReferenceEquals(o, seite.FilterLandOption));
         verbaende.Should().Contain(o => ReferenceEquals(o, seite.FilterVerbandOption));
-        (seite.FilterLandOption!.Anzeige, seite.FilterVerbandOption!.Anzeige).Should().Be(("Deutschland", "UEFA"));
+        (seite.FilterLandOption.Anzeige, seite.FilterVerbandOption.Anzeige).Should().Be(("Deutschland", "UEFA"));
     }
 
     [Fact]

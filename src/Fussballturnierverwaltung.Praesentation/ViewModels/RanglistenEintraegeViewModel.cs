@@ -136,7 +136,7 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
         var verbandId = MannschaftVerbandFilter.Wert?.Id;
         SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
             [_allesVerband, .. verbaende.OrderBy(v => v.Name).Select(v => new VerbandFilterOption(v.Name, v))],
-            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
+            VerbandFilterOption.Gleich);
         OnPropertyChanged(nameof(VerbandFilterOptionen));
         MannschaftVerbandFilter = VerbandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == verbandId) ?? _allesVerband;
         HinzufuegbareAktualisieren();

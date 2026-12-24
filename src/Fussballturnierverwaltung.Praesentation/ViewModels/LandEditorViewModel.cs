@@ -48,8 +48,7 @@ public partial class LandEditorViewModel : ObservableObject
     private string _suchbegriff = "";
 
     // Nullable, obwohl fachlich nie "leer": Bindet eine WinUI-ComboBox TwoWay an diese Property, setzt sie
-    // SelectedItem beim Austausch der ItemsSource (VerbandFilterOptionen ändert sich mit Verbaende-Reload)
-    // kurzzeitig auf null zurück, bevor sie den passenden Eintrag wiederfindet — die On...Changed-Hooks
+    // SelectedItem auf null, sobald der gewählte Eintrag aus den Optionen verschwindet — die On...Changed-Hooks
     // unten fangen das ab und stellen sofort die "Alle"-Sentinel wieder her (Fund aus #281-Test).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LaenderGefiltert))]
@@ -185,7 +184,7 @@ public partial class LandEditorViewModel : ObservableObject
         var verbandId = FilterVerbandOption?.Wert?.Id;
         SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
             [AllesVerband, .. Verbaende.Select(v => new VerbandFilterOption(v.Name, v))],
-            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
+            VerbandFilterOption.Gleich);
         FilterVerbandOption = VerbandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == verbandId) ?? AllesVerband;
         OnPropertyChanged(nameof(VerbandFilterOptionen));
     }

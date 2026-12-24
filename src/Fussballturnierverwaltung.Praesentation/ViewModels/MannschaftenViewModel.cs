@@ -21,7 +21,12 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 // Wrapper-Records vermeiden, dass eine "Alle"-Option als null-Item in der ItemsSource landet.
 // SelectedItem ist immer ein nicht-null-Objekt; Wert==null bedeutet "Alle".
 public record LandFilterOption(string Anzeige, Land? Wert);
-public record VerbandFilterOption(string Anzeige, Verband? Wert);
+public record VerbandFilterOption(string Anzeige, Verband? Wert)
+{
+    /// <summary>Ob beide denselben Eintrag meinen, auch wenn die Stammdaten neu geladen sind (#838).</summary>
+    public static bool Gleich(VerbandFilterOption alt, VerbandFilterOption neu) =>
+        alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id;
+}
 public record ArtFilterOption(string Anzeige, Mannschaftsart? Wert);
 
 public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IHatBereichsbild
@@ -103,9 +108,8 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
 
     // ── Filter ───────────────────────────────────────────────────────────────
     // Nullable, obwohl fachlich nie "leer": Bindet ein WinUI-ComboBox TwoWay an diese Property,
-    // setzt sie SelectedItem beim Austausch der ItemsSource (Laender/Verbaende-Reload) kurzzeitig
-    // auf null zurück, bevor sie den passenden Eintrag wiederfindet — die On...Changed-Hooks unten
-    // fangen das ab und stellen sofort die "Alle"-Sentinel wieder her.
+    // setzt sie SelectedItem auf null, sobald der gewählte Eintrag aus den Optionen verschwindet —
+    // die On...Changed-Hooks unten fangen das ab und stellen sofort die "Alle"-Sentinel wieder her.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MannschaftenGefiltert))]
     private LandFilterOption? _filterLandOption = AllesLand;
@@ -230,7 +234,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
             [AllesVerband, .. Verbaende.Where(v => land is null || v.Id == land.VerbandId)
                 .Select(v => new VerbandFilterOption(v.Name, v))],
-            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
+            VerbandFilterOption.Gleich);
         OnPropertyChanged(nameof(VerbandFilterOptionen));
     }
 
