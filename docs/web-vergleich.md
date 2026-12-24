@@ -16,7 +16,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Rahmen | Hintergrundbild je Bereich (#269), Spielfeld-Zeichnung im Menü, App-Symbol | gleich, das App-Symbol steht im Browser-Tab | `StartUndMenueTests` |
 | Rahmen | Dunkles Design | Knopf „Dunkel“/„Hell“, je Browser gemerkt | bUnit `BrowserThemeSpeicherTests` |
 | Rahmen | Ladeanzeige, Fehlermeldungen | gleich | bUnit `BefehlsausfuehrungTests`, `SitzungsAblaufTests` |
-| Rahmen | Rückfrage bei ungespeicherten Änderungen (Menü, Schließen) | Dialog beim Menüwechsel, Browser-Rückfrage bei Neuladen und Zurück | `UngespeichertTests`, `UngespeicherteRundenTests` |
+| Rahmen | Rückfrage bei ungespeicherten Änderungen (Menü, Listenwechsel, „Neu“, Schließen) | Dialog beim Menüwechsel, Listenwechsel und „Neu“, Browser-Rückfrage bei Neuladen und Zurück | `UngespeichertTests`, `UngespeicherteRundenTests`, `ListenwechselEditorTests`, `RegelwerkeSeiteTests` |
 | Stammdaten | Mannschaften: Filter, anlegen, bearbeiten, löschen, Wappen, Spielweise | gleich, Wappen per Dateiauswahl des Browsers | `MannschaftenTests` |
 | Stammdaten | Länder & Verbände | gleich | `LaenderUndVerbaendeTests` |
 | Stammdaten | Regelwerke | gleich | `RegelwerkeTests` |

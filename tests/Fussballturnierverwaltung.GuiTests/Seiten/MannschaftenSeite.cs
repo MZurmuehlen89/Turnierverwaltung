@@ -13,6 +13,8 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
 {
     private const string LOESCHDIALOG = "Mannschaft löschen";
 
+    public StammdatenEditor Editor => new(fenster, hauptfenster, "Mannschaften", LOESCHDIALOG);
+
     public string Name => Wert("Mannschaften.Name");
     public string Kurzname => Wert("Mannschaften.Kurzname");
 

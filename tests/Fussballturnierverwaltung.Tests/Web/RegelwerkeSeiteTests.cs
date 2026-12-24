@@ -7,6 +7,7 @@ using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Components.Seiten;
 using Fussballturnierverwaltung.Web.Components.Shell;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 
 namespace Fussballturnierverwaltung.Tests.Web;
 
@@ -92,6 +93,23 @@ public class RegelwerkeSeiteTests
         await rahmen.AusloesenAsync("[data-testid='Navigation.Regelwerke']", e => e.Click());
 
         rahmen.WaitForAssertion(() => rahmen.FindComponents<RegelwerkeSeite>().Should().ContainSingle());
+    }
+
+    /// <summary>Nach „Abbrechen“ steht die Auswahl der Liste wieder auf dem alten Eintrag (#812 K4).</summary>
+    [Fact]
+    public async Task ListenwechselMitAenderungen_Abbrechen_SetztDieListeZurueck()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var dialoge = kontext.Render<MudDialogProvider>();
+        var (seite, vm) = await RendernAsync(kontext, "Alpha", "Beta");
+        await seite.AusloesenAsync(ERSTER_EINTRAG, e => e.Click());
+        await seite.AusloesenAsync(NAME, e => e.Input("Geändert"));
+
+        await seite.AusloesenAsync(LISTE, e => e.KeyDown("ArrowDown"));
+        await dialoge.AusloesenAsync("[data-testid='Dialog.Schliessen']", e => e.Click());
+
+        Gewaehlt(seite, vm).Should().Be("Alpha");
+        seite.Find(NAME).GetAttribute("value").Should().Be("Geändert");
     }
 
     private static async Task<(IRenderedComponent<RegelwerkeSeite> Seite, RegelwerkeViewModel ViewModel)> RendernAsync(

@@ -91,6 +91,13 @@ public sealed class StammdatenEditor(
     public void Anklicken(string name) =>
         Wait.UntilFound(() => Zeile(name, e => e), Wait.DefaultTimeout, $"'{name}' in der Liste").Activate();
 
+    /// <summary>Die Namen der ersten <paramref name="anzahl"/> Einträge, ohne die ganze Liste zu durchlaufen.</summary>
+    public IReadOnlyList<string> ErsteEintraege(int anzahl) =>
+        [.. fenster.FindById($"{_listenPraefix}.Liste")
+            .FindAllDescendants(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem))
+            .Take(anzahl)
+            .Select(e => e.TextOf($"{_listenPraefix}.ListeName"))];
+
     /// <summary>Wartet, bis die Liste <paramref name="name"/> als gewählt zeigt, und liefert sonst den gewählten Eintrag.</summary>
     public string GewaehltAbwarten(string name)
     {

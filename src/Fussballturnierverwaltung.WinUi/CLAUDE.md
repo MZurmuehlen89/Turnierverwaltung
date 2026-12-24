@@ -17,11 +17,11 @@ selector, declare the `DataTemplate` as a resource in `MainWindow.xaml`, and wir
 `{StaticResource ...}` on `ViewModelTemplateSelector` in `MainWindow.xaml` — omitting this compiles fine and
 navigates without error, but the content area silently stays blank.
 
-**`IDialogService`** replaces WPF's `MessageBox.Show` (not available in WinUI 3). It holds the `XamlRoot` set
-by `MainWindow` at startup and shows a `ContentDialog` — `NavigationService.DarfWegnavigierenAsync` depends on
-it instead of calling a static dialog API directly. Page „Turniere“ (#820): `UngespeicherteReiter` asks for all tabs at
-once, `NavigationService` only saves the active one; add every new form tab there. A ListView empties its selection on reload
-and filtering – `TurnierTabKoordinator` handles that (#336, #816).
+**`IDialogService`** replaces WPF's `MessageBox.Show`: it holds the `XamlRoot` set by `MainWindow` and shows a
+`ContentDialog`; `NavigationService` asks through it, never through a static one. Page „Turniere“ (#820):
+`UngespeicherteReiter` asks for all tabs at once, `NavigationService` only saves the active one; add every new form tab
+there. A ListView empties its selection on reload and filtering: handled by `TurnierTabKoordinator` (#336, #816) and in
+Stammdaten editors by `AuswahlWechsel<T>` (asks before switching; save uses `Gezeigt`, not the selection; #812).
 
 **`[ObservableProperty]` stays on `_camelCase` private fields, not partial properties**, even though
 CommunityToolkit.Mvvm 8.4 recommends partial properties for WinRT/AOT scenarios (warning `MVVMTK0045`): in this
