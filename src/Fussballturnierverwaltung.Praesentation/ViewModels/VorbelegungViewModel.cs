@@ -170,8 +170,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
             _instanz = await _instanzService.FindenNachIdMitRundenAsync(instanz.Id);
             if (_instanz is null)
             {
-                Runden = [];
-                HatUeberhauptRunden = false;
+                TurnierstandVerwerfen();
                 return;
             }
 
