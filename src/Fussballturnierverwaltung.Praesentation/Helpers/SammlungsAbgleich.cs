@@ -93,6 +93,13 @@ internal static class SammlungsAbgleich
         TeilfolgeAbgleichen(ziel, alle.Where(enthalten.Contains).ToList());
     }
 
+    /// <summary>Optionen eines Auswahlfilters (#838): wie <see cref="TeilfolgeAbgleichen"/>, für jeden
+    /// <paramref name="gleich"/>en Eintrag bleibt aber die vorhandene Instanz stehen — neu geladene Stammdaten liefern neue
+    /// Instanzen, und die ComboBox behielte ihre Wahl sonst nicht.</summary>
+    public static void OptionenAbgleichen<T>(ObservableCollection<T> ziel, IEnumerable<T> soll, Func<T, T, bool> gleich)
+        where T : class =>
+        TeilfolgeAbgleichen(ziel, soll.Select(neu => ziel.FirstOrDefault(alt => gleich(alt, neu)) ?? neu).ToList());
+
     /// <summary>Verschiebt einen Listenabgleich auf den nächsten Dispatcher-Tick statt ihn synchron aus einem
     /// ComboBox-Change-Handler heraus auszuführen. Fund #335: Wird die ItemsSource der EINEN ComboBox verändert,
     /// während der native WinUI-XAML-Kern noch mitten in der Verarbeitung des SelectionChanged der ANDEREN

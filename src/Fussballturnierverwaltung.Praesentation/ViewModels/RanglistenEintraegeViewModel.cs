@@ -105,7 +105,8 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
         OberflaechenTakt.Einreihen(() => OnPropertyChanged(nameof(MannschaftVerbandFilterAuswahl)), imLeerlauf: true);
 
     // Kanonische Options-Instanzen: die ComboBox gleicht SelectedItem per Referenz ab (#347).
-    public IReadOnlyList<VerbandFilterOption> VerbandFilterOptionen { get; private set; } = [_allesVerband];
+    // Die Liste bleibt dieselbe: eine neu zugewiesene nimmt der ComboBox die Anzeige (#838).
+    public ObservableCollection<VerbandFilterOption> VerbandFilterOptionen { get; } = [_allesVerband];
 
     partial void OnMannschaftVerbandFilterChanged(VerbandFilterOption value) => HinzufuegbareAktualisieren();
 
@@ -132,10 +133,12 @@ public partial class RanglistenEintraegeViewModel : ObservableObject
     {
         _alleMannschaften = [.. mannschaften.Select(AuswahlObjekt.Aus)];
         _alleLaender = [.. laender.Select(AuswahlObjekt.Aus)];
-        VerbandFilterOptionen = [_allesVerband, .. verbaende.OrderBy(v => v.Name).Select(v => new VerbandFilterOption(v.Name, v))];
+        var verbandId = MannschaftVerbandFilter.Wert?.Id;
+        SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
+            [_allesVerband, .. verbaende.OrderBy(v => v.Name).Select(v => new VerbandFilterOption(v.Name, v))],
+            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
         OnPropertyChanged(nameof(VerbandFilterOptionen));
-        MannschaftVerbandFilter = VerbandFilterOptionen
-            .FirstOrDefault(o => o.Wert?.Id == MannschaftVerbandFilter.Wert?.Id) ?? _allesVerband;
+        MannschaftVerbandFilter = VerbandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == verbandId) ?? _allesVerband;
         HinzufuegbareAktualisieren();
     }
 

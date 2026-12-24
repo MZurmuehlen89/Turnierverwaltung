@@ -48,6 +48,9 @@ public sealed class RanglistenSeite(Window fenster, Hauptfenster hauptfenster)
             $"'{mannschaft}' in der Rangliste");
     }
 
+    /// <summary>Der Verbandsfilter beim Hinzufügen; er steht erst mit dem Editor da.</summary>
+    public string VerbandFilter => fenster.AuswahlAnzeigeVon("Ranglisten.VerbandFilter");
+
     // ── Art (#729) ────────────────────────────────────────────────────────────
 
     /// <summary>Die gewählte Art („Mannschaften“ oder „Länder“).</summary>

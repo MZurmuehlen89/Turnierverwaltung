@@ -18,6 +18,10 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
     public string Name => Wert("Mannschaften.Name");
     public string Kurzname => Wert("Mannschaften.Kurzname");
 
+    public string LandFilter => fenster.AuswahlAnzeigeVon("Mannschaften.LandFilter");
+
+    public string VerbandFilter => fenster.AuswahlAnzeigeVon("Mannschaften.VerbandFilter");
+
     // Meldungen und Speichern-Freigabe folgen einer Eingabe nicht sofort (UIA-Baum und CanExecute ziehen über
     // Ereignisse nach). Die …Abwarten-Methoden warten darum bis zum erwarteten Zustand und liefern dann den
     // tatsächlichen – ein Fehlschlag zeigt so den echten Wert statt einer Zeitüberschreitung.

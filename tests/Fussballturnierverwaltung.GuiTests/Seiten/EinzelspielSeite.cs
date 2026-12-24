@@ -39,9 +39,9 @@ public sealed class EinzelspielSeite(Window fenster)
     }
 
     /// <summary>Was der Verband-Filter neben dem Suchfeld anzeigt (#747); leer, wenn er nichts anzeigt.</summary>
-    public string HeimVerband => Anzeige("Einzelspiel.HeimVerband");
+    public string HeimVerband => fenster.AuswahlAnzeigeVon("Einzelspiel.HeimVerband");
 
-    public string AuswaertsVerband => Anzeige("Einzelspiel.AuswaertsVerband");
+    public string AuswaertsVerband => fenster.AuswahlAnzeigeVon("Einzelspiel.AuswaertsVerband");
 
     public void HeimVerbandWaehlen(string verband) =>
         fenster.FindById("Einzelspiel.HeimVerband").AsComboBox().SelectItem(verband);
@@ -64,9 +64,6 @@ public sealed class EinzelspielSeite(Window fenster)
             suche.SetValue(string.Empty);
         }
     }
-
-    private string Anzeige(string id) =>
-        fenster.FindById(id).AsComboBox().SelectedItem is { } eintrag ? string.Join(" | ", eintrag.DisplayedTexts()) : string.Empty;
 
     public void RegelwerkWaehlen(string regelwerk) =>
         fenster.FindById("Einzelspiel.Regelwerk").AsComboBox().SelectItem(regelwerk);

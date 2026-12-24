@@ -128,6 +128,51 @@ public class MannschaftenViewModelTests
         seite.Kurzname.Should().Be("VFL", "das Formular zeigt, was gespeichert wurde");
     }
 
+    // #838: Eine neu zugewiesene Liste nähme der ComboBox die Anzeige.
+    [Fact]
+    public async Task Neuladen_ErhaeltFilterwahlUndOptionslisten()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung);
+        var laender = seite.LandFilterOptionen;
+        var verbaende = seite.VerbandFilterOptionen;
+        seite.FilterLandOption = laender.Single(o => o.Anzeige == "Deutschland");
+        seite.FilterVerbandOption = verbaende.Single(o => o.Anzeige == "UEFA");
+
+        await seite.AktivierenAsync(); // derselbe Ladeweg wie nach dem Speichern
+
+        seite.LandFilterOptionen.Should().BeSameAs(laender);
+        seite.VerbandFilterOptionen.Should().BeSameAs(verbaende);
+        laender.Should().Contain(o => ReferenceEquals(o, seite.FilterLandOption));
+        verbaende.Should().Contain(o => ReferenceEquals(o, seite.FilterVerbandOption));
+        (seite.FilterLandOption!.Anzeige, seite.FilterVerbandOption!.Anzeige).Should().Be(("Deutschland", "UEFA"));
+    }
+
+    [Fact]
+    public async Task Landfilter_BietetNurDessenVerband_UndSetztDenVerbandfilterZurueck()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx => ctx.Verbaende.Add(new Verband { Name = "CAF", Kurzname = "CAF" }));
+        umgebung.Vorbereiten(ctx => ctx.Laender.Add(new Land
+        {
+            Name = "Ghana", Kurzname = "GH", FifaCode = "GHA", Verband = ctx.Verbaende.Single()
+        }));
+        var seite = await SeiteOeffnenAsync(umgebung);
+        using var takt = new SammelKontext();
+        seite.FilterVerbandOption = seite.VerbandFilterOptionen.Single(o => o.Anzeige == "CAF");
+
+        seite.FilterLandOption = seite.LandFilterOptionen.Single(o => o.Anzeige == "Deutschland");
+        takt.AllesAusfuehren();
+
+        seite.VerbandFilterOptionen.Select(o => o.Anzeige).Should().Equal("— Alle —", "UEFA");
+        seite.FilterVerbandOption!.Anzeige.Should().Be("— Alle —");
+
+        seite.FilterZuruecksetzenCommand.Execute(null);
+        takt.AllesAusfuehren();
+
+        seite.VerbandFilterOptionen.Select(o => o.Anzeige).Should().Equal("— Alle —", "CAF", "UEFA");
+    }
+
     private static async Task<MannschaftenViewModel> SeiteOeffnenAsync(ViewModelUmgebung umgebung)
     {
         umgebung.Vorbereiten(ctx =>

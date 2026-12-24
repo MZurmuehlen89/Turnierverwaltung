@@ -101,14 +101,14 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                         <TextBlock Text="Land" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
-                        <ComboBox ItemsSource="{Binding LandFilterOptionen}"
+                        <ComboBox AutomationProperties.AutomationId="Mannschaften.LandFilter" ItemsSource="{Binding LandFilterOptionen}"
                                   SelectedItem="{Binding FilterLandOption, Mode=TwoWay}"
                                   DisplayMemberPath="Anzeige" Width="130" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                         <TextBlock Text="Verband" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
-                        <ComboBox ItemsSource="{Binding VerbandFilterOptionen}"
+                        <ComboBox AutomationProperties.AutomationId="Mannschaften.VerbandFilter" ItemsSource="{Binding VerbandFilterOptionen}"
                                   SelectedItem="{Binding FilterVerbandOption, Mode=TwoWay}"
                                   DisplayMemberPath="Anzeige" Width="130" />
                     </StackPanel>

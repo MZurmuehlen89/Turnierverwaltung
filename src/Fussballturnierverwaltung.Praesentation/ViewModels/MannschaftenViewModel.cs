@@ -108,7 +108,6 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     // fangen das ab und stellen sofort die "Alle"-Sentinel wieder her.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MannschaftenGefiltert))]
-    [NotifyPropertyChangedFor(nameof(VerbandFilterOptionen))]
     private LandFilterOption? _filterLandOption = AllesLand;
 
     [ObservableProperty]
@@ -124,35 +123,15 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     private int _filterMinRating;
 
     // ── Dropdown-Daten ────────────────────────────────────────────────────────
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LandFilterOptionen))]
-    [NotifyPropertyChangedFor(nameof(VerbandFilterOptionen))]
-    private ObservableCollection<Land> _laender = [];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VerbandFilterOptionen))]
-    private ObservableCollection<Verband> _verbaende = [];
+    [ObservableProperty] private ObservableCollection<Land> _laender = [];
+    [ObservableProperty] private ObservableCollection<Verband> _verbaende = [];
 
     // ── Berechnete Eigenschaften ──────────────────────────────────────────────
     public decimal GesamtRating => Math.Round((OffensivRating + MittelfeldRating + DefensivRating) / 3m, 1);
 
-    public List<LandFilterOption> LandFilterOptionen =>
-        [AllesLand, ..Laender.Select(l => new LandFilterOption(l.Name, l))];
-
-    public List<VerbandFilterOption> VerbandFilterOptionen
-    {
-        get
-        {
-            if (FilterLandOption?.Wert != null)
-            {
-                var verband = Verbaende.FirstOrDefault(v => v.Id == FilterLandOption.Wert.VerbandId);
-                return verband != null
-                    ? [AllesVerband, new VerbandFilterOption(verband.Name, verband)]
-                    : [AllesVerband];
-            }
-            return [AllesVerband, ..Verbaende.Select(v => new VerbandFilterOption(v.Name, v))];
-        }
-    }
+    // #838: Beide Listen bleiben dieselben und werden nur angeglichen – eine neu zugewiesene nimmt der ComboBox die Anzeige.
+    public ObservableCollection<LandFilterOption> LandFilterOptionen { get; } = [AllesLand];
+    public ObservableCollection<VerbandFilterOption> VerbandFilterOptionen { get; } = [AllesVerband];
 
     public List<ArtFilterOption> ArtFilterOptionen =>
         [AllesArt, ..Enum.GetValues<Mannschaftsart>().Select(a => new ArtFilterOption(a.ToString(), a))];
@@ -224,11 +203,35 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
                 laender.Select(l => l.Verband)
                        .DistinctBy(v => v.Id)
                        .OrderBy(v => v.Name));
+            FilterOptionenAngleichen();
         }
         finally
         {
             IstLadend = false;
         }
+    }
+
+    /// <summary>Nach dem Laden: die Optionen nachziehen und die Wahl beider Filter halten, soweit es sie noch gibt.</summary>
+    private void FilterOptionenAngleichen()
+    {
+        var (landId, verbandId) = (FilterLandOption?.Wert?.Id, FilterVerbandOption?.Wert?.Id);
+        SammlungsAbgleich.OptionenAbgleichen(LandFilterOptionen,
+            [AllesLand, .. Laender.Select(l => new LandFilterOption(l.Name, l))],
+            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id && alt.Wert?.VerbandId == neu.Wert?.VerbandId);
+        FilterLandOption = LandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == landId) ?? AllesLand;
+        VerbandFilterOptionenAngleichen();
+        FilterVerbandOption = VerbandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == verbandId) ?? AllesVerband;
+    }
+
+    /// <summary>Mit gewähltem Land nur dessen Verband, sonst alle.</summary>
+    private void VerbandFilterOptionenAngleichen()
+    {
+        var land = FilterLandOption?.Wert;
+        SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
+            [AllesVerband, .. Verbaende.Where(v => land is null || v.Id == land.VerbandId)
+                .Select(v => new VerbandFilterOption(v.Name, v))],
+            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
+        OnPropertyChanged(nameof(VerbandFilterOptionen));
     }
 
     // Wenn Land-Filter ändert: Verband-Filter zurücksetzen, da sich Verband-Liste ändert.
@@ -237,6 +240,9 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     {
         if (value is null) { FilterLandOption = AllesLand; return; }
         FilterVerbandOption = AllesVerband;
+        // Erst nach dem laufenden SelectionChanged umbauen: die Liste einer anderen ComboBox daraus zu ändern, ließ
+        // WinUI abstürzen (#335)
+        SammlungsAbgleich.Verzoegert(VerbandFilterOptionenAngleichen);
     }
 
     partial void OnFilterVerbandOptionChanged(VerbandFilterOption? value)

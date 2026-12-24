@@ -192,7 +192,7 @@
                         <views:MannschaftsAuswahlBox DataContext="{Binding Hinzufuegen}"
                                                      SuchfeldAutomationId="Ranglisten.Hinzufuegen"
                                                      PlaceholderText="{Binding HinzufuegenPlatzhalter}" />
-                        <ComboBox Grid.Column="2" ItemsSource="{Binding VerbandFilterOptionen}"
+                        <ComboBox Grid.Column="2" AutomationProperties.AutomationId="Ranglisten.VerbandFilter" ItemsSource="{Binding VerbandFilterOptionen}"
                                   SelectedItem="{Binding MannschaftVerbandFilterAuswahl, Mode=TwoWay}"
                                   DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch"
                                   ToolTipService.ToolTip="Auswahl zum Hinzufügen auf einen Verband beschränken" />

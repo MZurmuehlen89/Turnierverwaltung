@@ -96,6 +96,29 @@ public class RanglistenEintraegeViewModelTests
         return liste;
     }
 
+    // #838: Die Stammdaten werden nach jedem Speichern neu gesetzt.
+    [Fact]
+    public void StammdatenSetzen_ErhaeltVerbandwahlInDerselbenListe()
+    {
+        var liste = new RanglistenEintraegeViewModel();
+        var optionen = liste.VerbandFilterOptionen;
+        var caf = new Verband { Id = 1, Name = "CAF", Kurzname = "CAF" };
+        var uefa = new Verband { Id = 2, Name = "UEFA", Kurzname = "UEFA" };
+        liste.StammdatenSetzen([], [], [uefa, caf]);
+        var gewaehlt = optionen.Single(o => o.Anzeige == "UEFA");
+        liste.MannschaftVerbandFilterAuswahl = gewaehlt;
+
+        liste.StammdatenSetzen([], [], [caf, uefa]);
+
+        liste.VerbandFilterOptionen.Should().BeSameAs(optionen);
+        liste.MannschaftVerbandFilterAuswahl.Should().BeSameAs(gewaehlt);
+
+        liste.StammdatenSetzen([], [], [caf]);
+
+        optionen.Select(o => o.Anzeige).Should().Equal("— Alle —", "CAF");
+        liste.MannschaftVerbandFilterAuswahl.Should().BeSameAs(optionen[0]);
+    }
+
     private static void Markieren(RanglistenEintraegeViewModel liste, params string[] namen) =>
         liste.MarkierungSetzen(liste.Eintraege.Where(e => namen.Contains(e.Name)));
 

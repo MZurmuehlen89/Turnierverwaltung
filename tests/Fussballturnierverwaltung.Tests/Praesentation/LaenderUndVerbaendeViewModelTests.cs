@@ -62,6 +62,32 @@ public class LaenderUndVerbaendeViewModelTests
         (await umgebung.Kontext.Verbaende.CountAsync()).Should().Be(1);
     }
 
+    // #838: Umbenennen und Löschen im Reiter Verbände laden die Länder neu, während deren Filter gewählt ist.
+    [Fact]
+    public async Task Verbandfilter_BleibtBeimUmbenennenGewaehlt_UndFaelltBeimLoeschenAufAlle()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteOeffnenAsync(umgebung);
+        var laender = seite.LandEditor;
+        var verbaende = seite.VerbandEditor;
+        var optionen = laender.VerbandFilterOptionen;
+        laender.FilterVerbandOption = optionen.Single(o => o.Anzeige == VERBAND);
+        verbaende.AusgewaehlterVerband = verbaende.Verbaende.Single();
+        verbaende.Name = "Europa-Verband";
+
+        await verbaende.SpeichernCommand.ExecuteAsync(null);
+
+        laender.VerbandFilterOptionen.Should().BeSameAs(optionen);
+        optionen.Select(o => o.Anzeige).Should().Equal("— Alle —", "Europa-Verband");
+        laender.FilterVerbandOption.Should().BeSameAs(optionen[1]);
+
+        umgebung.Dialog.BestaetigenAntwort = true;
+        await verbaende.LoeschenCommand.ExecuteAsync(null);
+
+        optionen.Select(o => o.Anzeige).Should().Equal("— Alle —");
+        laender.FilterVerbandOption.Should().BeSameAs(optionen[0]);
+    }
+
     [Fact]
     public async Task Loeschen_EntferntErstNachBestaetigung()
     {

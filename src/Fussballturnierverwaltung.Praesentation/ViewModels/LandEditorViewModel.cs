@@ -41,9 +41,7 @@ public partial class LandEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(LaenderGefiltert))]
     private ObservableCollection<Land> _laender = [];
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VerbandFilterOptionen))]
-    private IReadOnlyList<Verband> _verbaende = [];
+    [ObservableProperty] private IReadOnlyList<Verband> _verbaende = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LaenderGefiltert))]
@@ -112,8 +110,8 @@ public partial class LandEditorViewModel : ObservableObject
             || FilterKontinentOption?.Wert != null,
         "Land", "Länder");
 
-    public IReadOnlyList<VerbandFilterOption> VerbandFilterOptionen =>
-        [AllesVerband, .. Verbaende.Select(v => new VerbandFilterOption(v.Name, v))];
+    // #838: Die Liste bleibt dieselbe und wird nur angeglichen – eine neu zugewiesene nimmt der ComboBox die Anzeige.
+    public ObservableCollection<VerbandFilterOption> VerbandFilterOptionen { get; } = [AllesVerband];
 
     public IReadOnlyList<KontinentOption> KontinentFilterOptionen =>
         [AllesKontinent, .. _kontinentFormularOptionen];
@@ -167,6 +165,7 @@ public partial class LandEditorViewModel : ObservableObject
             RanglistenOptionen = ranglistenOptionen;
             Laender = new ObservableCollection<Land>(laender.OrderBy(l => l.Name));
             Verbaende = verbaende;
+            VerbandFilterOptionenAngleichen();
             // Speichern im anderen Reiter füllt ein offenes Formular nicht neu: seine Wahl wiederherstellen
             if (FormularAktiv)
             {
@@ -179,6 +178,16 @@ public partial class LandEditorViewModel : ObservableObject
             _populiertGerade--;
         }
         AktualisiereFehler();
+    }
+
+    private void VerbandFilterOptionenAngleichen()
+    {
+        var verbandId = FilterVerbandOption?.Wert?.Id;
+        SammlungsAbgleich.OptionenAbgleichen(VerbandFilterOptionen,
+            [AllesVerband, .. Verbaende.Select(v => new VerbandFilterOption(v.Name, v))],
+            (alt, neu) => alt.Anzeige == neu.Anzeige && alt.Wert?.Id == neu.Wert?.Id);
+        FilterVerbandOption = VerbandFilterOptionen.FirstOrDefault(o => o.Wert?.Id == verbandId) ?? AllesVerband;
+        OnPropertyChanged(nameof(VerbandFilterOptionen));
     }
 
     public void MeldungVerwerfen() => Fehlermeldung = null;

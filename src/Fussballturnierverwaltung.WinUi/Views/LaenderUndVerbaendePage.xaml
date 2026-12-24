@@ -23,7 +23,7 @@
 
                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                 <TextBlock Text="Verband" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
-                                <ComboBox ItemsSource="{Binding LandEditor.VerbandFilterOptionen}"
+                                <ComboBox AutomationProperties.AutomationId="Laender.VerbandFilter" ItemsSource="{Binding LandEditor.VerbandFilterOptionen}"
                                           SelectedItem="{Binding LandEditor.FilterVerbandOption, Mode=TwoWay}"
                                           DisplayMemberPath="Anzeige" Width="140" />
                             </StackPanel>

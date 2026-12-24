@@ -17,6 +17,8 @@ public sealed class LaenderUndVerbaendeSeite(Window fenster, Hauptfenster hauptf
     public StammdatenEditor Laender { get; } = new(fenster, hauptfenster, "Laender", "Land löschen");
     public StammdatenEditor Verbaende { get; } = new(fenster, hauptfenster, "Verbaende", "Verband löschen");
 
+    public string LaenderVerbandFilter => fenster.AuswahlAnzeigeVon("Laender.VerbandFilter");
+
     /// <summary>Wechselt auf den Reiter Länder. Der Kopf beginnt mit einem Symbol, darum wird er über das Wortende
     /// gesucht.</summary>
     public StammdatenEditor LaenderReiter() => Reiter("Länder", "Laender.Suche", Laender);
