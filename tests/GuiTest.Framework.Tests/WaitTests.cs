@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FlaUI.Core.Tools;
 using FluentAssertions;
 
 namespace GuiTest.Framework.Tests;
@@ -88,6 +90,42 @@ public class WaitTests
         var aktion = () => Wait.UntilFound<string>(() => throw new TimeoutException("UIA Timeout"), _kurz, "Element");
 
         aktion.Should().Throw<WaitTimeoutException>().WithInnerException<TimeoutException>().WithMessage("UIA Timeout");
+    }
+
+    // ── Win32 timeout from FlaUI (#788) ──────────────────────────────────
+
+    // Built by FlaUI itself: its Win32Exception carries the code 0x800705B4 only in the message
+    private static string Win32Timeout() => Com.Call<string>(
+        () => throw new COMException("Timeout expired. (0x800705B4)", unchecked((int)0x800705B4)));
+
+    [Fact]
+    public void UntilFound_EinmaligerWin32Timeout_ZaehltAlsNochNicht()
+    {
+        int versuche = 0;
+
+        var ergebnis = Wait.UntilFound(
+            () => ++versuche == 1 ? Win32Timeout() : "gefunden", TimeSpan.FromSeconds(5), "Element");
+
+        ergebnis.Should().Be("gefunden");
+    }
+
+    [Fact]
+    public void UntilFound_DauerhafterWin32Timeout_MeldetWaitTimeoutMitInnererAusnahme()
+    {
+        var aktion = () => Wait.UntilFound(Win32Timeout, _kurz, "Element");
+
+        aktion.Should().Throw<WaitTimeoutException>().WithInnerException<Win32Exception>();
+    }
+
+    [Fact]
+    public void UntilFound_AndererWin32Fehler_WirdSofortWeitergereicht()
+    {
+        var dauer = Stopwatch.StartNew();
+        var aktion = () => Wait.UntilFound<string>(
+            () => throw new Win32Exception(5, "Zugriff verweigert"), TimeSpan.FromSeconds(5), "Element");
+
+        aktion.Should().Throw<Win32Exception>();
+        dauer.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
     }
 
     [Fact]

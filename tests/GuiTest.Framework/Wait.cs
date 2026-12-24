@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FlaUI.Core.Exceptions;
@@ -12,6 +13,8 @@ public static class Wait
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
     private static readonly object _fulfilled = new();
+
+    private const string WIN32_TIMEOUT_CODE = "0x800705B4";
 
     /// <summary>Returns the first non-null result of <paramref name="probe"/>.</summary>
     /// <exception cref="WaitTimeoutException">No result within <paramref name="timeout"/>.</exception>
@@ -86,12 +89,18 @@ public static class Wait
         // FlaUI.Core.Tools.Com.Call turns a COM timeout (0x80131505) into a TimeoutException (#741). A nested Wait that
         // has run out (WaitTimeoutException derives from TimeoutException) must still pass straight through.
         catch (Exception e) when (e is COMException or ElementNotAvailableException
-                                      or (TimeoutException and not WaitTimeoutException))
+                                      or (TimeoutException and not WaitTimeoutException)
+                                  || IsWin32Timeout(e))
         {
             lastError = e;
             return null;
         }
     }
+
+    // The other UIA timeout, ERROR_TIMEOUT, arrives from Com.Call as a Win32Exception that has the code only in its
+    // message: HResult is E_FAIL and NativeErrorCode whatever the thread's last Windows error happened to be (#788).
+    private static bool IsWin32Timeout(Exception e) =>
+        e is Win32Exception && e.Message.Contains(WIN32_TIMEOUT_CODE, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>A <see cref="Wait"/> ran out of time; the message names what was awaited.</summary>
