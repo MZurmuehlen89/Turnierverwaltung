@@ -133,10 +133,21 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         if (!istAktiv) return;
 
         using var vorgang = _logger.Vorgang($"Statistik: Turnier setzen (Instanz {instanz.Id})");
-        TabellenRundenUebernehmen(instanz);
-        var spiele = await _service.MannschaftsSpieleLadenAsync(instanz.Id);
-        SpieleUebernehmen(spiele, await AusgangErmittelnAsync(instanz.Id), instanz.Id, [.. instanz.Runden]);
-        if (IstTabellenverlaufsbereich) await TabellenVerlauf.AnzeigenAsync();
+        try
+        {
+            TabellenRundenUebernehmen(instanz);
+            var spiele = await _service.MannschaftsSpieleLadenAsync(instanz.Id);
+            SpieleUebernehmen(spiele, await AusgangErmittelnAsync(instanz.Id), instanz.Id, [.. instanz.Runden]);
+            if (IstTabellenverlaufsbereich) await TabellenVerlauf.AnzeigenAsync();
+        }
+        catch (Exception ex)
+        {
+            // Sonst blieben die Zahlen des vorigen Turniers stehen (#836).
+            _logger.LogError(ex, "Statistik laden fehlgeschlagen (Instanz {InstanzId}).", instanz.Id);
+            TabellenRundenUebernehmen(null);
+            SpieleUebernehmen([], Turnierausgang.Keiner, instanzId: null, alleRunden: []);
+            LadefehlerMelden(ex.Message);
+        }
     }
 
     /// <summary>Fehler beim Laden, auch von außen (alle Reiter laden); <c>null</c> räumt ihn ab.</summary>

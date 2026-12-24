@@ -107,7 +107,17 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
         await SpielplanVm.InstanzSetzenAsync(instanz);
         AnsichtGeaendert();
         await TurnierBaumVm.InstanzSetzenAsync(instanz);
-        await FortschrittAktualisierenAsync();
+        try
+        {
+            await FortschrittAktualisierenAsync();
+        }
+        catch (Exception ex)
+        {
+            // Die Anzeige gehörte sonst noch zum vorigen Turnier, und die folgenden Reiter lüden nicht (#836).
+            FortschrittAnzeige = null;
+            OnPropertyChanged(nameof(FortschrittAnzeige));
+            SpielplanVm.Fehlermeldung ??= ex.Message;
+        }
     }
 
     /// <summary>Kontextmenü „Alle Spiele des Teams anzeigen“ (#479) — die Gesamtübersicht des Baums verdeckt den

@@ -474,12 +474,21 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         DetailAktiv = false;
         NeuFormAktiv = false;
         AusgewaehlteAuslosung = null;
+        Fehlermeldung = null;
         if (instanz is null) return;
 
-        Auslosungen = await LadeAuslosungenGefiltertAsync(instanz.Id);
-        var detail = await _instanzService.FindenNachIdMitRundenAsync(instanz.Id);
-        if (detail is not null)
-            InstanzRunden = new ObservableCollection<TurnierRunde>(detail.Runden.OrderBy(r => r.Reihenfolge));
+        try
+        {
+            Auslosungen = await LadeAuslosungenGefiltertAsync(instanz.Id);
+            var detail = await _instanzService.FindenNachIdMitRundenAsync(instanz.Id);
+            if (detail is not null)
+                InstanzRunden = new ObservableCollection<TurnierRunde>(detail.Runden.OrderBy(r => r.Reihenfolge));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Auslosung laden fehlgeschlagen (Instanz {InstanzId}).", instanz.Id);
+            Fehlermeldung = ex.Message;
+        }
     }
 
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────

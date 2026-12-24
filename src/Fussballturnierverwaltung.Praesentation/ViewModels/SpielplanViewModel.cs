@@ -693,7 +693,31 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public async Task InstanzSetzenAsync(TurnierInstanz? instanz)
     {
         AusgewaehlteInstanz = instanz;
-        await BeiInstanzAenderungAsync();
+        try
+        {
+            await BeiInstanzAenderungAsync();
+        }
+        catch (Exception ex)
+        {
+            // Sonst blieben Runden und Spiele des vorigen Turniers stehen und bedienbar (#836).
+            _logger.LogError(ex, "Spielplan laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
+            await StandVerwerfenAsync();
+            Fehlermeldung = ex.Message;
+        }
+    }
+
+    /// <summary>Verwirft alles Gezeigte, ohne die Datenbank zu fragen. Die Unterdrückungen verhindern, dass ein
+    /// nachlaufender Spielwechsel die Fehlermeldung des Aufrufers gleich wieder löscht.</summary>
+    private async Task StandVerwerfenAsync()
+    {
+        _geladeneInstanzId = null;
+        Mannschaftsfilter.TeilnehmerSetzen([]);
+        if (IstMannschaftsansicht) MannschaftsansichtBeenden();
+
+        using var runde = _rundeWechsel.Betreten();
+        using var spiel = _spielWechsel.Betreten();
+        Runden.Clear();
+        await RundeUndSpielZuruecksetzenAsync();
     }
 
     // ── Property-Reaktionen ───────────────────────────────────────────────────
@@ -752,11 +776,14 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         bool istTurnierwechsel = instanz?.Id != _geladeneInstanzId;
         _geladeneInstanzId = instanz?.Id;
         if (IstMannschaftsansicht && istTurnierwechsel)
-        {
-            Mannschaftsfilter.Anzeigen(null);
-            _rundeVorMannschaftsansicht = null;
-            MannschaftsansichtGeaendert();
-        }
+            MannschaftsansichtBeenden();
+    }
+
+    private void MannschaftsansichtBeenden()
+    {
+        Mannschaftsfilter.Anzeigen(null);
+        _rundeVorMannschaftsansicht = null;
+        MannschaftsansichtGeaendert();
     }
 
     /// <summary>Füllt die Rundenliste neu und stellt Runde und Spielauswahl wieder her. Läuft unter der

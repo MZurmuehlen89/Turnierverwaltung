@@ -199,6 +199,36 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     {
         using var vorgang = _logger.Vorgang($"Simulation: Turnier setzen (Instanz {instanz?.Id})");
 
+        try
+        {
+            await InstanzLadenAsync(instanz);
+        }
+        catch (Exception ex)
+        {
+            // Sonst blieben die Spiele des vorigen Turniers stehen und ließen sich simulieren (#836).
+            _logger.LogError(ex, "Simulation laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
+            StandVerwerfen(instanz);
+            Fehlermeldung = ex.Message;
+        }
+    }
+
+    private void StandVerwerfen(TurnierInstanz? instanz)
+    {
+        _instanz = instanz;
+        using (_ladeUnterdrueckung.Betreten())
+        {
+            AusgewaehlteInstanz = instanz;
+            Runden.Clear();
+            Spiele.Clear();
+            AusgewaehlteRunde = null;
+            AusgewaehlteSpiel = null;
+        }
+        LeerProtokoll();
+        AktualisiereBefehle();
+    }
+
+    private async Task InstanzLadenAsync(TurnierInstanz? instanz)
+    {
         if (Vorauswahl is { } v)
         {
             Vorauswahl = null;
