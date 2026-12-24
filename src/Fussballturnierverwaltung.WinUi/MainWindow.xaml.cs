@@ -72,6 +72,7 @@ public sealed partial class MainWindow : Window
         {
             NeuUnterpunkteAktualisieren();
             RibbonZusatzGruppenAktualisieren();
+            ProbeNeuaufbau();
         };
 
         _bereichsbild = new BereichsbildAnzeige(BereichsbildHinten, BereichsbildVorn, BereichsbildUeberlagerung);
@@ -92,6 +93,7 @@ public sealed partial class MainWindow : Window
 
         if (e.PropertyName is nameof(MainViewModel.RibbonZusatzGruppen) or nameof(MainViewModel.RibbonNeuUnterpunkte))
         {
+            ProbeAenderung();
             _ribbonAktualisierenTimer.Stop();
             _ribbonAktualisierenTimer.Start();
         }
@@ -137,7 +139,7 @@ public sealed partial class MainWindow : Window
     /// AppBarButton-Standardbreite: das Standard-Layout bricht/bschneidet bei mehrzeiligem Label nicht sauber
     /// um, längere deutsche Beschriftungen ("Lostöpfe automatisch befüllen") passten sonst nicht einzeilig in
     /// den Button (Nutzerfund nach #300-Test).</summary>
-    private static ICommandBarElement RibbonButtonErstellen(RibbonAktion aktion)
+    private ICommandBarElement RibbonButtonErstellen(RibbonAktion aktion)
     {
         if (aktion.IstAktiv is { } istAktiv)
         {
@@ -167,7 +169,7 @@ public sealed partial class MainWindow : Window
             button.Command = aktion.Befehl;
             // Ablaufprotokoll (#413): jede Ribbon-Aktion mit Zeitpunkt, damit ein späterer Fehler seinem Auslöser
             // zugeordnet werden kann.
-            button.Click += (_, _) => Ablaufprotokoll.Bedienung(aktion.Header);
+            button.Click += (_, _) => { Ablaufprotokoll.Bedienung(aktion.Header); ProbeKlick(aktion); };
         }
 
         return button;
@@ -296,6 +298,30 @@ public sealed partial class MainWindow : Window
         KennungSetzen(umschalter, toggle.AutomationId);
         return umschalter;
     }
+
+    // ── Messprobe #746 (Wegwerf) ──
+    private readonly System.Diagnostics.Stopwatch _probeVeraltet = new();
+    private System.Windows.Input.ICommand?[] _probeGezeigt = [];
+
+    private System.Windows.Input.ICommand?[] ProbeAktuell() =>
+        [.. ViewModel.RibbonNeuUnterpunkte.Concat(ViewModel.RibbonZusatzGruppen.SelectMany(g => g.Aktionen)).Select(a => a.Befehl)];
+
+    private void ProbeAenderung()
+    {
+        if (!_probeVeraltet.IsRunning && !ProbeAktuell().SequenceEqual(_probeGezeigt)) _probeVeraltet.Restart();
+    }
+
+    private void ProbeNeuaufbau()
+    {
+        if (_probeVeraltet.IsRunning)
+            Ablaufprotokoll.Bedienung($"PROBE746 Leiste war veraltet: {_probeVeraltet.ElapsedMilliseconds} ms");
+        _probeVeraltet.Reset();
+        _probeGezeigt = ProbeAktuell();
+    }
+
+    private void ProbeKlick(RibbonAktion aktion) =>
+        Ablaufprotokoll.Bedienung($"PROBE746 Klick '{aktion.Header}' Seite={ViewModel.AktuellesViewModel?.GetType().Name}/{ViewModel.RibbonTabTitel} "
+            + $"veralteterBefehl={!ProbeAktuell().Contains(aktion.Befehl)} seitWechsel={_probeVeraltet.ElapsedMilliseconds} ms");
 
     // ── Button-Breite ────────────────────────
     private const double MINDESTBREITE = 90;

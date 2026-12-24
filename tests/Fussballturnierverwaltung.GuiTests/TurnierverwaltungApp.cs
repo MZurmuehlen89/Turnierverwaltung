@@ -38,6 +38,8 @@ public sealed class TurnierverwaltungApp : IDisposable
 
     public Hauptfenster Hauptfenster { get; }
 
+    public FlaUI.Core.AutomationElements.Window Fenster => _sitzung.MainWindow;
+
     public TestDatenbank Datenbank { get; }
 
     /// <summary>Baut den Ausgangszustand eines Szenarios ohne Klicks auf (#780). Erst benutzbar, wenn die App gestartet

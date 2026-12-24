@@ -183,7 +183,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             await LadenAsync();
             Geaendert?.Invoke();
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = ex.Message; Fussballturnierverwaltung.Praesentation.Helpers.Ablaufprotokoll.Bedienung($"PROBE746 geschluckt: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}"); }
     }
 
     private bool KannAbschliessen() => IstBearbeitbar && Belegung.BelegungVollstaendig;
