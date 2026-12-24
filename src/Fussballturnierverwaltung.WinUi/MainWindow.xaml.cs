@@ -59,6 +59,7 @@ public sealed partial class MainWindow : Window
         // Startwert übernehmen und jedem späteren Wechsel folgen; erst anwenden, dann speichert der Dienst.
         ThemeAnwenden(_themeService.AktuellerModus);
         _themeService.ModusGeaendert += ThemeAnwenden;
+        Closed += (_, _) => _themeService.ModusGeaendert -= ThemeAnwenden;
 
         // Debounce für den CommandBar-Rebuild (Issue #338-Folgefund): RibbonZusatzGruppen hängt an
         // AusgewaehlteSpiel/AusgewaehlteRunde einiger Fach-ViewModels (z.B. SpielplanViewModel) — bei
