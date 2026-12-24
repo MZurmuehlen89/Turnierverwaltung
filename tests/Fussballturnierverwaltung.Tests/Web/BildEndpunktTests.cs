@@ -25,7 +25,7 @@ public sealed class BildEndpunktTests : IAsyncLifetime
         builder.Services.AddSingleton<BildAblage>();
         _app = builder.Build();
         _app.MapBilder();
-        _schluessel = _app.Services.GetRequiredService<BildAblage>().Schluessel(_png);
+        _schluessel = _app.Services.GetRequiredService<BildAblage>().Anmelden(_png);
         await _app.StartAsync();
         _adresse = _app.Urls.First();
         _client = new HttpClient();

@@ -1,10 +1,12 @@
 @using Fussballturnierverwaltung.Web.Bilder
 @inject BildAblage Ablage
 
+@implements IDisposable
+
 @* Wappen, Flagge oder Logo (#797, K4): <img> auf /bild/{schlüssel} statt data-URI; ohne Bild das Ersatzsymbol wie in WinUI. *@
-@if (Daten is { Length: > 0 })
+@if (_schluessel is not null)
 {
-    <img class="bild" src="@BildEndpunkt.Adresse(Ablage.Schluessel(Daten))" alt="@Alt" loading="lazy"
+    <img class="bild" src="@BildEndpunkt.Adresse(_schluessel)" alt="@Alt" loading="lazy"
          width="@Groesse" height="@Groesse" />
 }
 else
@@ -19,4 +21,24 @@ else
     [Parameter] public int Groesse { get; set; } = 24;
     /// <summary>Leer = schmückendes Bild; der Name steht daneben.</summary>
     [Parameter] public string Alt { get; set; } = "";
+
+    private byte[]? _angemeldet;
+    private string? _schluessel;
+
+    // Die Ablage hält das Bild, solange diese Komponente es zeigt (#814): anmelden bei neuer Instanz, altes abmelden.
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Daten, _angemeldet)) return;
+        var neu = Daten is { Length: > 0 } ? Ablage.Anmelden(Daten) : null;
+        Abmelden();
+        (_angemeldet, _schluessel) = (Daten, neu);
+    }
+
+    public void Dispose() => Abmelden();
+
+    private void Abmelden()
+    {
+        if (_schluessel is not null) Ablage.Abmelden(_schluessel);
+        (_angemeldet, _schluessel) = (null, null);
+    }
 }

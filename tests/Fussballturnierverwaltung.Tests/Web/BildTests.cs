@@ -15,11 +15,13 @@ public class BildTests
     public async Task MitDaten_ZeigtBildAdresseStattDataUri()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
-        var schluessel = kontext.Services.GetRequiredService<BildAblage>().Schluessel(_png);
+        var ablage = kontext.Services.GetRequiredService<BildAblage>();
 
         var bild = kontext.Render<Bild>(p => p.Add(b => b.Daten, _png).Add(b => b.Ersatz, "⚽").Add(b => b.Alt, "Wappen"));
 
-        bild.Find("img").GetAttribute("src").Should().Be($"/bild/{schluessel}");
+        var schluessel = Schluessel(bild);
+        ablage.Holen(schluessel, out var inhalt).Should().BeTrue();
+        inhalt.Should().Equal(_png);
         bild.Markup.Should().NotContain("data:");
         bild.Find("img").GetAttribute("alt").Should().Be("Wappen");
     }
@@ -37,4 +39,50 @@ public class BildTests
         bild.Find(".bild-ersatz").TextContent.Should().Be("⚽");
         bild.Find(".bild-ersatz").GetAttribute("aria-hidden").Should().Be("true");
     }
+
+    [Fact]
+    public async Task AnderesBild_MeldetDasAlteAb()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var ablage = kontext.Services.GetRequiredService<BildAblage>();
+        var bild = kontext.Render<Bild>(p => p.Add(b => b.Daten, _png));
+        var alt = Schluessel(bild);
+
+        bild.Render(p => p.Add(b => b.Daten, [0x89, 0x50, 0x4E, 0x47, 9]));
+
+        ablage.Holen(alt, out _).Should().BeFalse();
+        ablage.Holen(Schluessel(bild), out _).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OhneBildNachVorschau_MeldetAb()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var ablage = kontext.Services.GetRequiredService<BildAblage>();
+        var bild = kontext.Render<Bild>(p => p.Add(b => b.Daten, _png));
+        var schluessel = Schluessel(bild);
+
+        bild.Render(p => p.Add(b => b.Daten, (byte[]?)null));
+
+        ablage.Holen(schluessel, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Entfernt_BleibtNurSolangeEinAnderesBildDasselbeZeigt()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var ablage = kontext.Services.GetRequiredService<BildAblage>();
+        var liste = kontext.Render<Bild>(p => p.Add(b => b.Daten, _png));
+        var vorschau = kontext.Render<Bild>(p => p.Add(b => b.Daten, (byte[])_png.Clone()));
+        var schluessel = Schluessel(liste);
+
+        await liste.InvokeAsync(liste.Instance.Dispose);
+        ablage.Holen(schluessel, out _).Should().BeTrue();
+
+        await vorschau.InvokeAsync(vorschau.Instance.Dispose);
+        ablage.Holen(schluessel, out _).Should().BeFalse();
+    }
+
+    private static string Schluessel(IRenderedComponent<Bild> bild) =>
+        bild.Find("img").GetAttribute("src")!["/bild/".Length..];
 }
