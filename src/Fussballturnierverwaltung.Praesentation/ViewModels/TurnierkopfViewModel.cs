@@ -47,7 +47,16 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
     [NotifyCanExecuteChangedFor(nameof(AbbrechenCommand))]
     [NotifyCanExecuteChangedFor(nameof(LoeschenCommand))]
+    [NotifyPropertyChangedFor(nameof(ZeigtAuswahlHinweis))]
     private bool _formularAktiv;
+
+    // Halb geladen wäre das Formular speicherbar und löschte dabei, was fehlt (#835).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ZeigtAuswahlHinweis))]
+    private bool _istLadenGescheitert;
+
+    /// <summary>„Turnier auswählen …“ — nicht, wenn das gewählte Turnier nur nicht geladen werden konnte.</summary>
+    public bool ZeigtAuswahlHinweis => !FormularAktiv && !IstLadenGescheitert;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
@@ -308,6 +317,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private void FormularZeigen(TurnierInstanz? instanz)
     {
         FormularAktiv = instanz is not null;
+        IstLadenGescheitert = false;
         IstNeuModus = false;
         if (instanz is null)
         {
@@ -400,6 +410,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         }
         catch (Exception ex)
         {
+            IstLadenGescheitert = true;
+            FormularAktiv = false;
             Fehlermeldung = ex.Message;
         }
         finally

@@ -77,6 +77,13 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// Neuladen desselben Turniers nach Speichern oder Abbrechen bleibt die Liste stehen.</summary>
     public bool IstLadend { get; private set => SetProperty(ref field, value); }
 
+    /// <summary>Nach einem gescheiterten Laden gibt es keinen Rundenstand zu diesem Turnier: Dann steht nur die Meldung da,
+    /// und nichts lässt sich anlegen oder speichern (#835).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NeueRundeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
+    private bool _istLadenGescheitert;
+
     /// <summary>Status-Gating (Issue #297): Rundenstruktur/Übergänge sind nur bearbeitbar, solange das Turnier
     /// noch keine echten Teilnehmer/Ergebnisse hat (Status Geplant oder Vorlage) — analog WPF-Original
     /// <c>TurnierDefinitionViewModel.RundenTabAktiv</c>, um erweitert um den Vorlage-Status.</summary>
@@ -252,6 +259,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
         IstLadend = instanz is not null && instanz.Id != AktuelleInstanz?.Id;
         AktuelleInstanz = instanz;
+        IstLadenGescheitert = false;
         SperreMelden();
         var meineId = instanz?.Id ?? -1;
         _ladevorgangLaufendFuer = meineId;
@@ -280,6 +288,10 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         }
         catch (Exception ex)
         {
+            if (_ladevorgangLaufendFuer != meineId) return;
+            // Sonst blieben die Runden des vorigen Turniers stehen und würden unter diesem gespeichert (#835).
+            RundenZuruecksetzen([]);
+            IstLadenGescheitert = true;
             Fehlermeldung = ex.Message;
         }
         finally
@@ -375,7 +387,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         AusgewaehlteRunde = zeile;
         AenderungMerken();
     }
-    private bool KannNeueRunde() => HatInstanz && RundenBearbeitbar;
+    private bool KannNeueRunde() => HatInstanz && RundenBearbeitbar && !IstLadenGescheitert;
 
     [RelayCommand(CanExecute = nameof(KannRundeEntfernen))]
     private void RundeEntfernen()
@@ -483,7 +495,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             Fehlermeldung = ex.Message;
         }
     }
-    private bool KannSpeichern() => HatInstanz && RundenBearbeitbar && IsDirty && !HatRundenFehler;
+    private bool KannSpeichern() => HatInstanz && RundenBearbeitbar && !IstLadenGescheitert && IsDirty && !HatRundenFehler;
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
     private async Task Abbrechen()

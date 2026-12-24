@@ -19,11 +19,11 @@
 <CascadingValue Value="_sprung" IsFixed="true">
     <MeldungsLeiste Kennung="Turnierkopf" Fehlermeldung="@kopf.Fehlermeldung" Fehler="kopf.FormularFehler" />
 
-    @if (!kopf.FormularAktiv)
+    @if (kopf.ZeigtAuswahlHinweis)
     {
         <p class="hinweis">Turnier auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
     }
-    else
+    else if (kopf.FormularAktiv)
     {
         <h2 class="abschnitt">Basisdaten</h2>
         <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@logoFehler"
