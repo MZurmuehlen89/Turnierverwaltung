@@ -1,9 +1,6 @@
 using System.Diagnostics;
-using System.Drawing;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
-using Mouse = FlaUI.Core.Input.Mouse;
-using MouseButton = FlaUI.Core.Input.MouseButton;
 using Fussballturnierverwaltung.Domain.Enums;
 using GuiTest.Framework;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
@@ -14,7 +11,7 @@ namespace Fussballturnierverwaltung.GuiTests;
 /// auf die Stelle von „Zurücksetzen“. Endet absichtlich rot, damit das App-Log als Beleg hochgeladen wird.</summary>
 public sealed class Probe746Tests(TurnierverwaltungApp app) : IClassFixture<TurnierverwaltungApp>, IDisposable
 {
-    private static readonly int[] _pausen = [0, 50, 100, 150, 250, 400];
+    private static readonly int[] _pausen = [0, 0, 30, 60, 200];
 
     [Fact]
     public void Messung()
@@ -52,23 +49,28 @@ public sealed class Probe746Tests(TurnierverwaltungApp app) : IClassFixture<Turn
         Thread.Sleep(500);
 
         var fenster = app.Fenster;
-        var knopf = fenster.FindById("Befehlsleiste.VorbelegungZuruecksetzen").GetClickablePoint();
-        Point ziel = art switch
+        var knopf = fenster.FindById("Befehlsleiste.VorbelegungZuruecksetzen");
+        int linksVorher = knopf.BoundingRectangle.Left;
+        Action wechseln = art switch
         {
-            "Seite" => fenster.FindById(Seiten.Bereich.Turnierdurchfuehrung.AutomationId).GetClickablePoint(),
-            "Reiter" => fenster.FindByName("Runden", ControlType.TabItem).GetClickablePoint(),
-            _ => fenster.FindById("Vorbelegung.Runden")
-                .ReadAllItems(e => e.TextOf("Vorbelegung.RundenName") == FINALE ? e : null).Single().GetClickablePoint(),
+            "Seite" => Ausloesen(fenster.FindById(Seiten.Bereich.Turnierdurchfuehrung.AutomationId)),
+            "Reiter" => Waehlen(fenster.FindByName("Runden", ControlType.TabItem)),
+            _ => Waehlen(fenster.FindById("Vorbelegung.Runden")
+                .ReadAllItems(e => e.TextOf("Vorbelegung.RundenName") == FINALE ? e : null).Single()),
         };
+        var ausloesen = knopf.Patterns.Invoke.Pattern;
 
         var uhr = Stopwatch.StartNew();
-        Mouse.Position = ziel;
-        Mouse.Click(MouseButton.Left);
+        wechseln();
         long wechsel = uhr.ElapsedMilliseconds;
         Thread.Sleep(pause);
-        Mouse.Position = knopf;
-        Mouse.Click(MouseButton.Left);
+        string ergebnis = "ausgelöst";
+        try { ausloesen.Invoke(); }
+        catch (Exception e) { ergebnis = $"nicht auslösbar ({e.GetType().Name})"; }
         long klick = uhr.ElapsedMilliseconds;
+        string links = "";
+        try { links = $", Knopf links vorher {linksVorher}, nachher {knopf.BoundingRectangle.Left}"; }
+        catch (Exception) { links = ", Knopf danach weg"; }
         Thread.Sleep(1500);
         app.Hauptfenster.WarteBisRuhig();
 
@@ -78,7 +80,19 @@ public sealed class Probe746Tests(TurnierverwaltungApp app) : IClassFixture<Turn
         danach.RundeWaehlen(HALBFINALE);
         Thread.Sleep(500);
         string stand = danach.AbweichungVomAbschluss().Length == 0 ? "unverändert" : "HALBFINALE ZURÜCKGESETZT";
-        return $"Klickabstand {klick - wechsel} ms, {stand} ({name})";
+        return $"Abstand {klick - wechsel} ms, {ergebnis}{links}, {stand} ({name})";
+    }
+
+    private static Action Ausloesen(AutomationElement element)
+    {
+        var muster = element.Patterns.Invoke.Pattern;
+        return () => muster.Invoke();
+    }
+
+    private static Action Waehlen(AutomationElement element)
+    {
+        var muster = element.Patterns.SelectionItem.Pattern;
+        return () => muster.Select();
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
