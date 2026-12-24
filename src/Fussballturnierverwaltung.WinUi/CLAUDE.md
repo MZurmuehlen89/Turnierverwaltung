@@ -18,7 +18,7 @@ selector, declare the `DataTemplate` as a resource in `MainWindow.xaml`, and wir
 navigates without error, but the content area silently stays blank.
 
 **`IDialogService`** replaces WPF's `MessageBox.Show`: it holds the `XamlRoot` set by `MainWindow` and shows a
-`ContentDialog`; `NavigationService` asks through it, never through a static one. Page „Turniere“ (#820):
+`ContentDialog`; `NavigationService` asks through it. Page „Turniere“ (#820):
 `UngespeicherteReiter` asks for all tabs at once, `NavigationService` only saves the active one; add every new form tab
 there. A ListView empties its selection on reload and filtering: handled by `TurnierTabKoordinator` (#336, #816) and in
 Stammdaten editors by `AuswahlWechsel<T>` (asks before switching; save uses `Gezeigt`, not the selection; #812).
@@ -26,16 +26,12 @@ Stammdaten editors by `AuswahlWechsel<T>` (asks before switching; save uses `Gez
 **`[ObservableProperty]` stays on `_camelCase` private fields, not partial properties**, even though
 CommunityToolkit.Mvvm 8.4 recommends partial properties for WinRT/AOT scenarios (warning `MVVMTK0045`): in this
 project's WinUI3 setup, a `partial` property with `[ObservableProperty]` fails to compile (`CS9248`, generator
-does not produce the implementation part) — root cause not identified, and not worth chasing since
-`PublishTrimmed`/AOT is not used here. The `MVVMTK0045` warning is expected and switched off in `.globalconfig` (#498).
+does not produce the implementation part) — cause unknown, irrelevant without AOT. The `MVVMTK0045` warning is expected and switched off in `.globalconfig` (#498).
 
 **CommandBar has no `ItemsSource` binding** for `PrimaryCommands`/`SecondaryCommands` (unlike WPF's
 `fluent:RibbonGroupBox`, which binds children declaratively). `IRibbonAware.RibbonZusatzGruppen` is therefore
 synced into `CommandBar.PrimaryCommands` imperatively in `MainWindow.xaml.cs`
-(`RibbonZusatzGruppenAktualisieren`, triggered by `MainViewModel.PropertyChanged`) rather than via XAML binding.
-The rebuild is delayed (120 ms, #338) **only while the commands stay the same** (`GezeigteBefehle`); otherwise it runs
-at once, because a button left standing would fire the previous page/tab/round (#746). A command that acts on a fixed
-record therefore needs its own instance per record.
+(`RibbonZusatzGruppenAktualisieren`, triggered by `MainViewModel.PropertyChanged`), not via XAML binding. Delayed (#338) only while the commands stay the same (`GezeigteBefehle`, #746).
 
 **The whole `CommandBar` must stay visible regardless of `HatRibbonBereich`** — only bind that flag to
 individual elements inside it (the Fach-View title, the standard-action buttons). App-wide actions like the
