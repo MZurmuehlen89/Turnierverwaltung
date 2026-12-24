@@ -295,6 +295,26 @@ public class TurnierlisteViewModelTests
         GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
     }
 
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, false, "geändert")]
+    [InlineData(UngespeichertAntwort.Verwerfen, true, "")]
+    public async Task Neu_FragtBeiOffenemKopf(UngespeichertAntwort antwort, bool neu, string variante)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, MehrereTurniere);
+        await WaehlenAsync(turnierliste, TURNIERNAME);
+        var kopf = turnierliste.TurnierkopfVm;
+        kopf.Variante = "geändert";
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+
+        await kopf.NeuCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        kopf.IstNeuModus.Should().Be(neu);
+        kopf.Variante.Should().Be(variante);
+    }
+
     [Fact]
     public async Task SeiteVerlassen_NeuesTurnierGespeichert_RundenScheitern_BleibtBeimTurnierDerRunden()
     {

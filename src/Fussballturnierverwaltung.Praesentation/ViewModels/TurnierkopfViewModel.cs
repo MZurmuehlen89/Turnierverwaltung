@@ -413,8 +413,12 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private void Neu()
+    private async Task Neu()
     {
+        // Nur bei offenem Kopf: Offene Runden bleiben stehen und kommen erst beim Speichern des neuen Turniers zur
+        // Sprache (#820)
+        if (HatUngespeicherteAenderungen && !await AenderungBestaetigtAsync()) return;
+
         BefuellenBeginnen();
         try
         {
