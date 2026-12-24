@@ -18,6 +18,9 @@ public sealed class GezeigteBefehle
     public bool WeichenAb(IReadOnlyList<RibbonAktion> neuUnterpunkte, IReadOnlyList<RibbonGruppe> gruppen) =>
         !_befehle.SequenceEqual(Sammeln(neuUnterpunkte, gruppen), ReferenceEqualityComparer.Instance);
 
+    /// <summary>Gehört <paramref name="befehl"/> zum zuletzt gemerkten Stand?</summary>
+    public bool Enthaelt(ICommand? befehl) => _befehle.Contains(befehl, ReferenceEqualityComparer.Instance);
+
     private static ICommand?[] Sammeln(IReadOnlyList<RibbonAktion> neuUnterpunkte, IReadOnlyList<RibbonGruppe> gruppen) =>
         [.. neuUnterpunkte.Concat(gruppen.SelectMany(g => g.Aktionen)).SelectMany(Befehle)];
 

@@ -86,7 +86,9 @@ public sealed partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.AktuellesBereichsbild))
             _bereichsbild.Zeigen(ViewModel.AktuellesBereichsbild);
 
-        if (e.PropertyName is nameof(MainViewModel.RibbonZusatzGruppen) or nameof(MainViewModel.RibbonNeuUnterpunkte))
+        // Nur eine der beiden: MainViewModel meldet die Neu-Unterpunkte immer mit den Zusatzgruppen. Auf beide zu hören
+        // baute bei jedem Wechsel zweimal, erst sofort und dann noch einmal nach dem Timer (#746).
+        if (e.PropertyName == nameof(MainViewModel.RibbonZusatzGruppen))
             RibbonAktualisieren();
     }
 
@@ -140,18 +142,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Entfernt einen dynamischen Knopf und nimmt ihm den Befehl: Wer ihn noch festhält (ein offenes Flyout, ein
-    /// UI-Automation-Client), löst damit sonst weiter den vorigen Stand aus (#746).</summary>
+    /// <summary>Entfernt einen dynamischen Knopf und nimmt ihm Befehle, die der neue Stand nicht mehr hat: Wer ihn noch
+    /// festhält (ein offenes Flyout, ein UI-Automation-Client), löste damit sonst den vorigen Stand aus (#746). Gültige
+    /// Befehle bleiben, damit ein gerade offenes Menü nach dem verzögerten Neuaufbau nicht wirkungslos wird.</summary>
     private void KnopfEntfernen(int index)
     {
         var knopf = AktionenPanel.PrimaryCommands[index];
         AktionenPanel.PrimaryCommands.RemoveAt(index);
-        if (knopf is AppBarToggleButton toggleButton)
+        if (knopf is AppBarToggleButton toggleButton && !_gezeigteBefehle.Enthaelt(toggleButton.Command))
             toggleButton.Command = null;
         if (knopf is not AppBarButton button) return;
-        button.Command = null;
+        if (!_gezeigteBefehle.Enthaelt(button.Command))
+            button.Command = null;
         if (button.Flyout is MenuFlyout menu)
-            foreach (var item in menu.Items.OfType<MenuFlyoutItem>())
+            foreach (var item in menu.Items.OfType<MenuFlyoutItem>().Where(i => !_gezeigteBefehle.Enthaelt(i.Command)))
                 item.Command = null;
     }
 

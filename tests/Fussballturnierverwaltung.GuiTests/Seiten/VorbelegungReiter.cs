@@ -112,7 +112,10 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
             .Patterns.SelectionItem.Pattern;
         eintrag.Select();
         try { alterKnopf.Invoke(); }
-        catch (Exception e) when (e is ElementNotAvailableException or ElementNotEnabledException or COMException) { }
+        catch (Exception e) when (e is ElementNotAvailableException or ElementNotEnabledException or COMException)
+        {
+            // Der Knopf der vorigen Runde ist schon weg oder gesperrt – genau das soll er sein
+        }
         hauptfenster.WarteBisRuhig();
     }
 

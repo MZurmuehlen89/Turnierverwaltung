@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using CommunityToolkit.Mvvm.Input;
+using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -69,6 +70,23 @@ public class GezeigteBefehleTests
 
         gezeigt.WeichenAb(((IRibbonAware)vm).NeuUnterpunkte, vm.RibbonZusatzGruppen)
             .Should().BeFalse("schnelles Durchklicken soll die Leiste nur einmal neu bauen");
+    }
+
+    [Fact]
+    public void Enthaelt_NurDieBefehleDesGemerktenStands()
+    {
+        var alt = new RelayCommand(() => { });
+        var bleibt = new RelayCommand(() => { });
+        var gezeigt = new GezeigteBefehle();
+
+        gezeigt.Merken([], [new RibbonGruppe
+        {
+            Header = "Gruppe",
+            Aktionen = [new RibbonAktion { Header = "Menü", Unteraktionen = [new RibbonUnteraktion("Punkt", bleibt)] }]
+        }]);
+
+        gezeigt.Enthaelt(bleibt).Should().BeTrue("auch Menüpunkte zählen");
+        gezeigt.Enthaelt(alt).Should().BeFalse();
     }
 
     private static GezeigteBefehle Gemerkt(IRibbonAware seite)
