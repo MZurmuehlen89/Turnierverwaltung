@@ -7,6 +7,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 /// <summary>Auswahlwechsel in einem Stammdaten-Editor mit Rückfrage bei ungespeicherten Änderungen (#812). Merkt sich, welchen
 /// Eintrag das Formular bearbeitet (<see cref="Gezeigt"/>) – getrennt von der Listenauswahl, denn die ListView leert diese,
 /// sobald Suche, Filter oder Neuladen den Eintrag ausblenden.</summary>
+#pragma warning disable S107 // sechs Anschlüsse an den Editor (Komposition statt Basisklasse); ein Parameterobjekt wären dieselben sechs
 public sealed class AuswahlWechsel<T>(
     IDialogService dialog,
     Func<bool> ungespeichert,
@@ -15,6 +16,7 @@ public sealed class AuswahlWechsel<T>(
     Func<int, T?> suchen,
     Action<T?> formularFuellen)
     where T : BasisEntitaet
+#pragma warning restore S107
 {
     private int _stumm;
     private bool _klaerungLaeuft;

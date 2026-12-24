@@ -261,34 +261,9 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         try
         {
             if (mannschaft is null)
-            {
-                FormularAktiv = false;
-                IstNeuModus = false;
-                Name = Kurzname = "";
-                AusgewaehltesLand = null;
-                OffensivRating = MittelfeldRating = DefensivRating = 70;
-                Heimstaerke = 70;
-                Auswaertsstaerke = 65;
-                WappenDaten = null;
-                Spielweise.Zeigen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal, Kondition.Normal, Nervenstaerke.Normal);
-            }
+                FormularLeeren();
             else
-            {
-                FormularAktiv = true;
-                IstNeuModus = false;
-                Name = mannschaft.Name;
-                Kurzname = mannschaft.Kurzname;
-                AusgewaehlteArt = mannschaft.Mannschaftsart;
-                AusgewaehltesLand = Laender.FirstOrDefault(l => l.Id == mannschaft.LandId);
-                OffensivRating = mannschaft.OffensivRating;
-                MittelfeldRating = mannschaft.MittelfeldRating;
-                DefensivRating = mannschaft.DefensivRating;
-                Heimstaerke = mannschaft.Heimstaerke;
-                Auswaertsstaerke = mannschaft.Auswaertsstaerke;
-                WappenDaten = mannschaft.Wappen;
-                Spielweise.Zeigen(
-                    mannschaft.Grundausrichtung, mannschaft.Flexibilitaet, mannschaft.Kondition, mannschaft.Nervenstaerke);
-            }
+                FormularFuellen(mannschaft);
             IsDirty = false;
             Fehlermeldung = null;
         }
@@ -297,6 +272,37 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
             _populiertGerade--;
         }
         AktualisiereFormularFehler();
+    }
+
+    private void FormularLeeren()
+    {
+        FormularAktiv = false;
+        IstNeuModus = false;
+        Name = Kurzname = "";
+        AusgewaehltesLand = null;
+        OffensivRating = MittelfeldRating = DefensivRating = 70;
+        Heimstaerke = 70;
+        Auswaertsstaerke = 65;
+        WappenDaten = null;
+        Spielweise.Zeigen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal, Kondition.Normal, Nervenstaerke.Normal);
+    }
+
+    private void FormularFuellen(Mannschaft mannschaft)
+    {
+        FormularAktiv = true;
+        IstNeuModus = false;
+        Name = mannschaft.Name;
+        Kurzname = mannschaft.Kurzname;
+        AusgewaehlteArt = mannschaft.Mannschaftsart;
+        AusgewaehltesLand = Laender.FirstOrDefault(l => l.Id == mannschaft.LandId);
+        OffensivRating = mannschaft.OffensivRating;
+        MittelfeldRating = mannschaft.MittelfeldRating;
+        DefensivRating = mannschaft.DefensivRating;
+        Heimstaerke = mannschaft.Heimstaerke;
+        Auswaertsstaerke = mannschaft.Auswaertsstaerke;
+        WappenDaten = mannschaft.Wappen;
+        Spielweise.Zeigen(
+            mannschaft.Grundausrichtung, mannschaft.Flexibilitaet, mannschaft.Kondition, mannschaft.Nervenstaerke);
     }
 
     // ── Ribbon-Befehle ────────────────────────────────────────────────────────

@@ -164,7 +164,7 @@ public class RegelwerkeViewModelTests
         using var umgebung = new ViewModelUmgebung();
         var seite = await MitAenderungAmErstenAsync(umgebung);
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Auswaehlen(seite, "Zweites");
 
         seite.Ausgewaehltes!.Name.Should().Be("Erstes");
         seite.Name.Should().Be("Geändert");
@@ -179,7 +179,7 @@ public class RegelwerkeViewModelTests
         var seite = await MitAenderungAmErstenAsync(umgebung);
         umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Verwerfen;
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Auswaehlen(seite, "Zweites");
 
         seite.Name.Should().Be("Zweites");
         seite.Ausgewaehltes!.Name.Should().Be("Zweites");
@@ -193,7 +193,7 @@ public class RegelwerkeViewModelTests
         var seite = await MitAenderungAmErstenAsync(umgebung);
         umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Auswaehlen(seite, "Zweites");
 
         seite.Regelwerke.Select(r => r.Name).Should().BeEquivalentTo("Geändert", "Zweites");
         seite.Name.Should().Be("Zweites");
@@ -209,7 +209,7 @@ public class RegelwerkeViewModelTests
         seite.Name = "";
         umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Auswaehlen(seite, "Zweites");
 
         seite.Ausgewaehltes!.Name.Should().Be("Erstes");
         seite.Name.Should().BeEmpty();
@@ -224,7 +224,7 @@ public class RegelwerkeViewModelTests
         umgebung.Vorbereiten(ctx => ctx.Regelwerke.Remove(ctx.Regelwerke.Single(r => r.Name == "Erstes")));
         umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
+        Auswaehlen(seite, "Zweites");
 
         seite.Fehlermeldung.Should().NotBeNull();
         seite.Name.Should().Be("Geändert");
@@ -238,8 +238,8 @@ public class RegelwerkeViewModelTests
         var seite = await MitAenderungAmErstenAsync(umgebung);
         seite.AbbrechenCommand.Execute(null);
 
-        Waehlen(seite.Regelwerke, "Zweites", seite);
-        Waehlen(seite.Regelwerke, "Erstes", seite);
+        Auswaehlen(seite, "Zweites");
+        Auswaehlen(seite, "Erstes");
 
         umgebung.Dialog.Rueckfragen.Should().Be(0);
         seite.Name.Should().Be("Erstes");
@@ -286,8 +286,8 @@ public class RegelwerkeViewModelTests
         seite.Ausgewaehltes.Should().BeNull();
     }
 
-    private static void Waehlen(IEnumerable<Regelwerk> regelwerke, string name, RegelwerkeViewModel seite) =>
-        seite.Ausgewaehltes = regelwerke.Single(r => r.Name == name);
+    private static void Auswaehlen(RegelwerkeViewModel seite, string name) =>
+        seite.Ausgewaehltes = seite.Regelwerke.Single(r => r.Name == name);
 
     /// <summary>Zwei Regelwerke, das erste gewählt und umbenannt.</summary>
     private static async Task<RegelwerkeViewModel> MitAenderungAmErstenAsync(ViewModelUmgebung umgebung)
@@ -299,7 +299,7 @@ public class RegelwerkeViewModelTests
         });
         var seite = umgebung.Erzeugen<RegelwerkeViewModel>();
         await seite.AktivierenAsync();
-        Waehlen(seite.Regelwerke, "Erstes", seite);
+        Auswaehlen(seite, "Erstes");
         seite.Name = "Geändert";
         return seite;
     }
