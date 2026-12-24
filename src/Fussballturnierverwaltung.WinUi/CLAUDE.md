@@ -33,6 +33,9 @@ does not produce the implementation part) — root cause not identified, and not
 `fluent:RibbonGroupBox`, which binds children declaratively). `IRibbonAware.RibbonZusatzGruppen` is therefore
 synced into `CommandBar.PrimaryCommands` imperatively in `MainWindow.xaml.cs`
 (`RibbonZusatzGruppenAktualisieren`, triggered by `MainViewModel.PropertyChanged`) rather than via XAML binding.
+The rebuild is delayed (120 ms, #338) **only while the commands stay the same** (`GezeigteBefehle`); otherwise it runs
+at once, because a button left standing would fire the previous page/tab/round (#746). A command that acts on a fixed
+record therefore needs its own instance per record.
 
 **The whole `CommandBar` must stay visible regardless of `HatRibbonBereich`** — only bind that flag to
 individual elements inside it (the Fach-View title, the standard-action buttons). App-wide actions like the
