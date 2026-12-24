@@ -259,6 +259,10 @@ public partial class TabellenVerlaufViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            // Sonst bliebe der Verlauf der zuvor gezeigten Runde oder des vorigen Turniers stehen (#836).
+            Verlaeufe = [];
+            VerlaufGewechselt();
+            await Tabellen.FokusRundeSetzenAsync(null, Runden);
             FehlerGemeldet?.Invoke(ex.Message);
         }
         finally

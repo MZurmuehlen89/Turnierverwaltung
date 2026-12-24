@@ -8,6 +8,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 
@@ -36,6 +37,7 @@ public class LadefehlerDurchfuehrungTests
         vm.AusgewaehlteSpiel = vm.Spiele[0];
         await AbwartenAsync(vm.DbContextSchutz);
         if (mannschaftsansicht) await vm.MannschaftsSpieleZeigenAsync(umgebung.Kontext.Mannschaften.First().Id);
+        vm.AktualisiereMehrfachAuswahl(vm.Spiele.Take(2));
         _scheitert = true;
 
         await vm.InstanzSetzenAsync(anderes);
@@ -50,6 +52,8 @@ public class LadefehlerDurchfuehrungTests
         vm.IstMannschaftsansicht.Should().BeFalse();
         vm.NeuBefehl.CanExecute(null).Should().BeFalse();
         vm.Mengen.RundeSimulierenBefehl.CanExecute(null).Should().BeFalse();
+        vm.MehrfachAusgewaehlteSpiele.Should().BeEmpty();
+        vm.LoeschenBefehl.CanExecute(null).Should().BeFalse();
 
         _scheitert = false;
         await vm.InstanzSetzenAsync(anderes);
@@ -98,6 +102,9 @@ public class LadefehlerDurchfuehrungTests
         var vm = umgebung.Erzeugen<StatistikViewModel>();
         await vm.InstanzSetzenAsync(instanz, istAktiv: true);
         vm.TurnierSeite.Should().NotBeNull();
+        vm.AusgewaehlteAuswertung = vm.Auswertungen.Single(a => a.Art == StatistikAuswertungsart.Tabellenverlauf);
+        await AbwartenAsync(vm.TabellenVerlauf.DbContextSchutz);
+        vm.TabellenVerlauf.Verlauf.Should().NotBeNull();
         _scheitert = true;
 
         await vm.InstanzSetzenAsync(anderes, istAktiv: true);
@@ -105,11 +112,51 @@ public class LadefehlerDurchfuehrungTests
         vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
         vm.TurnierSeite.Should().BeNull();
         vm.TabellenVerlauf.HatRunden.Should().BeFalse();
+        vm.TabellenVerlauf.Verlauf.Should().BeNull();
+        vm.TabellenVerlauf.Tabellen.ZeigtTabelle.Should().BeFalse();
 
         _scheitert = false;
         await vm.InstanzSetzenAsync(anderes, istAktiv: true);
 
         vm.Fehlermeldung.Should().BeNull();
+    }
+
+    /// <summary>Die Spiele laden, erst der Tabellenverlauf scheitert (wegen der Punkteübernahme fragt nur er die Übergangsregeln ab).</summary>
+    [Fact]
+    public async Task Tabellenverlauf_ScheitertNurSeinLaden_ZeigtNichtsVomVorigenTurnier()
+    {
+        using var umgebung = Umgebung(typeof(IUebergangsregelRepository));
+        var (instanz, anderes) = await ZweiTurniereAsync(umgebung);
+        var vm = umgebung.Erzeugen<StatistikViewModel>();
+        await vm.InstanzSetzenAsync(instanz, istAktiv: true);
+        vm.AusgewaehlteAuswertung = vm.Auswertungen.Single(a => a.Art == StatistikAuswertungsart.Tabellenverlauf);
+        await AbwartenAsync(vm.TabellenVerlauf.DbContextSchutz);
+        vm.TabellenVerlauf.Verlauf.Should().NotBeNull();
+        _scheitert = true;
+
+        await vm.InstanzSetzenAsync(anderes, istAktiv: true);
+
+        vm.Fehlermeldung.Should().EndWith(AusfallendeAbfrage.MELDUNG);
+        vm.TabellenVerlauf.Verlauf.Should().BeNull();
+        vm.TabellenVerlauf.Tabellen.ZeigtTabelle.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Rundentabellen_ScheiternBeimRundenwechsel_ZeigenNichtsVomVorigenTurnier()
+    {
+        using var umgebung = Umgebung(typeof(IUebergangsregelRepository));
+        await ZweiTurniereAsync(umgebung);
+        var vm = umgebung.Erzeugen<RundenTabellenViewModel>();
+        var gruppen = umgebung.Kontext.TurnierRunden.Single(r => r.Name == GRUPPENPHASE);
+        var liga = umgebung.Kontext.TurnierRunden.Single(r => r.Name == "Bleibt");
+        await vm.FokusRundeSetzenAsync(gruppen, [gruppen]);
+        vm.HatGruppenTabellenAnzeige.Should().BeTrue();
+        _scheitert = true;
+
+        await vm.FokusRundeSetzenAsync(liga, [liga]);
+
+        vm.HatGruppenTabellenAnzeige.Should().BeFalse();
+        vm.HatLigaTabelleAnzeige.Should().BeFalse();
     }
 
     /// <summary>Scheitert ein Reiter, laden die folgenden trotzdem — sonst behielten sie das vorige Turnier.</summary>
@@ -147,6 +194,8 @@ public class LadefehlerDurchfuehrungTests
             Umschaltbar<ITurnierInstanzRepository, TurnierInstanzRepository>(dienste);
         else if (ausfallend == typeof(ISpielRepository))
             Umschaltbar<ISpielRepository, SpielRepository>(dienste);
+        else if (ausfallend == typeof(IUebergangsregelRepository))
+            Umschaltbar<IUebergangsregelRepository, UebergangsregelRepository>(dienste);
         else
             Umschaltbar<IAuslosungRepository, AuslosungRepository>(dienste);
     });
@@ -155,18 +204,19 @@ public class LadefehlerDurchfuehrungTests
         dienste.AddScoped(sp => AusfallendeAbfrage.Umschaltbar<TDienst>(
             ActivatorUtilities.CreateInstance<TEcht>(sp), () => _scheitert));
 
-    /// <summary>Das erste mit ausgeloster Gruppenphase und einem Ergebnis, das zweite mit einer leeren Runde.</summary>
+    /// <summary>Das erste mit ausgeloster Gruppenphase und einem Ergebnis, das zweite mit einer leeren Liga-Runde (mit Tabelle).</summary>
     private static async Task<(TurnierInstanz Erstes, TurnierInstanz Zweites)> ZweiTurniereAsync(ViewModelUmgebung umgebung)
     {
         umgebung.Vorbereiten(ctx => Turnier(ctx, RegelwerkMitVerfahren(ctx, "Zweites"), ANDERES).Runden.Add(new TurnierRunde
         {
-            Name = "Bleibt", Reihenfolge = 1, Rundenart = Rundenart.KoRunde, EingangsMannschaftsanzahl = 2,
-            AusgangsMannschaftsanzahl = 1
+            Name = "Bleibt", Reihenfolge = 1, Rundenart = Rundenart.Liga, EingangsMannschaftsanzahl = 4,
+            AusgangsMannschaftsanzahl = 1, Punktevortrag = Punktevortrag.Voll
         }));
         var erstes = await VorbelegbaresTurnierAsync(umgebung);
         var spielId = umgebung.Kontext.Spiele.OrderBy(s => s.Spielnummer).First().Id;
         await umgebung.Erzeugen<SimulationsService>().SpielSimulierenAsync(spielId);
-        return (erstes, umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == ANDERES));
+        // Mit Runden, wie die Turnierauswahl der App sie liefert.
+        return (erstes, umgebung.Kontext.TurnierInstanzen.Include(i => i.Runden).Single(i => i.Name == ANDERES));
     }
 
     private static async Task AbwartenAsync(DbContextReentrancySchutz schutz)

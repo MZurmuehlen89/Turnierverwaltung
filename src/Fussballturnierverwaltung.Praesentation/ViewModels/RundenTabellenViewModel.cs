@@ -207,8 +207,19 @@ public partial class RundenTabellenViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            TabellenLeeren();
             FehlerGemeldet?.Invoke(ex.Message);
         }
+    }
+
+    // Nach einem Fehler gehören die Zeilen noch zur vorigen Runde, womöglich eines anderen Turniers (#836).
+    private void TabellenLeeren()
+    {
+        GruppenTabellenAnzeige = [];
+        UebergreifendeRangfolgenAnzeige = [];
+        LigaTabelleAnzeige = [];
+        ZonenLegende = [];
+        Zonen = [];
     }
 
     // Issue #358: Der Sicher-Punkt gilt nur für den aktuellen Stand — bei einem historischen Spieltag passen die

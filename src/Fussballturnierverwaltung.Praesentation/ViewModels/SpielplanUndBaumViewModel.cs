@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
+using Microsoft.Extensions.Logging;
 using System.Windows.Input;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -18,6 +19,7 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
     IMannschaftsAnzeige, ISpielAnzeige
 {
     private readonly TurnierFortschrittService _fortschrittService;
+    private readonly ILogger<SpielplanUndBaumViewModel> _logger;
 
     public SpielplanViewModel SpielplanVm { get; }
     public TurnierBaumViewModel TurnierBaumVm { get; }
@@ -58,9 +60,11 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
     public SpielplanUndBaumViewModel(
         TurnierFortschrittService fortschrittService,
         SpielplanViewModel spielplanVm,
-        TurnierBaumViewModel turnierBaumVm)
+        TurnierBaumViewModel turnierBaumVm,
+        ILogger<SpielplanUndBaumViewModel> logger)
     {
         _fortschrittService = fortschrittService;
+        _logger = logger;
         SpielplanVm = spielplanVm;
         TurnierBaumVm = turnierBaumVm;
 
@@ -114,6 +118,7 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
         catch (Exception ex)
         {
             // Die Anzeige gehörte sonst noch zum vorigen Turnier, und die folgenden Reiter lüden nicht (#836).
+            _logger.LogError(ex, "Fortschritt laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
             FortschrittAnzeige = null;
             OnPropertyChanged(nameof(FortschrittAnzeige));
             SpielplanVm.Fehlermeldung ??= ex.Message;

@@ -146,6 +146,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
             _logger.LogError(ex, "Statistik laden fehlgeschlagen (Instanz {InstanzId}).", instanz.Id);
             TabellenRundenUebernehmen(null);
             SpieleUebernehmen([], Turnierausgang.Keiner, instanzId: null, alleRunden: []);
+            await TabellenVerlauf.AnzeigenAsync(); // ohne Runden: leert Verlauf und Tabellen ohne Abfrage
             LadefehlerMelden(ex.Message);
         }
     }

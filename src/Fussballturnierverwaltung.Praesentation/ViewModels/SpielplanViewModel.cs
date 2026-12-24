@@ -940,6 +940,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         FokusSpieltageAbgleichen();
         _kontext.Leeren();
         _quelle.VorschauVerwerfen();
+        // Im Web gleicht nur die Spielliste die Markierung ab, und die ist ohne gewählte Runde weg (#836).
+        MehrfachAusgewaehlteSpiele = [];
         AktualisiereBefehle();
 
         if (AusgewaehlteRunde is null)
