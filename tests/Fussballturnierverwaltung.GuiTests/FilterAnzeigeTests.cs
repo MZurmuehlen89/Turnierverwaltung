@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using FluentAssertions.Execution;
 
 namespace Fussballturnierverwaltung.GuiTests;
 
@@ -11,6 +12,7 @@ public sealed class FilterAnzeigeTests(TurnierverwaltungApp app) : IClassFixture
     [Fact]
     public void Filter_SindNachDemOeffnenNieLeer()
     {
+        using var alle = new AssertionScope(); // jede Seite melden, nicht nur die erste leere
         for (var oeffnen = 1; oeffnen <= 2; oeffnen++)
         {
             var mannschaften = app.Hauptfenster.MannschaftenOeffnen();
