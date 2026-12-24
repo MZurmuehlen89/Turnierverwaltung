@@ -1,4 +1,7 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using FlaUI.Core.Exceptions;
+using FlaUI.Core.Tools;
 using FluentAssertions;
 
 namespace GuiTest.Framework.Tests;
@@ -24,6 +27,28 @@ public class ElementQueriesTests
 
         aktion.Should().Throw<InvalidOperationException>()
             .WithMessage("*not repeated*").WithInnerException<TimeoutException>();
+        aufrufe.Should().Be(1);
+    }
+
+    [Fact]
+    public void TriggerOnce_Win32TimeoutBeimAusloesen_WirdNichtWiederholt()
+    {
+        int aufrufe = 0;
+
+        var aktion = () => Wait.Until(
+            () => ElementQueries.AttemptActivation(() =>
+            {
+                ElementQueries.TriggerOnce(() =>
+                {
+                    aufrufe++;
+                    Com.Call(() => throw new COMException("Timeout expired. (0x800705B4)", unchecked((int)0x800705B4)));
+                });
+                return true;
+            }),
+            TimeSpan.FromSeconds(5), "aktiviert");
+
+        aktion.Should().Throw<InvalidOperationException>()
+            .WithMessage("*not repeated*").WithInnerException<Win32Exception>();
         aufrufe.Should().Be(1);
     }
 

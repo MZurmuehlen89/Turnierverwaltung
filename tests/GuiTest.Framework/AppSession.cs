@@ -120,10 +120,11 @@ public sealed class AppSession : IDisposable
             CurrentMainWindow().Close();
         }
         catch (Exception e) when (e is COMException or ElementNotAvailableException or ArgumentException
-                                      or MethodNotSupportedException or TimeoutException)
+                                      or MethodNotSupportedException or TimeoutException
+                                   || Wait.IsWin32Timeout(e))
         {
             // Window already gone or not responding (TimeoutException: FlaUI turns the COM timeout 0x80131505 into
-            // one, #741), or the process exited just now (ArgumentException from the
+            // one, #741, or into the Win32Exception of ERROR_TIMEOUT, #788), or the process exited just now (ArgumentException from the
             // attach) — the wait below lets it finish, the kill takes over otherwise. MethodNotSupported: the window is
             // being torn down, e.g. the test closed the main window itself and the app is exiting (StartfensterTests,
             // CI run 43725409496).

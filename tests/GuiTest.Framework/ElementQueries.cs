@@ -100,7 +100,7 @@ public static class ElementQueries
         {
             action();
         }
-        catch (TimeoutException e)
+        catch (Exception e) when (e is TimeoutException || Wait.IsWin32Timeout(e))
         {
             throw new InvalidOperationException(
                 "UIA timeout while triggering the element; not repeated because the action may already have taken effect.", e);

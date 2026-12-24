@@ -90,7 +90,7 @@ public static class Wait
         // has run out (WaitTimeoutException derives from TimeoutException) must still pass straight through.
         catch (Exception e) when (e is COMException or ElementNotAvailableException
                                       or (TimeoutException and not WaitTimeoutException)
-                                  || IsWin32Timeout(e))
+                                   || IsWin32Timeout(e))
         {
             lastError = e;
             return null;
@@ -99,7 +99,7 @@ public static class Wait
 
     // The other UIA timeout, ERROR_TIMEOUT, arrives from Com.Call as a Win32Exception that has the code only in its
     // message: HResult is E_FAIL and NativeErrorCode whatever the thread's last Windows error happened to be (#788).
-    private static bool IsWin32Timeout(Exception e) =>
+    internal static bool IsWin32Timeout(Exception e) =>
         e is Win32Exception && e.Message.Contains(WIN32_TIMEOUT_CODE, StringComparison.OrdinalIgnoreCase);
 }
 
