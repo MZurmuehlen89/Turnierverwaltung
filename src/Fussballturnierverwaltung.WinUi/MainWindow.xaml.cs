@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
     private readonly ThemeService _themeService;
     private readonly DialogService _dialogService;
     private readonly DispatcherQueueTimer _ribbonAktualisierenTimer;
+    private readonly GezeigteBefehle _gezeigteBefehle = new();
     private readonly BereichsbildAnzeige _bereichsbild;
 
     public MainViewModel ViewModel { get; }
@@ -68,18 +69,13 @@ public sealed partial class MainWindow : Window
         _ribbonAktualisierenTimer = DispatcherQueue.CreateTimer();
         _ribbonAktualisierenTimer.Interval = TimeSpan.FromMilliseconds(120);
         _ribbonAktualisierenTimer.IsRepeating = false;
-        _ribbonAktualisierenTimer.Tick += (_, _) =>
-        {
-            NeuUnterpunkteAktualisieren();
-            RibbonZusatzGruppenAktualisieren();
-        };
+        _ribbonAktualisierenTimer.Tick += (_, _) => RibbonAufbauen();
 
         _bereichsbild = new BereichsbildAnzeige(BereichsbildHinten, BereichsbildVorn, BereichsbildUeberlagerung);
         _bereichsbild.Zeigen(ViewModel.AktuellesBereichsbild);
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        NeuUnterpunkteAktualisieren();
-        RibbonZusatzGruppenAktualisieren();
+        RibbonAufbauen();
     }
 
     private void ThemeAnwenden(ThemeModus modus) =>
@@ -91,10 +87,25 @@ public sealed partial class MainWindow : Window
             _bereichsbild.Zeigen(ViewModel.AktuellesBereichsbild);
 
         if (e.PropertyName is nameof(MainViewModel.RibbonZusatzGruppen) or nameof(MainViewModel.RibbonNeuUnterpunkte))
-        {
-            _ribbonAktualisierenTimer.Stop();
+            RibbonAktualisieren();
+    }
+
+    /// <summary>Verzögert nur, solange die stehenden Knöpfe dieselben Befehle auslösen wie der neue Stand (Beschriftung,
+    /// Sperrhinweis, Umschaltzustand). Sonst sofort: Ein Klick in der Wartezeit träfe den vorigen Stand (#746).</summary>
+    private void RibbonAktualisieren()
+    {
+        _ribbonAktualisierenTimer.Stop();
+        if (_gezeigteBefehle.WeichenAb(ViewModel.RibbonNeuUnterpunkte, ViewModel.RibbonZusatzGruppen))
+            RibbonAufbauen();
+        else
             _ribbonAktualisierenTimer.Start();
-        }
+    }
+
+    private void RibbonAufbauen()
+    {
+        _gezeigteBefehle.Merken(ViewModel.RibbonNeuUnterpunkte, ViewModel.RibbonZusatzGruppen);
+        NeuUnterpunkteAktualisieren();
+        RibbonZusatzGruppenAktualisieren();
     }
 
     /// <summary>Fügt <see cref="MainViewModel.RibbonNeuUnterpunkte"/> (Issue #297-Nachzug, z.B. "Aus Vorlage
@@ -105,7 +116,7 @@ public sealed partial class MainWindow : Window
     private void NeuUnterpunkteAktualisieren()
     {
         for (var i = 0; i < _neuUnterpunkteAnzahl; i++)
-            AktionenPanel.PrimaryCommands.RemoveAt(2);
+            KnopfEntfernen(2);
         _neuUnterpunkteAnzahl = 0;
 
         var unterpunkte = ViewModel.RibbonNeuUnterpunkte;
@@ -118,7 +129,7 @@ public sealed partial class MainWindow : Window
     {
         var start = AnzahlFesterAktionenBasis + _neuUnterpunkteAnzahl;
         while (AktionenPanel.PrimaryCommands.Count > start)
-            AktionenPanel.PrimaryCommands.RemoveAt(start);
+            KnopfEntfernen(start);
 
         var gruppen = ViewModel.RibbonZusatzGruppen;
         for (var g = 0; g < gruppen.Count; g++)
@@ -127,6 +138,21 @@ public sealed partial class MainWindow : Window
             foreach (var aktion in gruppen[g].Aktionen)
                 AktionenPanel.PrimaryCommands.Add(RibbonButtonErstellen(aktion));
         }
+    }
+
+    /// <summary>Entfernt einen dynamischen Knopf und nimmt ihm den Befehl: Wer ihn noch festhält (ein offenes Flyout, ein
+    /// UI-Automation-Client), löst damit sonst weiter den vorigen Stand aus (#746).</summary>
+    private void KnopfEntfernen(int index)
+    {
+        var knopf = AktionenPanel.PrimaryCommands[index];
+        AktionenPanel.PrimaryCommands.RemoveAt(index);
+        if (knopf is AppBarToggleButton toggleButton)
+            toggleButton.Command = null;
+        if (knopf is not AppBarButton button) return;
+        button.Command = null;
+        if (button.Flyout is MenuFlyout menu)
+            foreach (var item in menu.Items.OfType<MenuFlyoutItem>())
+                item.Command = null;
     }
 
     /// <summary>Erzeugt einen <see cref="AppBarButton"/> (oder, falls <see cref="RibbonAktion.IstAktiv"/>
