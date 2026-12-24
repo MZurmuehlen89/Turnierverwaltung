@@ -42,6 +42,12 @@ public sealed class AuswahlWechsel<T>(
     public void Gewaehlt(T? neu)
     {
         if (_stumm > 0 || _klaerungLaeuft) return;
+        // Die Änderungen werden gerade gespeichert: Eine Rückfrage dazu wäre falsch, das Formular folgt dem Speichern
+        if (speichern.IsRunning)
+        {
+            AuswahlZeigen(Aktuell);
+            return;
+        }
         if (!ungespeichert())
         {
             formularFuellen(neu);

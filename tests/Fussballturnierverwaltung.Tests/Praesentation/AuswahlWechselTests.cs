@@ -117,6 +117,22 @@ public class AuswahlWechselTests
     }
 
     [Fact]
+    public async Task WechselWaehrendDesSpeicherns_GiltNicht()
+    {
+        var editor = Editor.MitAenderungen();
+        editor.OffenesSpeichern = new TaskCompletionSource();
+        var speichern = editor.SpeichernBefehl.ExecuteAsync(null);
+
+        editor.Waehlen(2);
+
+        editor.Dialog.Rueckfragen.Should().Be(0);
+        editor.Auswahl!.Id.Should().Be(1);
+
+        editor.OffenesSpeichern.SetResult();
+        await speichern;
+    }
+
+    [Fact]
     public void Stumm_FuelltNichtUndFragtNicht()
     {
         var editor = Editor.MitAenderungen();
@@ -137,12 +153,14 @@ public class AuswahlWechselTests
         public Editor()
         {
             Liste = NeueListe();
-            var speichern = new AsyncRelayCommand(Speichern, () => !SpeichernGesperrt);
-            Wechsel = new(Dialog, () => Ungespeichert, speichern, e => Setzen(e), id => Liste.FirstOrDefault(e => e.Id == id), Fuellen);
+            SpeichernBefehl = new AsyncRelayCommand(Speichern, () => !SpeichernGesperrt);
+            Wechsel = new(Dialog, () => Ungespeichert, SpeichernBefehl, e => Setzen(e), id => Liste.FirstOrDefault(e => e.Id == id), Fuellen);
         }
 
         public DialogAttrappe Dialog { get; } = new();
         public AuswahlWechsel<Eintrag> Wechsel { get; }
+        public AsyncRelayCommand SpeichernBefehl { get; }
+        public TaskCompletionSource? OffenesSpeichern { get; set; }
         public List<Eintrag> Liste { get; private set; }
         public List<int?> Gefuellt { get; } = [];
         public Eintrag? Auswahl => _auswahl;
@@ -174,13 +192,13 @@ public class AuswahlWechselTests
             Gefuellt.Add(eintrag?.Id);
         }
 
-        private Task Speichern()
+        private async Task Speichern()
         {
-            if (SpeichernScheitert) return Task.CompletedTask;
+            if (OffenesSpeichern is not null) await OffenesSpeichern.Task;
+            if (SpeichernScheitert) return;
             Gespeichert++;
             Liste = NeueListe();
             Fuellen(Liste.Single(e => e.Id == Wechsel.Gezeigt!.Id));
-            return Task.CompletedTask;
         }
 
         private static List<Eintrag> NeueListe() => [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }];
