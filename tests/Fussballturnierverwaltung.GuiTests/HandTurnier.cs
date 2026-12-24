@@ -50,12 +50,13 @@ internal static class HandTurnier
     /// <summary>Wie <see cref="RundenAufbauen"/>, aber über die Dienste (#780) – für Szenarien, die das Turnier nur als
     /// Ausgangszustand brauchen. Das Turnier bleibt in der Liste ungewählt, geöffnet wird es über
     /// <c>Hauptfenster.TurnierdurchfuehrungOeffnenFuer</c>. Die Vorbelegung des Halbfinales bleibt offen.</summary>
-    public static void RundenPerDienstAufbauen(Szenarioaufbau aufbau, string name) =>
+    public static void RundenPerDienstAufbauen(Szenarioaufbau aufbau, string name, bool finaleFestVorgegeben = false) =>
         aufbau.TurnierVonHand(name, TEAMS, REGELWERK,
             [
                 new(GRUPPENPHASE, Rundenart.Gruppenphase, TEAMS, 4, null, GruppenAnzahl: 2),
                 new(HALBFINALE, Rundenart.KoRunde, 4, 2, null, EingangUeberUebergangsregeln: true, PaarungFestVorgegeben: true),
-                new(FINALE, Rundenart.Finale, 2, 1, null, EingangUeberUebergangsregeln: true),
+                new(FINALE, Rundenart.Finale, 2, 1, null, EingangUeberUebergangsregeln: true,
+                    PaarungFestVorgegeben: finaleFestVorgegeben),
             ],
             [
                 // je Gruppe die Plätze 1–2 ins Halbfinale, je Halbfinale der Sieger ins Finale (Standardzeilen des Editors)

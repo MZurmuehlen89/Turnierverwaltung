@@ -45,5 +45,28 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
         vorbelegung.Verfuegbar.Should().BeEquivalentTo(KreuzPaarungen);
     }
 
+    /// <summary>Direkt nach dem Rundenwechsel darf die Befehlsleiste keinen Knopf der vorigen Runde mehr auslösen (#746):
+    /// Bis zum verzögerten Neuaufbau setzte „Zurücksetzen“ das abgeschlossene Halbfinale zurück, obwohl schon das Finale
+    /// gewählt war.</summary>
+    [Fact]
+    public void Rundenwechsel_AlterZuruecksetzenKnopf_LaesstDieVorigeRundeAbgeschlossen()
+    {
+        string name = EindeutigerName();
+        RundenPerDienstAufbauen(app.Aufbau, name, finaleFestVorgegeben: true);
+        app.Aufbau.VorbelegungAbschliessen(name, HALBFINALE,
+            [(KreuzPaarungen[0], KreuzPaarungen[1]), (KreuzPaarungen[2], KreuzPaarungen[3])]);
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        turniere.Kopf().Auswaehlen(name);
+        var vorbelegung = turniere.Vorbelegung();
+        vorbelegung.RundeWaehlen(HALBFINALE);
+        vorbelegung.AbweichungVomAbschluss().Should().BeEmpty();
+
+        vorbelegung.RundeWaehlenUndAltesZuruecksetzenAusloesen(FINALE);
+
+        vorbelegung.RundeWaehlen(HALBFINALE);
+        vorbelegung.AbweichungVomAbschluss().Should().BeEmpty();
+        vorbelegung.Plaetze.Should().Equal(KreuzPaarungen);
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 }

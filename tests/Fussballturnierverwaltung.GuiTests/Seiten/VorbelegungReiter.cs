@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Exceptions;
 using GuiTest.Framework;
 
 namespace Fussballturnierverwaltung.GuiTests.Seiten;
@@ -95,6 +97,22 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
         Wait.Until(() => Abgeschlossen || Fehlermeldung.Length > 0, Wait.DefaultTimeout, "Paarung abgeschlossen");
         if (Fehlermeldung.Length > 0)
             throw new InvalidOperationException($"Paarung nicht abgeschlossen: {Fehlermeldung}");
+        hauptfenster.WarteBisRuhig();
+    }
+
+    /// <summary>Wählt <paramref name="runde"/> und löst sofort danach den Knopf „Zurücksetzen“ der zuvor gewählten Runde
+    /// aus (#746). Den Knopf holt es vor dem Wechsel: Eine Suche danach dauerte länger, als die Befehlsleiste früher den
+    /// alten Stand zeigte. Ist er schon entfernt oder gesperrt, ist das in Ordnung.</summary>
+    public void RundeWaehlenUndAltesZuruecksetzenAusloesen(string runde)
+    {
+        var alterKnopf = fenster.FindById("Befehlsleiste.VorbelegungZuruecksetzen").Patterns.Invoke.Pattern;
+        var eintrag = fenster.FindById("Vorbelegung.Runden")
+            .ReadAllItems(e => e.TextOf("Vorbelegung.RundenName") == runde ? e : null)
+            .Single()
+            .Patterns.SelectionItem.Pattern;
+        eintrag.Select();
+        try { alterKnopf.Invoke(); }
+        catch (Exception e) when (e is ElementNotAvailableException or ElementNotEnabledException or COMException) { }
         hauptfenster.WarteBisRuhig();
     }
 
