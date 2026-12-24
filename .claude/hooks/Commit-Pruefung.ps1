@@ -71,7 +71,9 @@ if ($befunde.Count -eq 0 -and $modell.Count -gt 0) {
 }
 
 # ── Unit-Tests ────────────────────────
-$ROT = '^(fehlerhaft|failed)\s+(\S+)\s+\('
+# Name bis zur Dauer am Zeilenende: Theory-Namen enthalten Leerzeichen, und bei abgelaufener Wartezeit (bUnit) steht
+# „(Abgebrochen)“ vor dem Namen (#815, #817)
+$ROT = '^(fehlerhaft|failed)\s+(\([^)]+\)\s+)?\S.*\s\(\d[^()]*\)\s*$'
 
 if ($befunde.Count -eq 0 -and $ohneWinUi.Count -gt 0) {
     $tests = dotnet test --project tests/Fussballturnierverwaltung.Tests --no-build 2>&1
