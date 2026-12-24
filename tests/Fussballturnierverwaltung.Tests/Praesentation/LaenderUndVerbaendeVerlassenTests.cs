@@ -100,6 +100,29 @@ public class LaenderUndVerbaendeVerlassenTests
         (await NamenAsync(umgebung)).Should().Be(("Deutschland", "UEFA"));
     }
 
+    // Die Ladeanzeige sperrt keine Klicks: Während die erste Klärung läuft, fragt ein zweiter Menüklick nicht noch einmal.
+    [Fact]
+    public async Task ZweiterMenueklickWaehrendDerKlaerung_FragtNichtErneut()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (navigation, seite) = await SeiteOeffnenAsync(umgebung, UngespeichertAntwort.Abbrechen);
+        seite.LandEditor.Name = "Germany";
+        umgebung.Dialog.OffeneRueckfrage = new TaskCompletionSource<UngespeichertAntwort>();
+
+        var erster = navigation.NavigiereZuAsync<ZielSeite>();
+        var zweiter = navigation.NavigiereZuAsync<ZielSeite>();
+
+        zweiter.IsCompletedSuccessfully.Should().BeTrue("er bleibt ohne eigene Rückfrage");
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        navigation.AktuellesViewModel.Should().BeSameAs(seite);
+
+        umgebung.Dialog.OffeneRueckfrage.SetResult(UngespeichertAntwort.Speichern);
+        await erster;
+
+        navigation.AktuellesViewModel.Should().BeOfType<ZielSeite>();
+        (await NamenAsync(umgebung)).Should().Be(("Germany", "UEFA"));
+    }
+
     /// <summary>Öffnet die Seite über die Navigation; je Reiter ist ein Eintrag gewählt, aktiv ist „Länder“.</summary>
     private static async Task<(NavigationService Navigation, LaenderUndVerbaendeViewModel Seite)> SeiteOeffnenAsync(
         ViewModelUmgebung umgebung, UngespeichertAntwort antwort)
