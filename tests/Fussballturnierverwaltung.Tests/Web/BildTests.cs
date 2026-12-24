@@ -68,7 +68,7 @@ public class BildTests
     }
 
     [Fact]
-    public async Task Entfernt_BleibtNurSolangeEinAnderesBildDasselbeZeigt()
+    public async Task ZweiBilderGleichenInhalts_BleibtBisBeideEntferntSind()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var ablage = kontext.Services.GetRequiredService<BildAblage>();
@@ -76,10 +76,11 @@ public class BildTests
         var vorschau = kontext.Render<Bild>(p => p.Add(b => b.Daten, (byte[])_png.Clone()));
         var schluessel = Schluessel(liste);
 
-        await liste.InvokeAsync(liste.Instance.Dispose);
+        vorschau.Render(p => p.Add(b => b.Daten, (byte[]?)null));
         ablage.Holen(schluessel, out _).Should().BeTrue();
 
-        await vorschau.InvokeAsync(vorschau.Instance.Dispose);
+        // Entfernen durch den Renderer, nicht Dispose von Hand: sonst fiele ein fehlendes IDisposable nicht auf.
+        await kontext.DisposeComponentsAsync();
         ablage.Holen(schluessel, out _).Should().BeFalse();
     }
 
