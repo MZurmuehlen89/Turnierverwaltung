@@ -33,12 +33,12 @@ public class ThemeServiceTests
         speicher.Gespeichert.Should().Equal(nachher);
     }
 
-    private sealed class TestSpeicher(ThemeModus modus) : IThemeSpeicher
+    private sealed class TestSpeicher(ThemeModus startwert) : IThemeSpeicher
     {
         public List<ThemeModus> Gespeichert { get; } = [];
 
-        public ThemeModus Laden() => modus;
+        public ThemeModus Laden() => startwert;
 
-        public void Speichern(ThemeModus neuerModus) => Gespeichert.Add(neuerModus);
+        public void Speichern(ThemeModus modus) => Gespeichert.Add(modus);
     }
 }
