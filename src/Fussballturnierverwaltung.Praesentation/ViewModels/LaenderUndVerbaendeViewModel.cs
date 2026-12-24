@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Ranglisten;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using System.Windows.Input;
@@ -7,9 +9,14 @@ using System.Windows.Input;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Seite mit den Reitern Länder und Verbände; jeder Reiter ist ein eigener Editor (#606).</summary>
-public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IHatBereichsbild
+public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen,
+    IHatBereichsbild
 {
+    private const int LAENDER_REITER = 0;
+    private const int VERBAENDE_REITER = 1;
+
     private readonly RanglisteService _ranglisteService;
+    private readonly IDialogService _dialogService;
 
     public LandEditorViewModel LandEditor { get; }
     public VerbandEditorViewModel VerbandEditor { get; }
@@ -34,11 +41,13 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
     public ICommand? LoeschenBefehl => AktiverTabIndex == 0 ? LandEditor.LoeschenCommand : VerbandEditor.LoeschenCommand;
 
     public LaenderUndVerbaendeViewModel(
-        LandEditorViewModel landEditor, VerbandEditorViewModel verbandEditor, RanglisteService ranglisteService)
+        LandEditorViewModel landEditor, VerbandEditorViewModel verbandEditor, RanglisteService ranglisteService,
+        IDialogService dialogService)
     {
         LandEditor = landEditor;
         VerbandEditor = verbandEditor;
         _ranglisteService = ranglisteService;
+        _dialogService = dialogService;
         LandEditor.NeuLadenUeber(LadenAsync);
         VerbandEditor.NeuLadenUeber(LadenAsync);
     }
@@ -73,4 +82,48 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
     // Unabhaengig vom aktiven Tab: auch das inaktive Formular wuerde bei Navigation verloren gehen.
     public bool HatUngespeicherteAenderungen =>
         LandEditor.HatUngespeicherteAenderungen || VerbandEditor.HatUngespeicherteAenderungen;
+
+    // ── Verlassen der Seite (#833) ────────────────────────────────────────────
+    // Der Speichern-Befehl des Ribbons gilt nur dem aktiven Reiter: Die Seite fragt darum selbst, für beide.
+    public async Task<bool> VerlassenBestaetigenAsync()
+    {
+        if (!HatUngespeicherteAenderungen) return true;
+
+        return await _dialogService.UngespeicherteAenderungenAbfragenAsync(OffenerBereich()) switch
+        {
+            UngespeichertAntwort.Speichern => await AlleSpeichernAsync(),
+            UngespeichertAntwort.Verwerfen => AlleVerwerfen(),
+            _ => false,
+        };
+    }
+
+    private string OffenerBereich() =>
+        (LandEditor.HatUngespeicherteAenderungen, VerbandEditor.HatUngespeicherteAenderungen) switch
+        {
+            (true, true) => "in den Reitern „Länder“ und „Verbände“",
+            (true, false) => "im Reiter „Länder“",
+            _ => "im Reiter „Verbände“",
+        };
+
+    // Verbände zuerst: Die Länder zeigen sie.
+    private async Task<bool> AlleSpeichernAsync() =>
+        (!VerbandEditor.HatUngespeicherteAenderungen
+            || await SpeichernAsync(VERBAENDE_REITER, VerbandEditor.SpeichernCommand, () => VerbandEditor.HatUngespeicherteAenderungen))
+        && (!LandEditor.HatUngespeicherteAenderungen
+            || await SpeichernAsync(LAENDER_REITER, LandEditor.SpeichernCommand, () => LandEditor.HatUngespeicherteAenderungen));
+
+    // Den Reiter vor dem Speichern zeigen: Scheitert es, steht man dort, und der Wechsel verwirft die Meldung nicht.
+    private async Task<bool> SpeichernAsync(int reiter, IAsyncRelayCommand speichern, Func<bool> nochOffen)
+    {
+        AktiverTabIndex = reiter;
+        if (speichern.CanExecute(null)) await speichern.ExecuteAsync(null);
+        return !nochOffen();
+    }
+
+    private bool AlleVerwerfen()
+    {
+        if (LandEditor.HatUngespeicherteAenderungen) LandEditor.AbbrechenCommand.Execute(null);
+        if (VerbandEditor.HatUngespeicherteAenderungen) VerbandEditor.AbbrechenCommand.Execute(null);
+        return true;
+    }
 }
