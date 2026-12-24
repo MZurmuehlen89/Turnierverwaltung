@@ -49,8 +49,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
 
     private static readonly VerbandFilterOption AllesVerband = new("— Alle —", null);
 
-    public IReadOnlyList<VerbandFilterOption> VerbandFilterOptionen =>
-        [AllesVerband, ..AlleVerbaende.Select(v => new VerbandFilterOption(v.Name, v))];
+    public ObservableCollection<VerbandFilterOption> VerbandFilterOptionen { get; } = [AllesVerband];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EinzelspielKannSimuliert))]
@@ -85,11 +84,8 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     [ObservableProperty] private bool _einzelspielAuswaertstorRegel;
 
     // Verband-Filter + Suche je Seite — Heim und Auswaerts unabhaengig voneinander filterbar.
-    // Nullable + On...Changed-Reset (Precedent: MannschaftenViewModel/TurnierkopfViewModel): eine
-    // ComboBox setzt ihr SelectedItem transient auf null, sobald ihre ItemsSource neu zugewiesen wird
-    // (hier VerbandFilterOptionen, eine computed Property, die bei jedem AktivierenAsync ein neues
-    // Array liefert) — ohne den Reset-Handler landet dieses null via TwoWay-Binding im ViewModel und
-    // die Gefiltert-Property crasht mit NRE beim ersten Öffnen der Seite.
+    // Nullable + On...Changed-Reset: eine ComboBox schreibt null zurück, wenn ihr gewählter Eintrag verschwindet oder
+    // sie beim Laden der Seite ihre Auswahl verliert – nie ins Modell übernehmen.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HeimMannschaftenGefiltert))]
     private VerbandFilterOption? _heimVerbandFilter = AllesVerband;
@@ -361,6 +357,16 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
 
         AlleVerbaende.Clear();
         foreach (var verband in daten.Verbaende.OrderBy(x => x.Name)) AlleVerbaende.Add(verband);
+        VerbandFilterOptionenFuellen();
+    }
+
+    // #747: Die Liste bleibt dieselbe – eine neu zugewiesene nimmt der ComboBox die Anzeige. „— Alle —“ bleibt stehen, die
+    // Verbände dahinter werden ersetzt; die Seite wird nur einmal aktiviert (je Öffnen ein neues ViewModel).
+    private void VerbandFilterOptionenFuellen()
+    {
+        while (VerbandFilterOptionen.Count > 1) VerbandFilterOptionen.RemoveAt(1);
+        foreach (var verband in AlleVerbaende)
+            VerbandFilterOptionen.Add(new VerbandFilterOption(verband.Name, verband));
         OnPropertyChanged(nameof(VerbandFilterOptionen));
     }
 

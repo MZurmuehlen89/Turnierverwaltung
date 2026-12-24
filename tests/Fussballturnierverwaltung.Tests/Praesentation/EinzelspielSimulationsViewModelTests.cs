@@ -269,6 +269,24 @@ public class EinzelspielSimulationsViewModelTests
         return seite.HinspielAnsicht!.Kopf;
     }
 
+    // #747: Eine neu zugewiesene Liste nähme der ComboBox die Anzeige.
+    [Fact]
+    public async Task Aktivieren_ErgaenztDieVerbandOptionenInDerselbenListe()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx => ctx.Verbaende.Add(new Verband { Name = "UEFA", Kurzname = "UEFA" }));
+        var seite = umgebung.Erzeugen<EinzelspielSimulationsViewModel>();
+        var liste = seite.VerbandFilterOptionen;
+        var alle = seite.HeimVerbandFilter;
+
+        await seite.AktivierenAsync();
+
+        seite.VerbandFilterOptionen.Should().BeSameAs(liste);
+        liste.Select(o => o.Anzeige).Should().Equal("— Alle —", "UEFA");
+        liste[0].Should().BeSameAs(alle);
+        seite.HeimVerbandFilter.Should().BeSameAs(alle);
+    }
+
     private static async Task<EinzelspielSimulationsViewModel> SeiteAsync(ViewModelUmgebung umgebung, bool mitRueckspiel)
     {
         umgebung.Vorbereiten(ctx =>

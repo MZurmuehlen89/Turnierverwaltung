@@ -51,7 +51,7 @@
                     <TextBox Grid.Column="0" AutomationProperties.AutomationId="Einzelspiel.HeimSuche" Text="{Binding HeimSuchbegriff, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              PlaceholderText="🔍  Suche…" FontSize="12" />
                     <ComboBox Grid.Column="2" ItemsSource="{Binding VerbandFilterOptionen}"
-                              SelectedItem="{Binding HeimVerbandFilter, Mode=TwoWay}"
+                              SelectedItem="{Binding HeimVerbandFilter, Mode=TwoWay}" AutomationProperties.AutomationId="Einzelspiel.HeimVerband"
                               DisplayMemberPath="Anzeige" FontSize="12" HorizontalAlignment="Stretch" />
                 </Grid>
                 <ComboBox ItemsSource="{Binding HeimMannschaftenGefiltert}" AutomationProperties.AutomationId="Einzelspiel.Heim"
@@ -64,7 +64,7 @@
                     <TextBox Grid.Column="0" AutomationProperties.AutomationId="Einzelspiel.AuswaertsSuche" Text="{Binding AuswaertsSuchbegriff, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              PlaceholderText="🔍  Suche…" FontSize="12" />
                     <ComboBox Grid.Column="2" ItemsSource="{Binding VerbandFilterOptionen}"
-                              SelectedItem="{Binding AuswaertsVerbandFilter, Mode=TwoWay}"
+                              SelectedItem="{Binding AuswaertsVerbandFilter, Mode=TwoWay}" AutomationProperties.AutomationId="Einzelspiel.AuswaertsVerband"
                               DisplayMemberPath="Anzeige" FontSize="12" HorizontalAlignment="Stretch" />
                 </Grid>
                 <ComboBox ItemsSource="{Binding AuswaertsMannschaftenGefiltert}" AutomationProperties.AutomationId="Einzelspiel.Auswaerts"

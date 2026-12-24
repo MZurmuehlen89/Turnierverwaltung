@@ -38,6 +38,36 @@ public sealed class EinzelspielSeite(Window fenster)
         (_heim, _auswaerts) = (heim, auswaerts);
     }
 
+    /// <summary>Was der Verband-Filter neben dem Suchfeld anzeigt (#747); leer, wenn er nichts anzeigt.</summary>
+    public string HeimVerband => Anzeige("Einzelspiel.HeimVerband");
+
+    public string AuswaertsVerband => Anzeige("Einzelspiel.AuswaertsVerband");
+
+    public void HeimVerbandWaehlen(string verband) =>
+        fenster.FindById("Einzelspiel.HeimVerband").AsComboBox().SelectItem(verband);
+
+    /// <summary>Ob die Liste der Heimmannschaften <paramref name="mannschaft"/> anbietet. Das Suchfeld grenzt sie vorher
+    /// ein, und gelesen wird aufgeklappt: Zugeklappt stehen die Einträge nicht im UIA-Baum.</summary>
+    public bool HeimBietet(string mannschaft)
+    {
+        var suche = fenster.FindById("Einzelspiel.HeimSuche").Patterns.Value.Pattern;
+        suche.SetValue(mannschaft);
+        var liste = fenster.FindById("Einzelspiel.Heim").AsComboBox();
+        liste.Expand();
+        try
+        {
+            return liste.Offers(mannschaft);
+        }
+        finally
+        {
+            liste.Collapse();
+            suche.SetValue(string.Empty);
+        }
+    }
+
+    private string Anzeige(string id) =>
+        fenster.FindById(id).AsComboBox().SelectedItem is { } eintrag ? string.Join(" | ", eintrag.DisplayedTexts()) : string.Empty;
+
     public void RegelwerkWaehlen(string regelwerk) =>
         fenster.FindById("Einzelspiel.Regelwerk").AsComboBox().SelectItem(regelwerk);
 
