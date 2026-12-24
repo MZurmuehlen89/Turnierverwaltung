@@ -49,17 +49,20 @@ public sealed class MeldungsLeiste(Window fenster, string praefix)
 
     private T Aufgeklappt<T>(Func<T> lesen)
     {
-        var umschalter = fenster.TryFindById($"{praefix}.Meldungen")?.Patterns.Toggle.PatternOrDefault;
-        if (umschalter?.ToggleState.Value == ToggleState.Off) umschalter.Toggle();
-        Wait.Within(ListeVollstaendig, Wait.DefaultTimeout);
+        Wait.Until(AufgeklapptUndVollstaendig, Wait.DefaultTimeout, $"alle gezählten Meldungen in der Leiste '{praefix}'");
         return lesen();
     }
 
-    // Ohne Kante gibt es keine Meldung. Ihr Name zählt sonst alle: „2 Fehler“, „1 Hinweis“ oder „2 Fehler · 1 Hinweis“
-    private bool ListeVollstaendig()
+    // Aufgeklappt wird bei jedem Versuch: Verschwinden die Meldungen kurz und kommen wieder, klappt die App die Leiste zu
+    private bool AufgeklapptUndVollstaendig()
     {
-        if (fenster.TryFindById($"{praefix}.Meldungen") is not { } kante) return true;
-        int erwartet = kante.NameOrEmpty().Split(' ').Sum(teil => int.TryParse(teil, out int anzahl) ? anzahl : 0);
-        return _meldungsarten.Sum(art => fenster.FindAllById($"{praefix}.{art}").Count) >= erwartet;
+        if (fenster.TryFindById($"{praefix}.Meldungen") is not { } kante) return true; // ohne Meldung keine Kante
+        var umschalter = kante.Patterns.Toggle.PatternOrDefault;
+        if (umschalter?.ToggleState.Value == ToggleState.Off) umschalter.Toggle();
+        return _meldungsarten.Sum(art => fenster.FindAllById($"{praefix}.{art}").Count) >= Gezaehlt(kante);
     }
+
+    // Der Name der Kante zählt alle Meldungen: „2 Fehler“, „1 Hinweis“ oder „2 Fehler · 1 Hinweis“
+    private static int Gezaehlt(AutomationElement kante) =>
+        kante.NameOrEmpty().Split(' ').Sum(teil => int.TryParse(teil, out int anzahl) ? anzahl : 0);
 }
