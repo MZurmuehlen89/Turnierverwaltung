@@ -22,7 +22,7 @@ $ohneWinUi = @($code | Where-Object { $_ -notmatch '^src/Fussballturnierverwaltu
 $modell = @($dateien | Where-Object { $_ -match '^src/Fussballturnierverwaltung\.Domain/' -or
     $_ -match '^src/Fussballturnierverwaltung\.Infrastructure/Persistenz/(Konfigurationen/|Migrationen/|TurnierverwaltungDbContext\.cs)' })
 
-# ── Größenwarnung für CLAUDE.md (#711) ────────────────────────
+# ── Größenwarnung für CLAUDE.md und MEMORY.md (#711) ────────────────────────
 # Warnt nur (blockiert nie): Root > 15 KB, Unter-CLAUDE.md > 15 KB – sie werden in jeder Sitzung bzw. beim Anfassen
 # des Ordners komplett geladen. Ausweg: Feature-Wissen an den Fundort, Messreihen ins Issue, Abläufe in einen Skill.
 $zuGross = @(git ls-files '*CLAUDE.md' | Where-Object { Test-Path $_ } | ForEach-Object {
@@ -30,10 +30,24 @@ $zuGross = @(git ls-files '*CLAUDE.md' | Where-Object { Test-Path $_ } | ForEach
     $groesse = (Get-Item $_).Length
     if ($groesse -gt $grenze) { "$_ ($groesse Bytes, Grenze $grenze)" }
 })
+$warnungen = @()
 if ($zuGross.Count -gt 0) {
-    $warnung = "Warnung (kein Blocker, #711): CLAUDE.md zu groß – " + ($zuGross -join '; ') +
+    $warnungen += "Warnung (kein Blocker, #711): CLAUDE.md zu groß – " + ($zuGross -join '; ') +
         ". Kürzen: Feature-Wissen in die CLAUDE.md am Fundort, Messreihen ins Issue, Abläufe in einen Skill (Skill `claude-md-pflege`)."
-    @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $warnung } } | ConvertTo-Json -Compress -Depth 4
+}
+
+# MEMORY.md liegt außerhalb des Repos und wird in jeder Sitzung geladen. Der Ordner richtet sich nach dem
+# Hauptverzeichnis, auch bei einem Commit in einem Worktree.
+$haupt = Split-Path (git rev-parse --path-format=absolute --git-common-dir)
+$claude = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$memory = Join-Path $claude "projects/$([System.IO.Path]::GetFullPath($haupt) -replace '[^A-Za-z0-9]', '-')/memory/MEMORY.md"
+if ((Test-Path $memory) -and (Get-Item $memory).Length -gt 13KB) {
+    $warnungen += "Warnung (kein Blocker, #711): MEMORY.md zu groß ($((Get-Item $memory).Length) Bytes, Grenze $(13KB)). " +
+        "Kürzen: Indexzeilen knapp halten, Chronik in die Stand-Dateien (Skill `claude-md-pflege`)."
+}
+
+if ($warnungen.Count -gt 0) {
+    @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $warnungen -join "`n" } } | ConvertTo-Json -Compress -Depth 4
 }
 
 if ($code.Count -eq 0) { exit 0 }
