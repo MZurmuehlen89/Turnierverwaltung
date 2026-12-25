@@ -17,7 +17,7 @@ See `src/Fussballturnierverwaltung.Infrastructure/CLAUDE.md` (connection string,
 
 Domain has no external dependencies. Two startup projects: `WinUi` (desktop) and `Web` (#611/#794: Blazor Server without prerendering, MudBlazor, runs on its own; one DI scope per browser session, the WinUI singletons become session services — `Web/Sitzung/SitzungsDienste.cs`). Both reference `Infrastructure`, `Praesentation` and all Application-layer services. **Both UIs are maintained in parallel** (#611): every UI change goes into both (comparison: `docs/web-vergleich.md`; web-only features like #613 excepted); a WinUI part split off for size gets its own issue with label `thema: winui-nachzug` and a plan. `Praesentation` (#610, net10.0, no Windows/UI/Infrastructure dependency, enforced by `SchichtabhaengigkeitenTests`) holds the ViewModels, `Navigation`, `Ribbon` and `IDialogService`, so ViewModel logic is unit-testable on Linux; four host ViewModels (Datenbankwartung, Sicherung, Verbindungsformular, Ladeanzeige) stay in WinUi.
 
-Note: Console, WPF, and an Avalonia feasibility spike previously existed alongside WinUi (see Issue #326 for their archived architecture/status before removal). WPF was the original desktop GUI but was retired because native WPF controls (`DataGrid`, `TextBox`, `ComboBox`) bind directly to `SystemColors` keys instead of inheritable styles, making a clean Dark Mode structurally unworkable — this drove the WinUI3 rebuild (#279ff.). Console was the original UI before any graphical one existed. Avalonia was a side-by-side feasibility spike (#278) evaluated against WinUI3 and not pursued further.
+Earlier UIs (Console, WPF, Avalonia spike) are removed; archive and reasons: Issue #326.
 
 ## Key Patterns
 
@@ -99,10 +99,10 @@ class — so a behaviour change can be traced to one of the two. No behaviour ch
 
 ## Model recommendation at every issue start (user rule 18.11.2026, binding)
 
-**Before reading code or editing anything for an issue** — whenever the user names an issue ("#682", "mach #…",
-"weiter mit …") — the **first message** states, unasked: (1) the recommended model with a one-line reason, taken from
-the issue's `## Grobplan`; (2) the switch instruction. Then wait. Details and the full procedure: skill `issue-start`.
-**Effort:** default **Medium**; **High** only for `aufwand: hard` or a red measurement that needs interpreting.
+**Before reading code or editing anything for an issue** (the user names one: "#682", "mach #…", "weiter mit …"), the
+**first message** states, unasked, the recommended model with a one-line reason (from the issue's `## Grobplan`) and the
+switch instruction, then waits. **Effort:** default **Medium**; **High** only for `aufwand: hard` or a red measurement
+that needs interpreting. Full procedure: skill `issue-start`.
 
 ## Working Principles
 
@@ -140,7 +140,9 @@ Minor/patch groups: Claude merges when unit and GUI tests are green; **major upd
 
 **Simulation (#431, #667–#694, #359, #176, #677, #669, #679):** details, constants and calibration rules live in `src/Fussballturnierverwaltung.Application/Simulation/CLAUDE.md` (Mannschaftsfaktoren #677/#669/#679/#359 und Tabellenbedarf #176 in den Dateien daneben). Cross-cutting hard rules: new factors must compute **bit-identically to before when inactive and draw no extra random number**; changing any constant re-rolls the random streams → run the realism measurement series (skill `realismus-messreihe`); Elo (#359) must not read the Turnierstärke (#679). **Wiederholungsspiel (#547/#691):** part of the `SpielErgebnis`, not a separate game; a Verfahrenskette must not end with `Wiederholungsspiel`. **Punkteübernahme (#355):** `src/Fussballturnierverwaltung.Application/Tabelle/CLAUDE.md`. **Übergangsvorschlag (#167):** `src/Fussballturnierverwaltung.Application/Turniere/CLAUDE.md`.
 
-**`Zufallsquelle`** (Application/Zufall, singleton) is the only source of randomness for draws, fixtures and simulation (#519): get a `Random` per operation via `Erzeugen()`, never use `Random.Shared` or `new Random()` directly (exceptions: `GruppenZiehung`'s deliberately fixed `new Random(0)`; the `Spielablauf` branches a stream for the `Spielkontrolle` off the match's `Random` via `new Random(rng.Next(…))` – derived, reproducible with the seed, #674). The configuration value `Zufall:Seed` (environment variable `Zufall__Seed`) fixes the seed for GUI tests — every operation then starts with the same sequence; the app logs a warning at startup when it is set.
+**`Zufallsquelle`** (Application/Zufall, singleton) is the only source of randomness for draws, fixtures and simulation
+(#519): `Erzeugen()` per operation, never `Random.Shared` or an unseeded `new Random()`; further streams are seeded from
+it (deliberate exception: `GruppenZiehung`'s fixed `new Random(0)`). `Zufall__Seed` fixes the seed for GUI tests.
 
 **`TurnierBaumKnoten`** has circular self-references — deleting/saving trees needs a multi-phase save; see `src/Fussballturnierverwaltung.Infrastructure/CLAUDE.md`.
 
