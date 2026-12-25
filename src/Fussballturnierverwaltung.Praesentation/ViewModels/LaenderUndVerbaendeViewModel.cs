@@ -17,7 +17,6 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
 
     private readonly RanglisteService _ranglisteService;
     private readonly IDialogService _dialogService;
-    private bool _klaerungLaeuft;
 
     public LandEditorViewModel LandEditor { get; }
     public VerbandEditorViewModel VerbandEditor { get; }
@@ -88,16 +87,8 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
     // Der Speichern-Befehl des Ribbons gilt nur dem aktiven Reiter: Die Seite fragt darum selbst, für beide.
     public async Task<bool> VerlassenBestaetigenAsync()
     {
-        // Ein zweiter Menüklick während der Klärung bleibt ohne Wirkung: Er könnte sonst mitten im Speichern verwerfen.
-        if (_klaerungLaeuft) return false;
         if (!HatUngespeicherteAenderungen) return true;
-
-        _klaerungLaeuft = true;
-        try
-        {
-            return await FragenUndErledigenAsync();
-        }
-        finally { _klaerungLaeuft = false; }
+        return await FragenUndErledigenAsync();
     }
 
     private async Task<bool> FragenUndErledigenAsync() =>

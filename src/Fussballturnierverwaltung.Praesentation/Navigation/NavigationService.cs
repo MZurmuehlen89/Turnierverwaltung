@@ -19,6 +19,7 @@ public class NavigationService : INavigationService, IAsyncDisposable
     private readonly ILogger<NavigationService> _logger;
     private readonly SemaphoreSlim _navigationLock = new(1, 1);
     private IServiceScope? _aktiverScope;
+    private bool _klaerungLaeuft;
     private bool _freigegeben;
 
     public ViewModelBase? AktuellesViewModel { get; private set; }
@@ -34,7 +35,7 @@ public class NavigationService : INavigationService, IAsyncDisposable
 
     public async Task NavigiereZuAsync<TViewModel>(Action<TViewModel>? konfigurator = null) where TViewModel : ViewModelBase
     {
-        if (_freigegeben || !await DarfWegnavigierenAsync()) return;
+        if (_freigegeben || !await KlaerenAsync()) return;
 
         Ablaufprotokoll.Bedienung($"Menü → {typeof(TViewModel).Name}");
 
@@ -85,6 +86,20 @@ public class NavigationService : INavigationService, IAsyncDisposable
             _navigationLock.Release();
         }
         GC.SuppressFinalize(this);
+    }
+
+    // Die Ladeanzeige sperrt keine Klicks, und jeder Menüeintrag hat seinen eigenen Befehl: Ein zweiter Klick während der
+    // Klärung bleibt ohne Wirkung. Er fragte sonst erneut und könnte mitten im Speichern den Scope freigeben (#839).
+    private async Task<bool> KlaerenAsync()
+    {
+        if (_klaerungLaeuft) return false;
+
+        _klaerungLaeuft = true;
+        try
+        {
+            return await DarfWegnavigierenAsync();
+        }
+        finally { _klaerungLaeuft = false; }
     }
 
     private async Task<bool> DarfWegnavigierenAsync()

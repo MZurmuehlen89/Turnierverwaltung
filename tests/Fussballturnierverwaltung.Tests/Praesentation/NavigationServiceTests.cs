@@ -15,6 +15,25 @@ namespace Fussballturnierverwaltung.Tests.Praesentation;
 public class NavigationServiceTests
 {
     private sealed class ZielSeite : ViewModelBase;
+    private sealed class AndereSeite : ViewModelBase;
+
+    /// <summary>Formular, dessen Speichern erst mit <see cref="Ende"/> fertig wird – oder dort scheitert.</summary>
+    private sealed class LangsamesFormular : ViewModelBase, IHatUngespeicherteAenderungen, IRibbonAware
+    {
+        public LangsamesFormular() => SpeichernBefehl = new AsyncRelayCommand(async () =>
+        {
+            await Ende.Task;
+            HatUngespeicherteAenderungen = false;
+        });
+
+        public TaskCompletionSource Ende { get; } = new();
+        public bool HatUngespeicherteAenderungen { get; private set; } = true;
+        public string RibbonTabTitel => "Formular";
+        public ICommand? NeuBefehl => null;
+        public ICommand? SpeichernBefehl { get; }
+        public ICommand? AbbrechenBefehl => null;
+        public ICommand? LoeschenBefehl => null;
+    }
 
     private sealed class FormularSeite : ViewModelBase, IHatUngespeicherteAenderungen, IRibbonAware
     {
@@ -47,11 +66,12 @@ public class NavigationServiceTests
     private sealed class DialogAttrappe(UngespeichertAntwort antwort) : IDialogService
     {
         public int Rueckfragen { get; private set; }
+        public UngespeichertAntwort Antwort { get; set; } = antwort;
 
         public Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null)
         {
             Rueckfragen++;
-            return Task.FromResult(antwort);
+            return Task.FromResult(Antwort);
         }
 
         public Task<bool> BestaetigenAsync(string titel, string nachricht) => throw new NotSupportedException();
@@ -69,6 +89,7 @@ public class NavigationServiceTests
     {
         var provider = new ServiceCollection()
             .AddScoped<ZielSeite>()
+            .AddScoped<AndereSeite>()
             .AddScoped<ViewModelBase>(_ => offeneSeite)
             .BuildServiceProvider();
         var dialog = new DialogAttrappe(antwort);
@@ -147,5 +168,41 @@ public class NavigationServiceTests
         await service.NavigiereZuAsync<ZielSeite>();
 
         service.AktuellesViewModel.Should().BeSameAs(seite);
+    }
+
+    // Die Ladeanzeige sperrt keine Klicks, und jeder Menüeintrag hat seinen eigenen Befehl (#839).
+    [Fact]
+    public async Task ZweiteNavigationWaehrendDesSpeicherns_BleibtOhneWirkung()
+    {
+        var formular = new LangsamesFormular();
+        var (service, dialog) = await MitOffenerSeiteAsync(formular, UngespeichertAntwort.Speichern);
+
+        var erste = service.NavigiereZuAsync<ZielSeite>();
+        dialog.Antwort = UngespeichertAntwort.Verwerfen;
+        await service.NavigiereZuAsync<AndereSeite>();
+
+        dialog.Rueckfragen.Should().Be(1);
+        service.AktuellesViewModel.Should().BeSameAs(formular);
+
+        formular.Ende.SetResult();
+        await erste;
+        service.AktuellesViewModel.Should().BeOfType<ZielSeite>();
+    }
+
+    [Fact]
+    public async Task NachGescheiterterKlaerung_FragtDerNaechsteMenueklickWieder()
+    {
+        var formular = new LangsamesFormular();
+        var (service, dialog) = await MitOffenerSeiteAsync(formular, UngespeichertAntwort.Speichern);
+        formular.Ende.SetException(new InvalidOperationException("Speichern scheitert"));
+        await service.Invoking(s => s.NavigiereZuAsync<ZielSeite>()).Should().ThrowAsync<InvalidOperationException>();
+
+        dialog.Antwort = UngespeichertAntwort.Abbrechen;
+        await service.NavigiereZuAsync<ZielSeite>();
+        dialog.Antwort = UngespeichertAntwort.Verwerfen;
+        await service.NavigiereZuAsync<ZielSeite>();
+
+        dialog.Rueckfragen.Should().Be(3);
+        service.AktuellesViewModel.Should().BeOfType<ZielSeite>();
     }
 }
