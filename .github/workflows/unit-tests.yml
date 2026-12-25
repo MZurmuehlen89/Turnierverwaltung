@@ -75,8 +75,8 @@ jobs:
           path: TestResults/unit-tests.trx
           if-no-files-found: ignore
 
-  # Der eigene Datenbankserver (#52) läuft nur unter Windows: initdb/pg_ctl des vorinstallierten PostgreSQL. Oben
-  # werden diese Tests übersprungen. Der Job lädt nichts hoch; seine Kennwörter entstehen erst im Lauf.
+  # Der eigene Datenbankserver und der Web-Server neben der App (#52) laufen nur unter Windows: initdb/pg_ctl des
+  # vorinstallierten PostgreSQL. Oben werden diese Tests übersprungen. Der Job lädt nichts hoch; seine Kennwörter entstehen erst im Lauf.
   eigener-server:
     runs-on: windows-2025
     timeout-minutes: 20
@@ -97,4 +97,4 @@ jobs:
           if (-not $env:PGBIN) { throw 'PGBIN fehlt im Runner-Image.' }
           $env:Datenbankserver__Programmordner = $env:PGBIN
           dotnet test --project tests/Fussballturnierverwaltung.Tests -c Release `
-            --filter-namespace Fussballturnierverwaltung.Tests.Datenbankserver
+            --filter-namespace Fussballturnierverwaltung.Tests.Datenbankserver Fussballturnierverwaltung.Tests.Webzugang

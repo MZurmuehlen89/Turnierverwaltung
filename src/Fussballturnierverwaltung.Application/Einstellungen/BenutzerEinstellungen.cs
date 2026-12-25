@@ -11,4 +11,7 @@ public class BenutzerEinstellungen
     public bool AblaufprotokollAktiv { get; set; } = true;
 
     public DatenbankVerbindung Datenbank { get; set; } = new();
+
+    /// <summary>Schalter „Web-Zugang“ (#52): Ist er an, läuft der Web-Server, solange die App geöffnet ist.</summary>
+    public bool WebZugangAktiv { get; set; }
 }

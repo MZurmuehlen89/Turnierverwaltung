@@ -114,6 +114,8 @@ public sealed class WebStartProzessTests : IDisposable
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
             // Absichtlich nicht das Programmverzeichnis: Der Server muss seine Dateien selbst finden.
             WorkingDirectory = Path.GetTempPath()
         };

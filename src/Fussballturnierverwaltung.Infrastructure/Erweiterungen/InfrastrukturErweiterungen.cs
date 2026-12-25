@@ -6,11 +6,13 @@ using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Infrastructure.Datenbankserver;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Infrastructure.Seed;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Fussballturnierverwaltung.Infrastructure.Webzugang;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +49,7 @@ public static class InfrastrukturErweiterungen
                 : null));
         services.AddScoped<DatenbankSicherungService>();
         services.AddEigenenDatenbankserver(configuration);
+        services.AddWebZugang(configuration);
 
         services.AddRepositories();
 
@@ -68,6 +71,18 @@ public static class InfrastrukturErweiterungen
             },
             Datenpfade.Datenbankserver,
             sp.GetRequiredService<ILogger<DatenbankEinrichtung>>()));
+    }
+
+    /// <summary>Der Web-Server neben der App (#52). Singleton: Er läuft unabhängig von den Seiten.</summary>
+    private static void AddWebZugang(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IWebServer>(sp => new WebServerProzess(
+            sp.GetRequiredService<Verbindungseinstellung>(),
+            configuration,
+            AppContext.BaseDirectory,
+            Datenpfade.Basis,
+            sp.GetRequiredService<ILogger<WebServerProzess>>()));
+        services.AddSingleton<WebZugang>();
     }
 
     /// <summary>Die Repositories ohne Npgsql-Anbindung (#782): die ViewModel-Tests hängen sie an einen DbContext

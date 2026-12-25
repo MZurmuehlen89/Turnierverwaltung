@@ -9,6 +9,9 @@ using Fussballturnierverwaltung.Web.Betrieb;
 using Fussballturnierverwaltung.Web.Bilder;
 using Fussballturnierverwaltung.Web.Components;
 
+// Die WinUI-App liest die Fehlerausgabe mit (#52); ohne feste Kodierung gingen Umlaute und „…“ verloren.
+if (Console.IsErrorRedirected) Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 // Inhaltsordner = Programmordner: appsettings.json und wwwroot werden auch gefunden, wenn der Server aus einem anderen
 // Ordner gestartet wird, später aus der WinUI-App heraus (#795, #52).
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -49,5 +52,4 @@ app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 // Serilog schreibt nur in die Datei: Die Adresse zusätzlich auf die Konsole, sonst bleibt das Fenster leer.
 app.Lifetime.ApplicationStarted.Register(() =>
     Console.WriteLine($"Turnierverwaltung (Web) läuft unter {string.Join(", ", app.Urls)} – Log: {Datenpfade.Logs}"));
-await app.RunAsync();
-return WebStart.ERFOLG;
+return await WebStart.AusfuehrenAsync(app);

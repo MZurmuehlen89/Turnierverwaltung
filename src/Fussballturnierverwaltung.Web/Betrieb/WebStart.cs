@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Microsoft.AspNetCore.Connections;
 using Npgsql;
 
 namespace Fussballturnierverwaltung.Web.Betrieb;
@@ -63,6 +64,25 @@ public static class WebStart
         {
             return Melden(app, Ursache(ex, app.Configuration.GetConnectionString("Standard")!), ex);
         }
+    }
+
+    /// <summary>Läuft, bis der Server beendet wird. Ein belegter Port (#52) endet mit einer Meldung statt mit einem
+    /// Stacktrace.</summary>
+    /// <returns><see cref="ERFOLG"/> oder <see cref="FEHLER"/>.</returns>
+    public static async Task<int> AusfuehrenAsync(WebApplication app)
+    {
+        await using var anwendung = app;
+        try
+        {
+            await app.StartAsync();
+        }
+        catch (IOException ex) when (ex.InnerException is AddressInUseException)
+        {
+            return Melden(app, $"Der Web-Server startet nicht: Die Adresse {app.Configuration["urls"]} ist belegt, "
+                + "dort lauscht schon ein anderes Programm.", ex);
+        }
+        await app.WaitForShutdownAsync();
+        return ERFOLG;
     }
 
     // Auf die Konsole zusätzlich: Das Log liegt in einer Datei, wer die exe per Doppelklick startet, sieht sonst nichts.

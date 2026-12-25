@@ -65,6 +65,18 @@ Konfiguration `Datenbankserver:Programmordner`.
   `eigener-server`) oder der lokalen Installation. `Dispose` auf der Instanz stellt den Absturz nach. `initdb` dauert
   ~15 s, neue Fälle nutzen deshalb die Fixture `EingerichteterServer`.
 
+## Web-Server neben der App (#52)
+
+`Webzugang/WebServerProzess` (`IWebServer`) startet `web\Fussballturnierverwaltung.Web.exe` neben der App, sonst das
+Programm aus `Web:Programm`; Port `Web:Port` (5080), nur localhost. Die Verbindung geht als
+`ConnectionStrings__Standard` in die Umgebung des Kindprozesses, nie auf die Befehlszeile. `ProzessBindung`
+(Windows-Auftragsobjekt) beendet ihn auch beim Absturz der App. Schalter, Zustände und Meldungen: `WebZugang`
+(Application). In der Entwicklung zeigt `Web__Programm` auf eine gebaute exe; aus einem Build-Ordner liefert sie ihre
+Oberfläche nur mit `ASPNETCORE_ENVIRONMENT=Development` (Static-Web-Assets-Manifest).
+
+- **Tests:** `Tests/Webzugang/WebServerProzessTests` (echtes Programm gegen den eigenen Datenbankserver, nur Windows),
+  GUI `WebZugangTests` (Beenden und Absturz der App).
+
 ## Zirkuläre Referenzen im Turnierbaum
 
 **`TurnierBaumKnoten`** has circular self-references (Eltern/LinkerKind/RechterKind) and a circular reference back to `TurnierBaum.WurzelKnotenId`. EF Core is configured with `OnDelete(DeleteBehavior.NoAction)` throughout. When deleting a `TurnierBaum`, the repository must null out all references first, then delete nodes, then delete the tree (one transaction, #740 — steps in `TurnierBaumLoeschung`, used by `TurnierBaumRepository.LoeschenMitKnotenAsync` and `TurnierInstanzRepository.LoeschenMitSpielen`).

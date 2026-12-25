@@ -29,7 +29,7 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 - **Nur localhost** (`Betrieb/LokalerZugriff`, bis die Anmeldung in Phase 10 da ist, #657): drei Prüfungen, jede für sich nötig –
   Adresse (Start verhindert bei `0.0.0.0`, `*`, fremdem Namen, `HTTP_PORTS`/`HTTPS_PORTS`), Host-Kopf (`AllowedHosts` fest im
   Code, 400) und `Origin` an `/_blazor` (nur der Server selbst, sonst 403). Der Netzzugang stellt nur `ErlaubteHosts` und die
-  Adressregel um. Setup-Assistent, Installer und Start aus WinUI: #52.
+  Adressregel um. Start aus WinUI (#52): Infrastructure-`CLAUDE.md`.
 - **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
   einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen. Eine Prüfung entfernt macht die Tests rot (belegt).
 
