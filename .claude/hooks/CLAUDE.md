@@ -11,6 +11,7 @@ silently pass everything when Git Bash's tools are missing from `PATH`.
 | `Commit-Pruefung.ps1` | before `git commit` | Warns (never blocks) when a `CLAUDE.md` exceeds 15 KB or the user's `MEMORY.md` 13 KB. Only if code under `src/`/`tests/` (or build config) changed: build the solution; if Domain or the EF configuration changed, `dotnet ef migrations has-pending-model-changes`; if code outside WinUi/GUI tests changed, run the unit tests. Red → commit blocked. |
 | `Push-Pruefung.ps1` | before `git push` | blocks while the working tree has uncommitted changes |
 | `Migration-Anwenden-Hinweis.ps1` | after `dotnet ef migrations add` | reminds to run `dotnet ef database update` right away |
+| `Phasenende-Hinweis.ps1` | after `gh api … milestones/<n> … state=closed` | asks Claude to run the `claude-api` skill with `prompt-audit` (proposals only); closing on the GitHub website goes unnoticed |
 
 - The commit check looks at the working tree, not only the index (`git add -A && git commit` stages after the hook ran),
   of the repository the command targets (`git -C <path>`, a preceding `cd`, otherwise the session directory) — so a

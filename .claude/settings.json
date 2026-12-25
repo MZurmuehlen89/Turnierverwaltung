@@ -20,6 +20,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/Vorfilter.sh\" 'migrations[[:space:]]+add' Migration-Anwenden-Hinweis.ps1",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/Vorfilter.sh\" 'milestones/[0-9]+' Phasenende-Hinweis.ps1",
+            "timeout": 30
           }
         ]
       }
