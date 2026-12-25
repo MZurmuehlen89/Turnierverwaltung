@@ -82,7 +82,6 @@ body {
 .hauptbereich { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 
 .kopf {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -96,16 +95,6 @@ body {
 .abstand { flex: 1 1 0; }
 /* Ohne Seite bliebe nur ein leerer Streifen */
 .kopf:has(> .abstand:only-child) { display: none; }
-/* Außerhalb der Zeile, im unteren Innenabstand: Erscheint der Hinweis, bricht nichts um und nichts springt (#811) */
-.ungespeichert {
-    position: absolute;
-    right: 20px;
-    bottom: 0;
-    font-size: 12px;
-    line-height: 12px;
-    color: var(--mud-palette-text-secondary);
-    pointer-events: none;
-}
 
 /* ── Befehlsleiste ───────────────────────────────────────────────────────── */
 .befehlsleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -391,7 +380,6 @@ textarea.feld-eingabe { resize: vertical; }
     .menue-gruppe { flex-direction: row; flex-wrap: wrap; gap: 4px; }
     .menue-eintrag { width: auto; }
     .kopf, .seite { padding-left: 12px; padding-right: 12px; }
-    .ungespeichert { right: 12px; }
     .zwei-spalten { flex-direction: column; align-items: stretch; }
     .auswahlliste { max-height: 40vh; }
 }
@@ -782,8 +770,7 @@ html.vollbild .auslosung-bereich > .abschnitt, html.vollbild .auslosung-bereich 
 html.vollbild .reiter-zeile { display: none; }
 html.vollbild .seite { padding: 8px 16px; }
 html.vollbild .seiten-panel { padding: 8px; }
-html.vollbild .kopf { padding: 6px 16px 12px; }
-html.vollbild .ungespeichert { right: 16px; }
+html.vollbild .kopf { padding: 6px 16px; }
 html.vollbild .auslosung-bereich { padding: 8px; border: 0; }
 html.vollbild .ziehungsbanner { padding: 10px 16px; }
 html.vollbild .banner-ansage { font-size: 26px; }

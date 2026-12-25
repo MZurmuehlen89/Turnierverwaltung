@@ -65,11 +65,11 @@ public class RahmenTests
 
         seite.Geaendert = true;
         await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true));
-        rahmen.Find("[data-testid='Hauptfenster.Ungespeichert']");
+        rahmen.Find("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']");
 
         seite.Geaendert = false;
         await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true, false));
-        rahmen.FindAll("[data-testid='Hauptfenster.Ungespeichert']").Should().BeEmpty();
+        rahmen.FindAll("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']").Should().BeEmpty();
     }
 
     [Fact]

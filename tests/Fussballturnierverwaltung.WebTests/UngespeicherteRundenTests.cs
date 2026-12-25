@@ -45,11 +45,11 @@ public sealed class UngespeicherteRundenTests(WebServer server, ChromiumBrowser 
         await _runden.OeffnenAsync();
         await Expect(_runden.Namen).ToHaveTextAsync([RUNDE]);
         await Expect(_runden.Speichern).ToBeEnabledAsync();
-        await Expect(Seite.GetByTestId("Hauptfenster.Ungespeichert")).ToBeVisibleAsync();
+        await Expect(Seite.Locator("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']")).ToBeVisibleAsync();
 
         // Turnierwechsel: Abbrechen bleibt beim Turnier
         await Seite.GetByTestId("Turniere.Reiter.Turnierkopf").ClickAsync();
-        await Expect(Seite.GetByTestId("Hauptfenster.Ungespeichert")).ToBeVisibleAsync();
+        await Expect(Seite.Locator("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']")).ToBeVisibleAsync();
         await _turniere.Zeile(anderes).ClickAsync();
         await Expect(Seite.GetByText(FRAGE)).ToBeVisibleAsync();
         await Seite.GetByTestId("Dialog.Schliessen").ClickAsync();

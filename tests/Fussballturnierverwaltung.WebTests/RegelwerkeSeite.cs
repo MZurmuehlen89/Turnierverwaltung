@@ -9,8 +9,8 @@ public sealed class RegelwerkeSeite(IPage seite)
 {
     public ILocator Name => seite.GetByLabel("Name", new PageGetByLabelOptions { Exact = true });
 
-    /// <summary>Der Hinweis „Ungespeicherte Änderungen“ im Kopf (nicht der Titel der Rückfrage).</summary>
-    public ILocator UngespeichertAnzeige => seite.GetByTestId("Hauptfenster.Ungespeichert");
+    /// <summary>Der Kopf, solange etwas ungespeichert ist; sonst trifft der Locator nichts.</summary>
+    public ILocator UngespeichertAnzeige => seite.Locator("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']");
 
     public ILocator Formular => seite.GetByTestId("Regelwerke.Formular");
 

@@ -93,7 +93,7 @@ public sealed class VorbelegungTests(WebServer server, ChromiumBrowser browser) 
 
         await Seite.WaitForFunctionAsync(
             "() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }");
-        await Expect(Seite.GetByTestId("Hauptfenster.Ungespeichert")).ToHaveCountAsync(0);
+        await Expect(Seite.Locator("[data-testid='Hauptfenster.Befehlsleiste'][data-status='Ungespeichert']")).ToHaveCountAsync(0);
 
         // Menüwechsel: genau eine Rückfrage
         await Seite.GetByTestId("Navigation.Mannschaften").ClickAsync();

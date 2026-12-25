@@ -50,41 +50,6 @@ public sealed class UngespeichertTests(WebServer server, ChromiumBrowser browser
         await Expect(_seite.UngespeichertAnzeige).ToHaveCountAsync(0);
     }
 
-    // ── Hinweis im Kopf (#811) ─────────────────────────────
-
-    /// <summary>Der Hinweis braucht keinen Platz in der Kopfzeile: Mit ihm ist der Kopf genauso hoch wie ohne (sonst
-    /// spränge der Inhalt mitten im Tippen), und er verdeckt keinen Knopf. Mehrere Breiten, weil der Umbruch nur dort
-    /// auftritt, wo die Zeile gerade noch passt.</summary>
-    [Fact]
-    public async Task UngespeichertHinweis_AendertDieKopfhoeheNicht_UndVerdecktKeinenKnopf()
-    {
-        await _seite.NeuMitNamenAsync(RegelwerkeSeite.EindeutigerName());
-        await Expect(_seite.UngespeichertAnzeige).ToHaveTextAsync("● Ungespeicherte Änderungen");
-
-        var fehler = new List<string>();
-        for (var breite = 600; breite <= 1100; breite += 20)
-        {
-            await Seite.SetViewportSizeAsync(breite, 800);
-            var befund = await _seite.UngespeichertAnzeige.EvaluateAsync<string>("""
-                hinweis => {
-                    const kopf = hinweis.closest('header');
-                    const mit = kopf.offsetHeight;
-                    hinweis.style.display = 'none';
-                    const ohne = kopf.offsetHeight;
-                    hinweis.style.display = '';
-                    const h = hinweis.getBoundingClientRect();
-                    const verdeckt = [...kopf.querySelectorAll('button')].some(k => {
-                        const r = k.getBoundingClientRect();
-                        return r.left < h.right && h.left < r.right && r.top < h.bottom && h.top < r.bottom;
-                    });
-                    return (mit !== ohne ? `Höhe ${ohne} -> ${mit}; ` : '') + (verdeckt ? 'verdeckt einen Knopf' : '');
-                }
-                """);
-            if (befund.Length > 0) fehler.Add($"{breite} px: {befund}");
-        }
-        Assert.Empty(fehler);
-    }
-
     // ── b) Neuladen und Zurück ─────────────────────────────
 
     [Fact]

@@ -42,17 +42,15 @@
         </nav>
 
         <main class="hauptbereich">
-            <header class="kopf" data-testid="Hauptfenster.Befehlsleiste" aria-label="@ViewModel.RibbonTabTitel">
+            @* Ungespeichertes zeigt der aktive „Speichern“-Knopf, ohne eigenen Text (#811); data-status für die Tests *@
+            <header class="kopf" data-testid="Hauptfenster.Befehlsleiste" aria-label="@ViewModel.RibbonTabTitel"
+                    data-status="@(ViewModel.HatUngespeicherteAenderungen ? "Ungespeichert" : "Unverändert")">
                 @if (ViewModel.HatRibbonBereich)
                 {
                     <h1 class="seitentitel">@ViewModel.RibbonTabTitel</h1>
                 }
                 <Befehlsleiste ViewModel="ViewModel" />
                 <span class="abstand"></span>
-                @if (ViewModel.HatUngespeicherteAenderungen)
-                {
-                    <span class="ungespeichert" data-testid="Hauptfenster.Ungespeichert">● Ungespeicherte Änderungen</span>
-                }
             </header>
             <Ladeanzeige />
 
