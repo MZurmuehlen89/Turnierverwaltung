@@ -9,6 +9,12 @@ PostgreSQL shows (German collation, umlaut search, connection errors) is tested 
 its own per class (`PostgresDatenbank`, #49): in CI a `postgres:17` service container (`TURNIERVERWALTUNG_TEST_POSTGRES`
 set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Einrichten.ps1`; without one they are skipped. Own databases: `Testdatenbanken` (#787).
 
+**Own database server (#52):** `Datenbankserver/EigenerServerTests` run real `initdb`/`pg_ctl` in a temp folder
+(`Serverumgebung`): Windows only, programs from `Datenbankserver__Programmordner` (set = they must run, CI job
+`eigener-server`) or the local PostgreSQL installation. An aborted app is simulated with `Dispose` on the instance.
+`initdb` takes ~15 s, so new cases use the class fixture `EingerichteterServer`. Assertions never print a password or a
+connection string (public CI log): compare with `(a == b).Should().BeTrue()`.
+
 **Runner:** xunit.v3 on the Microsoft Testing Platform (MTP v2), fixed repo-wide in `global.json` (#497). Every test project in this repo must use MTP too — `dotnet test` cannot mix runners. MTP syntax differs from VSTest: the project is passed with `--project`, filters use `--filter-class`/`--filter-method` (xunit options) instead of `--filter`, coverage is `--coverage --coverage-output-format cobertura` (`Microsoft.Testing.Extensions.CodeCoverage`; coverlet does not run under MTP). Results land in `TestResults\` of the current directory (git-ignored).
 
 **ViewModel tests (#610):** `Praesentation/` tests ViewModels, `NavigationService` and helpers without a UI. Code that must run "later" goes through `OberflaechenTakt`; tests collect it with `SammelKontext` (own `SynchronizationContext`, restored on dispose) and never call `OberflaechenTakt.Hinterlegen` (static, test classes run in parallel). Dialogs are hand-written fakes of `IDialogService`.

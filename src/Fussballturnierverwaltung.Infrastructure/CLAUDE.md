@@ -45,6 +45,21 @@ dotnet ef migrations add <Name> \
 
 On every startup the WinUi app calls `DatenbankWartungService.PruefenUndErgaenzenAsync()` (`Wartung/`): `MigrateAsync()` (creates the DB / applies pending migrations), then `SeedDatenService.InitialisierenAsync()` (non-destructive Nachrüsten of missing Stammdaten and Vorlagen — on an empty DB that is the whole seed; only the Verbände are created up front). The same flow is available manually on the "Datenbankwartung" page (#370). **Both run under `WartungsSperre` (#795):** a PostgreSQL advisory lock per target database on its own connection to the `postgres` database, so WinUi and the web server starting at once do not race on `CREATE DATABASE`, migrations or the seed (EF's own lock covers none of that). The lock connection must stay `Pooling=false` – a session lock on a pooled connection would outlive the run. Tests: `WartungsSperrePostgresTests` (red without the lock). EF Core 10 makes `MigrateAsync` throw on model changes without a migration — always add the migration before starting the app.
 
+## Eigener Datenbankserver (#52)
+
+`Datenbankserver/DatenbankEinrichtung` (`IDatenbankEinrichtung`): portables PostgreSQL unter
+`Datenpfade.Datenbankserver`, nur bei `DatenbankVerbindung.EigenerServer`. Programme: `pgsql\bin` neben der App, sonst
+Konfiguration `Datenbankserver:Programmordner`.
+
+- **`pg_ctl start` nie mit umgeleiteter Ausgabe** (der Server erbt sie, der Aufruf kehrt nicht zurück); Fehler aus
+  `server.log` lesen. `WerkzeugAufruf` taugt nur für `initdb`, `status`, `stop`.
+- Jeder Schritt prüft zuerst, ob er erledigt ist. Ein vorhandener Ordner `daten` wird nie angefasst; `initdb` läuft in
+  einen Nebenordner. Das Administrator-Kennwort steht **vor** `initdb` in `zugang.json`.
+- Sperrdateien (`Dateisperre`): `instanz.sperre` hält jede Instanz gemeinsam, wer sie exklusiv bekommt, stoppt den
+  Server; `start.sperre` serialisiert Einrichten und Starten.
+- **Kennwörter gehen nie nach GitHub**, auch nicht verschlüsselt: `zugang.json`, `einstellungen.json` und `server.log`
+  gehören in kein Artefakt, und keine Testmeldung gibt ein Kennwort oder eine Verbindungszeichenfolge aus.
+
 ## Zirkuläre Referenzen im Turnierbaum
 
 **`TurnierBaumKnoten`** has circular self-references (Eltern/LinkerKind/RechterKind) and a circular reference back to `TurnierBaum.WurzelKnotenId`. EF Core is configured with `OnDelete(DeleteBehavior.NoAction)` throughout. When deleting a `TurnierBaum`, the repository must null out all references first, then delete nodes, then delete the tree (one transaction, #740 — steps in `TurnierBaumLoeschung`, used by `TurnierBaumRepository.LoeschenMitKnotenAsync` and `TurnierInstanzRepository.LoeschenMitSpielen`).

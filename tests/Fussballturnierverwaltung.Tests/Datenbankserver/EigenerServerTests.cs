@@ -8,6 +8,7 @@ using Fussballturnierverwaltung.Infrastructure.Wartung;
 using Fussballturnierverwaltung.Tests.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace Fussballturnierverwaltung.Tests.Datenbankserver;
 
@@ -81,13 +82,13 @@ public sealed class EigenerServerTests(EingerichteterServer server) : IClassFixt
             EinrichtungsSchritt.Datenbank, EinrichtungsSchritt.Grunddaten);
         File.Exists(marke).Should().BeTrue("ein vorhandener Datenordner wird nicht angefasst");
         Directory.EnumerateDirectories(umgebung.Ordner).Should().Equal(umgebung.Daten);
-        (await AdministratorKennwortAsync(zugang)).Should().Be(administrator);
+        (await AdministratorKennwortAsync(zugang) == administrator).Should().BeTrue("das Kennwort wird wiederverwendet");
 
         var verbindung = umgebung.Einstellung().Anzeigen();
         verbindung.EigenerServer.Should().BeTrue();
         verbindung.Server.Should().Be("localhost");
         verbindung.Benutzer.Should().Be("turnierverwaltung");
-        verbindung.KennwortVerschluesselt.Should().Be(kennwort, "eine stehende Verbindung bleibt, wie sie ist");
+        (verbindung.KennwortVerschluesselt == kennwort).Should().BeTrue("eine stehende Verbindung bleibt, wie sie ist");
 
         (await umgebung.AbfragenAsync("SELECT count(*) FROM pg_database WHERE datname = 'turnierverwaltung'"))
             .Should().Be(1L);
@@ -128,7 +129,9 @@ public sealed class EigenerServerTests(EingerichteterServer server) : IClassFixt
         await instanz.StartenAsync();
 
         einstellung.Anzeigen().Port.Should().NotBe(bisher);
-        einstellung.Verbindungszeichenfolge().Should().Contain($"Port={einstellung.Anzeigen().Port}");
+        // Nur den Port vergleichen: Die Zeichenfolge enthält das Kennwort und gehört in keine Testmeldung
+        new NpgsqlConnectionStringBuilder(einstellung.Verbindungszeichenfolge()).Port
+            .Should().Be(einstellung.Anzeigen().Port);
         (await Umgebung.ErreichbarAsync()).Should().BeTrue();
         await instanz.BeendenAsync();
     }

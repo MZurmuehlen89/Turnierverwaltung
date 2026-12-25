@@ -6,7 +6,7 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an Workflows und CI.
 
 | Workflow | Runner | Trigger | Runs |
 |---|---|---|---|
-| `.github/workflows/unit-tests.yml` | `ubuntu-latest` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests) |
+| `.github/workflows/unit-tests.yml` | `ubuntu-latest`; job `eigener-server`: `windows-2025` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests); the Windows job runs only the namespace `Datenbankserver` (#52) against the runner's `initdb`/`pg_ctl` (`$env:PGBIN`) and uploads nothing |
 | `.github/workflows/web-tests.yml` | `ubuntu-latest` + `postgres:17` | same as the unit tests | `Fussballturnierverwaltung.WebTests` (Playwright, real Web server process, headless Chromium, #796); evidence (trace, screenshot, server log) as artifact `web-tests-belege` **only on failure** |
 | `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
 | `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | Stryker run in 8 jobs or targeted (see above) |
