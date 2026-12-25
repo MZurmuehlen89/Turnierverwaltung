@@ -36,6 +36,7 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
         dienste.AddSingleton(TestZufall.Folge());
         dienste.AddSingleton<IDialogService>(Dialog);
+        dienste.AddSingleton<Application.Einstellungen.IDatenbankEinrichtung, EinrichtungAttrappe>();
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();

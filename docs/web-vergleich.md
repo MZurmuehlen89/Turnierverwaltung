@@ -53,4 +53,4 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Funktion | Entscheidung |
 |---|---|
 | Datenbankwartung (Prüfen, Migrationen, Sicherung, Wiederherstellung) | #610 E1: gehört nicht in den Browser |
-| Startfenster mit Verbindungsformular | #795: der Web-Server liest die Verbindung aus der Konfiguration |
+| Startfenster mit Verbindungsformular, Auswahl und Einrichtung des eigenen Datenbankservers (#52) | #795: der Web-Server liest die Verbindung aus der Konfiguration |

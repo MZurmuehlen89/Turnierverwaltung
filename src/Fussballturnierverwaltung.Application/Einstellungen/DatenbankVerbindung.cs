@@ -15,4 +15,13 @@ public class DatenbankVerbindung
 
     /// <summary>Der Server gehört zur App (#52): Nur dann startet und beendet sie ihn.</summary>
     public bool EigenerServer { get; set; }
+
+    /// <summary>Noch nichts eingestellt: die Vorgaben oben, ohne Kennwort und ohne eigenen Server. Nur dann bietet das
+    /// Startfenster die Einrichtung an (#52).</summary>
+    public bool IstVoreinstellung()
+    {
+        if (EigenerServer || KennwortVerschluesselt is not null) return false;
+        var vorgabe = new DatenbankVerbindung();
+        return (Server, Port, Datenbank, Benutzer) == (vorgabe.Server, vorgabe.Port, vorgabe.Datenbank, vorgabe.Benutzer);
+    }
 }

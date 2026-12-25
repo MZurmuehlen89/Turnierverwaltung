@@ -67,5 +67,6 @@ public static class PraesentationsRegistrierung
         services.AddTransient<EinzelspielSimulationsViewModel>();
         services.AddTransient<EinzelspielStammdaten>();
         services.AddTransient<ImportExportViewModel>();
+        services.AddTransient<EinrichtungViewModel>();
     }
 }

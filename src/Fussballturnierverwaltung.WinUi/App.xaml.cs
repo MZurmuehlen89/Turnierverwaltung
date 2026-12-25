@@ -123,15 +123,17 @@ public partial class App : global::Microsoft.UI.Xaml.Application
             _host.Services.GetRequiredService<MainViewModel>(),
             _host.Services.GetRequiredService<ThemeService>(),
             _host.Services.GetRequiredService<DialogService>());
+        _window.Closed += (_, _) => EigenenServerStoppen();
         _window.Activate();
         // Das Startfenster (#49) lief ohne Hauptfenster – ab jetzt beendet das Schließen des letzten Fensters die App.
         DispatcherShutdownMode = DispatcherShutdownMode.OnLastWindowClose;
     }
 
     /// <summary>Issue #370: legt die Datenbank bei Bedarf an, spielt fehlende Migrationen ein und ergänzt fehlende
-    /// Stammdaten. Kommt keine Verbindung zustande, öffnet sich das Startfenster (#49), bis sie steht oder der Nutzer
-    /// beendet. Andere Fehler (oder eine von außen vorgegebene Verbindung) enden wie bisher mit einer nativen Meldung,
-    /// weil es noch kein Hauptfenster und damit keinen ContentDialog gibt.</summary>
+    /// Stammdaten. Kommt keine Verbindung zustande oder startet der eigene Server nicht (#52), öffnet sich das
+    /// Startfenster (#49), bis die Datenbank erreichbar ist oder der Nutzer beendet. Andere Fehler (oder eine von außen
+    /// vorgegebene Verbindung) enden wie bisher mit einer nativen Meldung, weil es noch kein Hauptfenster und damit
+    /// keinen ContentDialog gibt.</summary>
     private async Task<bool> DatenbankVorbereitenAsync()
     {
         while (true)
@@ -139,20 +141,30 @@ public partial class App : global::Microsoft.UI.Xaml.Application
             var fehler = await DatenbankPruefenAsync();
             if (fehler is null) return true;
 
-            var verbindungsfehler = Verbindungspruefung.VerbindungsfehlerFinden(fehler);
             var einstellung = _host.Services.GetRequiredService<Verbindungseinstellung>();
-            if (verbindungsfehler is null || einstellung.IstVorgegeben)
+            var ursache = einstellung.IstVorgegeben ? null : UrsacheFuerStartfenster(fehler, einstellung);
+            if (ursache is null)
             {
                 FehlerMeldenUndBeenden(fehler);
                 return false;
             }
-            if (!await StartfensterZeigenAsync(verbindungsfehler, einstellung))
+            if (!await StartfensterZeigenAsync(ursache, einstellung))
             {
-                Exit();
+                Beenden();
                 return false;
             }
             einstellung.GespeicherteUebernehmen();
         }
+    }
+
+    /// <returns><c>null</c>, wenn das Startfenster bei diesem Fehler nicht hilft (etwa eine fehlerhafte
+    /// Migration).</returns>
+    private static string? UrsacheFuerStartfenster(Exception fehler, Verbindungseinstellung einstellung)
+    {
+        if (fehler is DatenbankEinrichtungException) return fehler.Message;
+        if (Verbindungspruefung.VerbindungsfehlerFinden(fehler) is not { } verbindungsfehler) return null;
+        return Verbindungspruefung.Ursache(
+            verbindungsfehler, new NpgsqlConnectionStringBuilder(einstellung.Verbindungszeichenfolge()));
     }
 
     private async Task<Exception?> DatenbankPruefenAsync()
@@ -160,6 +172,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         using var scope = _host.Services.CreateScope();
         try
         {
+            await EigenenServerStartenAsync();
             await scope.ServiceProvider.GetRequiredService<DatenbankWartungService>().PruefenUndErgaenzenAsync();
             return null;
         }
@@ -170,15 +183,40 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         }
     }
 
-    private async Task<bool> StartfensterZeigenAsync(Exception verbindungsfehler, Verbindungseinstellung einstellung)
+    /// <summary>Mit dem eigenen Server (#52) läuft die Datenbank nur, solange die App geöffnet ist.</summary>
+    private async Task EigenenServerStartenAsync()
     {
-        var ursache = Verbindungspruefung.Ursache(
-            verbindungsfehler, new NpgsqlConnectionStringBuilder(einstellung.Verbindungszeichenfolge()));
+        var einstellung = _host.Services.GetRequiredService<Verbindungseinstellung>();
+        if (!einstellung.IstVorgegeben && einstellung.Anzeigen().EigenerServer)
+            await _host.Services.GetRequiredService<IDatenbankEinrichtung>().StartenAsync();
+    }
+
+    /// <summary>Ohne eigenen Server tut das nichts. Blockierend: Nach dem letzten Fenster endet der Prozess, ein
+    /// <c>await</c> liefe nicht mehr zu Ende; <c>Task.Run</c>, damit nichts auf den blockierten UI-Thread wartet.</summary>
+    private void EigenenServerStoppen()
+    {
+        var einrichtung = _host.Services.GetRequiredService<IDatenbankEinrichtung>();
+#pragma warning disable S4462 // Bewusst blockierend, siehe Kommentar oben
+        Task.Run(() => einrichtung.BeendenAsync()).GetAwaiter().GetResult();
+#pragma warning restore S4462
+    }
+
+    /// <summary>Beenden ohne Hauptfenster: Ein beim Start hochgefahrener eigener Server wird mit gestoppt.</summary>
+    private void Beenden()
+    {
+        EigenenServerStoppen();
+        Exit();
+    }
+
+    private async Task<bool> StartfensterZeigenAsync(string ursache, Verbindungseinstellung einstellung)
+    {
         // Ohne Hauptfenster ist das Startfenster das letzte – sein Schließen darf die App nicht schon beenden.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
         using var scope = _host.Services.CreateScope();
+        var einrichtung = scope.ServiceProvider.GetRequiredService<EinrichtungViewModel>();
+        einrichtung.Beginnen(einstellung.Anzeigen(), ursache);
         var fenster = new VerbindungsFenster(
-            scope.ServiceProvider.GetRequiredService<VerbindungsFormularViewModel>(), ursache,
+            einrichtung, scope.ServiceProvider.GetRequiredService<VerbindungsFormularViewModel>(), ursache,
             _host.Services.GetRequiredService<ThemeService>().AktuellerModus);
         fenster.Activate();
         return await fenster.ErgebnisAsync;
@@ -194,7 +232,7 @@ public partial class App : global::Microsoft.UI.Xaml.Application
             + $"Ursache: {fehler.GetBaseException().Message}\n\n"
             + $"Details stehen im Log:\n{Datenpfade.Logs}\n\n"
             + "Die Anwendung wird beendet.");
-        Exit();
+        Beenden();
     }
 
     // Die Meldung darf nicht selbst scheitern, etwa wenn schon der Aufbau des DbContext der Fehler war.
