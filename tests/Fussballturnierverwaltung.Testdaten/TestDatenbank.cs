@@ -59,14 +59,7 @@ public class TestDatenbank : IAsyncDisposable
     {
         // Die eigenen Pool-Verbindungen dieses Testprozesses freigeben; noch offene Verbindungen der App trennt FORCE.
         NpgsqlConnection.ClearAllPools();
-        await using var verbindung = new NpgsqlConnection(Verbindungstext("postgres"));
-        await verbindung.OpenAsync();
-        await using var befehl = verbindung.CreateCommand();
-        // Name wird oben selbst erzeugt (nur Kleinbuchstaben, Ziffern, Unterstriche) – keine Fremdeingabe im SQL
-#pragma warning disable S2077 // Ein Bezeichner lässt sich nicht als Parameter übergeben; Name stammt aus dem Konstruktor
-        befehl.CommandText = $"DROP DATABASE IF EXISTS \"{Name}\" WITH (FORCE)";
-#pragma warning restore S2077
-        await befehl.ExecuteNonQueryAsync();
+        await Datenbankloeschung.LoeschenAsync(_grundverbindung, Name);
     }
 
     private static NpgsqlCommand Befehl(NpgsqlConnection verbindung, string sql, (string Name, object Wert)[] parameter)

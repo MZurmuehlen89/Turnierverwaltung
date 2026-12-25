@@ -58,6 +58,8 @@
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Web\Fussballturnierverwaltung.Web.csproj" />
+    <!-- Testdatenbanken löschen, gemeinsam mit GUI- und Web-Tests (#840) -->
+    <ProjectReference Include="..\Fussballturnierverwaltung.Testdaten\Fussballturnierverwaltung.Testdaten.csproj" />
   </ItemGroup>
 
 </Project>
