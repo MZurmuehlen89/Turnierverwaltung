@@ -58,7 +58,12 @@ Konfiguration `Datenbankserver:Programmordner`.
 - Sperrdateien (`Dateisperre`): `instanz.sperre` hält jede Instanz gemeinsam, wer sie exklusiv bekommt, stoppt den
   Server; `start.sperre` serialisiert Einrichten und Starten.
 - **Kennwörter gehen nie nach GitHub**, auch nicht verschlüsselt: `zugang.json`, `einstellungen.json` und `server.log`
-  gehören in kein Artefakt, und keine Testmeldung gibt ein Kennwort oder eine Verbindungszeichenfolge aus.
+  gehören in kein Artefakt, und keine Testmeldung gibt ein Kennwort oder eine Verbindungszeichenfolge aus
+  (vergleichen mit `(a == b).Should().BeTrue()`).
+- **Tests** (`Tests/Datenbankserver/EigenerServerTests`): echtes `initdb`/`pg_ctl` in einem Temp-Ordner
+  (`Serverumgebung`), nur Windows. Programme aus `Datenbankserver__Programmordner` (gesetzt = sie müssen laufen, CI-Job
+  `eigener-server`) oder der lokalen Installation. `Dispose` auf der Instanz stellt den Absturz nach. `initdb` dauert
+  ~15 s, neue Fälle nutzen deshalb die Fixture `EingerichteterServer`.
 
 ## Zirkuläre Referenzen im Turnierbaum
 
