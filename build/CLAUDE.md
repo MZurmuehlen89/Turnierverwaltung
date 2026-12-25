@@ -44,7 +44,7 @@ includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
 
 ## Installer (#52)
 
-`Installer-Bauen.ps1` baut das Paket und übersetzt `Installer.iss` (Ergebnis in `artifacts/installer/`, braucht Inno
+`Installer-Bauen.ps1` baut das Paket und übersetzt `Installer.iss` (Ergebnis in `artifacts/installer/ausgabe/`, dazu `Sandbox*.wsb` für den Test auf frischem Windows; braucht Inno
 Setup 6 und die VS-Komponente „Visual C++ v14 Redistributable-Update“). Nur lokal: Der Installer enthält die privaten Bilder
 und darf in kein Release oder Actions-Artefakt. Die PostgreSQL-Version samt Prüfsumme steht im Skript, die Hauptversion
 bleibt 18. Die App findet ihre Teile an festen Plätzen neben der exe: `web\`, `pgsql\bin`, `Anleitung.html` (aus

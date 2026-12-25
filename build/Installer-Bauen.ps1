@@ -5,7 +5,8 @@
 .DESCRIPTION
     Stellt das Paket in artifacts\installer\paket zusammen und übersetzt build\Installer.iss:
     App und Web-Server (web\) eigenständig, PostgreSQL portabel (pgsql\), die Visual-C++-Laufzeit neben jedem der drei,
-    die Anleitung aus docs\einrichtung.md als Anleitung.html.
+    die Anleitung aus docs\einrichtung.md als Anleitung.html. Der Installer liegt danach in artifacts\installer\ausgabe,
+    daneben Sandbox.wsb und Sandbox-mit-Netz.wsb für den Test auf frischem Windows (Windows Sandbox).
 
     Braucht Inno Setup 6 (winget install JRSoftware.InnoSetup --scope user) und in Visual Studio die Komponente
     „Visual C++ v14 Redistributable-Update“. Das PostgreSQL-ZIP von EDB wird beim ersten Mal geladen (rund 390 MB) und in
@@ -39,6 +40,7 @@ $repo = Split-Path $PSScriptRoot
 $ziel = Join-Path $repo 'artifacts\installer'
 $paket = Join-Path $ziel 'paket'
 $bau = Join-Path $ziel 'bau'
+$ausgabe = Join-Path $ziel 'ausgabe'
 $postgresZip = Join-Path $ziel "cache\postgresql-$postgresVersion-windows-x64-binaries.zip"
 
 # ── Voraussetzungen ────────────────────────────────
@@ -136,6 +138,32 @@ $inhalt
 "@
 }
 
+# Frisches Windows mit dem Installer auf dem Desktop (#52): ohne Netz fällt ein fehlender Download auf, mit Netz lässt sich
+# die Einrichtung von Hand nachvollziehen. Erzeugt statt eingecheckt, weil eine .wsb absolute Pfade verlangt.
+function Sandbox-Dateien-Schreiben {
+    $ergebnis = Join-Path $ziel 'ergebnis'
+    New-Item -ItemType Directory -Force $ergebnis | Out-Null
+    $desktop = 'C:\Users\WDAGUtilityAccount\Desktop'
+    foreach ($fall in @{ Datei = 'Sandbox.wsb'; Netz = 'Disable' }, @{ Datei = 'Sandbox-mit-Netz.wsb'; Netz = 'Default' }) {
+        Set-Content (Join-Path $ziel $fall.Datei) -Encoding utf8 -Value @"
+<Configuration>
+  <Networking>$($fall.Netz)</Networking>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>$ausgabe</HostFolder>
+      <SandboxFolder>$desktop\Installer</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>$ergebnis</HostFolder>
+      <SandboxFolder>$desktop\Ergebnis</SandboxFolder>
+    </MappedFolder>
+  </MappedFolders>
+</Configuration>
+"@
+    }
+}
+
 $iscc = Iscc-Finden
 $laufzeit = Laufzeit-Finden
 PostgreSQL-Holen
@@ -143,7 +171,10 @@ if (-not (Test-Path (Join-Path $repo 'src\Fussballturnierverwaltung.Infrastructu
     Write-Warning 'Seed\Bildmaterial\Privat fehlt: Der Installer enthält keine Wappen und Logos.'
 }
 
-if (Test-Path $paket) { Remove-Item -Recurse -Force $paket }
+# Auch die Ausgabe leeren: Die Sandbox soll nur den frisch gebauten Installer sehen
+foreach ($alt in $paket, $ausgabe) {
+    if (Test-Path $alt) { Remove-Item -Recurse -Force $alt }
+}
 Veroeffentlichen 'Fussballturnierverwaltung.WinUi' $paket '-p:Platform=x64', '-p:WindowsPackageType=None',
     '-p:WindowsAppSDKSelfContained=true'
 Oberflaeche-Ergaenzen
@@ -157,6 +188,7 @@ foreach ($ordner in $paket, (Join-Path $paket 'web'), (Join-Path $paket 'pgsql\b
 Anleitung-Erzeugen (Join-Path $paket 'Anleitung.html')
 Copy-Item (Join-Path $repo 'THIRD-PARTY-NOTICES.md') $paket
 
-& $iscc /Qp "/DVersion=$Version" "/DPaket=$paket" "/DAusgabe=$ziel" (Join-Path $PSScriptRoot 'Installer.iss')
+& $iscc /Qp "/DVersion=$Version" "/DPaket=$paket" "/DAusgabe=$ausgabe" (Join-Path $PSScriptRoot 'Installer.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup meldet einen Fehler.' }
-Write-Host "Installer: $(Join-Path $ziel "Turnierverwaltung-Setup-$Version.exe")"
+Sandbox-Dateien-Schreiben
+Write-Host "Installer: $(Join-Path $ausgabe "Turnierverwaltung-Setup-$Version.exe")"
