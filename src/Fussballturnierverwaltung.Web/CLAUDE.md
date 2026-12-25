@@ -131,7 +131,7 @@ verlinkte `wwwroot`-Dateien im Entwicklungsmodus leer aus.
 `wwwroot/app.css` lädt MudBlazor in die Kaskadenebene `bibliothek`; ungeschichtete Regeln gewinnen immer. Die Shell ist
 deshalb eigenes Markup statt `MudLayout`, setzt jede Eigenschaft selbst und hängt nur an eigenen Klassen. Farben aus dem
 Theme (`Oberflaeche/WebTheme.cs`) über `var(--mud-palette-…)`. Schmal (≤ 760 px) stapeln sich Spalten.
-**Schrift (#810):** Roboto liegt als variable WOFF2 in `wwwroot/schriften/`, nie von einem fremden Host; Knöpfe und Eingaben brauchen `font: inherit`.
+**Schrift (#810):** Roboto in `wwwroot/schriften/`, nie fremder Host; Knöpfe, Eingaben: `font: inherit`.
 
 ## Tests und Fallstricke
 
