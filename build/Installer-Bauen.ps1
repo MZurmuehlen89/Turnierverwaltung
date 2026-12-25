@@ -8,9 +8,9 @@
     die Anleitung aus docs\einrichtung.md als Anleitung.html. Der Installer liegt danach in artifacts\installer\ausgabe,
     daneben Sandbox.wsb und Sandbox-mit-Netz.wsb für den Test auf frischem Windows (Windows Sandbox).
 
-    Braucht Inno Setup 6 (winget install JRSoftware.InnoSetup --scope user) und in Visual Studio die Komponente
-    „Visual C++ v14 Redistributable-Update“. Das PostgreSQL-ZIP von EDB wird beim ersten Mal geladen (rund 390 MB) und in
-    artifacts\installer\cache aufbewahrt.
+    Braucht Inno Setup 6 (winget install JRSoftware.InnoSetup --scope user) und die installierte Microsoft Visual C++
+    Redistributable (x64); ihre DLLs kommen aus System32. Das PostgreSQL-ZIP von EDB wird beim ersten Mal geladen
+    (rund 390 MB) und in artifacts\installer\cache aufbewahrt.
 
     Ein hier gebauter Installer enthält die geschützten Bilder aus Seed\Bildmaterial\Privat: nicht öffentlich
     hochladen (kein Release, kein Artefakt in Actions).
@@ -19,7 +19,7 @@
     Version beider Programme und des Installers; Standard: das heutige Datum.
 
 .PARAMETER LaufzeitOrdner
-    Ordner mit vcruntime140.dll, msvcp140.dll usw.; Standard: aus der Visual-Studio-Installation.
+    Ordner mit den DLLs der Laufzeit, etwa VC\Redist einer Visual-Studio-Installation; Standard: System32.
 
 .PARAMETER Iscc
     Pfad zu ISCC.exe; Standard: die übliche Installation von Inno Setup 6.
@@ -54,17 +54,20 @@ function Iscc-Finden {
     return @($orte)[0]
 }
 
+# Die weiterverteilbaren Dateien der Laufzeit. Der lose Ordner VC\Redist kommt nur mit den C++-Buildtools (gut 1 GB);
+# dieselben Dateien legt die installierte Redistributable nach System32.
 function Laufzeit-Finden {
-    if ($LaufzeitOrdner) { return $LaufzeitOrdner }
-    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $funde = if (Test-Path $vswhere) {
-        & $vswhere -products '*' -find 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\vcruntime140.dll'
+    if ($LaufzeitOrdner) { return Get-ChildItem $LaufzeitOrdner -Filter *.dll }
+    $namen = 'concrt140', 'msvcp140', 'msvcp140_1', 'msvcp140_2', 'msvcp140_atomic_wait', 'msvcp140_codecvt_ids',
+        'vccorlib140', 'vcruntime140', 'vcruntime140_1', 'vcruntime140_threads'
+    $dateien = $namen | ForEach-Object { Join-Path ([Environment]::SystemDirectory) "$_.dll" }
+    $fehlen = $dateien | Where-Object { -not (Test-Path $_) }
+    if ($fehlen) {
+        throw "Die Visual-C++-Laufzeit fehlt ($($fehlen -join ', ')): https://aka.ms/vs/17/release/vc_redist.x64.exe installieren."
     }
-    if (-not $funde) {
-        throw 'Die weiterverteilbare C++-Laufzeit fehlt: im Visual Studio Installer unter „Einzelne Komponenten“ ' +
-            '„Visual C++ v14 Redistributable-Update“ hinzufügen oder -LaufzeitOrdner angeben.'
-    }
-    return Split-Path (@($funde) | Sort-Object | Select-Object -Last 1)
+    $dateien = Get-Item $dateien
+    Write-Host "C++-Laufzeit $(($dateien | Where-Object Name -eq 'vcruntime140.dll').VersionInfo.FileVersion) aus System32"
+    return $dateien
 }
 
 function PostgreSQL-Holen {
@@ -183,7 +186,7 @@ Veroeffentlichen 'Fussballturnierverwaltung.Web' (Join-Path $paket 'web')
 Remove-Item (Join-Path $paket 'web\appsettings.Development.json') -ErrorAction SilentlyContinue
 PostgreSQL-Entpacken $paket
 foreach ($ordner in $paket, (Join-Path $paket 'web'), (Join-Path $paket 'pgsql\bin')) {
-    Copy-Item (Join-Path $laufzeit '*.dll') $ordner -Force
+    $laufzeit | Copy-Item -Destination $ordner -Force
 }
 Anleitung-Erzeugen (Join-Path $paket 'Anleitung.html')
 Copy-Item (Join-Path $repo 'THIRD-PARTY-NOTICES.md') $paket
