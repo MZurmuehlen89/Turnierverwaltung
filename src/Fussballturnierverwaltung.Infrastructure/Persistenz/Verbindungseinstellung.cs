@@ -30,7 +30,9 @@ public class Verbindungseinstellung(EinstellungenService einstellungen, IConfigu
     public void Speichern(DatenbankVerbindung verbindung, string? neuesKennwort)
     {
         var alle = einstellungen.Laden();
-        alle.Datenbank = MitKennwort(verbindung, alle.Datenbank.KennwortVerschluesselt, neuesKennwort);
+        var neu = MitKennwort(verbindung, alle.Datenbank.KennwortVerschluesselt, neuesKennwort);
+        neu.EigenerServer = IstEigenerServer(verbindung, alle.Datenbank);
+        alle.Datenbank = neu;
         einstellungen.Speichern(alle);
     }
 
@@ -83,6 +85,13 @@ public class Verbindungseinstellung(EinstellungenService einstellungen, IConfigu
             Benutzer = builder.Username ?? ""
         };
     }
+
+    /// <summary>Gehört der Server der neuen Verbindung zur App (#52)? Das Formular kennt das Kennzeichen nicht: Bleiben
+    /// Server und Port gleich (etwa nur ein neues Kennwort), bleibt es; ein anderer Server hebt es auf.</summary>
+    public static bool IstEigenerServer(DatenbankVerbindung neu, DatenbankVerbindung bisher) =>
+        neu.EigenerServer
+        || (bisher.EigenerServer && neu.Port == bisher.Port
+            && string.Equals(neu.Server.Trim(), bisher.Server, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Bereinigte Eingabe mit Kennwort: ein leeres neues behält das bisher gespeicherte.</summary>
     public static DatenbankVerbindung MitKennwort(

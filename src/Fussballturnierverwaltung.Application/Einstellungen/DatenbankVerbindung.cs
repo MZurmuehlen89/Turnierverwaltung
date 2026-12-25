@@ -12,4 +12,7 @@ public class DatenbankVerbindung
     /// <summary>Kennwort, für den Windows-Benutzer verschlüsselt (Base64). <c>null</c>: keins gespeichert – dann sucht
     /// PostgreSQL es in seiner Kennwortdatei (pgpass.conf), wo das Einrichtungsskript es ablegt.</summary>
     public string? KennwortVerschluesselt { get; set; }
+
+    /// <summary>Der Server gehört zur App (#52): Nur dann startet und beendet sie ihn.</summary>
+    public bool EigenerServer { get; set; }
 }

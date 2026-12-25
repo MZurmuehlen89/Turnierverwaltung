@@ -22,6 +22,10 @@ public class DatenbankSicherungService(
     TurnierverwaltungDbContext context, PostgresWerkzeuge werkzeuge, ILogger<DatenbankSicherungService> logger)
 {
     public const string ENDUNG = ".dump";
+
+    /// <summary>So legt die App eine Datenbank an (deutsche Sortierung), wie build/PostgreSQL-Einrichten.ps1.</summary>
+    internal const string ANLAGE_KLAUSEL =
+        "TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER icu ICU_LOCALE 'de-DE' LOCALE 'C'";
     private const string PG_DUMP = "pg_dump";
     private const string PG_RESTORE = "pg_restore";
     private const string MIGRATIONSTABELLE = "__EFMigrationsHistory";
@@ -83,8 +87,7 @@ public class DatenbankSicherungService(
         var hilfsdatenbank = $"tv_wiederherstellung_{Guid.NewGuid():N}";
 
         logger.LogInformation("Wiederherstellung der Datenbank {Datenbank} aus {Datei}", name, datei);
-        await VerwaltenAsync($"CREATE DATABASE {Bezeichner(hilfsdatenbank)} TEMPLATE template0 ENCODING 'UTF8' "
-            + "LOCALE_PROVIDER icu ICU_LOCALE 'de-DE' LOCALE 'C'", ct);
+        await VerwaltenAsync($"CREATE DATABASE {Bezeichner(hilfsdatenbank)} {ANLAGE_KLAUSEL}", ct);
         try
         {
             await EinspielenAsync(programm, ziel, hilfsdatenbank, datei, ct);

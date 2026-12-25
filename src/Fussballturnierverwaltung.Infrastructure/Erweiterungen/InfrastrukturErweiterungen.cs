@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Infrastructure.Datenbankserver;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Infrastructure.Seed;
@@ -14,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 
@@ -39,12 +41,33 @@ public static class InfrastrukturErweiterungen
         services.AddScoped<SeedDatenService>();
         services.AddScoped<DatenbankWartungService>();
         // Je Aufruf neu gesucht: Wer die Werkzeuge nach der Fehlermeldung installiert, muss die App nicht neu starten.
-        services.AddTransient(_ => PostgresWerkzeuge.Standard());
+        services.AddTransient(sp => PostgresWerkzeuge.Standard(
+            sp.GetRequiredService<Verbindungseinstellung>().Anzeigen().EigenerServer
+                ? sp.GetRequiredService<DatenbankserverProgramme>().Ordner()
+                : null));
         services.AddScoped<DatenbankSicherungService>();
+        services.AddEigenenDatenbankserver(configuration);
 
         services.AddRepositories();
 
         return services;
+    }
+
+    /// <summary>Der eigene Datenbankserver der App (#52). Singleton: Die Instanz hält ihre Sperrdatei bis zum
+    /// Programmende.</summary>
+    private static void AddEigenenDatenbankserver(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(new DatenbankserverProgramme(configuration, AppContext.BaseDirectory));
+        services.AddSingleton<IDatenbankEinrichtung>(sp => new DatenbankEinrichtung(
+            sp.GetRequiredService<Verbindungseinstellung>(),
+            sp.GetRequiredService<DatenbankserverProgramme>(),
+            async ct =>
+            {
+                await using var scope = sp.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<DatenbankWartungService>().PruefenUndErgaenzenAsync(ct);
+            },
+            Datenpfade.Datenbankserver,
+            sp.GetRequiredService<ILogger<DatenbankEinrichtung>>()));
     }
 
     /// <summary>Die Repositories ohne Npgsql-Anbindung (#782): die ViewModel-Tests hängen sie an einen DbContext

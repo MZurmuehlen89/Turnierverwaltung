@@ -35,7 +35,7 @@ public static class WerkzeugAufruf
 
     /// <summary>Unter Windows schreiben die Werkzeuge ihre (übersetzten) Meldungen in der ANSI-Codepage – belegt:
     /// „gültiges“ kam als Byte 0xFC (Windows-1252). Ohne Angabe las .NET sie falsch und machte Umlaute unlesbar.</summary>
-    private static Encoding Ausgabekodierung()
+    internal static Encoding Ausgabekodierung()
     {
         if (!OperatingSystem.IsWindows())
             return Encoding.UTF8;
