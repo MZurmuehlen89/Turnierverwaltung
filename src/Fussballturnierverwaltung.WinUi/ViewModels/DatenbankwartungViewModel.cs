@@ -23,6 +23,7 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
 {
     private readonly DatenbankWartungService _wartung;
     private readonly Ablaufprotokoll _ablaufprotokoll;
+    private readonly BeendenRueckfrage _beenden;
 
     // ── Status ────────────────────────────────────────────────────────────────
 
@@ -125,12 +126,13 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
     ];
 
     public DatenbankwartungViewModel(
-        DatenbankWartungService wartung, Ablaufprotokoll ablaufprotokoll, EinstellungenService einstellungenService,
-        VerbindungsFormularViewModel verbindung, SicherungViewModel sicherung)
+        DatenbankWartungService wartung, Ablaufprotokoll ablaufprotokoll,
+        VerbindungsFormularViewModel verbindung, SicherungViewModel sicherung, BeendenRueckfrage beenden)
     {
+        _beenden = beenden;
         _wartung = wartung;
         _ablaufprotokoll = ablaufprotokoll;
-        LogOrdner = einstellungenService.LogPfad;
+        LogOrdner = Datenpfade.Logs;
         // Erst die Kind-ViewModels, dann die Befehle, deren Lambdas sie lesen, zuletzt die Abonnements (#516)
         Verbindung = verbindung;
         Sicherung = sicherung;
@@ -216,7 +218,8 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
 
     private async Task VerbindungSpeichernAsync()
     {
-        if (await Verbindung.UebernehmenAsync())
+        // Speichern startet die App neu: erst fragen (#52, K7), ungespeichert ist auf dieser Seite sonst nichts
+        if (await _beenden.ErlaubtAsync(ungespeichert: false) && await Verbindung.UebernehmenAsync())
             Verbindung.Fehlermeldung = AppNeustart.Ausfuehren("die Verbindung ist gespeichert.");
     }
 }

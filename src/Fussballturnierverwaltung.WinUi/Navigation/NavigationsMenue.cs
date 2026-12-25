@@ -22,7 +22,8 @@ public class NavigationsMenue : INavigationsMenue
         Gruppe("Import / Export",
             NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport")),
         Gruppe("Wartung",
-            NavigationsEintrag.Erstellen<DatenbankwartungViewModel>(navigation, "Datenbankwartung", "Datenbankwartung")),
+            NavigationsEintrag.Erstellen<DatenbankwartungViewModel>(navigation, "Datenbankwartung", "Datenbankwartung"),
+            NavigationsEintrag.Erstellen<WebZugangViewModel>(navigation, "Web-Zugang", "WebZugang")),
     ];
 
     private static NavigationsGruppe Gruppe(string titel, params NavigationsEintrag[] eintraege) =>

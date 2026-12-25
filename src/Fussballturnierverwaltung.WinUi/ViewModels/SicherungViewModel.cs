@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Einstellungen;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
@@ -35,6 +36,8 @@ public partial class SicherungViewModel : ObservableObject
 {
     private readonly DatenbankSicherungService _dienst;
     private readonly IDialogService _dialog;
+    private readonly WebZugang _webZugang;
+    private readonly BeendenRueckfrage _beenden;
 
     /// <summary>Was gerade läuft („Sichere…“), <c>null</c> in Ruhe – sperrt solange alle Befehle der Karte.</summary>
     [ObservableProperty] private string? _taetigkeit;
@@ -49,10 +52,13 @@ public partial class SicherungViewModel : ObservableObject
     public AsyncRelayCommand WiederherstellenBefehl { get; }
     public RelayCommand OrdnerOeffnenBefehl { get; }
 
-    public SicherungViewModel(DatenbankSicherungService dienst, IDialogService dialog)
+    public SicherungViewModel(
+        DatenbankSicherungService dienst, IDialogService dialog, WebZugang webZugang, BeendenRueckfrage beenden)
     {
         _dienst = dienst;
         _dialog = dialog;
+        _webZugang = webZugang;
+        _beenden = beenden;
         SichernBefehl = new AsyncRelayCommand(SichernAsync, () => !Laeuft);
         WiederherstellenBefehl = new AsyncRelayCommand(WiederherstellenAsync,
             () => !Laeuft && AusgewaehlteSicherung is not null);
@@ -102,12 +108,17 @@ public partial class SicherungViewModel : ObservableObject
                 + $"{zeile.Zeitpunkt} ersetzt. Alle Änderungen seit dieser Sicherung gehen verloren.\n\n"
                 + "Danach startet das Programm neu."))
             return;
+        // Vor dem Wiederherstellen: „Abbrechen“ darf keinen halben Stand hinterlassen (#52, K7). Ungespeichert ist auf
+        // dieser Seite nichts.
+        if (!await _beenden.ErlaubtAsync(ungespeichert: false))
+            return;
 
-        await AusfuehrenAsync("Stelle die Datenbank wieder her…", async () =>
+        // Die offenen Verbindungen des Web-Servers verhinderten den Tausch der Datenbank (#52, K5)
+        await AusfuehrenAsync("Stelle die Datenbank wieder her…", () => _webZugang.WaehrendAngehaltenAsync(async () =>
         {
             await _dienst.WiederherstellenAsync(zeile.Sicherung.Pfad);
             Fehlermeldung = AppNeustart.Ausfuehren("die Datenbank ist wiederhergestellt.");
-        });
+        }));
     }
 
     private async Task AusfuehrenAsync(string taetigkeit, Func<Task> aktion)

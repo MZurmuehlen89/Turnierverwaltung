@@ -48,6 +48,9 @@
             <DataTemplate x:Key="DatenbankwartungTemplate" x:DataType="wvm:DatenbankwartungViewModel">
                 <views:DatenbankwartungPage />
             </DataTemplate>
+            <DataTemplate x:Key="WebZugangTemplate" x:DataType="vm:WebZugangViewModel">
+                <views:WebZugangPage />
+            </DataTemplate>
             <local:ViewModelTemplateSelector x:Key="ViewLocator"
                                               xmlns:local="using:Fussballturnierverwaltung.WinUi"
                                               PlatzhalterTemplate="{StaticResource PlatzhalterTemplate}"
@@ -59,7 +62,8 @@
                                               RanglistenTemplate="{StaticResource RanglistenTemplate}"
                                               EinzelspielSimulationsTemplate="{StaticResource EinzelspielSimulationsTemplate}"
                                               ImportExportTemplate="{StaticResource ImportExportTemplate}"
-                                              DatenbankwartungTemplate="{StaticResource DatenbankwartungTemplate}" />
+                                              DatenbankwartungTemplate="{StaticResource DatenbankwartungTemplate}"
+                                              WebZugangTemplate="{StaticResource WebZugangTemplate}" />
         </Grid.Resources>
 
         <Grid.RowDefinitions>

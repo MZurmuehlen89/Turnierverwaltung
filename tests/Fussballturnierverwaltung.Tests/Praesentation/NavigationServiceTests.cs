@@ -74,7 +74,8 @@ public class NavigationServiceTests
             return Task.FromResult(Antwort);
         }
 
-        public Task<bool> BestaetigenAsync(string titel, string nachricht) => throw new NotSupportedException();
+        public Task<bool> BestaetigenAsync(string titel, string nachricht, string bestaetigen = "Ja") =>
+            throw new NotSupportedException();
         public Task<byte[]?> BilddateiWaehlenAsync() => throw new NotSupportedException();
         public Task<DateiQuelle?> CsvDateiOeffnenAsync() => throw new NotSupportedException();
         public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)

@@ -25,7 +25,8 @@ public interface IDialogService
     static string UngespeichertText(string? bereich) =>
         $"Es gibt ungespeicherte Änderungen{(bereich is null ? "" : $" {bereich}")}. Speichern, Verwerfen oder Abbrechen?";
 
-    Task<bool> BestaetigenAsync(string titel, string nachricht);
+    /// <param name="bestaetigen">Beschriftung des zustimmenden Knopfs; der andere heißt immer „Abbrechen“.</param>
+    Task<bool> BestaetigenAsync(string titel, string nachricht, string bestaetigen = "Ja");
 
     /// <summary>Öffnet den Datei-Auswahldialog für ein Bild (png/jpg) und liefert dessen Rohdaten,
     /// oder null bei Abbruch.</summary>

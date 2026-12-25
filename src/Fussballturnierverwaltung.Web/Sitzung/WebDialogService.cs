@@ -26,8 +26,9 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
             _ => UngespeichertAntwort.Abbrechen,
         };
 
-    public async Task<bool> BestaetigenAsync(string titel, string nachricht) =>
-        await FragenAsync(titel, nachricht, new DialogKnopf("Ja", DialogKnopfRolle.Primaer)) == DialogKnopfRolle.Primaer;
+    public async Task<bool> BestaetigenAsync(string titel, string nachricht, string bestaetigen = "Ja") =>
+        await FragenAsync(titel, nachricht, new DialogKnopf(bestaetigen, DialogKnopfRolle.Primaer))
+            == DialogKnopfRolle.Primaer;
 
     /// <summary>Zeigt die Rückfrage und liefert die Rolle des gewählten Knopfs; „Abbrechen“, Escape und das Ende der
     /// Sitzung liefern <see cref="DialogKnopfRolle.Schliessen"/>.</summary>

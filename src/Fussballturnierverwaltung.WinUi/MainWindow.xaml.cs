@@ -8,9 +8,11 @@ using Fussballturnierverwaltung.WinUi.Helpers;
 using Fussballturnierverwaltung.WinUi.Ribbon;
 using Fussballturnierverwaltung.WinUi.ViewModels;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Serilog;
 using System.ComponentModel;
 
 namespace Fussballturnierverwaltung.WinUi;
@@ -30,6 +32,8 @@ public sealed partial class MainWindow : Window
 
     private readonly ThemeService _themeService;
     private readonly DialogService _dialogService;
+    private readonly BeendenRueckfrage _beendenRueckfrage;
+    private bool _beendenErlaubt;
     private readonly DispatcherQueueTimer _ribbonAktualisierenTimer;
     private readonly GezeigteBefehle _gezeigteBefehle = new();
     private readonly BereichsbildAnzeige _bereichsbild;
@@ -38,9 +42,12 @@ public sealed partial class MainWindow : Window
 
     public LadeanzeigeViewModel Ladeanzeige { get; }
 
-    public MainWindow(MainViewModel viewModel, ThemeService themeService, DialogService dialogService)
+    public MainWindow(
+        MainViewModel viewModel, ThemeService themeService, DialogService dialogService,
+        BeendenRueckfrage beendenRueckfrage)
     {
         ViewModel = viewModel;
+        _beendenRueckfrage = beendenRueckfrage;
         _themeService = themeService;
         _dialogService = dialogService;
         Ladeanzeige = new LadeanzeigeViewModel(DispatcherQueue);
@@ -55,6 +62,7 @@ public sealed partial class MainWindow : Window
         RootGrid.DataContext = ViewModel;
         RootGrid.Loaded += (_, _) => _dialogService.XamlRootSetzen(RootGrid.XamlRoot);
         _dialogService.FensterSetzen(this);
+        AppWindow.Closing += BeimSchliessen;
 
         // Startwert übernehmen und jedem späteren Wechsel folgen; erst anwenden, dann speichert der Dienst.
         ThemeAnwenden(_themeService.AktuellerModus);
@@ -77,6 +85,27 @@ public sealed partial class MainWindow : Window
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         RibbonAufbauen();
+    }
+
+    /// <summary>Schließen-Knopf und Alt+F4 (#52, K7). <see cref="Window.Close"/> löst dieses Ereignis nicht erneut mit
+    /// offener Frage aus: Nach der Zustimmung wird nicht mehr gefragt.</summary>
+    private async void BeimSchliessen(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_beendenErlaubt || !_beendenRueckfrage.IstNoetig(ViewModel.WarntVorSchliessen)) return;
+
+        args.Cancel = true; // vor dem ersten await, sonst schließt das Fenster
+        try
+        {
+            if (!await _beendenRueckfrage.ErlaubtAsync(ViewModel.WarntVorSchliessen)) return;
+        }
+        catch (Exception ex)
+        {
+            // Ein anderer Dialog ist offen (nur einer je Fenster): Die App bleibt offen, bis er beantwortet ist
+            Log.Warning(ex, "Die Rückfrage beim Beenden ließ sich nicht anzeigen.");
+            return;
+        }
+        _beendenErlaubt = true;
+        Close();
     }
 
     private void ThemeAnwenden(ThemeModus modus) =>

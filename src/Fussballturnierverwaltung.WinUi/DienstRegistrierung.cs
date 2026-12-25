@@ -62,5 +62,6 @@ public static class DienstRegistrierung
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<INavigationsMenue, NavigationsMenue>();
         services.AddSingleton<MainViewModel>();
+        services.AddSingleton<BeendenRueckfrage>();
     }
 }

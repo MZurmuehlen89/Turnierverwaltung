@@ -11,6 +11,7 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -122,9 +123,12 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         _window = new MainWindow(
             _host.Services.GetRequiredService<MainViewModel>(),
             _host.Services.GetRequiredService<ThemeService>(),
-            _host.Services.GetRequiredService<DialogService>());
-        _window.Closed += (_, _) => EigenenServerStoppen();
+            _host.Services.GetRequiredService<DialogService>(),
+            _host.Services.GetRequiredService<BeendenRueckfrage>());
+        _window.Closed += (_, _) => EigeneDiensteStoppen();
         _window.Activate();
+        // Ohne zu warten: Die App ist sofort bedienbar, den Stand zeigt die Seite „Web-Zugang“ (#52, K3)
+        _ = _host.Services.GetRequiredService<WebZugang>().BeimStartAsync();
         // Das Startfenster (#49) lief ohne Hauptfenster – ab jetzt beendet das Schließen des letzten Fensters die App.
         DispatcherShutdownMode = DispatcherShutdownMode.OnLastWindowClose;
     }
@@ -191,20 +195,26 @@ public partial class App : global::Microsoft.UI.Xaml.Application
             await _host.Services.GetRequiredService<IDatenbankEinrichtung>().StartenAsync();
     }
 
-    /// <summary>Ohne eigenen Server tut das nichts. Blockierend: Nach dem letzten Fenster endet der Prozess, ein
-    /// <c>await</c> liefe nicht mehr zu Ende; <c>Task.Run</c>, damit nichts auf den blockierten UI-Thread wartet.</summary>
-    private void EigenenServerStoppen()
+    /// <summary>Web-Server und eigener Datenbankserver (#52), in dieser Reihenfolge; ohne sie tut das nichts.
+    /// Blockierend: Nach dem letzten Fenster endet der Prozess, ein <c>await</c> liefe nicht mehr zu Ende;
+    /// <c>Task.Run</c>, damit nichts auf den blockierten UI-Thread wartet.</summary>
+    private void EigeneDiensteStoppen()
     {
+        var web = _host.Services.GetRequiredService<IWebServer>();
         var einrichtung = _host.Services.GetRequiredService<IDatenbankEinrichtung>();
 #pragma warning disable S4462 // Bewusst blockierend, siehe Kommentar oben
-        Task.Run(() => einrichtung.BeendenAsync()).GetAwaiter().GetResult();
+        Task.Run(async () =>
+        {
+            await web.BeendenAsync();
+            await einrichtung.BeendenAsync();
+        }).GetAwaiter().GetResult();
 #pragma warning restore S4462
     }
 
     /// <summary>Beenden ohne Hauptfenster: Ein beim Start hochgefahrener eigener Server wird mit gestoppt.</summary>
     private void Beenden()
     {
-        EigenenServerStoppen();
+        EigeneDiensteStoppen();
         Exit();
     }
 

@@ -31,10 +31,17 @@ internal sealed class DialogAttrappe : IDialogService
         return OffeneRueckfrage?.Task ?? Task.FromResult(UngespeichertAntwort);
     }
 
-    public Task<bool> BestaetigenAsync(string titel, string nachricht)
+    /// <summary>Gesetzt bleibt die Ja/Nein-Rückfrage offen, bis der Test sie beantwortet.</summary>
+    public TaskCompletionSource<bool>? OffeneBestaetigung { get; set; }
+
+    /// <summary>Beschriftung des zustimmenden Knopfs der letzten Ja/Nein-Rückfrage.</summary>
+    public string? LetzterKnopf { get; private set; }
+
+    public Task<bool> BestaetigenAsync(string titel, string nachricht, string bestaetigen = "Ja")
     {
         Bestaetigungen.Add((titel, nachricht));
-        return Task.FromResult(BestaetigenAntwort);
+        LetzterKnopf = bestaetigen;
+        return OffeneBestaetigung?.Task ?? Task.FromResult(BestaetigenAntwort);
     }
 
     public Task<byte[]?> BilddateiWaehlenAsync() => Task.FromResult<byte[]?>(null);

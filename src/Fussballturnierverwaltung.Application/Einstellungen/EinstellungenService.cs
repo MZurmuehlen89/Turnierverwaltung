@@ -15,8 +15,6 @@ public class EinstellungenService
     /// <summary>Für Tests, die Einstellungen schreiben (#52), ohne die des Nutzers zu berühren.</summary>
     public EinstellungenService(string pfad) => _pfad = pfad;
 
-    public string LogPfad => Datenpfade.Logs;
-
     public BenutzerEinstellungen Laden()
     {
         if (!File.Exists(_pfad))

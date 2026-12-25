@@ -40,13 +40,13 @@ public class DialogService : IDialogService
         };
     }
 
-    public async Task<bool> BestaetigenAsync(string titel, string nachricht)
+    public async Task<bool> BestaetigenAsync(string titel, string nachricht, string bestaetigen = "Ja")
     {
         var dialog = new ContentDialog
         {
             Title = titel,
             Content = nachricht,
-            PrimaryButtonText = "Ja",
+            PrimaryButtonText = bestaetigen,
             CloseButtonText = "Abbrechen",
             DefaultButton = ContentDialogButton.Close,
         };

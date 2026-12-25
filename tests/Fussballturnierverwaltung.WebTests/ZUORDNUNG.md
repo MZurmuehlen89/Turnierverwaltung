@@ -75,6 +75,7 @@ nicht vorhandene Klasse zeigt, ein genanntes Web-Gegenstück keine Testklasse is
 | `UebergangsVorschlagTests` | `UebergangsVorschlagTests` | Playwright | dieselben vier Abläufe; Texte und Optionen prüft `UebergangsVorschlagViewModelTests` |
 | `VerbindungAbbrechenTests` | — | WinUI-only | Karte „Verbindung“ der Datenbankwartung (#611 E1); im Web gibt es kein Verbindungsformular |
 | `VorbelegungVonHandTests` | `VorbelegungTests` | Playwright | Setzen per Ziehen, Doppelklick und Klick, Entfernen, Abschließen mit Datenbankprüfung, Zurücksetzen; die Regeln des Platzierens prüft `VorbelegungViewModelTests` |
+| `WebZugangTests` | — | WinUI-only | Der Schalter „Web-Zugang“ und die Rückfrage beim Beenden gehören zur App, die den Web-Server startet (#52); im Web warnt der Browser vor dem Schließen (#794) |
 | `WiederholungsspielTests` | `SpielplanTests.SilverGoal_Wiederholungsspiel_UndLos` | Playwright | torgleiches Wiederholungsspiel, dann Los; die Eingabezeilen prüft `ErgebnisLeisteTests` (bUnit) |
 
 ## Nur im Web (ohne FlaUI-Gegenstück)

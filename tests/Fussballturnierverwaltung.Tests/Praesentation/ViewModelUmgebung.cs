@@ -1,10 +1,12 @@
 using Fussballturnierverwaltung.Application;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Webzugang;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,7 @@ internal sealed class ViewModelUmgebung : IDisposable
 {
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
+    private readonly WebZugangUmgebung _web = new();
 
     /// <param name="anpassen">Ersetzt einzelne Registrierungen, z. B. durch eine <see cref="AusfallendeAbfrage"/>.</param>
     public ViewModelUmgebung(Action<IServiceCollection>? anpassen = null)
@@ -37,12 +40,16 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddSingleton(TestZufall.Folge());
         dienste.AddSingleton<IDialogService>(Dialog);
         dienste.AddSingleton<Application.Einstellungen.IDatenbankEinrichtung, EinrichtungAttrappe>();
+        dienste.AddSingleton<IWebServer>(_web.Server);
+        dienste.AddSingleton(_web.Zugang);
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();
     }
 
     public DialogAttrappe Dialog { get; } = new();
+
+    public WebServerAttrappe WebServer => _web.Server;
 
     /// <summary>Der DbContext der Umgebung — derselbe, den die ViewModels bekommen.</summary>
     public TurnierverwaltungDbContext Kontext => Erzeugen<TurnierverwaltungDbContext>();
@@ -66,5 +73,6 @@ internal sealed class ViewModelUmgebung : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
+        _web.Dispose();
     }
 }

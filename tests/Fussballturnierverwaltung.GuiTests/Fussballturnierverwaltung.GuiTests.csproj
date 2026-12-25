@@ -39,6 +39,9 @@
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Application\Fussballturnierverwaltung.Application.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Infrastructure\Fussballturnierverwaltung.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Praesentation\Fussballturnierverwaltung.Praesentation.csproj" />
+    <!-- Den Web-Server startet die App in WebZugangTests als eigenen Prozess (#52): nur mitbauen, nicht verweisen -->
+    <ProjectReference Include="..\..\src\Fussballturnierverwaltung.Web\Fussballturnierverwaltung.Web.csproj"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
