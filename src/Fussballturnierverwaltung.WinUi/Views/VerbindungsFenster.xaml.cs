@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -15,6 +16,9 @@ public sealed partial class VerbindungsFenster : Window
     private const int BREITE = 600;
     private const int HOEHE = 640;
 
+    // Legt der Installer neben die App; aus dem Build-Ordner gibt es sie nicht
+    private static readonly string _anleitung = Path.Combine(AppContext.BaseDirectory, "Anleitung.html");
+
     private readonly EinrichtungViewModel _einrichtung;
     private readonly VerbindungsFormularViewModel _formular;
     private readonly TaskCompletionSource<bool> _ergebnis = new();
@@ -24,6 +28,7 @@ public sealed partial class VerbindungsFenster : Window
         EinrichtungViewModel einrichtung, VerbindungsFormularViewModel formular, string ursache, ThemeModus theme)
     {
         InitializeComponent();
+        AnleitungKnopf.Visibility = File.Exists(_anleitung) ? Visibility.Visible : Visibility.Collapsed;
         Wurzel.RequestedTheme = theme == ThemeModus.Hell ? ElementTheme.Light : ElementTheme.Dark;
         _einrichtung = einrichtung;
         Wurzel.DataContext = einrichtung;
@@ -77,6 +82,9 @@ public sealed partial class VerbindungsFenster : Window
     private void Zurueck_Click(object sender, RoutedEventArgs e) => _einrichtung.Zurueck();
 
     private void Beenden_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Anleitung_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(_anleitung) { UseShellExecute = true });
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);

@@ -41,3 +41,11 @@ includes `suggestion` findings, `-Regel S3776,S138` lists the locations.
   and includes only its own file, so worktrees under `.claude/worktrees/` report the same findings (#600).
 - Findings without a location (`MultipleGlobalAnalyzerKeys`, `AD0001`) usually mean the analysis is incomplete;
   `Analyse-Auswerten.ps1` lists them even with `-Seit`. S138 only accepts thresholds ≥ 2, below that it crashes (`AD0001`).
+
+## Installer (#52)
+
+`Installer-Bauen.ps1` baut das Paket und übersetzt `Installer.iss` (Ergebnis in `artifacts/installer/`, braucht Inno
+Setup 6 und die VS-Komponente „Visual C++ v14 Redistributable-Update“). Nur lokal: Der Installer enthält die privaten Bilder
+und darf in kein Release oder Actions-Artefakt. Die PostgreSQL-Version samt Prüfsumme steht im Skript, die Hauptversion
+bleibt 18. Die App findet ihre Teile an festen Plätzen neben der exe: `web\`, `pgsql\bin`, `Anleitung.html` (aus
+`docs/einrichtung.md`); `AppMutex` in der `.iss` und der Mutex in `App.xaml.cs` tragen denselben Namen.

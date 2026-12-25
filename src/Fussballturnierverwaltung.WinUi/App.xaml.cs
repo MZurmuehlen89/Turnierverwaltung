@@ -38,6 +38,9 @@ namespace Fussballturnierverwaltung.WinUi;
 public partial class App : global::Microsoft.UI.Xaml.Application
 {
     private Window? _window;
+#pragma warning disable S4487 // Nie gelesen: Das Feld hält den Mutex für die Laufzeit der App
+    private Mutex? _laeuft;
+#pragma warning restore S4487
     private IHost _host = null!;
 
     public App()
@@ -70,6 +73,8 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Solange sie besteht, weiß der Installer, dass die App läuft (AppMutex in build/Installer.iss, #52)
+        _laeuft = new Mutex(initiallyOwned: false, "Turnierverwaltung.App");
         OberflaechenTaktHinterlegen();
         _host = HostErstellen();
         FestenSeedWarnen();

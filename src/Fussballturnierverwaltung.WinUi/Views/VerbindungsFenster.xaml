@@ -79,6 +79,11 @@
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <!-- Die Sichtbarkeit trägt ein Grid: Der Knopf selbst fehlt, wenn keine Anleitung neben der App liegt. -->
+                <Grid Visibility="{Binding ZeigtErneut, Converter={StaticResource BoolToVisibility}}">
+                    <Button x:Name="AnleitungKnopf" AutomationProperties.AutomationId="Startfenster.Anleitung"
+                            Content="Anleitung öffnen" Click="Anleitung_Click" />
+                </Grid>
                 <Button x:Name="ZurueckKnopf" AutomationProperties.AutomationId="Startfenster.Zurueck" Content="Zurück"
                         MinWidth="96" Click="Zurueck_Click"
                         Visibility="{Binding ZeigtZurueck, Converter={StaticResource BoolToVisibility}}" />
