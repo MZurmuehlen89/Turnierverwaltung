@@ -36,6 +36,8 @@ $ErrorActionPreference = 'Stop'
 
 $STATUS = 'Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'Ignored', 'Pending', 'RuntimeError'
 $TIMEOUT_WARNANTEIL = 5.0
+# Grund, mit dem Stryker Mutanten außerhalb der Auswahl als Ignored in den Bericht schreibt
+$AUSSERHALB_DER_AUSWAHL = 'Removed by mutate filter'
 
 function Read-Teil([IO.FileInfo]$Bericht) {
     $lauf = $Bericht.Directory.Parent
@@ -43,6 +45,8 @@ function Read-Teil([IO.FileInfo]$Bericht) {
     $mutanten = foreach ($datei in $inhalt.files.Keys) {
         $pfad = ConvertTo-ProjektPfad $datei
         foreach ($mutant in $inhalt.files[$datei].mutants) {
+            # Sonst gilt eine Datei als mutiert, die nur gefilterte Mutanten hat (FachdienstRegistrierung.cs, #780)
+            if ($mutant.statusReason -eq $AUSSERHALB_DER_AUSWAHL) { continue }
             [pscustomobject]@{ Datei = $pfad; Bereich = $pfad.Split('/')[0]; Status = $mutant.status }
         }
     }
