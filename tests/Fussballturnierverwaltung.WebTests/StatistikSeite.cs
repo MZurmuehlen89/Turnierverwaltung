@@ -84,6 +84,8 @@ public sealed class StatistikSeite(IPage seite)
     /// liegt, und liefert den Namen ihrer Mannschaft.</summary>
     public async Task<string> LinienklickAsync()
     {
+        // Das Diagramm kommt erst, wenn der Browser seine Breite gemeldet hat: sonst ist das SVG noch nicht da
+        await Expect(Diagramm.Locator("polyline.verlauf-treffer").First).ToBeAttachedAsync();
         var ziel = await seite.EvaluateAsync<JsonElement>(
             """
             diagramm => {
