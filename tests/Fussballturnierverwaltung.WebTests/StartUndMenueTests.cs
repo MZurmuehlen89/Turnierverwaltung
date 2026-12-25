@@ -67,6 +67,22 @@ public sealed class StartUndMenueTests(WebServer server, ChromiumBrowser browser
         }
     }
 
+    /// <summary>Die breiteste Befehlsleiste (Spielplan) passt bei 1920 px in eine Zeile, sonst rollte die Seite (#811).
+    /// Deshalb liegt der Farbmodus im Menü und nicht im Kopf.</summary>
+    [Fact]
+    public async Task Spielplan_Bei1920_HatDerKopfEineZeile()
+    {
+        await Seite.SetViewportSizeAsync(1920, 1080);
+        await Seite.GetByTestId("Navigation.Turnierdurchfuehrung").ClickAsync();
+        await Seite.GetByRole(AriaRole.Tab, new() { Name = "Spielplan" }).ClickAsync();
+        await Expect(Seite.GetByRole(AriaRole.Button, new() { Name = "Platzhalter-Vorschau" })).ToBeVisibleAsync();
+
+        var zeilen = await Seite.GetByTestId("Hauptfenster.Befehlsleiste").EvaluateAsync<int>(
+            "kopf => new Set([...kopf.querySelectorAll('button')].map(k => Math.round(k.getBoundingClientRect().top))).size");
+
+        Assert.Equal(1, zeilen);
+    }
+
     [Fact]
     public async Task MenueEintragRegelwerke_ZeigtDieSeiteMitListeUndFormular()
     {

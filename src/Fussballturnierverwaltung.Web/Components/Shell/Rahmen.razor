@@ -32,6 +32,12 @@
                     }
                 </div>
             }
+            @* Im Menü, nicht im Kopf: Neben der Befehlsleiste des Spielplans passt er bei 1920 px nicht in die Zeile (#811) *@
+            <button type="button" class="menue-eintrag menue-modus" @onclick="ThemeUmschaltenAsync"
+                    aria-label="Farbmodus wechseln" data-testid="Hauptfenster.Modus">
+                <MudIcon Icon="@(ViewModel.IstDunkelModus ? _sonne : _mond)" Size="Size.Small" />
+                @(ViewModel.IstDunkelModus ? "Hell" : "Dunkel")
+            </button>
             <SpielfeldZeichnung />
         </nav>
 
@@ -47,9 +53,6 @@
                 {
                     <span class="ungespeichert" data-testid="Hauptfenster.Ungespeichert">● Ungespeicherte Änderungen</span>
                 }
-                <MudButton Variant="Variant.Outlined" StartIcon="@(ViewModel.IstDunkelModus ? _sonne : _mond)"
-                           OnClick="ThemeUmschaltenAsync"
-                           aria-label="Farbmodus wechseln" data-testid="Hauptfenster.Modus">@(ViewModel.IstDunkelModus ? "Hell" : "Dunkel")</MudButton>
             </header>
             <Ladeanzeige />
 
