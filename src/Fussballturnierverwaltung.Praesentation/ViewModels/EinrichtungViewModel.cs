@@ -53,7 +53,7 @@ public partial class EinrichtungViewModel(IDatenbankEinrichtung einrichtung, ILo
         EinrichtungsAnsicht.Auswahl => "Wo sollen die Turniere gespeichert werden?",
         EinrichtungsAnsicht.Einrichtung => "Beim ersten Mal dauert das einen Moment.",
         EinrichtungsAnsicht.Fehler => "Ein neuer Versuch macht dort weiter, wo es gescheitert ist.",
-        EinrichtungsAnsicht.EigenerServer => "Der Datenbankserver auf diesem PC ließ sich nicht starten.",
+        EinrichtungsAnsicht.EigenerServer => "Der Datenbankserver auf diesem PC lässt sich nicht nutzen.",
         _ => "Bitte die Zugangsdaten für PostgreSQL prüfen. Läuft nur der Dienst nicht, ihn starten und erneut verbinden."
     };
 

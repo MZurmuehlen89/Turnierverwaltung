@@ -27,7 +27,26 @@ public sealed class WebZugangTests : IDisposable
         await einschalten;
         Zugang.Zustand.Should().Be(WebZugangZustand.Bereit);
         Zugang.Adresse.Should().Be(WebServerAttrappe.ADRESSE);
-        _umgebung.Neu().IstEingeschaltet.Should().BeTrue("der Schalter gilt auch beim nächsten Programmstart");
+        var naechsterStart = _umgebung.Neu();
+        await naechsterStart.BeimStartAsync();
+        naechsterStart.IstEingeschaltet.Should().BeTrue("der Schalter gilt auch beim nächsten Programmstart");
+    }
+
+    [Fact]
+    public async Task ScheitertEineZweiteInstanz_BleibtDerZugangDerErstenBestehen()
+    {
+        await Zugang.EinschaltenAsync();
+        var zweite = _umgebung.Neu();
+        Server.Startfehler = "Der Port 5080 ist belegt.";
+
+        await zweite.BeimStartAsync();
+
+        zweite.IstEingeschaltet.Should().BeFalse();
+        Zugang.IstEingeschaltet.Should().BeTrue("der Server der ersten Instanz läuft weiter");
+        Server.Startfehler = null;
+        var naechsterStart = _umgebung.Neu();
+        await naechsterStart.BeimStartAsync();
+        naechsterStart.IstEingeschaltet.Should().BeTrue("ein gescheiterter Start verstellt nichts Gespeichertes");
     }
 
     [Fact]
@@ -118,6 +137,22 @@ public sealed class WebZugangTests : IDisposable
         liefDabei.Should().BeFalse();
         Server.Laeuft.Should().BeTrue();
         Zugang.Zustand.Should().Be(WebZugangZustand.Bereit);
+    }
+
+    [Fact]
+    public async Task EinschaltenWaehrendAngehalten_StartetErstDanach()
+    {
+        var vorgang = new TaskCompletionSource();
+        var angehalten = Zugang.WaehrendAngehaltenAsync(() => vorgang.Task);
+
+        await Zugang.EinschaltenAsync();
+
+        Zugang.IstEingeschaltet.Should().BeTrue();
+        Server.Starts.Should().Be(0, "der Server darf dem Vorgang nicht in die Datenbank greifen");
+        vorgang.SetResult();
+        await angehalten;
+        Zugang.Zustand.Should().Be(WebZugangZustand.Bereit);
+        Server.Starts.Should().Be(1);
     }
 
     [Fact]

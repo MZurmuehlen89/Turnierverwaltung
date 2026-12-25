@@ -200,10 +200,10 @@ public partial class App : global::Microsoft.UI.Xaml.Application
             await _host.Services.GetRequiredService<IDatenbankEinrichtung>().StartenAsync();
     }
 
-    /// <summary>Web-Server und eigener Datenbankserver (#52), in dieser Reihenfolge; ohne sie tut das nichts.
-    /// Blockierend: Nach dem letzten Fenster endet der Prozess, ein <c>await</c> liefe nicht mehr zu Ende;
+    /// <summary>Web-Server und eigener Datenbankserver (#52), in dieser Reihenfolge; ohne sie tut das nichts. Auch vor
+    /// einem Neustart: Er beendet den Prozess ohne <c>Window.Closed</c>. Blockierend: Nach dem letzten Fenster endet der Prozess, ein <c>await</c> liefe nicht mehr zu Ende;
     /// <c>Task.Run</c>, damit nichts auf den blockierten UI-Thread wartet.</summary>
-    private void EigeneDiensteStoppen()
+    internal void EigeneDiensteStoppen()
     {
         var web = _host.Services.GetRequiredService<IWebServer>();
         var einrichtung = _host.Services.GetRequiredService<IDatenbankEinrichtung>();

@@ -9,14 +9,16 @@ public enum WebZugangZustand
     Bereit,
 }
 
-/// <summary>Der Schalter „Web-Zugang“ (#52, K3): merkt sich, ob er an ist, startet und beendet den
-/// <see cref="IWebServer"/> und hält die Ursache, wenn das nicht gelingt – dann steht der Schalter wieder auf „Aus“.
+/// <summary>Der Schalter „Web-Zugang“ (#52, K3): startet und beendet den <see cref="IWebServer"/> und hält die Ursache,
+/// wenn das nicht gelingt – dann steht der Schalter wieder auf „Aus“. Die Stellung gilt je Programm, gespeichert wird
+/// nur, was der Nutzer schaltet: Eine zweite Instanz, die den Port belegt findet, verstellt der ersten nichts.
 /// Einmal je Programm und nur vom Oberflächen-Thread aus benutzen: Kein <c>ConfigureAwait(false)</c>, damit auch ein
 /// Ende des Servers dort gemeldet wird.</summary>
 public sealed class WebZugang(IWebServer server, EinstellungenService einstellungen)
 {
     private CancellationTokenSource? _start;
     private WebServerLauf? _lauf;
+    private bool _angehalten;
 
     public WebZugangZustand Zustand { get; private set; }
 
@@ -25,26 +27,32 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
 
     public string? Fehlermeldung { get; private set; }
 
-    /// <summary>Die gespeicherte Stellung des Schalters.</summary>
-    public bool IstEingeschaltet => einstellungen.Laden().WebZugangAktiv;
+    /// <summary>Die Stellung des Schalters in diesem Programm; auch an, solange der Server angehalten ist.</summary>
+    public bool IstEingeschaltet { get; private set; }
 
     public event EventHandler? Geaendert;
 
     public Task EinschaltenAsync()
     {
+        IstEingeschaltet = true;
         SchalterSpeichern(true);
         return StartenAsync();
     }
 
     public Task AusschaltenAsync()
     {
+        IstEingeschaltet = false;
         SchalterSpeichern(false);
         Fehlermeldung = null;
         return AnhaltenAsync();
     }
 
-    /// <summary>Beim Programmstart: startet den Server, wenn der Schalter an ist.</summary>
-    public Task BeimStartAsync() => IstEingeschaltet ? StartenAsync() : Task.CompletedTask;
+    /// <summary>Beim Programmstart: übernimmt die gespeicherte Stellung und startet den Server, wenn sie „Ein“ ist.</summary>
+    public Task BeimStartAsync()
+    {
+        IstEingeschaltet = einstellungen.Laden().WebZugangAktiv;
+        return IstEingeschaltet ? StartenAsync() : Task.CompletedTask;
+    }
 
     /// <summary>Beendet den Server, ohne den Schalter zu verstellen.</summary>
     public async Task AnhaltenAsync()
@@ -58,23 +66,26 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
     }
 
     /// <summary>Für Vorgänge, die keine Verbindung zur Datenbank neben sich vertragen (K5): Der Server ruht so lange
-    /// und läuft danach wieder, auch wenn der Vorgang scheitert.</summary>
+    /// und läuft danach wieder, auch wenn der Vorgang scheitert. Wer ihn währenddessen einschaltet, muss
+    /// warten.</summary>
     public async Task WaehrendAngehaltenAsync(Func<Task> vorgang)
     {
-        await AnhaltenAsync();
+        _angehalten = true;
         try
         {
+            await AnhaltenAsync();
             await vorgang();
         }
         finally
         {
-            await BeimStartAsync();
+            _angehalten = false;
+            if (IstEingeschaltet) await StartenAsync();
         }
     }
 
     private async Task StartenAsync()
     {
-        if (Zustand != WebZugangZustand.Aus) return;
+        if (_angehalten || Zustand != WebZugangZustand.Aus) return;
 
         using var start = new CancellationTokenSource();
         _start = start;
@@ -107,7 +118,7 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
     private void Scheitern(string ursache)
     {
         _lauf = null;
-        SchalterSpeichern(false);
+        IstEingeschaltet = false;
         Fehlermeldung = ursache;
         Melden(WebZugangZustand.Aus);
     }

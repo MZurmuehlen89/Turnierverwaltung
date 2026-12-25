@@ -105,8 +105,11 @@ internal sealed class ServerSteuerung(string programmordner, ServerAblage ablage
                      "-o", $"-p {port} -c listen_addresses=localhost"])
             start.ArgumentList.Add(argument);
 
+        // Auch bei einem Abbruch zu Ende warten (höchstens 60 s, pg_ctl -w): Ein Stoppen, das den startenden Server noch
+        // nicht sieht, ließe ihn verwaist weiterlaufen.
         using var prozess = Process.Start(start)!;
-        await prozess.WaitForExitAsync(ct);
+        await prozess.WaitForExitAsync(CancellationToken.None);
+        ct.ThrowIfCancellationRequested();
         if (prozess.ExitCode != 0)
             throw new DatenbankEinrichtungException(
                 $"Der Datenbankserver ist nicht gestartet. {Startfehler(bisher, prozess.ExitCode)}");

@@ -57,6 +57,8 @@ Konfiguration `Datenbankserver:Programmordner`.
   einen Nebenordner. Das Administrator-Kennwort steht **vor** `initdb` in `zugang.json`.
 - Sperrdateien (`Dateisperre`): `instanz.sperre` hält jede Instanz gemeinsam, wer sie exklusiv bekommt, stoppt den
   Server; `start.sperre` serialisiert Einrichten und Starten.
+- `pg_ctl start` wird auch bei einem Abbruch zu Ende abgewartet, sonst bliebe der Server verwaist. Ein Neustart der App
+  geht über `AppNeustart` (stoppt vorher Web- und Datenbankserver; `Window.Closed` feuert dabei nicht).
 - **Kennwörter gehen nie nach GitHub**, auch nicht verschlüsselt: `zugang.json`, `einstellungen.json` und `server.log`
   gehören in kein Artefakt, und keine Testmeldung gibt ein Kennwort oder eine Verbindungszeichenfolge aus
   (vergleichen mit `(a == b).Should().BeTrue()`).
@@ -71,7 +73,8 @@ Konfiguration `Datenbankserver:Programmordner`.
 Programm aus `Web:Programm`; Port `Web:Port` (5080), nur localhost. Die Verbindung geht als
 `ConnectionStrings__Standard` in die Umgebung des Kindprozesses, nie auf die Befehlszeile. `ProzessBindung`
 (Windows-Auftragsobjekt) beendet ihn auch beim Absturz der App. Schalter, Zustände und Meldungen: `WebZugang`
-(Application). In der Entwicklung zeigt `Web__Programm` auf eine gebaute exe; aus einem Build-Ordner liefert sie ihre
+(Application): Die Stellung gilt je Instanz, gespeichert wird nur, was der Nutzer schaltet – ein gescheiterter Start
+speichert nichts (zweite Instanz!). In der Entwicklung zeigt `Web__Programm` auf eine gebaute exe; aus einem Build-Ordner liefert sie ihre
 Oberfläche nur mit `ASPNETCORE_ENVIRONMENT=Development` (Static-Web-Assets-Manifest).
 
 - **Tests:** `Tests/Webzugang/WebServerProzessTests` (echtes Programm gegen den eigenen Datenbankserver, nur Windows),

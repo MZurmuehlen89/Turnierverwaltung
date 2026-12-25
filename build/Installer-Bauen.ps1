@@ -19,11 +19,13 @@
     Version beider Programme und des Installers; Standard: das heutige Datum.
 
 .PARAMETER LaufzeitOrdner
-    Ordner mit den DLLs der Laufzeit, etwa VC\Redist einer Visual-Studio-Installation; Standard: System32.
+    Ordner, der die DLLs der Laufzeit unmittelbar enthält, etwa VC\Redist\MSVC\<Version>\x64\Microsoft.VC143.CRT einer
+    Visual-Studio-Installation; Standard: System32.
 
 .PARAMETER Iscc
     Pfad zu ISCC.exe; Standard: die übliche Installation von Inno Setup 6.
 #>
+#Requires -Version 7
 param(
     [string]$Version = (Get-Date -Format 'yyyy.M.d'),
     [string]$LaufzeitOrdner,
@@ -57,16 +59,16 @@ function Iscc-Finden {
 # Die weiterverteilbaren Dateien der Laufzeit. Der lose Ordner VC\Redist kommt nur mit den C++-Buildtools (gut 1 GB);
 # dieselben Dateien legt die installierte Redistributable nach System32.
 function Laufzeit-Finden {
-    if ($LaufzeitOrdner) { return Get-ChildItem $LaufzeitOrdner -Filter *.dll }
+    $ordner = $LaufzeitOrdner ? $LaufzeitOrdner : [Environment]::SystemDirectory
     $namen = 'concrt140', 'msvcp140', 'msvcp140_1', 'msvcp140_2', 'msvcp140_atomic_wait', 'msvcp140_codecvt_ids',
         'vccorlib140', 'vcruntime140', 'vcruntime140_1', 'vcruntime140_threads'
-    $dateien = $namen | ForEach-Object { Join-Path ([Environment]::SystemDirectory) "$_.dll" }
+    $dateien = $namen | ForEach-Object { Join-Path $ordner "$_.dll" }
     $fehlen = $dateien | Where-Object { -not (Test-Path $_) }
     if ($fehlen) {
         throw "Die Visual-C++-Laufzeit fehlt ($($fehlen -join ', ')): https://aka.ms/vs/17/release/vc_redist.x64.exe installieren."
     }
     $dateien = Get-Item $dateien
-    Write-Host "C++-Laufzeit $(($dateien | Where-Object Name -eq 'vcruntime140.dll').VersionInfo.FileVersion) aus System32"
+    Write-Host "C++-Laufzeit $(($dateien | Where-Object Name -eq 'vcruntime140.dll').VersionInfo.FileVersion) aus $ordner"
     return $dateien
 }
 
