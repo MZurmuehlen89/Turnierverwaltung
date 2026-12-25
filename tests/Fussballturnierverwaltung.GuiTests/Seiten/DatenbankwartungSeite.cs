@@ -69,14 +69,21 @@ public sealed class DatenbankwartungSeite
     public WartungsErgebnis PruefenUndErgaenzen()
     {
         _fenster.ActivateById(PRUEFEN);
-        Wait.Until(
-            () => (_fenster.TryFindById(LETZTE_PRUEFUNG) is not null || _fenster.TryFindById(FEHLERMELDUNG) is not null)
-                  && _fenster.FindById(PRUEFEN).IsEnabled,
-            _pruefzeit,
-            "Ergebnis von 'Prüfen / ergänzen'");
-        return new WartungsErgebnis(
-            [.. _fenster.FindAllById("Datenbankwartung.ProtokollZeile").Select(z => z.NameOrEmpty())],
-            _fenster.TextOf(FEHLERMELDUNG));
+        var protokoll = Wait.UntilFound(ProtokollNachDerPruefung, _pruefzeit, "Ergebnis von 'Prüfen / ergänzen'");
+        return new WartungsErgebnis(protokoll, _fenster.TextOf(FEHLERMELDUNG));
+    }
+
+    // Die Zeilen entstehen erst mit dem Layout nach „LetztePruefung“ (#841); ein Protokoll hat immer mindestens eine
+    private List<string>? ProtokollNachDerPruefung()
+    {
+        var geprueft = _fenster.TryFindById(LETZTE_PRUEFUNG) is not null;
+        var gescheitert = _fenster.TryFindById(FEHLERMELDUNG) is not null;
+        if (!(geprueft || gescheitert) || !_fenster.FindById(PRUEFEN).IsEnabled)
+            return null;
+
+        List<string> zeilen =
+            [.. _fenster.FindAllById("Datenbankwartung.ProtokollZeile").Select(z => z.NameOrEmpty())];
+        return zeilen.Count > 0 || gescheitert ? zeilen : null;
     }
 
     // ── Sicherung (#43) ────────────────────────────────
