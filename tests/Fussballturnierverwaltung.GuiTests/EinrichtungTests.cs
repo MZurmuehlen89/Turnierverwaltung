@@ -60,6 +60,9 @@ public sealed class EinrichtungTests(TestDatenbank datenbank) : IDisposable
     /// erreichen: Ohne Kennwortdatei muss die Anmeldung scheitern.</summary>
     private async Task OhneKennwortNichtErreichbar()
     {
+        // Leer statt fehlend: Zu einem Pfad ohne Ordner wirft Npgsql
+        Directory.CreateDirectory(_datenpfad);
+        await File.WriteAllTextAsync(OhneKennwortdatei, "", TestContext.Current.CancellationToken);
         var zeichenfolge = new NpgsqlConnectionStringBuilder(Verbindungseinstellung.Zusammensetzen(new DatenbankVerbindung()))
         {
             Passfile = OhneKennwortdatei,
@@ -77,7 +80,6 @@ public sealed class EinrichtungTests(TestDatenbank datenbank) : IDisposable
     {
         if (Environment.GetEnvironmentVariable(VORGABE_VARIABLE) is { Length: > 0 })
             throw new InvalidOperationException($"{VORGABE_VARIABLE} ist gesetzt, die App hätte eine Vorgabe von außen.");
-        Directory.CreateDirectory(_datenpfad);
         _sitzung = AppSession.Launch(new AppLaunchOptions(GuiTestUmgebung.AppPfad)
         {
             StartupTimeout = SitzungOhneVorgabe.StartZeit,
