@@ -52,18 +52,28 @@ public sealed class BenutzerkontoService(
     }
 
     /// <summary>Name, Frist und App-Administrator. Der Code gilt weiter, der Benutzer bleibt angemeldet.</summary>
-    public Task AktualisierenAsync(int id, BenutzerkontoEingabe eingabe, CancellationToken ct = default)
+    /// <param name="bisher">Der Stand, mit dem das Formular gefüllt wurde: Geschrieben wird nur, was davon abweicht. App und
+    /// Web-Server ändern gleichzeitig, sonst holte ein Umbenennen ein inzwischen entzogenes Recht zurück.</param>
+    public Task AktualisierenAsync(
+        int id, BenutzerkontoEingabe eingabe, BenutzerkontoEingabe? bisher = null, CancellationToken ct = default)
         => AendernAsync(id, konto =>
         {
+            var neu = bisher is null ? eingabe : NurGeaendert(konto, bisher, eingabe);
             // Umbenennen geht auch nach Ablauf: Nur eine neue Frist muss in der Zukunft liegen
-            bool neueFrist = konto.GueltigBis != eingabe.GueltigBis;
-            ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe, neueFrist ? Jetzt : null));
+            bool neueFrist = konto.GueltigBis != neu.GueltigBis;
+            ValidationException.WerfenWennUngueltig(validator.Validieren(neu, neueFrist ? Jetzt : null));
             // Das Gerät hat sein Cookie mit dem Ablauf verloren, sein Platz muss wieder frei werden
             if (neueFrist && ZugangsPruefung.IstAbgelaufen(konto, Jetzt)) konto.GeraeteKennung = null;
-            konto.Name = eingabe.Name.Trim();
-            konto.GueltigBis = eingabe.GueltigBis;
-            konto.IstAppAdministrator = eingabe.IstAppAdministrator;
+            konto.Name = neu.Name.Trim();
+            konto.GueltigBis = neu.GueltigBis;
+            konto.IstAppAdministrator = neu.IstAppAdministrator;
         }, ct);
+
+    private static BenutzerkontoEingabe NurGeaendert(Benutzerkonto konto, BenutzerkontoEingabe bisher, BenutzerkontoEingabe eingabe)
+        => new(
+            eingabe.Name == bisher.Name ? konto.Name : eingabe.Name,
+            eingabe.GueltigBis == bisher.GueltigBis ? konto.GueltigBis : eingabe.GueltigBis,
+            eingabe.IstAppAdministrator == bisher.IstAppAdministrator ? konto.IstAppAdministrator : eingabe.IstAppAdministrator);
 
     /// <summary>Deaktivieren wirkt sofort und meldet das Gerät ab; nach dem Aktivieren gilt derselbe Code wieder.</summary>
     public Task DeaktiviertSetzenAsync(int id, bool deaktiviert, CancellationToken ct = default)

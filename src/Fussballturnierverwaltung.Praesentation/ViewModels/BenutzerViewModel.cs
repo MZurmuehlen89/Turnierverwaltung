@@ -243,8 +243,10 @@ public partial class BenutzerViewModel
         {
             if (!Formular.IstNeu)
             {
-                await _service.AktualisierenAsync(_wechsel.Gezeigt!.Id, eingabe);
-                return _wechsel.Gezeigt.Id;
+                var bisher = _wechsel.Gezeigt!;
+                await _service.AktualisierenAsync(bisher.Id, eingabe,
+                    new(bisher.Name, bisher.GueltigBis, bisher.IstAppAdministrator));
+                return bisher.Id;
             }
             int id = await _service.AnlegenAsync(eingabe);
             // Ein neuer Benutzer ist aktiv: Unter „Deaktivierte“ wäre er nicht zu sehen
@@ -327,6 +329,8 @@ public partial class BenutzerViewModel
         try
         {
             using var schutz = await _schutz.BetretenAsync();
+            // Während des Wartens kann ein anderer gewählt worden sein: Sein Name stünde über diesem Code
+            if (Ausgewaehlt?.Id != zeile.Id) return;
             await Code.ZeigenAsync(zeile.Id);
         }
         catch (Exception ex)

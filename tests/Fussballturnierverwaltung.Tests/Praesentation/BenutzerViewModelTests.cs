@@ -203,6 +203,52 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.Code.IstSichtbar.Should().BeFalse();
     }
 
+    /// <summary>Wartet „Code zeigen“ noch auf den DbContext, während ein anderer gewählt wird, darf dessen Nachfolger nicht den
+    /// Code des Vorgängers zeigen.</summary>
+    [Fact]
+    public async Task CodeZeigen_NachAuswahlwechsel_ZeigtNichts()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Berta");
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Anna");
+        var belegt = await seite.Turniere.DbContextSchutz.BetretenAsync();
+
+        var zeigen = seite.CodeZeigenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Berta");
+        belegt.Dispose();
+        await zeigen;
+
+        seite.Code.IstSichtbar.Should().BeFalse();
+    }
+
+    /// <summary>App und Web-Server ändern gleichzeitig: Wer mit einem alten Formular umbenennt, holt kein inzwischen
+    /// entzogenes Recht und keine alte Frist zurück.</summary>
+    [Fact]
+    public async Task Umbenennen_HoltEinEntzogenesRechtNichtZurueck()
+    {
+        var seite = await SeiteAsync();
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = "Anna";
+        seite.Formular.IstAppAdministrator = true;
+        await seite.SpeichernCommand.ExecuteAsync(null);
+        var frist = new DateTime(2099, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        _umgebung.Vorbereiten(kontext =>
+        {
+            var konto = kontext.Benutzerkonten.Single();
+            konto.IstAppAdministrator = false;
+            konto.GueltigBis = frist;
+        });
+
+        seite.Formular.Name = "Berta";
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Ausgewaehlt!.Name.Should().Be("Berta");
+        seite.Ausgewaehlt.IstAppAdministrator.Should().BeFalse();
+        seite.Ausgewaehlt.GueltigBis.Should().Be(frist);
+    }
+
     // ── Filter (K12) ───────────────────────────────
 
     [Fact]
