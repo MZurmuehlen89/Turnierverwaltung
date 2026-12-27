@@ -37,18 +37,34 @@ Meldet die Seite, dass der Port belegt ist, in PowerShell einen anderen festlege
 setx Web__Port 5090
 ```
 
-## Helfer-Zugänge
+## Benutzer und Turnierteam
 
-Ein Helfer sieht in der Weboberfläche alles, kann aber nichts ändern. Einen eigenen Benutzer braucht er nicht:
+An der Weboberfläche melden sich Benutzer mit QR-Code oder PIN an, ein Kennwort haben sie nicht. Verwalten kann sie
+nur ein App-Administrator:
 
-1. Unter **Turniere → Helfer-Zugänge** das Turnier wählen, **Neu**, eine Bezeichnung eintragen (etwa „Feld 1 – Anna“),
-   die Frist prüfen und **Speichern**.
-2. **Code anzeigen**: Der Helfer scannt den QR-Code oder tippt auf der Anmeldeseite die PIN ein. Den QR-Code gibt es
-   nur, solange der Web-Zugang eingeschaltet ist.
+1. Unter **Turniere → Benutzer** **Neu**, den Namen eintragen und **Speichern**. Die Frist (**Gültig bis**) ist
+   freiwillig. Wer im Browser auch ändern und verwalten soll, bekommt den Haken **App-Administrator**.
+2. **QR-Code und PIN zeigen**: Der Benutzer scannt den QR-Code oder tippt auf der Anmeldeseite die PIN ein. Den QR-Code
+   gibt es nur, solange der Web-Zugang eingeschaltet ist.
 
-Ein Zugang gilt für ein Gerät. Für ein anderes Gerät meldet sich der Helfer erst ab, oder der Administrator erzeugt mit
-**Neuer Code** einen neuen. **Sperren** und **Löschen** melden den Helfer innerhalb von 30 Sekunden ab, ebenso der Ablauf
-der Frist. Nach fünf falschen PINs ist die PIN-Anmeldung für fünf Minuten gesperrt; der QR-Code geht weiter.
+Zugeordnet wird beim Benutzer (Abschnitt **Turniere**) oder am Turnier (Reiter **Turnierteam**, bei Vorlagen gesperrt);
+beide zeigen dieselben Daten. Mehrere lassen sich auf einmal mit einer Rolle hinzufügen: Zuschauer, Turnierhelfer oder
+Turnierleitung, je Turnier eine. **Die Rollen wirken noch nicht:** Wer kein App-Administrator ist, kann nichts ändern
+und sieht alles außer Benutzern und Turnierteams, mit oder ohne Turnier.
+
+Eine Anmeldung gilt für ein Gerät. Für ein anderes meldet sich der Benutzer erst ab, oder der Administrator erzeugt mit
+**Neuer Code** einen neuen.
+
+- **Deaktivieren** sperrt den Benutzer, **Aktivieren** lässt denselben Code wieder gelten. Die Liste zeigt anfangs nur
+  die Aktiven.
+- **Löschen** geht nur, solange er sich noch nie angemeldet hat.
+- **Anonymisieren** entfernt Name, Code und Turniere endgültig, nur die Nummer bleibt.
+
+Deaktivieren, Löschen, Anonymisieren, ein neuer Code und der Ablauf der Frist melden den Benutzer innerhalb von
+30 Sekunden ab. Nach fünf falschen PINs ist die PIN-Anmeldung für fünf Minuten gesperrt; der QR-Code geht weiter.
+
+Helfer-Zugänge aus früheren Versionen stehen als Benutzer in der Liste: mit demselben Code, als Zuschauer ihres
+Turniers.
 
 Solange der Web-Zugang nur auf diesem PC erreichbar ist, kommen Telefone noch nicht an die Oberfläche.
 
@@ -68,11 +84,11 @@ Umzug:
 Nur die Sicherung umziehen, nie den Ordner der Datenbank: Sein Zugang gilt nur für den Windows-Benutzer, der ihn
 angelegt hat.
 
-Für die Helfer-Zugänge heißt das:
+Für die Benutzer heißt das:
 
-- Eine Sicherung bringt die Zugänge auf dem damaligen Stand zurück, auch inzwischen gesperrte oder gelöschte. Nach dem
-  Wiederherstellen die Seite **Helfer-Zugänge** prüfen.
-- Auf einem anderen PC oder unter einem anderen Windows-Benutzer sind die alten Codes nicht lesbar. Für jeden Helfer
+- Eine Sicherung bringt sie auf dem damaligen Stand zurück: auch inzwischen deaktivierte oder gelöschte, und
+  anonymisierte wieder mit Namen. Nach dem Wiederherstellen die Seite **Benutzer** prüfen.
+- Auf einem anderen PC oder unter einem anderen Windows-Benutzer sind die alten Codes nicht lesbar. Für jeden Benutzer
   mit **Neuer Code** einen neuen erzeugen.
 
 ## Aktualisieren und Entfernen

@@ -21,7 +21,8 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Stammdaten | Länder & Verbände | gleich | `LaenderUndVerbaendeTests` |
 | Stammdaten | Regelwerke | gleich | `RegelwerkeTests` |
 | Stammdaten | Ranglisten: anlegen, umsortieren (auch Ziehen), Punkte, Suche mit Eingabetaste, Länder, löschen | gleich | `RanglistenTests` |
-| Turniere | Helfer-Zugänge: anlegen, Frist, Code zeigen, sperren, neuer Code, löschen (#658) | gleich, nur für den Administrator | `HelferTests`, bUnit `HelferZugaengeSeiteTests` |
+| Turniere | Benutzer: Filter, anlegen, Frist, App-Administrator, Code zeigen, deaktivieren, neuer Code, anonymisieren, löschen, Turniere zuordnen (#847) | gleich, nur für den App-Administrator | `HelferTests`, bUnit `BenutzerSeiteTests` |
+| Turniere | Reiter „Turnierteam“: mehrere Benutzer mit einer Rolle hinzufügen, Rolle ändern, entfernen (#847) | gleich, nur für den App-Administrator | `HelferTests` |
 | Turniere | Turnierliste und Turnierkopf, Titelverteidiger, Gastgeber, Quoten | gleich | `TurnierkopfTests`, `KontingenteTests` |
 | Turniere | „Aus Vorlage erstellen“ | gleich | `AusVorlageTests` |
 | Turniere | Runden, Regeln, Tabellenbereiche, Übergänge mit Vorschlag | gleich; gesperrte Turniere bleiben ansehbar (A1) | `RundenTests`, `RundenFelderTests`, `UebergangsVorschlagTests` |
@@ -42,7 +43,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 
 | Funktion | Entscheidung |
 |---|---|
-| Anmeldung (Link, QR-Code, PIN), Abmelden und Ansicht nur zum Lesen für Helfer | #658: WinUI läuft auf dem Host und ist immer Administrator |
+| Anmeldung (Link, QR-Code, PIN), Abmelden und Ansicht nur zum Lesen für alle außer dem App-Administrator | #658: WinUI läuft auf dem Host und ist immer App-Administrator |
 
 ## Vom Nutzer bestätigte Abweichungen
 

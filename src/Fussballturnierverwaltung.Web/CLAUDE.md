@@ -33,16 +33,20 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 - **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
   einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen. Eine Prüfung entfernt macht die Tests rot (belegt).
 
-## Anmeldung (#658)
+## Anmeldung und Benutzer (#658, #847)
 
 - **Alles verlangt eine Anmeldung.** Offen sind nur die Wege in `WebZugriffTests`; ein neuer offener Endpunkt macht den
   Test rot. Angemeldet wird über HTTP (`Anmeldung/AnmeldeEndpunkte`), ein Circuit kann kein Cookie setzen.
 - **Geheimnisse:** QR-Schlüssel und Einmal-Link stehen hinter `#` der Adresse, PIN nur im Formular. Nie loggen, auch
   nicht in Testmeldungen; in der Datenbank nur geschützt (`IGeheimnisSchutz`, Schlüsselring im Datenordner).
-- **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Sperren wirkt ohne Neuladen.
-- **Helfer lesen nur**: durchgesetzt in der Infrastructure (`NurLesenSperre` und schreibgeschützte Verbindung), nicht je
-  Seite. Eine neue Seite muss dafür nichts tun, außer keine Schreibaktion anzubieten; was nur der Administrator sehen
+- **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Deaktivieren wirkt ohne Neuladen. Ändert
+  sich „App-Administrator“, lädt die Seite neu (`Routes.razor`): Menü und Verbindung hielten sonst die alten Rechte.
+- **Nur der App-Administrator schreibt**: durchgesetzt in der Infrastructure (`NurLesenSperre` und schreibgeschützte
+  Verbindung), nicht je Seite. Eine neue Seite muss dafür nichts tun, außer keine Schreibaktion anzubieten; was nur der Administrator sehen
   darf, braucht `NurAdministrator` im Menüeintrag **und** die Prüfung im Dienst.
+- **Benutzer** (`Benutzerkonto`) sind unabhängig vom Turnier; `Turnierzuordnung` gibt je Turnier eine `Benutzergruppe`,
+  die bis #659 nichts erlaubt oder verbietet. Seite „Benutzer“ und Reiter „Turnierteam“ teilen `ZuordnungslisteViewModel`
+  und `Zuordnungsliste.razor` (WinUI: `ZuordnungslisteAnsicht`).
 
 ## Neue Seite
 

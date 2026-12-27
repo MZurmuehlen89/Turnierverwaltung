@@ -33,8 +33,8 @@ Earlier UIs (Console, WPF, Avalonia spike) are removed; archive and reasons: Iss
 (#52): `IDatenbankEinrichtung`, `IWebServer`, `WebZugang` and WinUi's `BeendenRueckfrage`; (#658): `TimeProvider`,
 `AdministratorLink`, `Fehlversuchssperre`, `IGeheimnisSchutz` and `NurLesenSperre`.
 
-**Anmeldung (#658):** every UI registers `IAktuellerBenutzer` – without it no DbContext; helpers get a read-only
-connection (`NurLesenSperre`). Details: `src/Fussballturnierverwaltung.Web/CLAUDE.md`.
+**Anmeldung (#658, #847):** every UI registers `IAktuellerBenutzer` – without it no DbContext; everyone but the app
+administrator gets a read-only connection (`NurLesenSperre`). Details: `src/Fussballturnierverwaltung.Web/CLAUDE.md`.
 
 **Data folder**: settings (`einstellungen.json`) and logs (`logs\`) live under `%APPDATA%\Turnierverwaltung`. The environment variable `TURNIERVERWALTUNG_DATENPFAD` redirects that folder (meant for automated GUI tests, #518/#494). Always get these paths from `Datenpfade` (Application/Einstellungen), never build them from `SpecialFolder.ApplicationData` yourself.
 

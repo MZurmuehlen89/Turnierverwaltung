@@ -137,8 +137,8 @@ pwsh build/GuiTests-Ausfuehren.ps1
 
 Der Web-Server läuft in der Konsole (ein Windows-Dienst und ein Installer sind noch nicht eingerichtet) und ist **nur auf
 diesem Rechner** erreichbar. Er verlangt eine Anmeldung: als Administrator über **Im Browser öffnen** in der App oder den
-Startbefehl `--administrator-link`, als Helfer (nur lesen) mit QR-Code oder PIN, siehe
-[docs/einrichtung.md](docs/einrichtung.md). Veröffentlichen und starten:
+Startbefehl `--administrator-link`, als angelegter Benutzer mit QR-Code oder PIN (nur lesen, außer als
+App-Administrator), siehe [docs/einrichtung.md](docs/einrichtung.md). Veröffentlichen und starten:
 
 ```powershell
 dotnet publish src/Fussballturnierverwaltung.Web -c Release -o publish/web
