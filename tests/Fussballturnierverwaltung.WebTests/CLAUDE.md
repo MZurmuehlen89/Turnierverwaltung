@@ -65,3 +65,6 @@ Der Workflow `web-tests.yml` lädt den Ordner nur bei einem roten Lauf hoch (Art
 - Messungen (`WEBTESTS_MESSUNG=1`, Release): `MannschaftenMessungTests`, `AuslosungMessungTests`, `TurnierbaumMessungTests` (#804), `ZiehungMessungTests` (#802:
   Ziehung bei 1920×1080, prüft zusätzlich, ob das Vollbild ohne Rollen auskommt, und legt Bildschirmfotos ab), `StatistikMessungTests` (#806).
 - Ziele in einem SVG liegen übereinander: per Koordinate klicken und mit `elementFromPoint` bestimmen, was oben liegt (`StatistikSeite`).
+
+**Anmeldung (#658):** Alle Sitzungen teilen die eine gemerkte Administrator-Anmeldung. Wer im Test als Administrator
+„Abmelden“ drückt, beendet sie für alle: danach `browser.AdministratorVergessen()`.

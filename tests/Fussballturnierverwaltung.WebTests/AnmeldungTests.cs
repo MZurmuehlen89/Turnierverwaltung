@@ -43,6 +43,7 @@ public sealed partial class AnmeldungTests(WebServer server, ChromiumBrowser bro
         await Expect(sitzung.Seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync("Administrator");
 
         await sitzung.Seite.GetByTestId("Hauptfenster.Abmelden").ClickAsync();
+        browser.AdministratorVergessen();
 
         await Expect(sitzung.Seite.GetByTestId("Anmeldung.Hinweis")).ToHaveTextAsync("Du bist abgemeldet.");
         await sitzung.Seite.GotoAsync("/");

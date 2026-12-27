@@ -25,6 +25,9 @@ public sealed class ChromiumBrowser : IAsyncLifetime
         return _administrator = await kontext.StorageStateAsync();
     }
 
+    /// <summary>Nach „Abmelden“ als Administrator: Das beendet alle seine Anmeldungen, auch die gemerkte.</summary>
+    public void AdministratorVergessen() => _administrator = null;
+
     public async ValueTask InitializeAsync()
     {
         _playwright = await Playwright.CreateAsync();
