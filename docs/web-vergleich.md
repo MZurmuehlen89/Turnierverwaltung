@@ -21,6 +21,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Stammdaten | Länder & Verbände | gleich | `LaenderUndVerbaendeTests` |
 | Stammdaten | Regelwerke | gleich | `RegelwerkeTests` |
 | Stammdaten | Ranglisten: anlegen, umsortieren (auch Ziehen), Punkte, Suche mit Eingabetaste, Länder, löschen | gleich | `RanglistenTests` |
+| Turniere | Helfer-Zugänge: anlegen, Frist, Code zeigen, sperren, neuer Code, löschen (#658) | gleich, nur für den Administrator | `HelferTests`, bUnit `HelferZugaengeSeiteTests` |
 | Turniere | Turnierliste und Turnierkopf, Titelverteidiger, Gastgeber, Quoten | gleich | `TurnierkopfTests`, `KontingenteTests` |
 | Turniere | „Aus Vorlage erstellen“ | gleich | `AusVorlageTests` |
 | Turniere | Runden, Regeln, Tabellenbereiche, Übergänge mit Vorschlag | gleich; gesperrte Turniere bleiben ansehbar (A1) | `RundenTests`, `RundenFelderTests`, `UebergangsVorschlagTests` |
@@ -36,6 +37,12 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Durchführung | Statistik mit Verlaufsdiagramm und Sprüngen | gleich | `StatistikTests` |
 | Einzelspiel | Einzelspiel-Simulation, Hin- und Rückspiel | gleich, Suchfeld statt Auswahlliste (A5) | `EinzelspielTests` |
 | Import/Export | CSV und JSON, Spielplan-Export | Hoch- und Herunterladen statt Dateidialoge | `ImportExportTests` |
+
+## Nur im Web
+
+| Funktion | Entscheidung |
+|---|---|
+| Anmeldung (Link, QR-Code, PIN), Abmelden und Ansicht nur zum Lesen für Helfer | #658: WinUI läuft auf dem Host und ist immer Administrator |
 
 ## Vom Nutzer bestätigte Abweichungen
 

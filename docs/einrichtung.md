@@ -21,13 +21,36 @@ Bricht die Einrichtung ab, **Erneut versuchen** wählen. Sie macht dort weiter, 
 ## Weboberfläche
 
 Unter **Wartung → Web-Zugang** den Schalter einschalten, dann **Im Browser öffnen**. Der Zugang gilt nur auf diesem PC.
-Eine Anmeldung gibt es noch nicht: Solange er eingeschaltet ist, kann jeder Benutzer dieses PCs die Oberfläche öffnen.
+
+Die Oberfläche verlangt eine Anmeldung. **Im Browser öffnen** meldet als Administrator an; die Anmeldung endet, wenn der
+Browser geschlossen wird oder der Web-Zugang neu startet. Wer die Adresse selbst eintippt, sieht nur die Anmeldeseite.
+Läuft der Web-Server ohne die App, gibt dieser Befehl auf demselben Rechner und mit denselben Einstellungen wie beim
+Server einen Link für die Anmeldung aus. Er gilt einmal und zwei Minuten:
+
+```powershell
+Fussballturnierverwaltung.Web.exe --administrator-link
+```
 
 Meldet die Seite, dass der Port belegt ist, in PowerShell einen anderen festlegen und die App neu starten:
 
 ```powershell
 setx Web__Port 5090
 ```
+
+## Helfer-Zugänge
+
+Ein Helfer sieht in der Weboberfläche alles, kann aber nichts ändern. Einen eigenen Benutzer braucht er nicht:
+
+1. Unter **Turniere → Helfer-Zugänge** das Turnier wählen, **Neu**, eine Bezeichnung eintragen (etwa „Feld 1 – Anna“),
+   die Frist prüfen und **Speichern**.
+2. **Code anzeigen**: Der Helfer scannt den QR-Code oder tippt auf der Anmeldeseite die PIN ein. Den QR-Code gibt es
+   nur, solange der Web-Zugang eingeschaltet ist.
+
+Ein Zugang gilt für ein Gerät. Für ein anderes Gerät meldet sich der Helfer erst ab, oder der Administrator erzeugt mit
+**Neuer Code** einen neuen. **Sperren** und **Löschen** melden den Helfer innerhalb von 30 Sekunden ab, ebenso der Ablauf
+der Frist. Nach fünf falschen PINs ist die PIN-Anmeldung für fünf Minuten gesperrt; der QR-Code geht weiter.
+
+Solange der Web-Zugang nur auf diesem PC erreichbar ist, kommen Telefone noch nicht an die Oberfläche.
 
 ## Sichern und Umzug auf einen anderen PC
 
@@ -45,6 +68,13 @@ Umzug:
 Nur die Sicherung umziehen, nie den Ordner der Datenbank: Sein Zugang gilt nur für den Windows-Benutzer, der ihn
 angelegt hat.
 
+Für die Helfer-Zugänge heißt das:
+
+- Eine Sicherung bringt die Zugänge auf dem damaligen Stand zurück, auch inzwischen gesperrte oder gelöschte. Nach dem
+  Wiederherstellen die Seite **Helfer-Zugänge** prüfen.
+- Auf einem anderen PC oder unter einem anderen Windows-Benutzer sind die alten Codes nicht lesbar. Für jeden Helfer
+  mit **Neuer Code** einen neuen erzeugen.
+
 ## Aktualisieren und Entfernen
 
 Zum **Aktualisieren** die App schließen und das neue Setup ausführen. Turniere und Einstellungen bleiben.
@@ -53,7 +83,7 @@ Beim **Entfernen** (Windows-Einstellungen → Apps) bleiben Datenbank, Sicherung
 löschen will, entfernt danach diese beiden Ordner von Hand. Damit sind alle Turniere weg.
 
 - `%LOCALAPPDATA%\Turnierverwaltung` (Datenbank)
-- `%APPDATA%\Turnierverwaltung` (Einstellungen, Sicherungen, Protokolle)
+- `%APPDATA%\Turnierverwaltung` (Einstellungen, Sicherungen, Protokolle, Schlüssel der Anmeldung)
 
 ## Einrichtung von Hand mit einem eigenen PostgreSQL-Server
 

@@ -26,12 +26,23 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 - **Log und Datenordner:** `Datenpfade` wie in WinUI (`TURNIERVERWALTUNG_DATENPFAD` wirkt), Log `logs/turnierverwaltung-web-<Datum>.log`
   (eigene Datei, App und Server laufen nebeneinander); Einrichtung gemeinsam in `Praesentation/Helpers/ProtokollEinrichtung`.
 - **Migration und Seed** laufen unter `WartungsSperre` (Infrastructure-`CLAUDE.md`): WinUI und Web dürfen gleichzeitig starten.
-- **Nur localhost** (`Betrieb/LokalerZugriff`, bis die Anmeldung in Phase 10 da ist, #657): drei Prüfungen, jede für sich nötig –
+- **Nur localhost** (`Betrieb/LokalerZugriff`, bis Berechtigungen #659 und Security-Audit #837 erledigt sind, #657): drei Prüfungen, jede für sich nötig –
   Adresse (Start verhindert bei `0.0.0.0`, `*`, fremdem Namen, `HTTP_PORTS`/`HTTPS_PORTS`), Host-Kopf (`AllowedHosts` fest im
   Code, 400) und `Origin` an `/_blazor` (nur der Server selbst, sonst 403). Der Netzzugang stellt nur `ErlaubteHosts` und die
   Adressregel um. Start aus WinUI (#52): Infrastructure-`CLAUDE.md`.
 - **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
   einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen. Eine Prüfung entfernt macht die Tests rot (belegt).
+
+## Anmeldung (#658)
+
+- **Alles verlangt eine Anmeldung.** Offen sind nur die Wege in `WebZugriffTests`; ein neuer offener Endpunkt macht den
+  Test rot. Angemeldet wird über HTTP (`Anmeldung/AnmeldeEndpunkte`), ein Circuit kann kein Cookie setzen.
+- **Geheimnisse:** QR-Schlüssel und Einmal-Link stehen hinter `#` der Adresse, PIN nur im Formular. Nie loggen, auch
+  nicht in Testmeldungen; in der Datenbank nur geschützt (`IGeheimnisSchutz`, Schlüsselring im Datenordner).
+- **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Sperren wirkt ohne Neuladen.
+- **Helfer lesen nur**: durchgesetzt in der Infrastructure (`NurLesenSperre` und schreibgeschützte Verbindung), nicht je
+  Seite. Eine neue Seite muss dafür nichts tun, außer keine Schreibaktion anzubieten; was nur der Administrator sehen
+  darf, braucht `NurAdministrator` im Menüeintrag **und** die Prüfung im Dienst.
 
 ## Neue Seite
 

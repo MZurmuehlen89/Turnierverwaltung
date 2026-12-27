@@ -136,7 +136,9 @@ pwsh build/GuiTests-Ausfuehren.ps1
 ### Web-Oberfläche betreiben
 
 Der Web-Server läuft in der Konsole (ein Windows-Dienst und ein Installer sind noch nicht eingerichtet) und ist **nur auf
-diesem Rechner** erreichbar, solange es keine Anmeldung gibt. Veröffentlichen und starten:
+diesem Rechner** erreichbar. Er verlangt eine Anmeldung: als Administrator über **Im Browser öffnen** in der App oder den
+Startbefehl `--administrator-link`, als Helfer (nur lesen) mit QR-Code oder PIN, siehe
+[docs/einrichtung.md](docs/einrichtung.md). Veröffentlichen und starten:
 
 ```powershell
 dotnet publish src/Fussballturnierverwaltung.Web -c Release -o publish/web
@@ -150,7 +152,13 @@ $env:ConnectionStrings__Standard = 'Host=localhost;Port=5432;Database=turnierver
 publish/web/Fussballturnierverwaltung.Web.exe --urls http://localhost:5099
 ```
 
-Danach im Browser `http://localhost:5099` öffnen; beendet wird mit Strg+C.
+Zum Anmelden in einem zweiten Fenster mit denselben Umgebungsvariablen den Link holen und im Browser öffnen:
+
+```powershell
+publish/web/Fussballturnierverwaltung.Web.exe --urls http://localhost:5099 --administrator-link
+```
+
+Beendet wird der Server mit Strg+C.
 
 - **Verbindung:** `ConnectionStrings:Standard`, als Umgebungsvariable wie oben oder dauerhaft in `appsettings.json`
   neben der exe. Das Kennwort steht nicht darin, es kommt aus `pgpass.conf` (siehe Einrichtungsskript) oder `PGPASSFILE`.
