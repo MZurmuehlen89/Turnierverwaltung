@@ -20,7 +20,7 @@ Bricht die Einrichtung ab, **Erneut versuchen** wählen. Sie macht dort weiter, 
 
 ## Weboberfläche
 
-Unter **Wartung → Web-Zugang** den Schalter einschalten, dann **Im Browser öffnen**. Der Zugang gilt nur auf diesem PC.
+Unter **Administration → Web-Zugang** den Schalter einschalten, dann **Im Browser öffnen**. Der Zugang gilt nur auf diesem PC.
 
 Die Oberfläche verlangt eine Anmeldung. **Im Browser öffnen** meldet als Administrator an; die Anmeldung endet, wenn der
 Browser geschlossen wird oder der Web-Zugang neu startet. **Abmelden** beendet sie in allen Tabs und Browsern. Wer die Adresse selbst eintippt, sieht nur die Anmeldeseite.
@@ -42,7 +42,7 @@ setx Web__Port 5090
 An der Weboberfläche melden sich Benutzer mit QR-Code oder PIN an, ein Kennwort haben sie nicht. Verwalten kann sie
 nur ein App-Administrator:
 
-1. Unter **Turniere → Benutzer** **Neu**, den Namen eintragen und **Speichern**. Die Frist (**Gültig bis**) ist
+1. Unter **Administration → Benutzer** **Neu**, den Namen eintragen und **Speichern**. Die Frist (**Gültig bis**) ist
    freiwillig. Wer im Browser auch ändern und verwalten soll, bekommt den Haken **App-Administrator**.
 2. **QR-Code und PIN zeigen**: Der Benutzer scannt den QR-Code oder tippt auf der Anmeldeseite die PIN ein. Den QR-Code
    gibt es nur, solange der Web-Zugang eingeschaltet ist.
@@ -70,7 +70,7 @@ Solange der Web-Zugang nur auf diesem PC erreichbar ist, kommen Telefone noch ni
 
 ## Sichern und Umzug auf einen anderen PC
 
-Unter **Wartung → Datenbankwartung** legt **Sichern** eine Sicherung an. Gesichert wird nur auf Knopfdruck.
+Unter **Administration → Datenbankwartung** legt **Sichern** eine Sicherung an. Gesichert wird nur auf Knopfdruck.
 **Ordner öffnen** zeigt die Dateien (`%APPDATA%\Turnierverwaltung\sicherungen`); eine Kopie auf einem Stick oder einem
 anderen Laufwerk schützt auch bei einem Defekt des PCs.
 

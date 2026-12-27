@@ -114,7 +114,7 @@ public partial class BenutzerViewModel
                     Header = Ausgewaehlt?.Zustand == BenutzerZustand.Deaktiviert ? "Aktivieren" : "Deaktivieren",
                     AutomationId = "Befehlsleiste.BenutzerDeaktivieren",
                     Befehl = DeaktivierenUmschaltenCommand,
-                    Symbol = Symbol.Abbrechen,
+                    Symbol = Ausgewaehlt?.Zustand == BenutzerZustand.Deaktiviert ? Symbol.Bestaetigen : Symbol.Abbrechen,
                 },
                 new RibbonAktion
                 {
@@ -128,7 +128,7 @@ public partial class BenutzerViewModel
                     Header = "Anonymisieren",
                     AutomationId = "Befehlsleiste.BenutzerAnonymisieren",
                     Befehl = AnonymisierenCommand,
-                    Symbol = Symbol.Bearbeiten,
+                    Symbol = Symbol.Anonymisieren,
                 },
             ],
         },

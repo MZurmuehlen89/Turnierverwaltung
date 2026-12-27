@@ -32,7 +32,8 @@ SOFTWARE.
 
 ## Fluent UI System Icons
 
-Die SVG-Pfade der Befehlssymbole der Web-Oberfläche in `src/Fussballturnierverwaltung.Web/Symbole/SymbolSvg.cs` stammen
+Die SVG-Pfade der Befehlssymbole der Web-Oberfläche in `src/Fussballturnierverwaltung.Web/Symbole/SymbolSvg.cs` und die
+in beiden Oberflächen gezeichneten Pfade in `src/Fussballturnierverwaltung.Praesentation/Ribbon/SymbolPfade.cs` stammen
 aus den [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (Variante Regular, 20 px),
 entnommen dem NuGet-Paket `Microsoft.FluentUI.AspNetCore.Components.Icons` 5.1.0.
 

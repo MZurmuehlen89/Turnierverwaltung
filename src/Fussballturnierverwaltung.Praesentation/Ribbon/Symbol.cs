@@ -29,4 +29,5 @@ public enum Symbol
     Bearbeiten,
     Liste,
     Statistik,
+    Anonymisieren,
 }

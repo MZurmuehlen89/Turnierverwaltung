@@ -7,6 +7,9 @@ namespace Fussballturnierverwaltung.WinUi.Ribbon;
 /// WinUI-Abhängigkeit, damit das Testprojekt die Datei verknüpfen und lückenlos prüfen kann.</summary>
 public static class SymbolGlyphen
 {
+    /// <summary>Für Symbole ohne passende Glyphe der gezeichnete Pfad, sonst null. <see cref="Glyphe"/> kennt sie nicht.</summary>
+    public static string? Pfad(Symbol symbol) => symbol == Symbol.Anonymisieren ? SymbolPfade.INCOGNITO : null;
+
     public static string Glyphe(Symbol symbol) => symbol switch
     {
         Symbol.Neu => "",              // Add

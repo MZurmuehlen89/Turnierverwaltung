@@ -85,9 +85,8 @@ public sealed class ImportExportSeiteTests
         await using var kontext = KomponentenUmgebung.Erstellen();
         var navigation = kontext.Services.GetRequiredService<Fussballturnierverwaltung.Praesentation.Navigation.INavigationService>();
 
-        var gruppe = new WebNavigationsMenue().Erstellen(navigation)[^1];
+        var gruppe = new WebNavigationsMenue().Erstellen(navigation).Single(g => g.Titel == "Import / Export");
 
-        gruppe.Titel.Should().Be("Import / Export");
         gruppe.Eintraege.Should().ContainSingle().Which.AutomationId.Should().EndWith("ImportExport");
         SeitenZuordnung.Komponente(typeof(ImportExportViewModel)).Should().Be(typeof(ImportExportSeite));
     }

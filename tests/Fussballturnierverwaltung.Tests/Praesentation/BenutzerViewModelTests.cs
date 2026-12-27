@@ -9,6 +9,7 @@ using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.Extensions.DependencyInjection;
@@ -305,6 +306,8 @@ public sealed class BenutzerViewModelTests : IDisposable
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
         seite.Filter = BenutzerFilter.Alle;
+        seite.RibbonZusatzGruppen[0].Aktionen.Select(a => a.Symbol)
+            .Should().Equal(Symbol.Abbrechen, Symbol.Erneuern, Symbol.Anonymisieren);
 
         _umgebung.Dialog.BestaetigenAntwort = false;
         await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
@@ -314,6 +317,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
         seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
         seite.RibbonZusatzGruppen[0].Aktionen[0].Header.Should().Be("Aktivieren");
+        seite.RibbonZusatzGruppen[0].Aktionen[0].Symbol.Should().Be(Symbol.Bestaetigen, "Aktivieren sieht nicht aus wie Deaktivieren");
 
         int rueckfragen = _umgebung.Dialog.Bestaetigungen.Count;
         await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
@@ -563,6 +567,9 @@ public sealed class BenutzerViewModelTests : IDisposable
         var eintraege = menue.NavigationsGruppen.SelectMany(g => g.Eintraege);
 
         eintraege.Any(e => e.ZielTyp == typeof(BenutzerViewModel)).Should().Be(erwartet);
+        // Ohne sichtbaren Eintrag entfällt auch die Überschrift
+        menue.NavigationsGruppen.Where(g => g.Titel == "Administration").SelectMany(g => g.Eintraege)
+            .Select(e => e.ZielTyp).Should().Equal(erwartet ? [typeof(BenutzerViewModel)] : []);
         eintraege.Should().Contain(e => e.ZielTyp == typeof(TurnierlisteViewModel));
     }
 

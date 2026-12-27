@@ -18,8 +18,14 @@ public class SymbolAbbildungTests
 
     [Theory]
     [MemberData(nameof(AlleSymbole))]
-    public void JedesSymbol_HatEineGlyphe(Symbol symbol)
+    public void JedesSymbol_HatEineGlypheOderEinenPfad(Symbol symbol)
     {
+        if (SymbolGlyphen.Pfad(symbol) is { } pfad)
+        {
+            pfad.Should().StartWith("M");
+            return;
+        }
+
         var glyphe = SymbolGlyphen.Glyphe(symbol);
 
         glyphe.Should().HaveLength(1);
@@ -32,6 +38,6 @@ public class SymbolAbbildungTests
         var symbole = Enum.GetValues<Symbol>();
 
         symbole.Select(SymbolSvg.Inhalt).Should().OnlyHaveUniqueItems();
-        symbole.Select(SymbolGlyphen.Glyphe).Should().OnlyHaveUniqueItems();
+        symbole.Select(s => SymbolGlyphen.Pfad(s) ?? SymbolGlyphen.Glyphe(s)).Should().OnlyHaveUniqueItems();
     }
 }

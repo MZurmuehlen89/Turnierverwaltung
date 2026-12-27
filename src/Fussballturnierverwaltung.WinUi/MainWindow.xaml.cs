@@ -209,14 +209,14 @@ public sealed partial class MainWindow : Window
             toggleButton.Click += (_, _) => Ablaufprotokoll.Bedienung(aktion.Header);
             KennungSetzen(toggleButton, aktion.AutomationId);
             if (aktion.Symbol is { } symbol)
-                toggleButton.Icon = new FontIcon { Glyph = SymbolGlyphen.Glyphe(symbol) };
+                toggleButton.Icon = SymbolBild.Erzeugen(symbol);
             return toggleButton;
         }
 
         var button = new AppBarButton { Label = aktion.Header, Width = BreiteFuerLabel(aktion.Header) };
         KennungSetzen(button, aktion.AutomationId);
         if (aktion.Symbol is { } knopfSymbol)
-            button.Icon = new FontIcon { Glyph = SymbolGlyphen.Glyphe(knopfSymbol) };
+            button.Icon = SymbolBild.Erzeugen(knopfSymbol);
 
         if (aktion.ToggleUnterpunkte is { Count: > 0 } toggles)
             button.Flyout = ToggleFlyoutErstellen(toggles);
@@ -253,7 +253,7 @@ public sealed partial class MainWindow : Window
             item.Click += (_, _) => Ablaufprotokoll.Bedienung(unteraktion.Header);
             KennungSetzen(item, unteraktion.AutomationId);
             if (unteraktion.Symbol is { } symbol)
-                item.Icon = new FontIcon { Glyph = SymbolGlyphen.Glyphe(symbol) };
+                item.Icon = SymbolBild.Erzeugen(symbol);
             flyout.Items.Add(item);
         }
         return flyout;

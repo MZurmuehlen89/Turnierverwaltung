@@ -27,7 +27,6 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             [
                 NavigationsEintrag.Erstellen<TurnierlisteViewModel>(navigation, "Turniere", "Turniere"),
                 NavigationsEintrag.Erstellen<TurnierdurchfuehrungViewModel>(navigation, "Turnierdurchführung", "Turnierdurchfuehrung"),
-                NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", nurAdministrator: true),
             ],
         },
         new()
@@ -44,6 +43,14 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Eintraege =
             [
                 NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport"),
+            ],
+        },
+        new()
+        {
+            Titel = "Administration",
+            Eintraege =
+            [
+                NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", nurAdministrator: true),
             ],
         },
     ];
