@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using Bunit;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -57,8 +58,10 @@ internal sealed class Testmenue : INavigationsMenue
 }
 
 /// <summary>Eine Seite mit Befehlsleiste, deren ungespeicherte Änderungen der Test schaltet.</summary>
-internal sealed class BearbeitbareSeite : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen
+internal sealed class BearbeitbareSeite(IAktuellerBenutzer benutzer)
+    : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen
 {
+    private readonly RelayCommand _befehl = new(() => { });
     private bool _geaendert;
 
     /// <summary>Wie ein Formular: Die Seite meldet das Feld, nicht <see cref="HatUngespeicherteAenderungen"/>.</summary>
@@ -70,10 +73,13 @@ internal sealed class BearbeitbareSeite : ViewModelBase, IRibbonAware, IHatUnges
 
     public bool HatUngespeicherteAenderungen => Geaendert;
     public string RibbonTabTitel => "Erste";
-    public ICommand? NeuBefehl => null;
-    public ICommand? SpeichernBefehl => null;
-    public ICommand? AbbrechenBefehl => null;
-    public ICommand? LoeschenBefehl => null;
+    public ICommand? NeuBefehl => Aenderbar;
+    public ICommand? SpeichernBefehl => Aenderbar;
+    public ICommand? AbbrechenBefehl => Aenderbar;
+    public ICommand? LoeschenBefehl => Aenderbar;
+
+    /// <summary>Wie die echten Seiten: Wer nur lesen darf, bekommt keinen Befehl zum Ändern (#659).</summary>
+    private RelayCommand? Aenderbar => benutzer.Aktuell.NurLesen ? null : _befehl;
 
     public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen =>
     [
@@ -82,8 +88,10 @@ internal sealed class BearbeitbareSeite : ViewModelBase, IRibbonAware, IHatUnges
             Header = "Test",
             Aktionen =
             [
-                new RibbonAktion { Header = "Ansehen", AutomationId = "Befehlsleiste.Ansehen", NurAnsicht = true },
-                new RibbonAktion { Header = "Ändern", AutomationId = "Befehlsleiste.Aendern" },
+                new RibbonAktion { Header = "Ansehen", AutomationId = "Befehlsleiste.Ansehen" },
+                .. benutzer.Aktuell.NurLesen
+                    ? []
+                    : new[] { new RibbonAktion { Header = "Ändern", AutomationId = "Befehlsleiste.Aendern" } },
             ],
         },
     ];

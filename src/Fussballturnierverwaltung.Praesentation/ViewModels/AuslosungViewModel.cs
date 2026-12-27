@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -48,6 +49,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly Zufallsquelle _zufallsquelle;
     private readonly Ladezaehler _laden;
     private readonly ILogger<AuslosungViewModel> _logger;
+    private readonly IAktuellerBenutzer _benutzer;
 
     private TurnierInstanz? _instanz;
     private Auslosung? _auslosungDetail;
@@ -276,16 +278,29 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     // ── IRibbonAware ──────────────────────────────────────────────────────────
     public string RibbonTabTitel => "Auslosung";
-    public ICommand NeuBefehl => NeuCommand;
-    public ICommand SpeichernBefehl => SpeichernCommand;
-    public ICommand AbbrechenBefehl => AbbrechenCommand;
-    public ICommand LoeschenBefehl => LoeschenCommand;
+    public ICommand? NeuBefehl => DarfDurchfuehren ? NeuCommand : null;
+    public ICommand? SpeichernBefehl => DarfDurchfuehren ? SpeichernCommand : null;
+    public ICommand? AbbrechenBefehl => DarfDurchfuehren ? AbbrechenCommand : null;
+    public ICommand? LoeschenBefehl => DarfDurchfuehren ? LoeschenCommand : null;
+
+    /// <summary>Sonst zeigt der Reiter Auslosungen nur an (#659).</summary>
+    public bool DarfDurchfuehren => _benutzer.Darf(Berechtigung.AuslosungDurchfuehren, _instanz);
+
+    private void RechteMelden()
+    {
+        OnPropertyChanged(nameof(DarfDurchfuehren));
+        OnPropertyChanged(nameof(NeuBefehl));
+        OnPropertyChanged(nameof(SpeichernBefehl));
+        OnPropertyChanged(nameof(AbbrechenBefehl));
+        OnPropertyChanged(nameof(LoeschenBefehl));
+        OnPropertyChanged(nameof(RibbonZusatzGruppen));
+    }
 
     // Zwei Plätze (#400): vorn je nach Phase die Vorbereitung oder — während der laufenden TV-Ziehung — die
     // Live-Steuerung, dahinter immer die Ziehung. Der Tausch statt einer zusätzlichen dritten Gruppe hält die
     // Leiste ruhig: die Ziehungs-Buttons bleiben stehen, Vorbereitung ist während der Ziehung ohnehin nutzlos.
     // Die Ziehung von Hand ist selbst die Ziehung — bei „Manuell“ entfällt der TV-Modus (#482).
-    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen =>
+    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => !DarfDurchfuehren ? [] :
     [
         Ziehung.AnimationLaeuft ? LiveSteuerungGruppe() : HandZiehung.Laeuft ? HandZiehungGruppe() : VorbereitungGruppe(),
         new RibbonGruppe
@@ -396,6 +411,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         TeilnehmerpoolVorbelegung poolVorbelegung,
         IDialogService dialogService,
         Zufallsquelle zufallsquelle,
+        IAktuellerBenutzer benutzer,
         ILogger<AuslosungViewModel> logger)
 #pragma warning restore S107
     {
@@ -413,6 +429,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             OnPropertyChanged(nameof(ZeigtHinweis));
         });
         _logger = logger;
+        _benutzer = benutzer;
         Arbeitsbereich = new LostopfArbeitsbereichViewModel(this, auslosungService, ranglisteService, befuellung, dialogService);
         _regeln = new AuslosungsRegelnViewModel(auslosungService, () => DbContextSchutz, meldung => Fehlermeldung = meldung);
         _regeln.Geaendert += () => OnPropertyChanged(nameof(RibbonZusatzGruppen));
@@ -461,6 +478,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         // Dasselbe Turnier erneut (Reiterwechsel) zeigt keinen Platzhalter
         using var laden = instanz is not null && instanz.Id != _instanz?.Id ? _laden.Beginnen() : null;
         _instanz = instanz;
+        RechteMelden();
         _teilnehmerpool.Zuruecksetzen();
         Teilnehmerpool.Leeren();
         _teilnehmer = null;
@@ -1009,7 +1027,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private void KopfdatenZeigen(Auslosung detail)
     {
-        IstBearbeitbar        = detail.Status is not (AuslosungsStatus.Abgeschlossen or AuslosungsStatus.Abgebrochen);
+        IstBearbeitbar        = DarfDurchfuehren
+            && detail.Status is not (AuslosungsStatus.Abgeschlossen or AuslosungsStatus.Abgebrochen);
         IstAbgeschlossen      = detail.Status == AuslosungsStatus.Abgeschlossen;
         DetailName            = detail.Name;
         DetailAuslosungsart   = detail.Auslosungsart;
@@ -1061,18 +1080,20 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             auslosungen.Where(a => !VorbelegungsZustaendigkeit.GehoertZurVorbelegung(a)));
     }
 
-    private bool KannNeu()       => !NeuFormAktiv && _instanz is not null && _instanz.Status != TurnierStatus.Vorlage;
+    private bool KannNeu()       => DarfDurchfuehren && !NeuFormAktiv
+                                 && _instanz is not null && _instanz.Status != TurnierStatus.Vorlage;
     private bool KannSpeichern() => (NeuFormAktiv && NeuFormular.Runde is not null)
                                  || (IstDetailDirty && IstBearbeitbar);
     private bool KannAbbrechen() => NeuFormAktiv || IstDetailDirty;
 
     public bool HatUngespeicherteAenderungen => NeuFormAktiv || IstDetailDirty;
-    private bool KannLoeschen()  => AusgewaehlteAuslosung is not null && !NeuFormAktiv;
+    private bool KannLoeschen()  => DarfDurchfuehren && AusgewaehlteAuslosung is not null && !NeuFormAktiv;
 
     private bool KannAuslosungAusfuehren()             =>
         DetailAktiv && IstBearbeitbar && !HandZiehung.Laeuft;
     private bool KannMitTvModus()                      => KannAuslosungAusfuehren() && TvModusAnbieten;
-    private bool KannAuslosungZuruecksetzen()           => DetailAktiv && IstAbgeschlossen && !Ziehung.AnimationLaeuft;
+    private bool KannAuslosungZuruecksetzen()           =>
+        DarfDurchfuehren && DetailAktiv && IstAbgeschlossen && !Ziehung.AnimationLaeuft;
 
     partial void OnDetailAktivChanged(bool value)    => BearbeitenUndAusfuehrenNachziehen();
     partial void OnIstBearbeitbarChanged(bool value) => BearbeitenUndAusfuehrenNachziehen();

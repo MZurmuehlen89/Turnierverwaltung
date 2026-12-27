@@ -1,34 +1,41 @@
 @* Befehlsleiste nach dem IRibbonAware-Muster (#794), wie die CommandBar der WinUI: Standardaktionen, die Zusatzpunkte
    zu „Neu“ als eigene Knöpfe daneben (kein Flyout, Nutzerwunsch aus #297), Löschen abgesetzt, dann die
    RibbonZusatzGruppen. Kennungen wie in WinUI (Befehlsleiste.*). Bricht in schmalen Fenstern um.
-   Wer nur lesen darf (#658), sieht nur Aktionen, die nichts speichern. *@
-@inject IAktuellerBenutzer Benutzer
+   Was dem Benutzer fehlt, liefern die ViewModels gar nicht: ohne Befehl kein Knopf (#659). *@
 @if (ViewModel.HatRibbonBereich)
 {
     <div class="befehlsleiste" role="toolbar" aria-label="Befehlsleiste">
-        @if (!NurLesen && ViewModel.HatStandardAktionen)
+        @if (ViewModel.HatStandardAktionen)
         {
-            <BefehlsKnopf Titel="Neu" Kennung="Befehlsleiste.Neu" Symbol="Symbol.Neu" Befehl="ViewModel.RibbonNeuBefehl" />
+            @if (ViewModel.RibbonNeuBefehl is { } neu)
+            {
+                <BefehlsKnopf Titel="Neu" Kennung="Befehlsleiste.Neu" Symbol="Symbol.Neu" Befehl="neu" />
+            }
             @foreach (var unterpunkt in ViewModel.RibbonNeuUnterpunkte)
             {
                 <BefehlsAktion Aktion="unterpunkt" />
             }
-            <BefehlsKnopf Titel="Speichern" Kennung="Befehlsleiste.Speichern" Symbol="Symbol.Speichern"
-                          Befehl="ViewModel.RibbonSpeichernBefehl" Primaer="true" />
-            <BefehlsKnopf Titel="Abbrechen" Kennung="Befehlsleiste.Abbrechen" Symbol="Symbol.Rueckgaengig"
-                          Befehl="ViewModel.RibbonAbbrechenBefehl" />
+            @if (ViewModel.RibbonSpeichernBefehl is { } speichern)
+            {
+                <BefehlsKnopf Titel="Speichern" Kennung="Befehlsleiste.Speichern" Symbol="Symbol.Speichern"
+                              Befehl="speichern" Primaer="true" />
+            }
+            @if (ViewModel.RibbonAbbrechenBefehl is { } abbrechen)
+            {
+                <BefehlsKnopf Titel="Abbrechen" Kennung="Befehlsleiste.Abbrechen" Symbol="Symbol.Rueckgaengig"
+                              Befehl="abbrechen" />
+            }
         }
-        @if (!NurLesen && ViewModel.HatLoeschenAktion)
+        @if (ViewModel.HatLoeschenAktion && ViewModel.RibbonLoeschenBefehl is { } loeschen)
         {
             <span class="befehlsgruppe">
-                <BefehlsKnopf Titel="Löschen" Kennung="Befehlsleiste.Loeschen" Symbol="Symbol.Loeschen"
-                              Befehl="ViewModel.RibbonLoeschenBefehl" />
+                <BefehlsKnopf Titel="Löschen" Kennung="Befehlsleiste.Loeschen" Symbol="Symbol.Loeschen" Befehl="loeschen" />
             </span>
         }
         @foreach (var gruppe in ViewModel.RibbonZusatzGruppen)
         {
             <span class="befehlsgruppe" role="group" aria-label="@gruppe.Header">
-                @foreach (var aktion in gruppe.Aktionen.Where(a => a.NurAnsicht || !NurLesen))
+                @foreach (var aktion in gruppe.Aktionen)
                 {
                     <BefehlsAktion Aktion="aktion" />
                 }
@@ -39,6 +46,4 @@
 
 @code {
     [Parameter, EditorRequired] public MainViewModel ViewModel { get; set; } = null!;
-
-    private bool NurLesen => Benutzer.Aktuell.NurLesen;
 }

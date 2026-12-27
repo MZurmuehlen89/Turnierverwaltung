@@ -28,16 +28,19 @@ public static class SpielMenue
         string? grundOffen = zeile.IstPlatzhalterSpiel ? GRUND_GEGNER_OFFEN : null;
         string? grundOhneErgebnis = zeile.HatErgebnis ? null : GRUND_KEIN_ERGEBNIS;
 
-        List<MenueEintrag> menue =
-        [
-            new(zeile.HatErgebnis ? "Ergebnis ändern" : "Ergebnis eingeben", Symbol.Bearbeiten,
-                new RelayCommand(() => _ = vm.SpielZeigenAsync(zeile.RundeId, zeile.Id)), grundOffen),
-            new("Simulieren", Symbol.Starten, vm.Mengen.SpielSimulierenBefehl,
-                grundOffen ?? (zeile.HatErgebnis ? "hat schon ein Ergebnis" : null)),
-            new("Ausführlich simulieren …", Symbol.Ausfuehrlich, vm.AusfuehrlichSimulierenBefehl, grundOffen),
-            new("Spielverlauf ansehen", Symbol.Verlauf, vm.SpielverlaufAnsehenBefehl, grundOhneErgebnis),
-            new("Ergebnis löschen", Symbol.Loeschen, vm.LoeschenBefehl, grundOhneErgebnis),
-        ];
+        List<MenueEintrag> menue = [];
+        if (vm.DarfErgebnisseEintragen)
+            menue.Add(new(zeile.HatErgebnis ? "Ergebnis ändern" : "Ergebnis eingeben", Symbol.Bearbeiten,
+                new RelayCommand(() => _ = vm.SpielZeigenAsync(zeile.RundeId, zeile.Id)), grundOffen));
+        if (vm.DarfSimulieren)
+        {
+            menue.Add(new("Simulieren", Symbol.Starten, vm.Mengen.SpielSimulierenBefehl,
+                grundOffen ?? (zeile.HatErgebnis ? "hat schon ein Ergebnis" : null)));
+            menue.Add(new("Ausführlich simulieren …", Symbol.Ausfuehrlich, vm.AusfuehrlichSimulierenBefehl, grundOffen));
+        }
+        menue.Add(new("Spielverlauf ansehen", Symbol.Verlauf, vm.SpielverlaufAnsehenBefehl, grundOhneErgebnis));
+        if (vm.LoeschenBefehl is { } loeschen)
+            menue.Add(new("Ergebnis löschen", Symbol.Loeschen, loeschen, grundOhneErgebnis));
 
         // „Alle Spiele“ in der Mannschaftsansicht nur für den Gegner — die der gewählten Mannschaft stehen schon da.
         int? gezeigt = vm.Mannschaftsfilter.Gewaehlt?.Id;
@@ -50,13 +53,14 @@ public static class SpielMenue
     private static List<MenueEintrag> Mehrfach(SpielplanViewModel vm, IReadOnlyList<SpielZeile> auswahl)
     {
         int mitErgebnis = auswahl.Count(s => s.HatErgebnis);
-        return
-        [
-            new(vm.AuswahlSimulierenMenuText, Symbol.Starten, vm.Mengen.AuswahlSimulierenBefehl,
-                vm.AnzahlMehrfachSimulierbar == 0 ? "keine offenen Spiele" : null),
-            new($"Ergebnisse löschen ({mitErgebnis})", Symbol.Loeschen, vm.LoeschenBefehl,
-                mitErgebnis == 0 ? "keine Ergebnisse" : null),
-        ];
+        List<MenueEintrag> menue = [];
+        if (vm.DarfSimulieren)
+            menue.Add(new(vm.AuswahlSimulierenMenuText, Symbol.Starten, vm.Mengen.AuswahlSimulierenBefehl,
+                vm.AnzahlMehrfachSimulierbar == 0 ? "keine offenen Spiele" : null));
+        if (vm.LoeschenBefehl is { } loeschen)
+            menue.Add(new($"Ergebnisse löschen ({mitErgebnis})", Symbol.Loeschen, loeschen,
+                mitErgebnis == 0 ? "keine Ergebnisse" : null));
+        return menue;
     }
 
     // ── Turnierbaum ───────────────────────────────────────────────────────────
@@ -68,8 +72,10 @@ public static class SpielMenue
     {
         if (karte.SpielId is not { } spielId || karte.TurnierRundeId is null) return [];
 
+        // Noch ohne Ziel (WinUI baut das Menü vor dem Einhängen, dort ist immer der Administrator) gilt: erlaubt
+        bool darfSimulieren = spielZiel()?.DarfSimulieren ?? true;
         IReadOnlyList<MenueEintrag> Spiel(int id, bool hatErgebnis) =>
-            KartenSpiel(spielZiel, karte, id, hatErgebnis);
+            KartenSpiel(spielZiel, karte, id, hatErgebnis, darfSimulieren);
 
         List<MenueEintrag> menue = karte.RueckspielId is { } rueckspielId
             ?
@@ -85,19 +91,21 @@ public static class SpielMenue
     }
 
     private static List<MenueEintrag> KartenSpiel(Func<ISpielAnzeige?> ziel, BracketKnotenAnzeige karte, int spielId,
-        bool hatErgebnis)
+        bool hatErgebnis, bool darfSimulieren)
     {
         int rundeId = karte.TurnierRundeId!.Value;
-        return
+        List<MenueEintrag> menue =
         [
             new("Im Spielplan zeigen", Symbol.Bearbeiten, new RelayCommand(() => _ = ziel()?.SpielZeigenAsync(rundeId, spielId))),
-            new("Ausführlich simulieren …", Symbol.Ausfuehrlich,
-                new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: false)),
-                karte.IstPlatzhalterSpiel ? GRUND_GEGNER_OFFEN : null),
-            new("Spielverlauf ansehen", Symbol.Verlauf,
-                new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: true)),
-                hatErgebnis ? null : GRUND_KEIN_ERGEBNIS),
         ];
+        if (darfSimulieren)
+            menue.Add(new("Ausführlich simulieren …", Symbol.Ausfuehrlich,
+                new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: false)),
+                karte.IstPlatzhalterSpiel ? GRUND_GEGNER_OFFEN : null));
+        menue.Add(new("Spielverlauf ansehen", Symbol.Verlauf,
+            new RelayCommand(() => ziel()?.SimulationOeffnen(rundeId, spielId, nurAnzeigen: true)),
+            hatErgebnis ? null : GRUND_KEIN_ERGEBNIS));
+        return menue;
     }
 
     // ── Mannschaften ──────────────────────────────────────────────────────────

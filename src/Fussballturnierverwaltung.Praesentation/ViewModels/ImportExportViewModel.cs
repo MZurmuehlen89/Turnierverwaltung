@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.ImportExport;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
@@ -25,6 +26,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     private readonly MannschaftenCsvService _service;
     private readonly TurnierExportService   _turnierExport;
     private readonly TurnierInstanzService  _instanzService;
+    private readonly IAktuellerBenutzer     _benutzer;
     private readonly IDialogService         _dialogService;
 
     // ── Turnier für Export ────────────────────────────────────────────────────
@@ -58,6 +60,9 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
     public bool       HatStandardAktionen => false;
     public bool       HatLoeschenAktion   => false;
 
+    /// <summary>Mannschaften ein- und ausspielen gehört zu den Stammdaten (#659).</summary>
+    public bool DarfStammdaten => _benutzer.Aktuell.DarfIrgendwo(Berechtigung.StammdatenVerwalten);
+
     private readonly AsyncRelayCommand _neuBefehl;
     private readonly AsyncRelayCommand _speichernBefehl;
 
@@ -65,12 +70,13 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
 
     public ImportExportViewModel(
         MannschaftenCsvService service, TurnierExportService turnierExport, TurnierInstanzService instanzService,
-        IDialogService dialogService)
+        IDialogService dialogService, IAktuellerBenutzer benutzer)
     {
         _service        = service;
         _turnierExport  = turnierExport;
         _instanzService = instanzService;
         _dialogService  = dialogService;
+        _benutzer       = benutzer;
 
         _neuBefehl       = new AsyncRelayCommand(MannschaftenImportierenAsync, () => !IstLadend);
         _speichernBefehl = new AsyncRelayCommand(MannschaftenExportierenAsync,  () => !IstLadend);
@@ -88,7 +94,8 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         // Tabelle zurück.
         var liste = await _instanzService.AlleAbrufenAsync();
         Instanzen.Clear();
-        foreach (var i in liste.Where(i => i.Status != TurnierStatus.Vorlage))
+        foreach (var i in liste.Where(i => i.Status != TurnierStatus.Vorlage
+            && _benutzer.Aktuell.Darf(Berechtigung.TurniereExportieren, i.Id)))
             Instanzen.Add(i);
     }
 

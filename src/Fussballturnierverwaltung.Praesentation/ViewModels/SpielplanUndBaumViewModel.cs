@@ -91,8 +91,11 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
                 AktualisiereGruppenFokus();
             }
 
-            if (e.PropertyName == nameof(SpielplanViewModel.RibbonZusatzGruppen))
-                OnPropertyChanged(nameof(RibbonZusatzGruppen));
+            // Mit dem Turnier wechseln auch die Rechte und damit die angebotenen Befehle (#659)
+            if (e.PropertyName is nameof(SpielplanViewModel.RibbonZusatzGruppen)
+                or nameof(SpielplanViewModel.NeuBefehl) or nameof(SpielplanViewModel.SpeichernBefehl)
+                or nameof(SpielplanViewModel.AbbrechenBefehl) or nameof(SpielplanViewModel.LoeschenBefehl))
+                OnPropertyChanged(e.PropertyName);
 
             if (e.PropertyName == nameof(SpielplanViewModel.AusgewaehlteRunde))
                 AnsichtGeaendert();
@@ -177,6 +180,8 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
               $"{fortschritt.SpieleGespielt} / {fortschritt.SpieleGesamt} Spiele gespielt";
         OnPropertyChanged(nameof(FortschrittAnzeige));
     }
+
+    public bool DarfSimulieren => SpielplanVm.DarfSimulieren;
 
     // ── IRibbonAware — immer an SpielplanVm delegiert ────────────────────────
     public string RibbonTabTitel => SpielplanVm.RibbonTabTitel;

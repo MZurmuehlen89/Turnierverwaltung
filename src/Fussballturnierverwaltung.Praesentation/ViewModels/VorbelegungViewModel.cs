@@ -5,10 +5,12 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
@@ -46,6 +48,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     private readonly UebergangsregelService _uebergangsregelService;
     private readonly IDialogService _dialogService;
     private readonly ILogger<VorbelegungViewModel> _logger;
+    private readonly IAktuellerBenutzer _benutzer;
 
     /// <summary>Ein anderes Turnier wird gerade geladen; bis dahin gilt keiner der Hinweise (#800).</summary>
     public bool IstLadend { get; private set => SetProperty(ref field, value); }
@@ -131,10 +134,12 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         TurnierBaumService baumService,
         UebergangsregelService uebergangsregelService,
         IDialogService dialogService,
+        IAktuellerBenutzer benutzer,
         ILogger<VorbelegungViewModel> logger)
 #pragma warning restore S107
     {
         _logger = logger;
+        _benutzer = benutzer;
         _instanzService = instanzService;
         _auslosungService = auslosungService;
         _mannschaftService = mannschaftService;
@@ -266,7 +271,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
 
         var workspace = new VorbelegungWorkspace(
             _auslosungService, _spielplanRueckfrage, _baumService,
-            _logger, DbContextSchutz, _teilnehmerpool, _instanz.Id, newValue.Runde);
+            _logger, DbContextSchutz, _teilnehmerpool, _instanz.Id, newValue.Runde, DarfAendern);
         workspace.Geaendert += OnWorkspaceGeaendert;
         workspace.PropertyChanged += OnWorkspacePropertyChanged;
         Workspace = workspace;
@@ -311,7 +316,10 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     public bool HatStandardAktionen => false;
     public bool HatLoeschenAktion => false;
 
-    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => Workspace is null
+    /// <summary>Vorbelegen heißt von Hand auslosen (#659).</summary>
+    private bool DarfAendern => _benutzer.Darf(Berechtigung.AuslosungDurchfuehren, _instanz);
+
+    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => Workspace is null || !DarfAendern
         ? []
         :
         [

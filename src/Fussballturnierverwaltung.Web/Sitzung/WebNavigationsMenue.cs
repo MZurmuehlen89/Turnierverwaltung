@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -24,7 +25,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Titel = "Einzelspiel",
             Eintraege =
             [
-                NavigationsEintrag.Erstellen<EinzelspielSimulationsViewModel>(navigation, "Einzelspiel-Simulation", "EinzelspielSimulation"),
+                NavigationsEintrag.Erstellen<EinzelspielSimulationsViewModel>(navigation, "Einzelspiel-Simulation", "EinzelspielSimulation", Berechtigung.SimulationAusfuehren),
             ],
         },
         new()
@@ -32,7 +33,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Titel = "Import / Export",
             Eintraege =
             [
-                NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport"),
+                NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport", Berechtigung.TurniereExportieren),
             ],
         },
         new()
@@ -40,7 +41,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Titel = "Administration",
             Eintraege =
             [
-                NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", nurAdministrator: true),
+                NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", Berechtigung.BenutzerVerwalten),
             ],
         },
     ];
@@ -50,10 +51,10 @@ public sealed class WebNavigationsMenue : INavigationsMenue
         Titel = "Stammdaten",
         Eintraege =
         [
-            NavigationsEintrag.Erstellen<MannschaftenViewModel>(navigation, "Mannschaften", "Mannschaften"),
-            NavigationsEintrag.Erstellen<LaenderUndVerbaendeViewModel>(navigation, "Länder & Verbände", "LaenderUndVerbaende"),
-            NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke"),
-            NavigationsEintrag.Erstellen<RanglistenViewModel>(navigation, "Ranglisten", "Ranglisten"),
+            NavigationsEintrag.Erstellen<MannschaftenViewModel>(navigation, "Mannschaften", "Mannschaften", Berechtigung.StammdatenVerwalten),
+            NavigationsEintrag.Erstellen<LaenderUndVerbaendeViewModel>(navigation, "Länder & Verbände", "LaenderUndVerbaende", Berechtigung.StammdatenVerwalten),
+            NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke", Berechtigung.StammdatenVerwalten),
+            NavigationsEintrag.Erstellen<RanglistenViewModel>(navigation, "Ranglisten", "Ranglisten", Berechtigung.StammdatenVerwalten),
         ],
     };
 }

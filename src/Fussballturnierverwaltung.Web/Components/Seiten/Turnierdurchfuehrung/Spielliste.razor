@@ -17,9 +17,12 @@
     {
         <span class="blaettern-gruppe">
             <span class="nebentext" data-testid="Spielplan.SchweizerFortschritt">@ViewModel.SchweizerFortschrittsText</span>
-            <button type="button" class="blaettern-knopf" data-testid="Spielplan.NaechsterSpieltag"
-                    aria-disabled="@(ViewModel.NaechsteSchweizerRundeBefehl.CanExecute(null) ? null : "true")"
-                    @onclick="() => AusfuehrenAsync(ViewModel.NaechsteSchweizerRundeBefehl)">@ViewModel.NaechsteSchweizerRundeLabel</button>
+            @if (ViewModel.DarfSpielplanErzeugen)
+            {
+                <button type="button" class="blaettern-knopf" data-testid="Spielplan.NaechsterSpieltag"
+                        aria-disabled="@(ViewModel.NaechsteSchweizerRundeBefehl.CanExecute(null) ? null : "true")"
+                        @onclick="() => AusfuehrenAsync(ViewModel.NaechsteSchweizerRundeBefehl)">@ViewModel.NaechsteSchweizerRundeLabel</button>
+            }
         </span>
     }
 </div>
@@ -180,8 +183,10 @@ else if (_eintraege.Count == 0)
         // Gehört die ungespeicherte Eingabe zu keinem Spiel der Auswahl, gehört der Schirm der Rückfrage; die Einträge
         // arbeiteten sonst auf der alten Auswahl, wenn sie mit „Abbrechen“ stehen bleibt.
         if (ViewModel.Formular.IsDirty && anfrage.Auswahl.All(s => s.Id != ViewModel.Formular.SpielId)) return;
-        _menue = new KontextMenueOrt(SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl),
-            anfrage.X, anfrage.Y, anfrage.AnkerId);
+        var eintraege = SpielMenue.Zeile(ViewModel, MannschaftsZiel, anfrage.Zeile, anfrage.Auswahl);
+        // Ohne Recht auf eine Aktion der Auswahl bleibt nichts anzubieten (#659)
+        if (eintraege.Count == 0) return;
+        _menue = new KontextMenueOrt(eintraege, anfrage.X, anfrage.Y, anfrage.AnkerId);
         _menueNummer++;
     }
 

@@ -33,6 +33,7 @@ public partial class VorbelegungWorkspace : ObservableObject
     private readonly DbContextReentrancySchutz _dbContextSchutz;
     private readonly VorbelegungsTeilnehmerpool _teilnehmerpool;
     private readonly int _instanzId;
+    private readonly bool _darfAendern;
 
     /// <summary>Bereits vorhandene Manuell-Auslosung dieser Runde (inkl. Ergebnisse/Regeln), oder null,
     /// solange noch nichts abgeschlossen wurde — dann existiert noch keine <see cref="Auslosung"/>-Zeile.</summary>
@@ -52,7 +53,8 @@ public partial class VorbelegungWorkspace : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ZuruecksetzenCommand))]
     private bool _istAbgeschlossen;
 
-    public bool IstBearbeitbar => !IstAbgeschlossen;
+    /// <summary>Ohne Recht (#659) zeigt das Raster nur an, wie nach dem Abschließen.</summary>
+    public bool IstBearbeitbar => _darfAendern && !IstAbgeschlossen;
 
     /// <summary>Bis die Runde zum ersten Mal geladen ist; ein Neuladen nach Abschließen oder Zurücksetzen lässt
     /// das Raster stehen.</summary>
@@ -73,7 +75,8 @@ public partial class VorbelegungWorkspace : ObservableObject
         DbContextReentrancySchutz dbContextSchutz,
         VorbelegungsTeilnehmerpool teilnehmerpool,
         int instanzId,
-        TurnierRunde runde)
+        TurnierRunde runde,
+        bool darfAendern = true)
 #pragma warning restore S107
     {
         _logger = logger;
@@ -83,6 +86,7 @@ public partial class VorbelegungWorkspace : ObservableObject
         _baumService = baumService;
         _teilnehmerpool = teilnehmerpool;
         _instanzId = instanzId;
+        _darfAendern = darfAendern;
         Runde = runde;
         // Keine Regelprüfung (#463): hier werden Platzhalter gepaart ("1. Gruppe A"), die kein Land und meist keine
         // eindeutige Gruppe haben, und die Paarungen bilden ein Reglement ab. Die Prüfung in der Platzbelegung
@@ -129,6 +133,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             else
                 Belegung.LeerAufbauen(
                     platzhalter ?? await _teilnehmerpool.TeilnehmerOhneVorgaengerAsync(Runde), teamsBenoetigt);
+            if (!_darfAendern) Belegung.Sperren();
         }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
     }

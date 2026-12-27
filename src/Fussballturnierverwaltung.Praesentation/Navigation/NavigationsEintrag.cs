@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using System.Windows.Input;
@@ -17,8 +18,8 @@ public partial class NavigationsEintrag : ObservableObject
     /// Eintrag zur offenen Seite gehört, auch wenn die Seite aus dem Code geöffnet wurde.</summary>
     public required Type ZielTyp { get; init; }
 
-    /// <summary>Nur im Menü des Administrators (#658 K9).</summary>
-    public bool NurAdministrator { get; init; }
+    /// <summary>Nur im Menü, wer dieses Recht irgendwo hat (#659); <c>null</c>: für jeden Angemeldeten.</summary>
+    public Berechtigung? Braucht { get; init; }
 
     /// <summary>Gehört die offene Seite zu diesem Eintrag? Genau ein Eintrag zugleich (#269 K9).</summary>
     [ObservableProperty]
@@ -30,12 +31,12 @@ public partial class NavigationsEintrag : ObservableObject
 
     /// <summary>Eintrag, der die Seite <typeparamref name="TViewModel"/> über den <see cref="INavigationService"/> öffnet.</summary>
     public static NavigationsEintrag Erstellen<TViewModel>(
-        INavigationService navigation, string titel, string ziel, bool nurAdministrator = false)
+        INavigationService navigation, string titel, string ziel, Berechtigung? braucht = null)
         where TViewModel : ViewModelBase
         => new()
         {
             Titel = titel,
-            NurAdministrator = nurAdministrator,
+            Braucht = braucht,
             AutomationId = $"Navigation.{ziel}",
             ZielTyp = typeof(TViewModel),
             Befehl = new AsyncRelayCommand(() => navigation.NavigiereZuAsync<TViewModel>()),

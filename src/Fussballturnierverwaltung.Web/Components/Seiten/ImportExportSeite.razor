@@ -1,5 +1,4 @@
 @inherits VmKomponente<ImportExportViewModel>
-@inject IAktuellerBenutzer Benutzer
 @using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
 @using Fussballturnierverwaltung.Web.Components.Formular
 
@@ -29,7 +28,7 @@
         }
     </div>
 
-    @if (!Benutzer.Aktuell.NurLesen)
+    @if (ViewModel.DarfStammdaten)
     {
     <section class="karte import-export-karte" aria-labelledby="ImportExport-Import">
         <h2 class="abschnitt" id="ImportExport-Import">Mannschaften importieren (CSV)</h2>
@@ -39,7 +38,6 @@
                           Befehl="ViewModel.NeuBefehl" Primaer="true" />
         </div>
     </section>
-    }
 
     <section class="karte import-export-karte" aria-labelledby="ImportExport-Stammdaten">
         <h2 class="abschnitt" id="ImportExport-Stammdaten">Mannschaften exportieren (CSV)</h2>
@@ -49,6 +47,7 @@
                           Befehl="ViewModel.SpeichernBefehl" Primaer="true" />
         </div>
     </section>
+    }
 
     <section class="karte import-export-karte" aria-labelledby="ImportExport-Turnier">
         <h2 class="abschnitt" id="ImportExport-Turnier">Turnierdaten exportieren</h2>

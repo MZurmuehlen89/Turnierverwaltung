@@ -118,6 +118,8 @@ public class SpielMenueTests
     {
         public List<string> Aufrufe { get; } = [];
 
+        public bool DarfSimulieren { get; init; } = true;
+
         public Task MannschaftsSpieleAnzeigenAsync(int mannschaftId) => Merken($"Spiele {mannschaftId}");
 
         public void MannschaftsStatistikAnzeigen(int mannschaftId) => Merken($"Statistik {mannschaftId}");

@@ -7,10 +7,12 @@ using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -37,6 +39,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     private readonly IDialogService       _dialogService;
     private readonly RanglisteService     _ranglisteService;
     private readonly ILogger<SimulationsViewModel> _logger;
+    private readonly IAktuellerBenutzer _benutzer;
 
     private TurnierInstanz? _instanz;
     private readonly WechselUnterdrueckung _ladeUnterdrueckung = new();
@@ -144,10 +147,13 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     public ICommand? NeuBefehl       => null;
     public ICommand? SpeichernBefehl => null;
     public ICommand? AbbrechenBefehl => null;
-    public ICommand? LoeschenBefehl  => ErgebnisZuruecksetzenBefehl;
+    public ICommand? LoeschenBefehl  => Darf(Berechtigung.ErgebnisseLoeschen) ? ErgebnisZuruecksetzenBefehl : null;
     public bool HatStandardAktionen => false;
 
-    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen =>
+    /// <summary>Die gespeicherten Spielverläufe sieht jeder, simulieren nur, wer darf (#659).</summary>
+    private bool Darf(Berechtigung berechtigung) => _benutzer.Darf(berechtigung, AusgewaehlteInstanz);
+
+    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => !Darf(Berechtigung.SimulationAusfuehren) ? [] :
     [
         new RibbonGruppe
         {
@@ -174,6 +180,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         TurnierInstanzService instanzService,
         IDialogService         dialogService,
         RanglisteService       ranglisteService,
+        IAktuellerBenutzer   benutzer,
         ILogger<SimulationsViewModel> logger)
 #pragma warning restore S107
     {
@@ -183,6 +190,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         _dialogService      = dialogService;
         _ranglisteService   = ranglisteService;
         _logger             = logger;
+        _benutzer           = benutzer;
 
         TurnierSpielSimulierenBefehl = new AsyncRelayCommand(TurnierSpielSimulierenMitSchutzAsync, () => KannTurnierSpielSimulieren);
         ErgebnisZuruecksetzenBefehl  = new AsyncRelayCommand(ErgebnisZuruecksetzenAsync, () => KannTurnierErgebnisZuruecksetzen);
@@ -256,6 +264,13 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+
+        // Auch unter der Unterdrückung: Mit dem Turnier wechseln die Rechte (#659)
+        if (e.PropertyName == nameof(AusgewaehlteInstanz))
+        {
+            OnPropertyChanged(nameof(RibbonZusatzGruppen));
+            OnPropertyChanged(nameof(LoeschenBefehl));
+        }
 
         if (_ladeUnterdrueckung.IstAktiv) return;
 

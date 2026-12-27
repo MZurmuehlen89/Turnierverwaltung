@@ -83,10 +83,10 @@ public sealed partial class SpielplanView : UserControl
     private void Speichern_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e)
     {
         e.Handled = true;
-        if (DataContext is not SpielplanViewModel vm || !vm.SpeichernBefehl.CanExecute(null)) return;
+        if (DataContext is not SpielplanViewModel vm || vm.SpeichernBefehl is not { } speichern || !speichern.CanExecute(null)) return;
 
         SichtbareListe(vm).Focus(FocusState.Programmatic);
-        vm.SpeichernBefehl.Execute(null);
+        speichern.Execute(null);
     }
 
     // ── Kontextmenü (#62) ────────────────────────────────────────────────────

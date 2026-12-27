@@ -8,8 +8,10 @@ using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -33,6 +35,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     private readonly UebergangsregelService _uebergangsregelService;
     private readonly RundenPruefung _pruefung;
     private readonly ILogger<RundenViewModel> _logger;
+    private readonly IAktuellerBenutzer _benutzer;
     private int _populiertGerade;
 
     // Reentrancy-Guard: Instanz-Id, deren Ladevorgang gerade läuft — verhindert, dass ein schneller
@@ -85,15 +88,23 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     /// <summary>Status-Gating (Issue #297): Rundenstruktur/Übergänge sind nur bearbeitbar, solange das Turnier
     /// noch keine echten Teilnehmer/Ergebnisse hat (Status Geplant oder Vorlage) — analog WPF-Original
-    /// <c>TurnierDefinitionViewModel.RundenTabAktiv</c>, um erweitert um den Vorlage-Status.</summary>
-    public bool RundenBearbeitbar => AktuelleInstanz is null
-        || AktuelleInstanz.Status is TurnierStatus.Geplant or TurnierStatus.Vorlage;
+    /// <c>TurnierDefinitionViewModel.RundenTabAktiv</c>, um erweitert um den Vorlage-Status. Dazu braucht es das Recht,
+    /// das Turnier zu bearbeiten (#659).</summary>
+    public bool RundenBearbeitbar => DarfBearbeiten && (AktuelleInstanz is null
+        || AktuelleInstanz.Status is TurnierStatus.Geplant or TurnierStatus.Vorlage);
+
+    private bool DarfBearbeiten => _benutzer.Darf(Berechtigung.TurniereBearbeiten, AktuelleInstanz);
 
     /// <summary>Auch bei derselben Instanz melden: Ihr Status kann inzwischen im Turnierkopf gespeichert worden sein (#816).
     /// Die Befehle prüfen die Sperre selbst – Befehlsleiste und Web-Seite erreichen sie an einer Sperre im XAML vorbei.</summary>
     private void SperreMelden()
     {
         OnPropertyChanged(nameof(RundenBearbeitbar));
+        OnPropertyChanged(nameof(NeuBefehl));
+        OnPropertyChanged(nameof(SpeichernBefehl));
+        OnPropertyChanged(nameof(AbbrechenBefehl));
+        OnPropertyChanged(nameof(LoeschenBefehl));
+        OnPropertyChanged(nameof(RibbonZusatzGruppen));
         NeueRundeCommand.NotifyCanExecuteChanged();
         RundeEntfernenCommand.NotifyCanExecuteChanged();
         SpeichernCommand.NotifyCanExecuteChanged();
@@ -204,20 +215,22 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 
     // ── IRibbonAware ──────────────────────────────────────────────────────────
     public string RibbonTabTitel => "Runden";
-    public ICommand? NeuBefehl => NeueRundeCommand;
-    public ICommand? SpeichernBefehl => SpeichernCommand;
-    public ICommand? AbbrechenBefehl => AbbrechenCommand;
-    public ICommand? LoeschenBefehl => RundeEntfernenCommand;
-    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => _ribbonGruppen;
+    public ICommand? NeuBefehl => DarfBearbeiten ? NeueRundeCommand : null;
+    public ICommand? SpeichernBefehl => DarfBearbeiten ? SpeichernCommand : null;
+    public ICommand? AbbrechenBefehl => DarfBearbeiten ? AbbrechenCommand : null;
+    public ICommand? LoeschenBefehl => DarfBearbeiten ? RundeEntfernenCommand : null;
+    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => DarfBearbeiten ? _ribbonGruppen : [];
 
     // Deaktiviert (nicht ausgeblendet), solange kein eindeutiger Vorschlag offen ist (#167, K8).
     private readonly IReadOnlyList<RibbonGruppe> _ribbonGruppen;
 
     public RundenViewModel(
         TurnierInstanzService service, UebergangsregelService uebergangsregelService,
-        RundenPruefung pruefung, RundenFormularViewModel formular, ILogger<RundenViewModel> logger)
+        RundenPruefung pruefung, RundenFormularViewModel formular, IAktuellerBenutzer benutzer,
+        ILogger<RundenViewModel> logger)
     {
         _logger = logger;
+        _benutzer = benutzer;
         _service = service;
         _uebergangsregelService = uebergangsregelService;
         _pruefung = pruefung;

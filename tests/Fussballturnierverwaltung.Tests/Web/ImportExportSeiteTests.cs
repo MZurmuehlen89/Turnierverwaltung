@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Fussballturnierverwaltung.Web.Components.Seiten;
 using Fussballturnierverwaltung.Web.Components.Shell;
 using Fussballturnierverwaltung.Web.Sitzung;
@@ -69,14 +70,20 @@ public sealed class ImportExportSeiteTests
         seite.WaitForAssertion(() => Gesperrte(seite).Should().Equal(_knoepfe));
     }
 
+    /// <summary>#659 K7: Die Turnierleitung exportiert nur ihr Turnier, Mannschaften gehören zu den Stammdaten.</summary>
     [Fact]
-    public async Task Helfer_KannExportierenAberNichtImportieren()
+    public async Task Turnierleitung_ExportiertNurIhrTurnier_OhneDenMannschaftsTeil()
     {
-        await using var kontext = KomponentenUmgebung.Erstellen(d => d.AddBenutzer(Benutzer.Helfer(1, "Feld 1 – Anna")));
+        await using var kontext = KomponentenUmgebung.Erstellen(d =>
+            d.AddBenutzer(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, 1)));
 
-        var (seite, _) = await Rendern(kontext);
+        var (seite, _) = await Rendern(kontext,
+            new TurnierInstanz { Id = 1, Name = "Eigenes", Status = TurnierStatus.Laufend },
+            new TurnierInstanz { Id = 2, Name = "Fremdes", Status = TurnierStatus.Laufend });
 
-        _knoepfe.Where(k => seite.FindAll($"[data-testid='{k}']").Count > 0).Should().Equal(_knoepfe[1..]);
+        _knoepfe.Where(k => seite.FindAll($"[data-testid='{k}']").Count > 0).Should().Equal(_knoepfe[2..]);
+        seite.FindAll("[data-testid='ImportExport.Turnier'] option").Select(o => o.TextContent)
+            .Should().NotContain("Fremdes").And.HaveCount(2);
     }
 
     [Fact]

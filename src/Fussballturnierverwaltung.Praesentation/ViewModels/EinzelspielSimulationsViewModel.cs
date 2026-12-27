@@ -291,13 +291,11 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         return aktionen;
     }
 
-    // Simulieren speichert hier nichts, auch Helfer dürfen es (#658)
     private static RibbonAktion Simulationsaktion(
         string titel, ICommand befehl, string kennung, Symbol symbol = Symbol.Starten) => new()
     {
         Header = titel,
         Befehl = befehl,
-        NurAnsicht = true,
         AutomationId = $"Befehlsleiste.{kennung}",
         Symbol = symbol,
     };

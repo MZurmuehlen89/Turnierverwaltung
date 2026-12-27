@@ -831,6 +831,8 @@ html.vollbild .tv-paarung { font-size: 28px; }
 .ergebnis-paarung { font-weight: 700; }
 .ergebnis-hinweis { padding: 4px 8px; font-size: 12px; border: 1px solid var(--mud-palette-warning); border-radius: 4px; }
 .ergebnis-staende { display: flex; flex-direction: column; gap: 6px; }
+/* Sperrt die Felder darin, ohne selbst Platz zu nehmen (#659) */
+.nur-rahmenlos { display: contents; }
 .tor-zeile { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
 .tor-titel { min-width: 170px; font-size: 11px; font-weight: 700; opacity: .7; }
 legend.tor-titel { float: left; }

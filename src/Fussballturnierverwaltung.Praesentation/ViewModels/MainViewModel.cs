@@ -70,16 +70,16 @@ public partial class MainViewModel : ObservableObject
 
         _navigation.AktuellesViewModelGeaendert += (_, _) => AufAktuellesViewModelGeaendert();
 
-        foreach (var gruppe in Sichtbare(menue.Erstellen(navigation), benutzer.Aktuell.IstAdministrator))
+        foreach (var gruppe in Sichtbare(menue.Erstellen(navigation), benutzer.Aktuell))
             NavigationsGruppen.Add(gruppe);
     }
 
-    /// <summary>Helfern fehlen die Einträge, die nur der Administrator sieht (#658 K9); eine leere Gruppe entfällt.</summary>
-    private static IEnumerable<NavigationsGruppe> Sichtbare(IEnumerable<NavigationsGruppe> gruppen, bool administrator) =>
+    /// <summary>Einträge ohne das nötige Recht fehlen (#659 K7); eine leere Gruppe entfällt.</summary>
+    private static IEnumerable<NavigationsGruppe> Sichtbare(IEnumerable<NavigationsGruppe> gruppen, Benutzer benutzer) =>
         gruppen.Select(g => new NavigationsGruppe
         {
             Titel = g.Titel,
-            Eintraege = [.. g.Eintraege.Where(e => administrator || !e.NurAdministrator)],
+            Eintraege = [.. g.Eintraege.Where(e => e.Braucht is not { } recht || benutzer.DarfIrgendwo(recht))],
         }).Where(g => g.Eintraege.Count > 0);
 
     private void AufAktuellesViewModelGeaendert()

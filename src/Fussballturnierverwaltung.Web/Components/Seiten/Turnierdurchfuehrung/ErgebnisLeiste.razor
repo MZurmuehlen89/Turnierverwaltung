@@ -18,7 +18,7 @@
         <div class="ergebnis-spiel">
             <p class="nebentext">@f.SpielInfo</p>
             <p class="ergebnis-paarung" data-testid="Ergebnis.Paarung">@($"{f.HeimName} – {f.AuswaertsName}")</p>
-            @if (f.ZeigtErgebnisHinweis)
+            @if (f.ZeigtErgebnisHinweis && ViewModel.DarfSimulieren)
             {
                 <p class="ergebnis-hinweis" data-testid="Ergebnis.HatErgebnis">Dieses Spiel hat bereits ein Ergebnis. Zum Neu-Simulieren zuerst über „Löschen“ zurücksetzen.</p>
             }
@@ -30,6 +30,8 @@
 
         @if (f.ZeigtEingabe)
         {
+            @* Ohne Recht nur lesend (#659); display: contents hält das Layout *@
+            <fieldset class="nur-rahmenlos" disabled="@(!ViewModel.DarfErgebnisseEintragen)">
             <div class="ergebnis-staende">
                 <TorZeile Titel="90 MINUTEN" Art="Tore" HeimName="@f.HeimName" AuswaertsName="@f.AuswaertsName"
                           Heim="@f.HeimToreRegulaer" HeimChanged="v => f.HeimToreRegulaer = v"
@@ -84,11 +86,15 @@
                     <p class="ergebnis-fehler" role="alert" data-testid="Ergebnis.Fehler">@fehler</p>
                 }
             </div>
+            </fieldset>
         }
 
-        <MudButton Class="ergebnis-speichern" Variant="Variant.Filled" Color="Color.Primary" data-testid="Ergebnis.Speichern"
-                   data-speichern="true" aria-disabled="@(ViewModel.SpeichernBefehl.CanExecute(null) ? null : "true")"
-                   OnClick="SpeichernAsync">Speichern</MudButton>
+        @if (ViewModel.SpeichernBefehl is { } speichern)
+        {
+            <MudButton Class="ergebnis-speichern" Variant="Variant.Filled" Color="Color.Primary" data-testid="Ergebnis.Speichern"
+                       data-speichern="true" aria-disabled="@(speichern.CanExecute(null) ? null : "true")"
+                       OnClick="SpeichernAsync">Speichern</MudButton>
+        }
     }
 </section>
 

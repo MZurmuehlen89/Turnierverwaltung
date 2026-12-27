@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -33,6 +34,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private readonly IDialogService _dialogService;
     private readonly RegelwerkService _regelwerkService;
     private readonly TurnierKlonService _klonService;
+    private readonly IAktuellerBenutzer _benutzer;
     private readonly ILogger<TurnierkopfViewModel> _logger;
     private int _populiertGerade;
 
@@ -227,24 +229,44 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
 
     // ── IRibbonAware ──────────────────────────────────────────────────────────
     public string RibbonTabTitel => "Turnierkopf";
-    public ICommand? NeuBefehl => NeuCommand;
-    public ICommand? SpeichernBefehl => SpeichernCommand;
-    public ICommand? AbbrechenBefehl => AbbrechenCommand;
-    public ICommand? LoeschenBefehl => LoeschenCommand;
+    public ICommand? NeuBefehl => DarfVerwalten ? NeuCommand : null;
+    public ICommand? SpeichernBefehl => DarfBearbeiten ? SpeichernCommand : null;
+    public ICommand? AbbrechenBefehl => DarfBearbeiten ? AbbrechenCommand : null;
+    public ICommand? LoeschenBefehl => DarfVerwalten ? LoeschenCommand : null;
+
+    // ── Rechte (#659) ─────────────────────────────────────────────────────────
+
+    /// <summary>Anlegen, klonen, löschen und alles rund um Vorlagen.</summary>
+    public bool DarfVerwalten => _benutzer.Aktuell.DarfIrgendwo(Berechtigung.TurniereVerwalten);
+
+    /// <summary>Sonst zeigt das Formular nur an. Ein neues Turnier gehört noch niemandem, es legt nur an, wer verwaltet.</summary>
+    public bool DarfBearbeiten => IstNeuModus
+        ? DarfVerwalten
+        : _benutzer.Darf(Berechtigung.TurniereBearbeiten, AktuelleInstanz);
+
+    private void RechteMelden()
+    {
+        OnPropertyChanged(nameof(DarfBearbeiten));
+        OnPropertyChanged(nameof(NeuBefehl));
+        OnPropertyChanged(nameof(SpeichernBefehl));
+        OnPropertyChanged(nameof(AbbrechenBefehl));
+        OnPropertyChanged(nameof(LoeschenBefehl));
+    }
 
     /// <summary>Issue #297-Nachzug: <see cref="TurnierKlonService"/> existiert seit #294, war aber in
     /// keiner UI verdrahtet (dokumentierte Scope-Lücke). "Aus Vorlage erstellen" legt eine neue Instanz an
     /// (echtes Turnier oder weitere Vorlage), löst nebenbei #46. Als Unterpunkt im "Neu"-Flyout statt
     /// eigener Ribbon-Gruppe (Nutzerwunsch aus #297-Test).</summary>
-    public IReadOnlyList<RibbonAktion> NeuUnterpunkte =>
-        [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, Symbol = Symbol.Kopieren }];
+    public IReadOnlyList<RibbonAktion> NeuUnterpunkte => DarfVerwalten
+        ? [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, Symbol = Symbol.Kopieren }]
+        : [];
 
 #pragma warning disable S107 // ein Formular: Laden, Prüfen, Speichern, Klonen und Löschen eines Turniers; drei Parameter sind schon eigene Kind-ViewModels (#513)
     public TurnierkopfViewModel(
         TurnierInstanzService service, TurnierValidator validator, IDialogService dialogService,
         RegelwerkService regelwerkService, TurnierKlonService klonService,
         AuslosungsfilterViewModel filter, TitelGastgeberViewModel titelGastgeber, TurnierQuotenViewModel quoten,
-        ILogger<TurnierkopfViewModel> logger)
+        IAktuellerBenutzer benutzer, ILogger<TurnierkopfViewModel> logger)
 #pragma warning restore S107
     {
         _logger = logger;
@@ -253,13 +275,14 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         _dialogService = dialogService;
         _regelwerkService = regelwerkService;
         _klonService = klonService;
+        _benutzer = benutzer;
         Filter = filter;
         Filter.Geaendert += OnFilterGeaendert;
         Quoten = quoten;
         Quoten.Geaendert += AenderungMerken;
         TitelGastgeber = titelGastgeber;
         TitelGastgeber.Geaendert += AenderungMerken;
-        Status = new TurnierStatusViewModel(StatusWechselnAsync);
+        Status = new TurnierStatusViewModel(StatusWechselnAsync, vorlageAnbieten: DarfVerwalten);
         Status.EingabeGeaendert += AenderungMerken;
     }
 
@@ -591,6 +614,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(FormularAktiv) or nameof(IstNeuModus)) QuotenSichtbarkeitMelden();
+        if (e.PropertyName is nameof(AktuelleInstanz) or nameof(IstNeuModus)) RechteMelden();
         if (_formFelder.Contains(e.PropertyName!)) AenderungMerken();
     }
 

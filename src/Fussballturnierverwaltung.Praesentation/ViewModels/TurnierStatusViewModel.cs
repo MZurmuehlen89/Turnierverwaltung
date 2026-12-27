@@ -16,6 +16,8 @@ public partial class TurnierStatusViewModel : ObservableObject
     // Feste Instanzen: Die ComboBox gleicht SelectedItem per Referenz ab (#347).
     private static readonly IReadOnlyList<TurnierStatusOption> _optionen =
         Enum.GetValues<TurnierStatus>().Select(s => new TurnierStatusOption(TurnierStatusText.StatusAnzeigeName(s), s)).ToList();
+    private static readonly IReadOnlyList<TurnierStatusOption> _ohneVorlage =
+        [.. _optionen.Where(o => o.Wert != TurnierStatus.Vorlage)];
 
     private readonly Func<TurnierStatus, Task<bool>> _wechseln;
     private int _reaktionenAusgesetzt;
@@ -27,15 +29,17 @@ public partial class TurnierStatusViewModel : ObservableObject
 
     [ObservableProperty] private TurnierStatusOption _auswahl = Option(TurnierStatus.Geplant);
 
-    public IReadOnlyList<TurnierStatusOption> Optionen => _optionen;
+    public IReadOnlyList<TurnierStatusOption> Optionen { get; }
 
     public TurnierStatus Wert => Auswahl.Wert;
 
     /// <param name="wechseln">Wechselt den Status des gezeigten Turniers; <c>false</c>, wenn es beim bisherigen
     /// Status bleibt.</param>
-    public TurnierStatusViewModel(Func<TurnierStatus, Task<bool>> wechseln)
+    /// <param name="vorlageAnbieten">Zur Vorlage macht ein Turnier nur, wer Turniere verwaltet (#659).</param>
+    public TurnierStatusViewModel(Func<TurnierStatus, Task<bool>> wechseln, bool vorlageAnbieten = true)
     {
         _wechseln = wechseln;
+        Optionen = vorlageAnbieten ? _optionen : _ohneVorlage;
     }
 
     /// <summary>Kein Turnier gezeigt: Eine Wahl bleibt ohne Folgen.</summary>

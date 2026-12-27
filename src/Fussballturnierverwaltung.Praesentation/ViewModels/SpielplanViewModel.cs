@@ -8,11 +8,13 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -42,6 +44,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private readonly SpielplanRundenKontext _kontext;
     private readonly TurnierInstanzService _instanzService;
     private readonly IDialogService _dialogService;
+    private readonly IAktuellerBenutzer _benutzer;
     private readonly ILogger<SpielplanViewModel> _logger;
 
     private readonly SpiellistenQuelle _quelle;
@@ -449,10 +452,33 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // ── IRibbonAware ──────────────────────────────────────────────────────────
 
     public string RibbonTabTitel => "Spielplan";
-    public ICommand NeuBefehl => _neuBefehl;
-    public ICommand SpeichernBefehl => _speichernBefehl;
-    public ICommand AbbrechenBefehl => _abbrechenBefehl;
-    public ICommand LoeschenBefehl => _loeschenBefehl;
+    public ICommand? NeuBefehl => DarfSpielplanErzeugen ? _neuBefehl : null;
+    public ICommand? SpeichernBefehl => DarfErgebnisseEintragen ? _speichernBefehl : null;
+    public ICommand? AbbrechenBefehl => DarfErgebnisseEintragen ? _abbrechenBefehl : null;
+    public ICommand? LoeschenBefehl => DarfErgebnisseLoeschen ? _loeschenBefehl : null;
+
+    // ── Rechte (#659) ─────────────────────────────────────────────────────────
+    // Ohne Recht fehlen Befehle, Aktionen, Menüeinträge und die Eingabe; die Dienste prüfen dasselbe noch einmal.
+
+    public bool DarfErgebnisseEintragen => Darf(Berechtigung.ErgebnisseEintragen);
+    public bool DarfErgebnisseLoeschen => Darf(Berechtigung.ErgebnisseLoeschen);
+    public bool DarfSpielplanErzeugen => Darf(Berechtigung.SpielplanErzeugen);
+    public bool DarfSimulieren => Darf(Berechtigung.SimulationAusfuehren);
+
+    private bool Darf(Berechtigung berechtigung) => _benutzer.Darf(berechtigung, AusgewaehlteInstanz);
+
+    private void RechteMelden()
+    {
+        OnPropertyChanged(nameof(DarfErgebnisseEintragen));
+        OnPropertyChanged(nameof(DarfErgebnisseLoeschen));
+        OnPropertyChanged(nameof(DarfSpielplanErzeugen));
+        OnPropertyChanged(nameof(DarfSimulieren));
+        OnPropertyChanged(nameof(NeuBefehl));
+        OnPropertyChanged(nameof(SpeichernBefehl));
+        OnPropertyChanged(nameof(AbbrechenBefehl));
+        OnPropertyChanged(nameof(LoeschenBefehl));
+        OnPropertyChanged(nameof(RibbonZusatzGruppen));
+    }
 
     /// <summary>#302: Sprung in den Simulation-Tab derselben, bereits offenen Turnierdurchführung-Seite
     /// (abgefangen von <see cref="TurnierdurchfuehrungViewModel"/>, Precedent WPF-Original
@@ -490,37 +516,10 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             Header = "Spielplan",
             Aktionen =
             [
-                new RibbonAktion
-                {
-                    Header = "Simulieren",
-                    AutomationId = "Befehlsleiste.Simulieren",
-                    Symbol = Symbol.Starten,
-                    Unteraktionen =
-                    [
-                        Ebene("Runde", Mengen.RundeSimulierenBefehl, "Befehlsleiste.SimulierenRunde"),
-                        Ebene(HinrundeMenuText, Mengen.HinrundeSimulierenBefehl, "Befehlsleiste.SimulierenHinrunde"),
-                        Ebene(RueckrundeMenuText, Mengen.RueckrundeSimulierenBefehl, "Befehlsleiste.SimulierenRueckrunde"),
-                        Ebene("Gruppe", Mengen.GruppeSimulierenBefehl, "Befehlsleiste.SimulierenGruppe"),
-                        Ebene(SpieltagSimulierenMenuText, Mengen.SpieltagSimulierenBefehl, "Befehlsleiste.SimulierenSpieltag"),
-                        new RibbonUnteraktion(AuswahlSimulierenMenuText, Mengen.AuswahlSimulierenBefehl,
-                            AutomationId: "Befehlsleiste.SimulierenAuswahl"),
-                    ],
-                },
-                new RibbonAktion
-                {
-                    Header = "Zurücksetzen",
-                    AutomationId = "Befehlsleiste.Zuruecksetzen",
-                    Symbol = Symbol.Erneuern,
-                    Unteraktionen =
-                    [
-                        Ebene("Runde", Mengen.RundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenRunde"),
-                        Ebene(HinrundeMenuText, Mengen.HinrundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenHinrunde"),
-                        Ebene(RueckrundeMenuText, Mengen.RueckrundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenRueckrunde"),
-                        Ebene("Gruppe", Mengen.GruppeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenGruppe"),
-                        Ebene(SpieltagZuruecksetzenMenuText, Mengen.SpieltagZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenSpieltag"),
-                    ],
-                },
-                .. SimulationsReiterAktionen(),
+                .. DarfSimulieren ? [SimulierenAktion()] : Array.Empty<RibbonAktion>(),
+                .. DarfErgebnisseLoeschen ? [ZuruecksetzenAktion()] : Array.Empty<RibbonAktion>(),
+                .. DarfSimulieren ? [AusfuehrlichSimulierenAktion()] : Array.Empty<RibbonAktion>(),
+                SpielverlaufAktion(),
                 new RibbonAktion
                 {
                     Header = "Platzhalter-Vorschau",
@@ -528,30 +527,58 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                     Befehl = _vorschauUmschaltenBefehl,
                     IstAktiv = VorschauAktiv,
                     Symbol = Symbol.Vorschau,
-                    NurAnsicht = true,
                 },
             ],
         },
     ];
 
-    private IEnumerable<RibbonAktion> SimulationsReiterAktionen() =>
-    [
-        new RibbonAktion
-        {
-            Header = "Ausführlich simulieren",
-            AutomationId = "Befehlsleiste.AusfuehrlichSimulieren",
-            Befehl = _ausfuehrlichSimulierenBefehl,
-            Symbol = Symbol.Ausfuehrlich,
-        },
-        new RibbonAktion
-        {
-            Header = "Spielverlauf ansehen",
-            AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
-            Befehl = _spielverlaufAnsehenBefehl,
-            Symbol = Symbol.Verlauf,
-            NurAnsicht = true,
-        },
-    ];
+    private RibbonAktion SimulierenAktion() => new()
+    {
+        Header = "Simulieren",
+        AutomationId = "Befehlsleiste.Simulieren",
+        Symbol = Symbol.Starten,
+        Unteraktionen =
+        [
+            Ebene("Runde", Mengen.RundeSimulierenBefehl, "Befehlsleiste.SimulierenRunde"),
+            Ebene(HinrundeMenuText, Mengen.HinrundeSimulierenBefehl, "Befehlsleiste.SimulierenHinrunde"),
+            Ebene(RueckrundeMenuText, Mengen.RueckrundeSimulierenBefehl, "Befehlsleiste.SimulierenRueckrunde"),
+            Ebene("Gruppe", Mengen.GruppeSimulierenBefehl, "Befehlsleiste.SimulierenGruppe"),
+            Ebene(SpieltagSimulierenMenuText, Mengen.SpieltagSimulierenBefehl, "Befehlsleiste.SimulierenSpieltag"),
+            new RibbonUnteraktion(AuswahlSimulierenMenuText, Mengen.AuswahlSimulierenBefehl,
+                AutomationId: "Befehlsleiste.SimulierenAuswahl"),
+        ],
+    };
+
+    private RibbonAktion ZuruecksetzenAktion() => new()
+    {
+        Header = "Zurücksetzen",
+        AutomationId = "Befehlsleiste.Zuruecksetzen",
+        Symbol = Symbol.Erneuern,
+        Unteraktionen =
+        [
+            Ebene("Runde", Mengen.RundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenRunde"),
+            Ebene(HinrundeMenuText, Mengen.HinrundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenHinrunde"),
+            Ebene(RueckrundeMenuText, Mengen.RueckrundeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenRueckrunde"),
+            Ebene("Gruppe", Mengen.GruppeZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenGruppe"),
+            Ebene(SpieltagZuruecksetzenMenuText, Mengen.SpieltagZuruecksetzenBefehl, "Befehlsleiste.ZuruecksetzenSpieltag"),
+        ],
+    };
+
+    private RibbonAktion AusfuehrlichSimulierenAktion() => new()
+    {
+        Header = "Ausführlich simulieren",
+        AutomationId = "Befehlsleiste.AusfuehrlichSimulieren",
+        Befehl = _ausfuehrlichSimulierenBefehl,
+        Symbol = Symbol.Ausfuehrlich,
+    };
+
+    private RibbonAktion SpielverlaufAktion() => new()
+    {
+        Header = "Spielverlauf ansehen",
+        AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
+        Befehl = _spielverlaufAnsehenBefehl,
+        Symbol = Symbol.Verlauf,
+    };
 
     private readonly AsyncRelayCommand _neuBefehl;
     private readonly AsyncRelayCommand _speichernBefehl;
@@ -586,6 +613,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         SimulationsService simulationsService,
         TurnierInstanzService instanzService,
         IDialogService dialogService,
+        IAktuellerBenutzer benutzer,
         ILogger<SpielplanViewModel> logger)
 #pragma warning restore S107
     {
@@ -599,6 +627,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         _kontext = kontext;
         _instanzService = instanzService;
         _dialogService = dialogService;
+        _benutzer = benutzer;
         _logger = logger;
 
         _neuBefehl = new AsyncRelayCommand(SpielplanNeuGenerierenAsync, () => HatRunde && !IstMannschaftsansicht);
@@ -730,6 +759,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         switch (e.PropertyName)
         {
+            case nameof(AusgewaehlteInstanz):
+                RechteMelden();
+                break;
             case nameof(AusgewaehlteRunde):
                 _ = RundeWechselAsync();
                 break;

@@ -187,6 +187,9 @@ public class Platzbelegung : ObservableObject
         BelegungGeaendert();
     }
 
+    /// <summary>Nur noch zeigen, auch wenn noch nichts abgeschlossen ist (#659).</summary>
+    public void Sperren() => IstBearbeitbar = false;
+
     private void RasterAnlegen(int teamsBenoetigt)
     {
         TeamsBenoetigt = teamsBenoetigt;

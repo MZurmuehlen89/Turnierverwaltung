@@ -108,7 +108,7 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
         dienste.GetRequiredService<AusgewaehlteTurnierInstanzService>().TurnierInstanzId = ausgewaehlt;
         var navigation = dienste.GetRequiredService<INavigationService>();
         var eintraege = dienste.GetRequiredService<MainViewModel>().NavigationsGruppen.SelectMany(g => g.Eintraege).ToList();
-        eintraege.Should().HaveCountGreaterThan(5);
+        eintraege.Select(e => e.Titel).Should().Equal("Turniere", "Turnierdurchführung"); // mehr bekommt er nicht (#659)
 
         foreach (var eintrag in eintraege)
         {
