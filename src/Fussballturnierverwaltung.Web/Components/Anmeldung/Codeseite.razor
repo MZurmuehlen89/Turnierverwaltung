@@ -1,0 +1,18 @@
+@* Ziel des QR-Codes und des Einmal-Links: anmeldung.js liest den Code hinter # und sendet ihn sofort ab *@
+<AnmeldeRahmen Dunkel="Dunkel">
+    <h1>Anmelden</h1>
+    <form method="post" action="@Ziel" id="code-formular">
+        <AntiforgeryToken />
+        <input type="hidden" name="code" />
+    </form>
+    <p id="code-laeuft" role="status" hidden>Du wirst angemeldet…</p>
+    <p id="code-fehlt" class="hinweis" role="alert" hidden>In dieser Adresse fehlt der Code. Bitte scanne den QR-Code noch einmal.</p>
+    <noscript><p class="hinweis">Dafür muss JavaScript im Browser eingeschaltet sein.</p></noscript>
+    <p><a href="@AnmeldeEndpunkte.ANMELDEN">Mit PIN anmelden</a></p>
+    <script src="/anmeldung.js"></script>
+</AnmeldeRahmen>
+
+@code {
+    [Parameter] public string Ziel { get; set; } = "";
+    [Parameter] public bool Dunkel { get; set; }
+}

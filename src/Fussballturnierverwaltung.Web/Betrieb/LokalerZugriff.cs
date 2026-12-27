@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Fussballturnierverwaltung.Web.Betrieb;
 
-/// <summary>Der Web-Server ist in Phase 09 nur von diesem Rechner aus erreichbar (#795, K6 aus #611): Es gibt noch keine
-/// Anmeldung und keine Rechte, jeder im Netz könnte sonst Turniere ändern. Drei Prüfungen, jede für sich nötig:
+/// <summary>Der Web-Server ist vorerst nur von diesem Rechner aus erreichbar (#795, K6 aus #611): Die Anmeldung gibt es
+/// (#658), Rechte je Rolle (#659) und Verschlüsselung (#837) fehlen noch. Drei Prüfungen, jede für sich nötig:
 /// <list type="bullet">
 /// <item>die <b>Adresse</b>, auf der Kestrel lauscht (<see cref="AdressFehler"/>) – sonst erreicht ihn das Netz;</item>
 /// <item>der <b>Host</b>-Kopf (<see cref="Konfigurieren"/>) – sonst reicht ein fremder Name, der auf 127.0.0.1 zeigt
@@ -12,7 +12,7 @@ namespace Fussballturnierverwaltung.Web.Betrieb;
 /// <item>die <b>Herkunft</b> von SignalR/WebSocket (<see cref="HerkunftPruefen"/>) – sonst baut eine fremde Webseite im
 /// Browser des Nutzers eine Verbindung zu seinem lokalen Server auf.</item>
 /// </list>
-/// Phase 10 (Netzzugang mit Anmeldung, #657) stellt nur <see cref="ErlaubteHosts"/> und die Adressregel um.</summary>
+/// Der Netzzugang (#657) stellt nur <see cref="ErlaubteHosts"/> und die Adressregel um.</summary>
 public static partial class LokalerZugriff
 {
     /// <summary>Die Namen, unter denen der Server erreichbar ist – im Code festgelegt, damit eine Umgebungsvariable
@@ -41,21 +41,23 @@ public static partial class LokalerZugriff
             if (!string.IsNullOrWhiteSpace(konfiguration[schluessel]))
                 return Meldung($"{schluessel}={konfiguration[schluessel]}");
 
-        var adressen = (konfiguration["urls"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Concat(konfiguration.GetSection("Kestrel:Endpoints").GetChildren()
-                .Select(e => e["Url"]).Where(u => !string.IsNullOrWhiteSpace(u))!);
-        foreach (var adresse in adressen)
+        foreach (var adresse in KonfigurierteAdressen(konfiguration))
         {
-            var treffer = AdressMuster().Match(adresse!);
+            var treffer = AdressMuster().Match(adresse);
             if (!treffer.Success || !IstErlaubterHost(treffer.Groups["host"].Value))
-                return Meldung(adresse!);
+                return Meldung(adresse);
         }
         return null;
     }
 
+    public static IEnumerable<string> KonfigurierteAdressen(IConfiguration konfiguration) =>
+        (konfiguration["urls"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Concat(konfiguration.GetSection("Kestrel:Endpoints").GetChildren()
+                .Select(e => e["Url"]).OfType<string>().Where(u => !string.IsNullOrWhiteSpace(u)));
+
     private static string Meldung(string adresse) =>
         $"Die Adresse „{adresse}“ ist nicht erlaubt: Der Server lauscht vorerst nur auf localhost (127.0.0.1 oder [::1]), " +
-        "weil es noch keine Anmeldung gibt. Bitte die Adresse (urls, ASPNETCORE_URLS, Kestrel:Endpoints) auf " +
+        "weil der Zugang über das Netz noch nicht abgesichert ist. Bitte die Adresse (urls, ASPNETCORE_URLS, Kestrel:Endpoints) auf " +
         "http://localhost:<Port> ändern.";
 
     /// <summary>Lehnt SignalR-/WebSocket-Anfragen ab, deren <c>Origin</c> nicht der Server selbst ist (403). Ohne

@@ -22,7 +22,7 @@ public sealed class WebZugangViewModelTests : IDisposable
         seite.Startet.Should().BeFalse();
         seite.IstBereit.Should().BeFalse();
         seite.Adresse.Should().BeNull();
-        seite.AdresseAlsUri.Should().BeNull();
+        seite.NeuerAnmeldelink().Should().BeNull();
         seite.Fehlermeldung.Should().BeNull();
     }
 
@@ -51,7 +51,6 @@ public sealed class WebZugangViewModelTests : IDisposable
 
         seite.IstBereit.Should().BeTrue();
         seite.Adresse.Should().Be(WebServerAttrappe.ADRESSE);
-        seite.AdresseAlsUri.Should().Be(new Uri(WebServerAttrappe.ADRESSE));
         gemeldet.Should().BePositive("die Ansicht muss nachziehen");
 
         seite.Eingeschaltet = false;
@@ -59,6 +58,19 @@ public sealed class WebZugangViewModelTests : IDisposable
         seite.IstBereit.Should().BeFalse();
         seite.Adresse.Should().BeNull();
         _umgebung.WebServer.Laeuft.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Anmeldelink_FuehrtZumServer_UndIstJedesMalNeu()
+    {
+        var seite = Seite();
+        seite.Eingeschaltet = true;
+
+        var link = seite.NeuerAnmeldelink()!;
+
+        link.GetLeftPart(UriPartial.Path).Should().Be(WebServerAttrappe.ADRESSE + "/administrator");
+        link.Fragment.Length.Should().BeGreaterThan(20);
+        (link.Fragment == seite.NeuerAnmeldelink()!.Fragment).Should().BeFalse("er gilt nur einmal");
     }
 
     [Fact]

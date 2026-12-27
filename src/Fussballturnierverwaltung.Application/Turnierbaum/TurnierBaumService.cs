@@ -8,6 +8,7 @@ using System.Diagnostics;
 
 namespace Fussballturnierverwaltung.Application.Turnierbaum;
 
+#pragma warning disable S107 // Fünf fachliche Abhängigkeiten und das Protokoll; eine Aufteilung träfe nur die Zählung
 public class TurnierBaumService(
     ITurnierBaumRepository baumRepository,
     ITurnierInstanzRepository instanzRepository,
@@ -15,6 +16,7 @@ public class TurnierBaumService(
     KoQuellverknuepfung quellverknuepfung,
     IAktuellerBenutzer benutzer,
     ILogger<TurnierBaumService> logger)
+#pragma warning restore S107
 {
     /// <summary>Gibt den gespeicherten Turnierbaum zurück (null wenn noch nicht generiert).</summary>
     public Task<TurnierBaum?> AbrufenAsync(int turnierInstanzId, CancellationToken ct = default)

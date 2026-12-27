@@ -1,0 +1,85 @@
+/* Seiten vor der Anmeldung (#658), ohne MudBlazor. Farben wie Oberflaeche/WebTheme.cs. */
+@font-face {
+    font-family: Roboto;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("schriften/roboto-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+    --grund: #f4f6f3;
+    --flaeche: #ffffff;
+    --text: #1b1f1c;
+    --text-leise: #56605a;
+    --linie: #7d8a81;
+    --primaer: #2e6b47;
+    --auf-primaer: #ffffff;
+    --fehler: #b3261e;
+}
+
+:root[data-modus="dunkel"] {
+    color-scheme: dark;
+    --grund: #121513;
+    --flaeche: #1b201d;
+    --text: #e4e8e5;
+    --text-leise: #a3aca6;
+    --linie: #7d8a81;
+    --primaer: #7cc49a;
+    --auf-primaer: #0d1f15;
+    --fehler: #f2b8b5;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: var(--grund);
+    color: var(--text);
+    font: 16px/1.5 Roboto, "Segoe UI", system-ui, sans-serif;
+}
+
+.karte {
+    box-sizing: border-box;
+    width: min(400px, 100vw - 32px);
+    margin: 16px 0;
+    padding: 24px;
+    border-radius: 8px;
+    background: var(--flaeche);
+}
+
+.kopf { font-weight: 700; color: var(--primaer); }
+h1 { margin: 12px 0; font-size: 22px; }
+form { display: grid; gap: 8px; }
+label { font-weight: 500; }
+
+/* 16 px und mehr: Darunter vergrößert Safari auf dem Handy die Seite beim Antippen */
+input:not([type="hidden"]) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--linie);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 22px;
+    letter-spacing: .12em;
+}
+
+button {
+    min-height: 48px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--primaer);
+    color: var(--auf-primaer);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--primaer); outline-offset: 2px; }
+a { color: var(--primaer); }
+.hinweis { padding: 10px 12px; border-left: 4px solid var(--fehler); color: var(--fehler); }
+.klein { margin-bottom: 0; font-size: 14px; color: var(--text-leise); }

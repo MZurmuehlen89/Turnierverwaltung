@@ -1,7 +1,11 @@
 @inherits VmKomponente<MainViewModel>
+@using Fussballturnierverwaltung.Web.Anmeldung
 @using Fussballturnierverwaltung.Web.Oberflaeche
 @using MudBlazor
 @inject SitzungsAblauf Sitzung
+@inject SitzungsBenutzer Benutzer
+@inject NavigationManager Navigation
+@inject Fussballturnierverwaltung.Praesentation.Dialoge.IDialogService Dialoge
 @inject IJSRuntime Js
 @inject ILogger<Rahmen> Logger
 
@@ -18,6 +22,7 @@
             <div class="menue-kopf">
                 <div class="menue-ball" aria-hidden="true">⚽</div>
                 <div class="menue-titel">Turnierverwaltung</div>
+                <div class="menue-benutzer" data-testid="Hauptfenster.Benutzer">@_benutzername</div>
                 <div class="menue-sitzung">Sitzung @Sitzung.Id</div>
             </div>
             @foreach (var gruppe in ViewModel.NavigationsGruppen)
@@ -38,6 +43,7 @@
                 <MudIcon Icon="@(ViewModel.IstDunkelModus ? _sonne : _mond)" Size="Size.Small" />
                 @(ViewModel.IstDunkelModus ? "Hell" : "Dunkel")
             </button>
+            <button type="button" class="menue-eintrag" @onclick="AbmeldenAsync" data-testid="Hauptfenster.Abmelden">Abmelden</button>
             <SpielfeldZeichnung />
         </nav>
 
@@ -97,11 +103,30 @@
     private Befehlsausfuehrung _ausfuehrung = null!;
     private ErrorBoundary? _grenze;
     private bool _verlassenGeschuetzt;
+    private string _benutzername = "";
 
     protected override void OnInitialized()
     {
         _ausfuehrung = new Befehlsausfuehrung(Logger);
         _ausfuehrung.Geaendert += NeuZeichnen;
+        Benutzer.Geaendert += BenutzernameUebernehmen;
+        _benutzername = Benutzer.Aktuell.Anzeigename;
+    }
+
+    private void BenutzernameUebernehmen()
+    {
+        _benutzername = Benutzer.Aktuell.Anzeigename;
+        NeuZeichnen();
+    }
+
+    /// <summary>Ein Helfer kommt nur mit seinem Code wieder herein (#658), ein versehentlicher Tipp am Handy soll ihn nicht
+    /// aussperren.</summary>
+    private async Task AbmeldenAsync()
+    {
+        if (!Benutzer.Aktuell.IstAdministrator && !await Dialoge.BestaetigenAsync("Abmelden?",
+                "Zum Anmelden brauchst du danach wieder den QR-Code oder die PIN.", "Abmelden"))
+            return;
+        Navigation.NavigateTo(AnmeldeEndpunkte.ABMELDEN, forceLoad: true);
     }
 
     /// <summary>Neuladen und Schließen des Tabs fragen nach, genau solange die Seite ungespeicherte Änderungen oder
@@ -124,7 +149,11 @@
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _ausfuehrung.Geaendert -= NeuZeichnen;
+        if (disposing)
+        {
+            _ausfuehrung.Geaendert -= NeuZeichnen;
+            Benutzer.Geaendert -= BenutzernameUebernehmen;
+        }
         base.Dispose(disposing);
     }
 }

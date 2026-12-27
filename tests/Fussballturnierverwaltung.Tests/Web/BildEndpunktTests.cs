@@ -44,7 +44,7 @@ public sealed class BildEndpunktTests : IAsyncLifetime
 
         antwort.StatusCode.Should().Be(HttpStatusCode.OK);
         antwort.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
-        antwort.Headers.CacheControl!.ToString().Should().Be("public, max-age=31536000, immutable");
+        antwort.Headers.CacheControl!.ToString().Should().Be("max-age=31536000, private, immutable");
         antwort.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
         (await antwort.Content.ReadAsByteArrayAsync()).Should().Equal(_png);
     }

@@ -6,7 +6,7 @@ public static class OberflaechenBildEndpunkt
 {
     public static IEndpointRouteBuilder MapOberflaechenBilder(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/favicon.ico", (HttpContext http) => Liefern(http, "favicon.ico", "image/x-icon"));
+        app.MapGet("/favicon.ico", (HttpContext http) => Liefern(http, "favicon.ico", "image/x-icon")).AllowAnonymous();
         app.MapGet("/bereiche/{name}.jpg", (HttpContext http, string name) => Liefern(http, $"bereiche/{name}.jpg", "image/jpeg"));
         return app;
     }

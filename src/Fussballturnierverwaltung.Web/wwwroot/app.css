@@ -54,6 +54,7 @@ body {
 
 .menue-kopf { padding: 0 8px; }
 .menue-titel { font-weight: 700; font-size: 16px; }
+.menue-benutzer { font-size: 14px; overflow-wrap: anywhere; }
 .menue-sitzung { font-size: 12px; opacity: .8; }
 .menue-gruppe { display: flex; flex-direction: column; gap: 2px; }
 .menue-gruppentitel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; padding: 0 8px 2px; }
@@ -376,7 +377,9 @@ textarea.feld-eingabe { resize: vertical; }
 @media (max-width: 760px) {
     .rahmen { flex-direction: column; }
     .menue { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; }
-    .menue-kopf, .menue-gruppentitel, .menue-spielfeld { display: none; }
+    /* Vom Kopf bleibt der Benutzer: Auf dem Handy sieht der Helfer hier, mit welchem Zugang er arbeitet (#658) */
+    .menue-kopf { flex: 1 0 100%; }
+    .menue-ball, .menue-titel, .menue-sitzung, .menue-gruppentitel, .menue-spielfeld { display: none; }
     .menue-gruppe { flex-direction: row; flex-wrap: wrap; gap: 4px; }
     .menue-eintrag { width: auto; }
     .kopf, .seite { padding-left: 12px; padding-right: 12px; }

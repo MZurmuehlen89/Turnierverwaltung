@@ -1,0 +1,21 @@
+<AnmeldeRahmen Dunkel="Dunkel">
+    <h1>Anmelden</h1>
+    @if (Hinweis is not null)
+    {
+        <p class="hinweis" role="alert" data-testid="Anmeldung.Hinweis">@Hinweis</p>
+    }
+    <p id="erklaerung">Scanne den QR-Code, den dir die Turnierleitung zeigt, oder gib die PIN ein, die darunter steht.</p>
+    <form method="post" action="@AnmeldeEndpunkte.ANMELDEN">
+        <AntiforgeryToken />
+        <label for="pin">PIN</label>
+        <input id="pin" name="code" inputmode="numeric" autocomplete="off" required maxlength="20" autofocus
+               aria-describedby="erklaerung" data-testid="Anmeldung.Pin" />
+        <button type="submit" data-testid="Anmeldung.Anmelden">Anmelden</button>
+    </form>
+    <p class="klein">Auf dem Rechner der Turnierleitung: im Programm die Seite „Web-Zugang“ öffnen und „Im Browser öffnen“ wählen.</p>
+</AnmeldeRahmen>
+
+@code {
+    [Parameter] public string? Hinweis { get; set; }
+    [Parameter] public bool Dunkel { get; set; }
+}

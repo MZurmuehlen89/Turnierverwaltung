@@ -40,7 +40,7 @@
                         <TextBlock AutomationProperties.AutomationId="WebZugang.Adresse" FontSize="15"
                                    Text="{Binding Adresse}" IsTextSelectionEnabled="True" />
                         <HyperlinkButton AutomationProperties.AutomationId="WebZugang.ImBrowserOeffnen"
-                                         Content="Im Browser öffnen" NavigateUri="{Binding AdresseAlsUri}"
+                                         Content="Im Browser öffnen" Click="ImBrowserOeffnen"
                                          Padding="0" />
                     </StackPanel>
                 </StackPanel>

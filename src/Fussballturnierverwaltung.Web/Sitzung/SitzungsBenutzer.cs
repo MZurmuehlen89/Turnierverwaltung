@@ -11,7 +11,15 @@ public sealed class SitzungsBenutzer : IAktuellerBenutzer
 
     public Benutzer Aktuell => _benutzer ?? throw new NichtAngemeldetException();
 
-    public void Setzen(Benutzer benutzer) => _benutzer = benutzer;
+    /// <summary>Der Administrator hat den Zugang umbenannt (K13).</summary>
+    public event Action? Geaendert;
+
+    public void Setzen(Benutzer benutzer)
+    {
+        if (_benutzer == benutzer) return;
+        _benutzer = benutzer;
+        Geaendert?.Invoke();
+    }
 
     /// <summary>Nach einem gesperrten oder abgelaufenen Zugang: Ab jetzt hat die Sitzung keinen Zugriff mehr.</summary>
     public void Abmelden() => _benutzer = null;

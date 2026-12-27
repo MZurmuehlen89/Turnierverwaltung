@@ -6,8 +6,6 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Web;
 using Fussballturnierverwaltung.Web.Betrieb;
-using Fussballturnierverwaltung.Web.Bilder;
-using Fussballturnierverwaltung.Web.Components;
 
 // Die WinUI-App liest die Fehlerausgabe mit (#52); ohne feste Kodierung gingen Umlaute und „…“ verloren.
 if (Console.IsErrorRedirected) Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -33,6 +31,11 @@ builder.Services.AddWebOberflaeche(new Zufallsquelle(builder.Configuration.GetVa
 var app = builder.Build();
 app.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
+if (args.Contains(WebStart.ADMINISTRATOR_LINK))
+{
+    await using (app) return WebStart.AdressenPruefen(app) == WebStart.ERFOLG ? WebStart.AdministratorLinkAusgeben(app) : WebStart.FEHLER;
+}
+
 // Migration und Seed unter der gemeinsamen Sperre (WartungsSperre, #795); ohne Datenbank startet der Server nicht.
 if (WebStart.AdressenPruefen(app) != WebStart.ERFOLG || await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
 {
@@ -40,14 +43,7 @@ if (WebStart.AdressenPruefen(app) != WebStart.ERFOLG || await WebStart.Datenbank
     return WebStart.FEHLER;
 }
 
-if (!app.Environment.IsDevelopment())
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-app.HerkunftPruefen();
-app.UseAntiforgery();
-app.MapStaticAssets();
-app.MapBilder();
-app.MapOberflaechenBilder();
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.EndpunkteEinrichten();
 
 // Serilog schreibt nur in die Datei: Die Adresse zusätzlich auf die Konsole, sonst bleibt das Fenster leer.
 app.Lifetime.ApplicationStarted.Register(() =>

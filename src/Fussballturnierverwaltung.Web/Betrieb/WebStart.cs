@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.AspNetCore.Connections;
 using Npgsql;
@@ -14,6 +15,9 @@ public static class WebStart
 {
     public const int ERFOLG = 0;
     public const int FEHLER = 1;
+
+    /// <summary>Startbefehl: gibt nur einen Einmal-Link aus und endet.</summary>
+    public const string ADMINISTRATOR_LINK = "--administrator-link";
 
     /// <returns>Die Meldung, wenn keine Verbindung konfiguriert ist, sonst <c>null</c>.</returns>
     public static string? VerbindungFehlt(IConfiguration konfiguration) =>
@@ -65,6 +69,15 @@ public static class WebStart
         {
             return Melden(app, Ursache(ex, app.Configuration.GetConnectionString("Standard")!), ex);
         }
+    }
+
+    /// <summary>Schreibt einen Einmal-Link für den schon laufenden Server auf die Konsole (#658), für Rechner ohne die
+    /// WinUI-App. Nötig sind dieselbe Adresse und derselbe Datenordner wie beim Server; ins Log kommt der Link nicht.</summary>
+    public static int AdministratorLinkAusgeben(WebApplication app)
+    {
+        var adresse = LokalerZugriff.KonfigurierteAdressen(app.Configuration).FirstOrDefault() ?? "http://localhost:5000";
+        Console.WriteLine(app.Services.GetRequiredService<AdministratorLink>().Ausstellen(new Uri(adresse)));
+        return ERFOLG;
     }
 
     /// <summary>Läuft, bis der Server beendet wird. Ein belegter Port (#52) endet mit einer Meldung statt mit einem

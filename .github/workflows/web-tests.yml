@@ -72,7 +72,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: web-tests-belege
-          path: TestResults/webtest/
+          # Ohne den Schlüsselring des Testservers (#658); WebServer löscht ihn schon, das hier ist die zweite Sicherung
+          path: |
+            TestResults/webtest/
+            !TestResults/webtest/**/schluessel/**
           if-no-files-found: ignore
 
       - name: Ergebnisse hochladen

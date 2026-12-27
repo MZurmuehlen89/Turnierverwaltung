@@ -11,6 +11,20 @@ public sealed class ChromiumBrowser : IAsyncLifetime
 
     public IBrowser Browser { get; private set; } = null!;
 
+    private string? _administrator;
+
+    /// <summary>Cookies eines am Server angemeldeten Administrators (#658), einmal je Lauf per Einmal-Link geholt. Ohne
+    /// Aufzeichnung: Der Link soll in keinem Beleg stehen.</summary>
+    public async Task<string> AdministratorAsync(WebServer server)
+    {
+        if (_administrator is not null) return _administrator;
+        await using var kontext = await Browser.NewContextAsync();
+        var seite = await kontext.NewPageAsync();
+        await seite.GotoAsync((await server.AdministratorLinkAsync()).AbsoluteUri);
+        await Assertions.Expect(seite.GetByTestId("Hauptfenster")).ToBeVisibleAsync();
+        return _administrator = await kontext.StorageStateAsync();
+    }
+
     public async ValueTask InitializeAsync()
     {
         _playwright = await Playwright.CreateAsync();

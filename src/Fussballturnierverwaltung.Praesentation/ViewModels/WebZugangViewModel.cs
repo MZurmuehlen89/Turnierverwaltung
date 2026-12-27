@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Fussballturnierverwaltung.Application.Webzugang;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 
@@ -11,10 +12,12 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public sealed class WebZugangViewModel : ViewModelBase, IRibbonAware, IHatBereichsbild, IDisposable
 {
     private readonly WebZugang _zugang;
+    private readonly AdministratorLink _link;
 
-    public WebZugangViewModel(WebZugang zugang)
+    public WebZugangViewModel(WebZugang zugang, AdministratorLink link)
     {
         _zugang = zugang;
+        _link = link;
         _zugang.Geaendert += AllesMelden;
     }
 
@@ -32,8 +35,11 @@ public sealed class WebZugangViewModel : ViewModelBase, IRibbonAware, IHatBereic
     public bool Startet => _zugang.Zustand == WebZugangZustand.Startet;
     public bool IstBereit => _zugang.Zustand == WebZugangZustand.Bereit;
     public string? Adresse => _zugang.Adresse;
-    public Uri? AdresseAlsUri => _zugang.Adresse is { } adresse ? new Uri(adresse) : null;
     public string? Fehlermeldung => _zugang.Fehlermeldung;
+
+    /// <summary>Meldet den Browser als Administrator an (#658). Je Klick ein neuer: Er gilt einmal und nur kurz, deshalb
+    /// eine Methode und keine Eigenschaft zum Binden.</summary>
+    public Uri? NeuerAnmeldelink() => _zugang.Adresse is { } adresse ? _link.Ausstellen(new Uri(adresse)) : null;
 
     // ── IRibbonAware ──────────────────────────────
 

@@ -76,6 +76,20 @@ public sealed class WebStartProzessTests : IDisposable
         Directory.GetFiles(Path.Combine(_datenordner, "logs"), "turnierverwaltung-web-*.log").Should().ContainSingle();
     }
 
+    // ── Einmal-Link (#658 K3, K11) ─────────────────────────
+
+    [Fact]
+    public async Task AdministratorLink_StehtNurAufDerKonsole_UndBrauchtKeineDatenbank()
+    {
+        var ergebnis = await StartenAsync(verbindung: null, "http://localhost:5099", WebStart.ADMINISTRATOR_LINK);
+
+        ergebnis.ExitCode.Should().Be(WebStart.ERFOLG);
+        var link = new Uri(ergebnis.Konsole.Trim());
+        link.GetLeftPart(UriPartial.Path).Should().Be("http://localhost:5099/administrator");
+        var logs = Path.Combine(_datenordner, "logs");
+        (Directory.Exists(logs) && Directory.GetFiles(logs).Any(f => File.ReadAllText(f).Contains(link.Fragment[1..]))).Should().BeFalse();
+    }
+
     // ── Reine Teile ────────────────────────────────────────
 
     [Theory]
@@ -108,9 +122,10 @@ public sealed class WebStartProzessTests : IDisposable
         return string.Join("\n", dateien.Select(f => File.ReadAllText(f)));
     }
 
-    private async Task<(int ExitCode, string Konsole)> StartenAsync(string? verbindung, string urls = "http://localhost:0")
+    private async Task<(int ExitCode, string Konsole)> StartenAsync(
+        string? verbindung, string urls = "http://localhost:0", string befehl = "")
     {
-        var start = new ProcessStartInfo("dotnet", $"\"{WebDll()}\"")
+        var start = new ProcessStartInfo("dotnet", $"\"{WebDll()}\" {befehl}")
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,

@@ -1,0 +1,25 @@
+@* Grundgerüst der Seiten vor der Anmeldung (#658): statisches HTML ohne Circuit und ohne MudBlazor *@
+<!DOCTYPE html>
+<html lang="de" data-modus="@(Dunkel ? "dunkel" : "hell")">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Anmelden – Turnierverwaltung</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/anmeldung.css" />
+</head>
+
+<body>
+    <main class="karte">
+        <div class="kopf"><span aria-hidden="true">⚽</span> Turnierverwaltung</div>
+        @ChildContent
+    </main>
+</body>
+
+</html>
+
+@code {
+    [Parameter] public bool Dunkel { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

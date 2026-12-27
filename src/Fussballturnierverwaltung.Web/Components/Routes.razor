@@ -1,23 +1,96 @@
 @using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Web.Anmeldung
 @using Fussballturnierverwaltung.Web.Sitzung
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
 @inject SitzungsAblauf Ablauf
 @inject BrowserThemeSpeicher ThemeSpeicher
+@inject AuthenticationStateProvider Anmeldung
+@inject AnmeldePruefung Pruefung
+@inject SitzungsPruefabstand Abstand
+@inject SitzungsBenutzer Benutzer
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@inject ILogger<Routes> Logger
 
-<Router AppAssembly="typeof(Program).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" />
-    </Found>
-</Router>
+@if (_angemeldet)
+{
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" />
+        </Found>
+    </Router>
+}
 
 @code {
+    private readonly CancellationTokenSource _ende = new();
+    private bool _angemeldet;
+
     /// <summary>Modus aus dem Cookie, gelesen von <c>App</c> (#794 K9).</summary>
     [Parameter] public ThemeModus Theme { get; set; }
 
     // Das Wurzel-Bauteil der Sitzung, vor allen Seiten: Hier ist der Kontext der Sitzung aktuell (OberflaechenTakt, K4),
-    // und noch hat niemand den ThemeService angelegt (K9)
-    protected override void OnInitialized()
+    // und noch hat niemand den ThemeService angelegt (K9). Erst mit einem Benutzer entsteht der Router (#658)
+    protected override async Task OnInitializedAsync()
     {
         Ablauf.OberflaecheGestartet();
         ThemeSpeicher.StartwertSetzen(Theme);
+        if (await PruefenAsync()) _ = UeberwachenAsync();
+    }
+
+    /// <summary>Eine offene Seite stellt keine HTTP-Anfragen: Sperre, Ablauf und Umbenennung (#658 K7, K13) bemerkt sie nur
+    /// durch Nachsehen.</summary>
+    private async Task UeberwachenAsync()
+    {
+        using var takt = new PeriodicTimer(Abstand.Dauer);
+        try
+        {
+            while (await takt.WaitForNextTickAsync(_ende.Token))
+                if (!await ErneutPruefenAsync()) return;
+        }
+        catch (OperationCanceledException)
+        {
+            // Die Sitzung ist zu Ende
+        }
+    }
+
+    private async Task<bool> ErneutPruefenAsync()
+    {
+        try
+        {
+            return await PruefenAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Ohne Datenbank zeigt die Seite ohnehin nichts Neues; beim nächsten Mal wieder versuchen, statt abzumelden
+            Logger.LogWarning(ex, "Die Anmeldung der Sitzung {Sitzung} ließ sich nicht prüfen.", Ablauf.Id);
+            return true;
+        }
+    }
+
+    private async Task<bool> PruefenAsync()
+    {
+        var angemeldet = await Anmeldung.GetAuthenticationStateAsync();
+        var ergebnis = await Pruefung.PruefenAsync(angemeldet.User, _ende.Token);
+        if (ergebnis.Benutzer is { } benutzer)
+        {
+            Benutzer.Setzen(benutzer);
+            _angemeldet = true;
+            return true;
+        }
+
+        // Erst die Seite abbauen: Sie liest den Benutzer noch beim Zeichnen
+        _angemeldet = false;
+        StateHasChanged();
+        Benutzer.Abmelden();
+        await Js.InvokeVoidAsync("turnierverwaltung.verlassenSchuetzen", _ende.Token, false);
+        Navigation.NavigateTo(AnmeldeHinweis.Adresse(ergebnis.Fehler), forceLoad: true);
+        return false;
+    }
+
+    public void Dispose()
+    {
+        _ende.Cancel();
+        _ende.Dispose();
     }
 }

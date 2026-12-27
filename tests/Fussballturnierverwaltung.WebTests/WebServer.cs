@@ -23,6 +23,11 @@ public sealed class WebServer : IAsyncLifetime
 
     public Uri Adresse { get; private set; } = null!;
 
+    /// <summary>Schlüsselring des Servers (#658). Gehört nie in ein Artefakt: Er öffnet Cookies und Zugänge.</summary>
+    private static string SchluesselOrdner => Path.Combine(DatenOrdner, "schluessel");
+
+    private static string DatenOrdner => Path.Combine(WebTestUmgebung.ArtefaktOrdner, "server", "daten");
+
     /// <summary>Arbeitsspeicher des Serverprozesses (Working Set) – nur für die Messung (#797 K5), nie für eine Prüfung.</summary>
     public long ArbeitsspeicherBytes
     {
@@ -46,7 +51,7 @@ public sealed class WebServer : IAsyncLifetime
         try
         {
             var uhr = Stopwatch.StartNew();
-            _prozess = ProzessStarten(Adresse, Path.Combine(serverOrdner, "daten"));
+            _prozess = ProzessStarten();
             await BereitAbwartenAsync();
             // Für die Laufzeitmessung (#796 K4): Der Workflow schreibt die Zeit in die Zusammenfassung
             await File.WriteAllTextAsync(Path.Combine(WebTestUmgebung.ArtefaktOrdner, "serverstart.txt"),
@@ -66,12 +71,38 @@ public sealed class WebServer : IAsyncLifetime
         if (_prozess is not null) await _prozess.WaitForExitAsync();
         _prozess?.Dispose();
         _konsolendatei?.Dispose();
+        if (Directory.Exists(SchluesselOrdner)) Directory.Delete(SchluesselOrdner, recursive: true);
         await Datenbank.DisposeAsync();
     }
 
-    private Process ProzessStarten(Uri adresse, string datenordner)
+    private Process ProzessStarten()
     {
-        var start = new ProcessStartInfo("dotnet", $"\"{WebTestUmgebung.WebDll()}\"")
+        var prozess = new Process { StartInfo = Startangaben("") };
+        prozess.OutputDataReceived += (_, e) => KonsoleSchreiben(e.Data);
+        prozess.ErrorDataReceived += (_, e) => KonsoleSchreiben(e.Data);
+        prozess.Start();
+        prozess.BeginOutputReadLine();
+        prozess.BeginErrorReadLine();
+        return prozess;
+    }
+
+    /// <summary>Holt einen Einmal-Link für den Administrator (#658) über den Startbefehl, wie auf einem Rechner ohne die
+    /// WinUI-App. Seine Ausgabe geht nicht in <c>konsole.log</c>.</summary>
+    public async Task<Uri> AdministratorLinkAsync()
+    {
+        using var prozess = Process.Start(Startangaben("--administrator-link"))!;
+        var fehler = prozess.StandardError.ReadToEndAsync();
+        var ausgabe = await prozess.StandardOutput.ReadToEndAsync();
+        await prozess.WaitForExitAsync();
+        return prozess.ExitCode == 0
+            ? new Uri(ausgabe.Trim())
+            : throw new InvalidOperationException($"Kein Einmal-Link (Exit-Code {prozess.ExitCode}).\n{await fehler}");
+    }
+
+    /// <summary>Server und Startbefehl brauchen dieselbe Adresse und denselben Datenordner.</summary>
+    private ProcessStartInfo Startangaben(string befehl)
+    {
+        var start = new ProcessStartInfo("dotnet", $"\"{WebTestUmgebung.WebDll()}\" {befehl}")
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
@@ -81,21 +112,14 @@ public sealed class WebServer : IAsyncLifetime
         // Development: Im Build-Ausgabeordner findet MapStaticAssets die Bibliotheks-Assets (blazor.web.js, MudBlazor)
         // nur über das Static-Web-Assets-Manifest, und das liest der Server nur in dieser Umgebung.
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-        start.Environment["ASPNETCORE_URLS"] = adresse.GetLeftPart(UriPartial.Authority);
+        start.Environment["ASPNETCORE_URLS"] = Adresse.GetLeftPart(UriPartial.Authority);
         start.Environment["ConnectionStrings__Standard"] = Datenbank.Verbindung;
-        start.Environment["TURNIERVERWALTUNG_DATENPFAD"] = datenordner;
+        start.Environment["TURNIERVERWALTUNG_DATENPFAD"] = DatenOrdner;
         start.Environment["Zufall__Seed"] = WebTestUmgebung.ZUFALLS_SEED;
         // Geerbte Portvorgaben würden die Adresse überstimmen oder vom Server als „nicht erlaubt“ abgelehnt
         foreach (var variable in new[] { "HTTP_PORTS", "HTTPS_PORTS", "ASPNETCORE_HTTP_PORTS", "ASPNETCORE_HTTPS_PORTS", "DOTNET_URLS" })
             start.Environment.Remove(variable);
-
-        var prozess = new Process { StartInfo = start };
-        prozess.OutputDataReceived += (_, e) => KonsoleSchreiben(e.Data);
-        prozess.ErrorDataReceived += (_, e) => KonsoleSchreiben(e.Data);
-        prozess.Start();
-        prozess.BeginOutputReadLine();
-        prozess.BeginErrorReadLine();
-        return prozess;
+        return start;
     }
 
     /// <summary>Fragt <c>GET /</c> ab, bis die Startseite antwortet. Endet der Prozess vorher, steht seine Ausgabe in der

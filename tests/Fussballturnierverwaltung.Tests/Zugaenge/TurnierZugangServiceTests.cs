@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -147,9 +148,9 @@ public class TurnierZugangServiceTests
     [InlineData("2027-06-14", 14)]
     public void Fristvorschlag_IstDasEndeDesLetztenTurniertags(string? enddatum, int tag)
     {
-        var frist = _umgebung.Verwaltung().Fristvorschlag(enddatum is null ? null : DateOnly.Parse(enddatum));
+        var frist = _umgebung.Verwaltung().Fristvorschlag(enddatum is null ? null : DateOnly.Parse(enddatum, CultureInfo.InvariantCulture));
 
         frist.Kind.Should().Be(DateTimeKind.Utc);
-        frist.ToLocalTime().Should().Be(new DateTime(2027, 6, tag, 23, 59, 0));
+        frist.ToLocalTime().Should().Be(new DateTime(2027, 6, tag, 23, 59, 0, DateTimeKind.Local));
     }
 }

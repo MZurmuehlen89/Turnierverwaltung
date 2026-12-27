@@ -31,8 +31,10 @@ public class TurnierZugangRepository(TurnierverwaltungDbContext context)
 
     private async Task MitFrischemStandAsync(int id, Action<TurnierZugang> aendern, CancellationToken ct)
     {
-        for (int versuch = 1; await FrischLadenAsync(id, ct) is { } zugang; versuch++)
+        int versuch = 0;
+        while (await FrischLadenAsync(id, ct) is { } zugang)
         {
+            versuch++;
             try
             {
                 await SpeichernOderVerwerfenAsync(() => aendern(zugang), ct);
