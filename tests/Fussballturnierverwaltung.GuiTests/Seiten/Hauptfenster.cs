@@ -129,6 +129,13 @@ public sealed class Hauptfenster(Window fenster)
         return TurnierdurchfuehrungOeffnen(name);
     }
 
+    /// <summary>Öffnet die Seite und liefert das Fenster für <see cref="HelferZugaengeSeite"/>.</summary>
+    public Window HelferZugaengeOeffnen()
+    {
+        Oeffnen(Bereich.HelferZugaenge);
+        return fenster;
+    }
+
     public EinzelspielSeite EinzelspielSimulationOeffnen()
     {
         Oeffnen(Bereich.EinzelspielSimulation);
