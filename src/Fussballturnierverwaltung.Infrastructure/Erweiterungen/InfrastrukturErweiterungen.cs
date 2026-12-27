@@ -37,9 +37,8 @@ public static class InfrastrukturErweiterungen
         // Verbindung aus den Einstellungen, eine Vorgabe aus der Konfiguration hat Vorrang (GUI-Tests, #49).
         services.TryAddSingleton<EinstellungenService>();
         services.AddSingleton(sp => new Verbindungseinstellung(sp.GetRequiredService<EinstellungenService>(), configuration));
-        services.AddDbContext<TurnierverwaltungDbContext>((sp, options) =>
-            options.UseNpgsql(sp.GetRequiredService<Verbindungseinstellung>().Verbindungszeichenfolge())
-                .AddInterceptors(sp.GetRequiredService<DbZugriffsDiagnose>(), sp.GetRequiredService<DbAnteilErfassung>()));
+        services.AddSingleton<NurLesenSperre>();
+        services.AddDbContext<TurnierverwaltungDbContext>(DbContextEinrichten);
 
         services.AddSingleton(SeedBildQuelle.Eingebettet);
         services.AddScoped<SeedDatenService>();
@@ -57,6 +56,16 @@ public static class InfrastrukturErweiterungen
         services.AddRepositories();
 
         return services;
+    }
+
+    /// <summary>Läuft je Scope: Der Benutzer steht fest, bevor seine Seite den ersten DbContext anfordert (#658).</summary>
+    private static void DbContextEinrichten(IServiceProvider sp, DbContextOptionsBuilder options)
+    {
+        var verbindung = sp.GetRequiredService<Verbindungseinstellung>().Verbindungszeichenfolge();
+        bool nurLesen = sp.GetRequiredService<IAktuellerBenutzer>().Aktuell.NurLesen;
+        options.UseNpgsql(nurLesen ? NurLesenSperre.Verbindung(verbindung) : verbindung)
+            .AddInterceptors(sp.GetRequiredService<DbZugriffsDiagnose>(), sp.GetRequiredService<DbAnteilErfassung>());
+        if (nurLesen) options.AddInterceptors(sp.GetRequiredService<NurLesenSperre>());
     }
 
     /// <summary>Der eigene Datenbankserver der App (#52). Singleton: Die Instanz hält ihre Sperrdatei bis zum

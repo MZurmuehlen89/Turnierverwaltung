@@ -1,10 +1,12 @@
 @* Befehlsleiste nach dem IRibbonAware-Muster (#794), wie die CommandBar der WinUI: Standardaktionen, die Zusatzpunkte
    zu „Neu“ als eigene Knöpfe daneben (kein Flyout, Nutzerwunsch aus #297), Löschen abgesetzt, dann die
-   RibbonZusatzGruppen. Kennungen wie in WinUI (Befehlsleiste.*). Bricht in schmalen Fenstern um. *@
+   RibbonZusatzGruppen. Kennungen wie in WinUI (Befehlsleiste.*). Bricht in schmalen Fenstern um.
+   Wer nur lesen darf (#658), sieht nur Aktionen, die nichts speichern. *@
+@inject IAktuellerBenutzer Benutzer
 @if (ViewModel.HatRibbonBereich)
 {
     <div class="befehlsleiste" role="toolbar" aria-label="Befehlsleiste">
-        @if (ViewModel.HatStandardAktionen)
+        @if (!NurLesen && ViewModel.HatStandardAktionen)
         {
             <BefehlsKnopf Titel="Neu" Kennung="Befehlsleiste.Neu" Symbol="Symbol.Neu" Befehl="ViewModel.RibbonNeuBefehl" />
             @foreach (var unterpunkt in ViewModel.RibbonNeuUnterpunkte)
@@ -16,7 +18,7 @@
             <BefehlsKnopf Titel="Abbrechen" Kennung="Befehlsleiste.Abbrechen" Symbol="Symbol.Rueckgaengig"
                           Befehl="ViewModel.RibbonAbbrechenBefehl" />
         }
-        @if (ViewModel.HatLoeschenAktion)
+        @if (!NurLesen && ViewModel.HatLoeschenAktion)
         {
             <span class="befehlsgruppe">
                 <BefehlsKnopf Titel="Löschen" Kennung="Befehlsleiste.Loeschen" Symbol="Symbol.Loeschen"
@@ -26,7 +28,7 @@
         @foreach (var gruppe in ViewModel.RibbonZusatzGruppen)
         {
             <span class="befehlsgruppe" role="group" aria-label="@gruppe.Header">
-                @foreach (var aktion in gruppe.Aktionen)
+                @foreach (var aktion in gruppe.Aktionen.Where(a => a.NurAnsicht || !NurLesen))
                 {
                     <BefehlsAktion Aktion="aktion" />
                 }
@@ -37,4 +39,6 @@
 
 @code {
     [Parameter, EditorRequired] public MainViewModel ViewModel { get; set; } = null!;
+
+    private bool NurLesen => Benutzer.Aktuell.NurLesen;
 }

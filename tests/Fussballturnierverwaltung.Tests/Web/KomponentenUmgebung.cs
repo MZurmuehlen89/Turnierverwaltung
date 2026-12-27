@@ -20,15 +20,19 @@ internal static class KomponentenUmgebung
         kontext.JSInterop.Mode = JSRuntimeMode.Loose;
         WebUmgebung.Registrieren(kontext.Services);
         // Hier meldet kein Wurzel-Bauteil an: Jeder Scope ist von Anfang an der des Administrators
-        kontext.Services.AddScoped(_ =>
-        {
-            var benutzer = new SitzungsBenutzer();
-            benutzer.Setzen(Benutzer.Administrator);
-            return benutzer;
-        });
+        kontext.Services.AddBenutzer(Benutzer.Administrator);
         anpassen?.Invoke(kontext.Services);
         return kontext;
     }
+
+    /// <summary>Jeder Scope ist von Anfang an der des <paramref name="benutzer"/> (#658).</summary>
+    public static IServiceCollection AddBenutzer(this IServiceCollection dienste, Benutzer benutzer) =>
+        dienste.AddScoped(_ =>
+        {
+            var sitzungsBenutzer = new SitzungsBenutzer();
+            sitzungsBenutzer.Setzen(benutzer);
+            return sitzungsBenutzer;
+        });
 
     /// <summary>Ein Menü aus <see cref="BearbeitbareSeite"/> („Erste“) und <see cref="LeereSeite"/> („Zweite“).</summary>
     public static IServiceCollection AddTestmenue(this IServiceCollection dienste) =>
@@ -70,6 +74,19 @@ internal sealed class BearbeitbareSeite : ViewModelBase, IRibbonAware, IHatUnges
     public ICommand? SpeichernBefehl => null;
     public ICommand? AbbrechenBefehl => null;
     public ICommand? LoeschenBefehl => null;
+
+    public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen =>
+    [
+        new()
+        {
+            Header = "Test",
+            Aktionen =
+            [
+                new RibbonAktion { Header = "Ansehen", AutomationId = "Befehlsleiste.Ansehen", NurAnsicht = true },
+                new RibbonAktion { Header = "Ändern", AutomationId = "Befehlsleiste.Aendern" },
+            ],
+        },
+    ];
 }
 
 internal sealed class LeereSeite : ViewModelBase;

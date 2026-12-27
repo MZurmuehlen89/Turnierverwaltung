@@ -22,6 +22,9 @@ public sealed class RibbonAktion
     /// muss (Issue #325).</summary>
     public bool? IstAktiv { get; init; }
 
+    /// <summary>Der Befehl speichert nichts: Auch wer nur lesen darf, bekommt den Knopf (#658).</summary>
+    public bool NurAnsicht { get; init; }
+
     /// <summary>Alternative zu <see cref="Befehl"/>: der Button öffnet statt einer direkten Aktion ein
     /// Flyout mit an-/abschaltbaren Unterpunkten (Precedent: WPF-Original nutzte dafür eine an eine
     /// Collection gebundene Gallery, z.B. "Auslosungs-Regeln"). Generisch gehalten (kein Domänenbezug),

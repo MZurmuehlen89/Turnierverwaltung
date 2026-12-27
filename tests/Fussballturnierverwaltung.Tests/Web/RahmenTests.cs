@@ -1,7 +1,9 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Web;
@@ -86,6 +88,65 @@ public class RahmenTests
 
         await rahmen.AbwartenAsync(() => Schutzaufrufe(kontext).Should().Equal(true, false));
     }
+
+    // ── Benutzer (#658) ────────────────────────────
+
+    [Fact]
+    public async Task Helfer_SiehtSeinenNamenUndDassErNurAnsehenDarf_UndKeineKnoepfeZumAendern()
+    {
+        await using var kontext = AlsHelfer();
+        var (rahmen, main) = Rendern(kontext);
+
+        await ErsteOeffnenAsync(rahmen, main);
+
+        rahmen.Find("[data-testid='Hauptfenster.Benutzer']").TextContent.Should().Be("Feld 1 – Anna");
+        rahmen.FindAll("[data-testid='Hauptfenster.NurLesen']").Should().ContainSingle();
+        rahmen.FindAll("[data-testid^='Befehlsleiste.']").Select(k => k.GetAttribute("data-testid")).Should().Equal("Befehlsleiste.Ansehen");
+    }
+
+    [Fact]
+    public async Task Administrator_SiehtAlleKnoepfe()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen(d => d.AddTestmenue());
+        var (rahmen, main) = Rendern(kontext);
+
+        await ErsteOeffnenAsync(rahmen, main);
+
+        rahmen.FindAll("[data-testid='Hauptfenster.NurLesen']").Should().BeEmpty();
+        rahmen.FindAll("[data-testid^='Befehlsleiste.']").Select(k => k.GetAttribute("data-testid")).Should()
+            .Contain(["Befehlsleiste.Neu", "Befehlsleiste.Speichern", "Befehlsleiste.Loeschen", "Befehlsleiste.Ansehen", "Befehlsleiste.Aendern"]);
+    }
+
+    [Fact]
+    public async Task Abmelden_FragtDenHelferNach_WeilErSeinenCodeWiederBraucht()
+    {
+        await using var kontext = AlsHelfer();
+        var (rahmen, _) = Rendern(kontext);
+        var navigation = kontext.Services.GetRequiredService<NavigationManager>();
+
+        await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
+        await rahmen.AusloesenAsync("[data-testid='Dialog.Schliessen']", e => e.Click());
+        rahmen.WaitForAssertion(() => rahmen.FindAll("[data-testid='Dialog']").Should().BeEmpty());
+        navigation.Uri.Should().NotContain("abmelden");
+
+        await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
+        await rahmen.AusloesenAsync("[data-testid='Dialog.Primaer']", e => e.Click());
+        await rahmen.AbwartenAsync(() => navigation.Uri.Should().EndWith("/abmelden"));
+    }
+
+    [Fact]
+    public async Task Abmelden_FragtDenAdministratorNicht()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen(d => d.AddTestmenue());
+        var (rahmen, _) = Rendern(kontext);
+
+        await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
+
+        await rahmen.AbwartenAsync(() => kontext.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/abmelden"));
+    }
+
+    private static BunitContext AlsHelfer() =>
+        KomponentenUmgebung.Erstellen(d => d.AddTestmenue().AddBenutzer(Benutzer.Helfer(1, "Feld 1 – Anna")));
 
     private static (IRenderedComponent<Rahmen> Rahmen, MainViewModel Main) Rendern(BunitContext kontext)
     {

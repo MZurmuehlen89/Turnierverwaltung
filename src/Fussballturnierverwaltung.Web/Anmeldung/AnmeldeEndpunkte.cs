@@ -56,10 +56,9 @@ public static class AnmeldeEndpunkte
         HttpContext http, [FromForm] string? code, Fehlversuchssperre sperre, IServiceProvider dienste)
     {
         var quelle = http.Connection.RemoteIpAddress?.ToString() ?? "";
-        if (!sperre.VersuchBeginnen(quelle)) return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.WARTEN));
+        if (sperre.VersuchBeginnen(quelle) is not { } versuch) return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.WARTEN));
         var ergebnis = await HelferAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitPinAsync(code ?? "", geraet, http.RequestAborted));
-        // Nur eine falsche PIN zählt: Wer eine gesperrte oder abgelaufene kennt, rät nicht
-        if (ergebnis.Fehler != ZugangsFehler.Unbekannt) sperre.Erfolg(quelle);
+        if (ergebnis.Fehler is null) sperre.Erfolg(versuch);
         return Weiter(ergebnis);
     }
 

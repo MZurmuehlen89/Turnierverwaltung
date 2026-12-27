@@ -4,6 +4,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Tests.Zugaenge;
 using Fussballturnierverwaltung.Web.Anmeldung;
 using Fussballturnierverwaltung.Web.Betrieb;
@@ -13,6 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +26,9 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 {
     private readonly StellbareZeit _zeit = new() { Jetzt = DateTimeOffset.UtcNow };
     private readonly LogSammler _log = new();
+    private readonly string _schluesselOrdner = Path.Combine(Path.GetTempPath(), $"tv_webzugriff_{Guid.NewGuid():N}");
+    private readonly string _datenbank = Guid.NewGuid().ToString();
+    private readonly InMemoryDatabaseRoot _speicher = new();
     private WebApplication _app = null!;
     private Uri _adresse = null!;
 
@@ -30,16 +36,8 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        LokalerZugriff.Konfigurieren(builder.Configuration);
-        builder.Logging.SetMinimumLevel(LogLevel.Trace).ClearProviders().AddProvider(_log);
-        builder.Services.AddSingleton<TimeProvider>(_zeit);
-        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-        WebUmgebung.Registrieren(builder.Services);
-        _app = builder.Build();
-        _app.EndpunkteEinrichten("Fussballturnierverwaltung.Web.staticwebassets.endpoints.json");
-        await _app.StartAsync(Ct);
+        Directory.CreateDirectory(_schluesselOrdner);
+        _app = await ServerStartenAsync();
         _adresse = new Uri(_app.Urls.First());
         await MitDiensten(async dienste =>
         {
@@ -49,7 +47,30 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         });
     }
 
-    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
+    /// <summary>Ein Serverlauf. Datenbank und Schlüsselring überdauern ihn, wie im Betrieb.</summary>
+    private async Task<WebApplication> ServerStartenAsync()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        LokalerZugriff.Konfigurieren(builder.Configuration);
+        builder.Logging.SetMinimumLevel(LogLevel.Trace).ClearProviders().AddProvider(_log);
+        builder.Services.AddSingleton<TimeProvider>(_zeit);
+        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+        WebUmgebung.Registrieren(builder.Services);
+        // Danach, damit diese Angabe gilt
+        builder.Services.AddDbContext<TurnierverwaltungDbContext>(o => o.UseInMemoryDatabase(_datenbank, _speicher));
+        GeheimnisSchutz.Registrieren(builder.Services, _schluesselOrdner);
+        var app = builder.Build();
+        app.EndpunkteEinrichten("Fussballturnierverwaltung.Web.staticwebassets.endpoints.json");
+        await app.StartAsync(Ct);
+        return app;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        Directory.Delete(_schluesselOrdner, recursive: true);
+    }
 
     // ── Ohne Anmeldung (K2) ────────────────────────
 
@@ -203,6 +224,24 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         seite.Should().NotContain("0900").And.NotContain("role=\"alert\"");
     }
 
+    [Fact]
+    public async Task Neustart_HelferBleibtAngemeldet_AdministratorNicht()
+    {
+        var (_, code) = await ZugangAnlegenAsync();
+        using var helfer = new Geraet(_adresse);
+        using var administrator = new Geraet(_adresse);
+        await helfer.SendenAsync("/zugang", code.Schluessel);
+        await administrator.SendenAsync("/administrator",
+            _app.Services.GetRequiredService<AdministratorLink>().Ausstellen(_adresse).Fragment[1..]);
+
+        await using var neu = await ServerStartenAsync();
+        var adresse = neu.Urls.First();
+
+        // Cookies gelten je Host, nicht je Port: Der neue Lauf bekommt dieselben
+        (await helfer.HolenAsync(adresse + "/")).Status.Should().Be(HttpStatusCode.OK);
+        (await administrator.HolenAsync(adresse + "/")).Status.Should().Be(HttpStatusCode.Redirect);
+    }
+
     // ── PIN-Sperre (K4) ────────────────────────────
 
     [Fact]
@@ -217,6 +256,19 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 
         _zeit.Weiter(Fehlversuchssperre.ZEITRAUM);
         (await geraet.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
+    }
+
+    /// <summary>Wer selbst einen Zugang hat, darf damit nicht die PINs der anderen durchprobieren können.</summary>
+    [Fact]
+    public async Task EigeneGueltigePin_SetztDieFehlversucheNichtZurueck()
+    {
+        var (_, code) = await ZugangAnlegenAsync();
+        using var geraet = new Geraet(_adresse);
+        for (int i = 0; i < Fehlversuchssperre.MAX_JE_QUELLE - 1; i++) await geraet.SendenAsync("/anmelden", "falsch");
+        (await geraet.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
+
+        (await geraet.SendenAsync("/anmelden", "falsch")).Should().Be("/anmelden?grund=unbekannt");
+        (await geraet.SendenAsync("/anmelden", "falsch")).Should().Be("/anmelden?grund=warten");
     }
 
     // ── Administrator (K3) ─────────────────────────

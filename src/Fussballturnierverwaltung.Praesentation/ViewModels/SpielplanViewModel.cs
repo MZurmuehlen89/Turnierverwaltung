@@ -528,6 +528,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                     Befehl = _vorschauUmschaltenBefehl,
                     IstAktiv = VorschauAktiv,
                     Symbol = Symbol.Vorschau,
+                    NurAnsicht = true,
                 },
             ],
         },
@@ -548,6 +549,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             AutomationId = "Befehlsleiste.SpielverlaufAnsehen",
             Befehl = _spielverlaufAnsehenBefehl,
             Symbol = Symbol.Verlauf,
+            NurAnsicht = true,
         },
     ];
 

@@ -284,6 +284,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                 {
                     Header = "Hinspiel simulieren",
                     Befehl = HinspielSimulierenBefehl,
+                    NurAnsicht = true,
                     AutomationId = "Befehlsleiste.HinspielSimulieren",
                     Symbol = Symbol.Starten,
                 },
@@ -291,6 +292,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                 {
                     Header = "Rückspiel simulieren",
                     Befehl = RueckspielSimulierenBefehl,
+                    NurAnsicht = true,
                     AutomationId = "Befehlsleiste.RueckspielSimulieren",
                     Symbol = Symbol.Starten,
                 },
@@ -301,6 +303,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
                 {
                     Header = "Einzelspiel simulieren",
                     Befehl = EinzelspielFreiBefehl,
+                    NurAnsicht = true,
                     AutomationId = "Befehlsleiste.EinzelspielSimulieren",
                     Symbol = Symbol.Starten,
                 },
@@ -311,6 +314,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
             {
                 Header = "Wiederholungsspiel simulieren",
                 Befehl = WiederholungsspielSimulierenBefehl,
+                NurAnsicht = true,
                 AutomationId = "Befehlsleiste.WiederholungsspielSimulieren",
                 Symbol = Symbol.Erneuern,
             });

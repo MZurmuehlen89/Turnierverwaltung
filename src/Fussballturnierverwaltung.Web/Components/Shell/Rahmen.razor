@@ -23,6 +23,10 @@
                 <div class="menue-ball" aria-hidden="true">⚽</div>
                 <div class="menue-titel">Turnierverwaltung</div>
                 <div class="menue-benutzer" data-testid="Hauptfenster.Benutzer">@_benutzername</div>
+                @if (Benutzer.Aktuell.NurLesen)
+                {
+                    <div class="menue-rechte" data-testid="Hauptfenster.NurLesen">Nur ansehen, nichts ändern</div>
+                }
                 <div class="menue-sitzung">Sitzung @Sitzung.Id</div>
             </div>
             @foreach (var gruppe in ViewModel.NavigationsGruppen)

@@ -11,7 +11,7 @@ public class FehlversuchssperreTests
 
     public FehlversuchssperreTests() => _sperre = new(_zeit);
 
-    private int Erlaubt(string quelle, int versuche) => Enumerable.Range(0, versuche).Count(_ => _sperre.VersuchBeginnen(quelle));
+    private int Erlaubt(string quelle, int versuche) => Enumerable.Range(0, versuche).Count(_ => _sperre.VersuchBeginnen(quelle) is not null);
 
     [Fact]
     public void NachFuenfFehlversuchen_WartetNurDieseQuelle_BisDerZeitraumVorbeiIst()
@@ -24,12 +24,14 @@ public class FehlversuchssperreTests
     }
 
     [Fact]
-    public void Erfolg_LoeschtDieFehlversuche()
+    public void Erfolg_ZaehltNicht_LoeschtAberFruehereFehlversucheNicht()
     {
-        Erlaubt("a", 4);
-        _sperre.Erfolg("a");
+        for (int i = 0; i < 20; i++) _sperre.Erfolg(_sperre.VersuchBeginnen("a")!);
+        Erlaubt("a", 4).Should().Be(4, "Erfolge zählen nicht mit");
 
-        Erlaubt("a", 10).Should().Be(Fehlversuchssperre.MAX_JE_QUELLE);
+        _sperre.Erfolg(_sperre.VersuchBeginnen("a")!);
+
+        Erlaubt("a", 10).Should().Be(1, "sonst leerte eine eigene gültige PIN den Zähler für das Durchprobieren");
     }
 
     [Fact]
@@ -42,7 +44,7 @@ public class FehlversuchssperreTests
     public void GleichzeitigeVersuche_KommenNichtAnDerSperreVorbei()
     {
         int erlaubt = 0;
-        Parallel.For(0, 200, _ => { if (_sperre.VersuchBeginnen("a")) Interlocked.Increment(ref erlaubt); });
+        Parallel.For(0, 200, _ => { if (_sperre.VersuchBeginnen("a") is not null) Interlocked.Increment(ref erlaubt); });
 
         erlaubt.Should().Be(Fehlversuchssperre.MAX_JE_QUELLE);
     }

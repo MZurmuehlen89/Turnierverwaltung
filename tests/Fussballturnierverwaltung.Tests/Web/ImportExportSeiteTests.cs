@@ -1,5 +1,6 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -66,6 +67,16 @@ public sealed class ImportExportSeiteTests
         seite.WaitForAssertion(() => Gesperrte(seite).Should().BeEmpty());
         await seite.InvokeAsync(() => vm.IstLadend = true);
         seite.WaitForAssertion(() => Gesperrte(seite).Should().Equal(_knoepfe));
+    }
+
+    [Fact]
+    public async Task Helfer_KannExportierenAberNichtImportieren()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen(d => d.AddBenutzer(Benutzer.Helfer(1, "Feld 1 – Anna")));
+
+        var (seite, _) = await Rendern(kontext);
+
+        _knoepfe.Where(k => seite.FindAll($"[data-testid='{k}']").Count > 0).Should().Equal(_knoepfe[1..]);
     }
 
     [Fact]
