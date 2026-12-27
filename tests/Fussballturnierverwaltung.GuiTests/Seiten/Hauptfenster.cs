@@ -123,9 +123,7 @@ public sealed class Hauptfenster(Window fenster)
     public TurnierdurchfuehrungSeite TurnierdurchfuehrungOeffnenFuer(string name)
     {
         TurniereOeffnen().Kopf().Auswaehlen(name);
-        // Erst weiterschalten, wenn die Reiter des Turniers geladen sind: Der Turnierwechsel lädt sie im Hintergrund weiter,
-        // und wer sofort die Seite verlässt, fand in CI die Befehlsleiste nicht mehr (#780)
-        WarteBisRuhig();
+        // Ohne Warten: Der Turnierwechsel lädt die Reiter noch, der Seitenwechsel wartet selbst darauf (#850)
         return TurnierdurchfuehrungOeffnen(name);
     }
 

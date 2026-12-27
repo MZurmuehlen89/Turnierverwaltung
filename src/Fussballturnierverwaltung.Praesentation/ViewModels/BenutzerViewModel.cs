@@ -139,6 +139,8 @@ public partial class BenutzerViewModel
 
     public bool HatUngespeicherteAenderungen => Formular is { Aktiv: true, IsDirty: true };
 
+    public override Task LaufendeArbeitAbwartenAsync() => _schutz.LeerlaufAbwartenAsync();
+
     public override async Task AktivierenAsync()
     {
         IstLadend = true;

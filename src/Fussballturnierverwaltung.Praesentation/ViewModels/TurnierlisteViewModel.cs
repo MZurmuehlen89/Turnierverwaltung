@@ -219,6 +219,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                 }
             });
 
+    public override Task LaufendeArbeitAbwartenAsync() => TabKoordinator.DbContextSchutz.LeerlaufAbwartenAsync();
+
     public override async Task AktivierenAsync()
     {
         IstLadend = true;

@@ -72,6 +72,11 @@ internal sealed class SondenSeite(IServiceProvider seite, Freigabesonde sonde) :
     /// <summary>Gesetzt: das Laden wartet darauf, wie eine langsame Abfrage.</summary>
     public TaskCompletionSource? Laden { get; set; }
 
+    /// <summary>Was die Seite nach dem Öffnen noch tut (#850).</summary>
+    public Task Arbeit { get; set; } = Task.CompletedTask;
+
+    public override Task LaufendeArbeitAbwartenAsync() => Arbeit;
+
     public override async Task AktivierenAsync()
     {
         Aktivierungen++;

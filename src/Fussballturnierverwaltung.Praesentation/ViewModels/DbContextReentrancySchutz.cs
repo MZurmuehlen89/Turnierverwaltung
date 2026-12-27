@@ -22,6 +22,20 @@ public sealed class DbContextReentrancySchutz
         return new Freigabe(_lock);
     }
 
+    /// <summary>Wartet, bis niemand mehr den Schutz hält oder auf ihn wartet – vor der Freigabe des DbContext (#850).
+    /// Die Warteschlange kann sich dabei verlängern, etwa wenn ein Ladevorgang den nächsten anstößt.</summary>
+    public async Task LeerlaufAbwartenAsync()
+    {
+        do
+        {
+            using (await BetretenAsync())
+            {
+                // nur warten; danach ist CurrentCount 0, wenn der Schutz gleich an den nächsten Wartenden ging
+            }
+        }
+        while (_lock.CurrentCount == 0);
+    }
+
     private sealed class Freigabe(SemaphoreSlim sperre) : IDisposable
     {
         private bool _freigegeben;
