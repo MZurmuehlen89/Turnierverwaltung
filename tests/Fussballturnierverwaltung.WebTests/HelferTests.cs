@@ -42,6 +42,16 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(seite.GetByTestId("Hauptfenster.NurLesen")).ToBeVisibleAsync();
         await Expect(seite.GetByTestId("Navigation.Benutzer")).ToHaveCountAsync(0);
 
+        // Das Turnierteam verwaltet nur der App-Administrator (#847 K9)
+        var turniere = new TurniereSeite(seite);
+        // Ohne „Neu“ steht vor der Auswahl kein Formular da, auf das OeffnenAsync warten könnte
+        await turniere.Menueeintrag.ClickAsync();
+        await turniere.AuswaehlenAsync(turnier);
+        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierkopf")).ToBeVisibleAsync();
+        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierteam")).ToHaveCountAsync(0);
+        // Erst weiter, wenn alles geladen ist: Ein Seitenwechsel mitten in einer Abfrage scheitert noch
+        await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
+
         var spielplan = new SpielplanSeite(seite);
         await new AuslosungSeite(seite).OeffnenAsync();
         await new AuslosungSeite(seite).TurnierWaehlenAsync(turnier);
@@ -51,13 +61,6 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(new TurnierbaumSeite(seite).Karten.First).ToBeVisibleAsync();
         await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Statistik").ClickAsync();
         await KeineSchreibaktionenAsync(seite);
-        // Das Turnierteam verwaltet nur der App-Administrator (#847 K9)
-        var turniere = new TurniereSeite(seite);
-        // Ohne „Neu“ steht vor der Auswahl kein Formular da, auf das OeffnenAsync warten könnte
-        await turniere.Menueeintrag.ClickAsync();
-        await turniere.AuswaehlenAsync(turnier);
-        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierkopf")).ToBeVisibleAsync();
-        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierteam")).ToHaveCountAsync(0);
         await Expect(seite.GetByTestId("Hauptfenster.Fehler")).ToHaveCountAsync(0);
     }
 
