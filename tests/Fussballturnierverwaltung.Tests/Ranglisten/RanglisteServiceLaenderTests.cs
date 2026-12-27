@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Ranglisten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -20,7 +21,7 @@ public class RanglisteServiceLaenderTests
             .Options);
 
     private RanglisteService Service() =>
-        new(new RanglisteRepository(_context), new RanglisteValidator(), NullLogger<RanglisteService>.Instance);
+        new(new RanglisteRepository(_context), new RanglisteValidator(), new HostBenutzer(), NullLogger<RanglisteService>.Instance);
 
     private static readonly DateOnly _datum = new(2026, 11, 28);
 

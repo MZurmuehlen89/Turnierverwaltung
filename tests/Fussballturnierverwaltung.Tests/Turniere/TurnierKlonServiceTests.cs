@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
@@ -21,7 +22,7 @@ public class TurnierKlonServiceTests
             .Options);
 
     private static TurnierKlonService ServiceFuer(TurnierverwaltungDbContext ctx) =>
-        new(new TurnierInstanzRepository(ctx), NullLogger<TurnierKlonService>.Instance);
+        new(new TurnierInstanzRepository(ctx), new HostBenutzer(), NullLogger<TurnierKlonService>.Instance);
 
     private static async Task<int> QuelleAnlegenAsync(TurnierverwaltungDbContext ctx)
     {

@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,7 @@ namespace Fussballturnierverwaltung.Application.Stammdaten;
 public class MannschaftService(
     IMannschaftRepository repository,
     MannschaftValidator validator,
+    IAktuellerBenutzer benutzer,
     ILogger<MannschaftService> logger)
 {
     public Task<IReadOnlyList<Mannschaft>> AlleAbrufenAsync(CancellationToken ct = default)
@@ -34,6 +36,7 @@ public class MannschaftService(
 
     public async Task<Mannschaft> ErstellenAsync(MannschaftErstellenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
 
         var mannschaft = new Mannschaft
@@ -61,6 +64,7 @@ public class MannschaftService(
 
     public async Task AktualisierenAsync(int id, MannschaftAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var mannschaft = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Mannschaft mit ID {id} nicht gefunden.");
 
@@ -86,6 +90,7 @@ public class MannschaftService(
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var mannschaft = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Mannschaft mit ID {id} nicht gefunden.");
 

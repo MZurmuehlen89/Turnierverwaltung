@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -17,6 +18,7 @@ namespace Fussballturnierverwaltung.Application.ImportExport;
 public class TurnierExportService(
     ISpielRepository spielRepository,
     ITurnierInstanzRepository instanzRepository,
+    IAktuellerBenutzer benutzer,
     ILogger<TurnierExportService> logger)
 {
     private static readonly JsonSerializerOptions JsonOptionen = new()
@@ -42,6 +44,7 @@ public class TurnierExportService(
     public async Task<int> SpielplanExportierenCsvAsync(
         int turnierInstanzId, Stream ziel, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereExportieren, turnierInstanzId);
         var instanz = await InstanzLadenAsync(turnierInstanzId, ct);
 
         var sb = new StringBuilder();
@@ -92,6 +95,7 @@ public class TurnierExportService(
     public async Task TurnierExportierenJsonAsync(
         int turnierInstanzId, Stream ziel, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereExportieren, turnierInstanzId);
         var instanz = await InstanzLadenAsync(turnierInstanzId, ct);
 
         var rundenDtos = new List<object>();

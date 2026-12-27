@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -81,7 +82,7 @@ public class LigazugehoerigkeitTests
             new Mannschaft { Id = 3, Name = "Hertha", LandId = 1 },
             new Mannschaft { Id = 4, Name = "Arsenal", LandId = 2 });
         await context.SaveChangesAsync();
-        var service = new RanglisteService(new RanglisteRepository(context), new RanglisteValidator(), NullLogger<RanglisteService>.Instance);
+        var service = new RanglisteService(new RanglisteRepository(context), new RanglisteValidator(), new HostBenutzer(), NullLogger<RanglisteService>.Instance);
 
         var liga = await service.LigazugehoerigkeitAbrufenAsync();
 

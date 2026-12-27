@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -19,7 +20,7 @@ public class VerbandsQuoteServiceTests
             .Options);
 
     private static VerbandsQuoteService ServiceFuer(TurnierverwaltungDbContext ctx) =>
-        new(new VerbandsQuoteRepository(ctx), new VerbandsQuoteValidator(), NullLogger<VerbandsQuoteService>.Instance);
+        new(new VerbandsQuoteRepository(ctx), new VerbandsQuoteValidator(), new HostBenutzer(), NullLogger<VerbandsQuoteService>.Instance);
 
     private static void GrundSetupAnlegen(TurnierverwaltungDbContext ctx, out int turnierInstanzId, out int verbandId, out int zweiterVerbandId)
     {

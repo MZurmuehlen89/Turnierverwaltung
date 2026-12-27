@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Microsoft.Extensions.Logging;
 
@@ -10,6 +11,7 @@ public class LandesQuoteService(
     ILandesQuoteRepository repository,
     ILandRepository landRepository,
     LandesQuoteValidator validator,
+    IAktuellerBenutzer benutzer,
     ILogger<LandesQuoteService> logger)
 {
     public Task<IReadOnlyList<LandesQuote>> AlleNachTurnierInstanzIdAsync(int turnierInstanzId, CancellationToken ct = default)
@@ -18,6 +20,7 @@ public class LandesQuoteService(
     public async Task<IReadOnlyList<LandesQuote>> QuotenErsetzenAsync(
         int turnierInstanzId, IReadOnlyList<LandesQuoteZeileEingabe> zeilen, int? eingangsKapazitaet = null, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereBearbeiten, turnierInstanzId);
         var laender = await landRepository.AlleFindenMitVerbandAsync(ct);
         ValidationException.WerfenWennUngueltig(validator.Validieren(zeilen, laender, eingangsKapazitaet));
         var neueQuoten = zeilen.Select(z => new LandesQuote

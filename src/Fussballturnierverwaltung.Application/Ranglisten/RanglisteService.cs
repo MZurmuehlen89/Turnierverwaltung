@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Ranglisten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,7 @@ namespace Fussballturnierverwaltung.Application.Ranglisten;
 public class RanglisteService(
     IRanglisteRepository repository,
     RanglisteValidator validator,
+    IAktuellerBenutzer benutzer,
     ILogger<RanglisteService> logger)
 {
     public Task<IReadOnlyList<Rangliste>> AlleAbrufenAsync(CancellationToken ct = default)
@@ -40,6 +42,7 @@ public class RanglisteService(
 
     public async Task<Rangliste> ErstellenAsync(RanglisteErstellenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
 
         var rangliste = new Rangliste
@@ -62,6 +65,7 @@ public class RanglisteService(
 
     public async Task AktualisierenAsync(int id, RanglisteAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var rangliste = await repository.FindenNachIdMitEintraegenAsync(id, ct)
             ?? throw new InvalidOperationException($"Rangliste mit ID {id} nicht gefunden.");
 
@@ -137,6 +141,7 @@ public class RanglisteService(
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var rangliste = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Rangliste mit ID {id} nicht gefunden.");
         await repository.LoeschenAsync(rangliste, ct);

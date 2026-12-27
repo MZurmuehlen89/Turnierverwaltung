@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,7 @@ public class VerbandKurznameTests
         .Options);
 
     private VerbandService Service() =>
-        new(new VerbandRepository(_context), new VerbandValidator(), NullLogger<VerbandService>.Instance);
+        new(new VerbandRepository(_context), new VerbandValidator(), new HostBenutzer(), NullLogger<VerbandService>.Instance);
 
     [Fact]
     public async Task Erstellen_SchreibtKurznameGross()

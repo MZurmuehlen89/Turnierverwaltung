@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.ImportExport;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -34,12 +35,12 @@ public sealed class ImportExportAusgabeTests : IDisposable
         var mannschaftRepo = new MannschaftRepository(_ctx);
         return new MannschaftenCsvService(
             mannschaftRepo, new LandRepository(_ctx),
-            new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
-            new ImportValidator(), NullLogger<MannschaftenCsvService>.Instance);
+            new MannschaftService(mannschaftRepo, new MannschaftValidator(), new HostBenutzer(), NullLogger<MannschaftService>.Instance),
+            new ImportValidator(), new HostBenutzer(), NullLogger<MannschaftenCsvService>.Instance);
     }
 
     private TurnierExportService ExportService() =>
-        new(new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx), NullLogger<TurnierExportService>.Instance);
+        new(new SpielRepository(_ctx), new TurnierInstanzRepository(_ctx), new HostBenutzer(), NullLogger<TurnierExportService>.Instance);
 
     private static string Normal(string text) => text.Replace("\r\n", "\n");
 

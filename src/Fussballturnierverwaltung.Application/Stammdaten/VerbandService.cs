@@ -1,17 +1,19 @@
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Stammdaten;
 
-public class VerbandService(IVerbandRepository repository, VerbandValidator validator, ILogger<VerbandService> logger)
+public class VerbandService(IVerbandRepository repository, VerbandValidator validator, IAktuellerBenutzer benutzer, ILogger<VerbandService> logger)
 {
     public Task<IReadOnlyList<Verband>> AlleAbrufenAsync(CancellationToken ct = default)
         => repository.AlleFindenAsync(ct);
 
     public async Task<Verband> ErstellenAsync(VerbandErstellenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         var verband = new Verband
         {
@@ -28,6 +30,7 @@ public class VerbandService(IVerbandRepository repository, VerbandValidator vali
 
     public async Task AktualisierenAsync(int id, VerbandAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var verband = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Verband mit ID {id} nicht gefunden.");
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
@@ -45,6 +48,7 @@ public class VerbandService(IVerbandRepository repository, VerbandValidator vali
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var verband = await VerbandFindenAsync(id, ct);
         var sperre = await SperreAsync(verband, ct);
         if (sperre is not null) throw new InvalidOperationException(sperre);

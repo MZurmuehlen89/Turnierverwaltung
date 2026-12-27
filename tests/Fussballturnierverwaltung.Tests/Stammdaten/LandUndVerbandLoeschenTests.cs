@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -21,10 +22,10 @@ public class LandUndVerbandLoeschenTests
             .Options);
 
     private static VerbandService VerbandServiceFuer(TurnierverwaltungDbContext ctx) =>
-        new(new VerbandRepository(ctx), new VerbandValidator(), NullLogger<VerbandService>.Instance);
+        new(new VerbandRepository(ctx), new VerbandValidator(), new HostBenutzer(), NullLogger<VerbandService>.Instance);
 
     private static LandService LandServiceFuer(TurnierverwaltungDbContext ctx) =>
-        new(new LandRepository(ctx), new LandValidator(), NullLogger<LandService>.Instance);
+        new(new LandRepository(ctx), new LandValidator(), new HostBenutzer(), NullLogger<LandService>.Instance);
 
     // Verband 1 (UEFA) mit zwei Ländern und Quoten in einem Turnier und einer Vorlage; Verband 2 (OFC) ohne alles.
     // Deutschland hat zwei Mannschaften und zwei Kontingente im selben Turnier; Malta hat nichts.

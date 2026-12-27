@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -28,7 +29,7 @@ public class RanglisteServiceLoeschenTests
             new Verband { Id = 2, Name = "CAF", Kurzname = "CAF", RanglisteId = 2, VereinsRanglisteId = 2 });
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
-        var service = new RanglisteService(new RanglisteRepository(_context), new RanglisteValidator(), NullLogger<RanglisteService>.Instance);
+        var service = new RanglisteService(new RanglisteRepository(_context), new RanglisteValidator(), new HostBenutzer(), NullLogger<RanglisteService>.Instance);
 
         await service.LoeschenAsync(1);
 

@@ -1,11 +1,12 @@
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Stammdaten;
 
-public class LandService(ILandRepository repository, LandValidator validator, ILogger<LandService> logger)
+public class LandService(ILandRepository repository, LandValidator validator, IAktuellerBenutzer benutzer, ILogger<LandService> logger)
 {
     public Task<IReadOnlyList<Land>> AlleAbrufenAsync(CancellationToken ct = default)
         => repository.AlleFindenAsync(ct);
@@ -18,6 +19,7 @@ public class LandService(ILandRepository repository, LandValidator validator, IL
 
     public async Task<Land> ErstellenAsync(LandErstellenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         var land = new Land
         {
@@ -36,6 +38,7 @@ public class LandService(ILandRepository repository, LandValidator validator, IL
 
     public async Task AktualisierenAsync(int id, LandAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var land = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Land mit ID {id} nicht gefunden.");
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
@@ -55,6 +58,7 @@ public class LandService(ILandRepository repository, LandValidator validator, IL
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var land = await LandFindenAsync(id, ct);
         var sperre = await SperreAsync(land, ct);
         if (sperre is not null) throw new InvalidOperationException(sperre);

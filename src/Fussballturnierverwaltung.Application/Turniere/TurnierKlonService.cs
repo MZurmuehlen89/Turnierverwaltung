@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -15,12 +16,14 @@ namespace Fussballturnierverwaltung.Application.Turniere;
 /// werden ebenfalls nicht kopiert.</summary>
 public class TurnierKlonService(
     ITurnierInstanzRepository repository,
+    IAktuellerBenutzer benutzer,
     ILogger<TurnierKlonService> logger)
 {
     public async Task<TurnierInstanz> KlonenAsync(
         int quellId, string neuerName, string neueSaisonOderJahr, TurnierStatus zielStatus,
         CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereVerwalten);
         var quelle = await repository.FindenNachIdMitVollstaendigenDatenAsync(quellId, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {quellId} nicht gefunden.");
         if (zielStatus == TurnierStatus.Vorlage)

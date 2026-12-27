@@ -2,6 +2,7 @@ using System.Text;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
 using static Fussballturnierverwaltung.Application.ImportExport.CsvFormat;
@@ -19,6 +20,7 @@ public class MannschaftenCsvService(
     ILandRepository landRepository,
     MannschaftService mannschaftService,
     ImportValidator importValidator,
+    IAktuellerBenutzer benutzer,
     ILogger<MannschaftenCsvService> logger)
 {
     private const int STANDARD_RATING = 70;
@@ -31,6 +33,7 @@ public class MannschaftenCsvService(
     public async Task<ImportErgebnis> MannschaftenImportierenAsync(
         Stream quelle, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var datensaetze = await DatensaetzeLesenAsync(quelle, ct);
         var landLookup = await LandLookupLadenAsync(ct);
 
@@ -165,6 +168,7 @@ public class MannschaftenCsvService(
     public async Task<int> MannschaftenExportierenCsvAsync(
         Stream ziel, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var mannschaften = await mannschaftRepository.AlleFindenMitLandAsync(ct);
 
         var sb = new StringBuilder();

@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Spielplan;
 
+/// <summary>Übergangsregeln lesen und auflösen. Geschrieben wird von außen nur über
+/// <see cref="Turniere.TurnierInstanzService.RundenUndUebergaengeErsetzenAsync"/>, der das Recht dazu prüft (#659).</summary>
 public class UebergangsregelService(
     IUebergangsregelRepository repository,
     ITurnierRundeRepository rundeRepository,
@@ -33,7 +35,7 @@ public class UebergangsregelService(
     /// (ggf. aus mehreren Quellrunden) hinweg.</summary>
     public static int EingangAbleiten(IReadOnlyList<Uebergangsregel> eingehendeRegeln) => AusgangAbleiten(eingehendeRegeln);
 
-    public async Task<Uebergangsregel> ErstellenAsync(UebergangsregelEingabe eingabe, CancellationToken ct = default)
+    internal async Task<Uebergangsregel> ErstellenAsync(UebergangsregelEingabe eingabe, CancellationToken ct = default)
     {
         var quellRunde = await QuellRundeLadenAsync(eingabe.QuellRundeId, ct);
         var zielRunde = await ZielRundeLadenAsync(eingabe.ZielRundeId, ct);
@@ -48,7 +50,7 @@ public class UebergangsregelService(
         return regel;
     }
 
-    public async Task AktualisierenAsync(int id, UebergangsregelEingabe eingabe, CancellationToken ct = default)
+    internal async Task AktualisierenAsync(int id, UebergangsregelEingabe eingabe, CancellationToken ct = default)
     {
         var regel = await RegelLadenAsync(id, ct);
 
@@ -68,7 +70,7 @@ public class UebergangsregelService(
     /// <summary>Speichert einen gesamten Übergangsregel-Block (alle Zeilen einer Quellrunde → Zielrunde) in einem
     /// Zug: validiert zuerst den vollständigen beabsichtigten Endzustand, erst danach werden Schreibzugriffe
     /// ausgeführt — kein Halbzustand mehr bei einem Validierungsfehler in der Mitte eines Blocks (Issue #180).</summary>
-    public async Task<IReadOnlyList<Uebergangsregel>> BlockSpeichernAsync(
+    internal async Task<IReadOnlyList<Uebergangsregel>> BlockSpeichernAsync(
         int quellRundeId, int zielRundeId,
         IReadOnlyList<UebergangsregelZeileEingabe> zeilen,
         IReadOnlyList<int> zuLoeschendeIds,
@@ -142,7 +144,7 @@ public class UebergangsregelService(
     /// übergebenen <paramref name="runden"/> hinweg in einem Zug — fachlicher Nachfolger von
     /// <c>TurnierVorlageService.RundenSynchronisierenAsync</c>s Übergangsregel-Teil, jetzt auf echten
     /// <see cref="TurnierRunde"/>/<see cref="Uebergangsregel"/>-Entitäten statt Vorlagen-Pendants.</summary>
-    public async Task<IReadOnlyList<Uebergangsregel>> AlleErsetzenAsync(
+    internal async Task<IReadOnlyList<Uebergangsregel>> AlleErsetzenAsync(
         IReadOnlyList<TurnierRunde> runden,
         IReadOnlyList<UebergangsregelPositionsEingabe> neueRegeln,
         CancellationToken ct = default)
@@ -154,7 +156,7 @@ public class UebergangsregelService(
         return ergebnis;
     }
 
-    public async Task LoeschenAsync(int id, CancellationToken ct = default)
+    internal async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
         var regel = await RegelLadenAsync(id, ct);
         await repository.LoeschenAsync(regel, ct);

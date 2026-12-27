@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Ranglisten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,7 @@ public class RanglisteServiceEintraegeTests
             .Options);
 
     private RanglisteService Service() =>
-        new(new RanglisteRepository(_context), new RanglisteValidator(), NullLogger<RanglisteService>.Instance);
+        new(new RanglisteRepository(_context), new RanglisteValidator(), new HostBenutzer(), NullLogger<RanglisteService>.Instance);
 
     private static readonly DateOnly _datum = new(2025, 7, 1);
 

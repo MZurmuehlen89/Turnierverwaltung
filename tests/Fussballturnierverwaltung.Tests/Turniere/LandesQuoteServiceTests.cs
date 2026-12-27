@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -21,7 +22,7 @@ public class LandesQuoteServiceTests
 
     private static LandesQuoteService ServiceFuer(TurnierverwaltungDbContext ctx) =>
         new(new LandesQuoteRepository(ctx), new LandRepository(ctx), new LandesQuoteValidator(),
-            NullLogger<LandesQuoteService>.Instance);
+            new HostBenutzer(), NullLogger<LandesQuoteService>.Instance);
 
     private static void GrundSetupAnlegen(TurnierverwaltungDbContext ctx, out int turnierInstanzId, out int landId, out int zweitesLandId)
     {

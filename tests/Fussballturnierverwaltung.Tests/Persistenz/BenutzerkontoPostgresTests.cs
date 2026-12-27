@@ -127,7 +127,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct);
         await using var context = datenbank.NeuerContext();
 
-        var klon = await new TurnierKlonService(new TurnierInstanzRepository(context), NullLogger<TurnierKlonService>.Instance)
+        var klon = await new TurnierKlonService(new TurnierInstanzRepository(context), new HostBenutzer(), NullLogger<TurnierKlonService>.Instance)
             .KlonenAsync(turnier, "Klon", "2028", TurnierStatus.Geplant, Ct);
 
         (await context.Turnierzuordnungen.AnyAsync(z => z.TurnierInstanzId == klon.Id, Ct)).Should().BeFalse();

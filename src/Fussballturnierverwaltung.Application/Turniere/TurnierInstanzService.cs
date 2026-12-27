@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,7 @@ public class TurnierInstanzService(
     TurnierValidator validator,
     UebergangsregelService uebergangsregelService,
     KoRegelwerkPruefung koRegelwerkPruefung, // #624: Konfigurationspruefung K.-o.-Runde ↔ Regelwerk
+    IAktuellerBenutzer benutzer,
     ILogger<TurnierInstanzService> logger)
 #pragma warning restore S107
 {
@@ -30,6 +32,7 @@ public class TurnierInstanzService(
         TurnierInstanzErstellenEingabe instanzEingabe,
         CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereVerwalten);
         ValidationException.WerfenWennUngueltig(validator.BasisdatenValidieren(
             instanzEingabe.Name, instanzEingabe.SaisonOderJahr, instanzEingabe.ZielMannschaftsanzahl,
             instanzEingabe.Startdatum, instanzEingabe.Enddatum, instanzEingabe.Logo));
@@ -64,7 +67,7 @@ public class TurnierInstanzService(
     }
 
     /// <summary>Legt eine TurnierInstanz mit ihren Runden an. Validiert die Rundenübergänge.</summary>
-    public async Task<TurnierInstanz> ErstellenMitRundenAsync(
+    internal async Task<TurnierInstanz> ErstellenMitRundenAsync(
         TurnierInstanzErstellenEingabe instanzEingabe,
         IReadOnlyList<TurnierRundeEingabe> rundenEingaben,
         CancellationToken ct = default)
@@ -110,8 +113,10 @@ public class TurnierInstanzService(
 
     public async Task VollAktualisierenAsync(int id, TurnierInstanzVollAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
         var instanz = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+        VorlagenwechselVerlangen(instanz.Status, eingabe.Status);
         ValidationException.WerfenWennUngueltig(validator.BasisdatenValidieren(
             eingabe.Name, eingabe.SaisonOderJahr, eingabe.ZielMannschaftsanzahl,
             eingabe.Startdatum, eingabe.Enddatum, eingabe.Logo));
@@ -142,7 +147,7 @@ public class TurnierInstanzService(
         logger.LogInformation("TurnierInstanz '{Name}' (ID {Id}) aktualisiert.", instanz.Name, id);
     }
 
-    public async Task AktualisierenAsync(int id, TurnierAktualisierenEingabe eingabe, CancellationToken ct = default)
+    internal async Task AktualisierenAsync(int id, TurnierAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
         var instanz = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
@@ -152,7 +157,7 @@ public class TurnierInstanzService(
         logger.LogInformation("TurnierInstanz '{Name}' (ID {Id}) aktualisiert.", instanz.Name, id);
     }
 
-    public async Task RundeAktualisierenAsync(int rundeId, TurnierRundeAktualisierenEingabe eingabe, CancellationToken ct = default)
+    internal async Task RundeAktualisierenAsync(int rundeId, TurnierRundeAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
         var runde = await rundeRepository.FindenNachIdAsync(rundeId, ct)
             ?? throw new InvalidOperationException($"TurnierRunde mit ID {rundeId} nicht gefunden.");
@@ -164,7 +169,7 @@ public class TurnierInstanzService(
         logger.LogInformation("TurnierRunde '{Name}' (ID {Id}) aktualisiert.", runde.Name, rundeId);
     }
 
-    public async Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int id, IReadOnlyList<TurnierRundeEingabe> eingaben, CancellationToken ct = default)
+    internal async Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int id, IReadOnlyList<TurnierRundeEingabe> eingaben, CancellationToken ct = default)
     {
         ValidationException.WerfenWennUngueltig(validator.RundenValidieren(eingaben));
         await StandardRundenPruefenAsync(id, eingaben, ct);
@@ -186,6 +191,7 @@ public class TurnierInstanzService(
         IReadOnlyList<UebergangsregelPositionsEingabe> uebergangsregelEingaben,
         CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
         ValidationException.WerfenWennUngueltig(validator.RundenValidieren(rundenEingaben));
         await StandardRundenPruefenAsync(id, rundenEingaben, ct);
 
@@ -248,12 +254,22 @@ public class TurnierInstanzService(
 
     public async Task StatusAendernAsync(int id, TurnierStatus neuerStatus, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
         var instanz = await repository.FindenNachIdMitRundenAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+        VorlagenwechselVerlangen(instanz.Status, neuerStatus);
         ValidationException.WerfenWennUngueltig(validator.RegelwerkPflichtValidieren(instanz.Runden.ToList(), neuerStatus, instanz.StandardRegelwerkId));
         await VorlagenEindeutigkeitPruefenAsync(instanz.Name, instanz.Variante, neuerStatus, id, ct);
         instanz.Status = neuerStatus;
         await repository.AktualisierenAsync(instanz, ct);
+    }
+
+    /// <summary>Ein Turnier zur Vorlage machen oder umgekehrt ist technisch ein Statuswechsel, gehört aber zum Verwalten
+    /// der Vorlagen (#659).</summary>
+    private void VorlagenwechselVerlangen(TurnierStatus bisher, TurnierStatus neu)
+    {
+        if ((bisher == TurnierStatus.Vorlage) != (neu == TurnierStatus.Vorlage))
+            benutzer.Verlangen(Berechtigung.TurniereVerwalten);
     }
 
     private async Task VorlagenEindeutigkeitPruefenAsync(
@@ -267,6 +283,7 @@ public class TurnierInstanzService(
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.TurniereVerwalten);
         if (await repository.FindenNachIdAsync(id, ct) is null)
             throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
         await repository.LoeschenMitSpielen(id, ct);

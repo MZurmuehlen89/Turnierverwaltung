@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Microsoft.Extensions.Logging;
 
@@ -10,6 +11,7 @@ public class RegelwerkService(
     IRankingRegelSetRepository rankingRegelSetRepository,
     RegelwerkValidator validator,
     KoRegelwerkPruefung koRegelwerkPruefung, // #624
+    IAktuellerBenutzer benutzer,
     ILogger<RegelwerkService> logger)
 {
     public Task<IReadOnlyList<Regelwerk>> AlleAbrufenAsync(CancellationToken ct = default)
@@ -23,6 +25,7 @@ public class RegelwerkService(
 
     public async Task<Regelwerk> ErstellenAsync(RegelwerkErstellenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
 
         var regelwerk = new Regelwerk
@@ -57,6 +60,7 @@ public class RegelwerkService(
 
     public async Task AktualisierenAsync(int id, RegelwerkAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var regelwerk = await repository.FindenNachIdMitAllenRegelnAsync(id, ct)
             ?? throw new InvalidOperationException($"Regelwerk mit ID {id} nicht gefunden.");
 
@@ -93,6 +97,7 @@ public class RegelwerkService(
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var regelwerk = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"Regelwerk mit ID {id} nicht gefunden.");
         await repository.LoeschenAsync(regelwerk, ct);

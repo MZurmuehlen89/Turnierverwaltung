@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.ImportExport;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Stammdaten.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -32,8 +33,8 @@ public sealed class MannschaftenCsvTests : IDisposable
         var mannschaftRepo = new MannschaftRepository(_ctx);
         return new MannschaftenCsvService(
             mannschaftRepo, new LandRepository(_ctx),
-            new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance),
-            new ImportValidator(), NullLogger<MannschaftenCsvService>.Instance);
+            new MannschaftService(mannschaftRepo, new MannschaftValidator(), new HostBenutzer(), NullLogger<MannschaftService>.Instance),
+            new ImportValidator(), new HostBenutzer(), NullLogger<MannschaftenCsvService>.Instance);
     }
 
     private async Task<ImportErgebnis> Importieren()
@@ -228,7 +229,7 @@ public sealed class MannschaftenCsvTests : IDisposable
         team.Wappen = _wappen;
         _ctx.SaveChanges();
         var mannschaftRepo = new MannschaftRepository(_ctx);
-        var service = new MannschaftService(mannschaftRepo, new MannschaftValidator(), NullLogger<MannschaftService>.Instance);
+        var service = new MannschaftService(mannschaftRepo, new MannschaftValidator(), new HostBenutzer(), NullLogger<MannschaftService>.Instance);
 
         await service.AktualisierenAsync(team.Id, new MannschaftAktualisierenEingabe(
             "Testelf", "TE", team.LandId, 80, 78, 76, 75, 65, Wappen: null));
