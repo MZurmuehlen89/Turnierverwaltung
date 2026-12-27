@@ -7,6 +7,7 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Webzugang;
 using Fussballturnierverwaltung.Tests.Zufall;
@@ -48,12 +49,15 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddSingleton<Application.Einstellungen.IDatenbankEinrichtung, EinrichtungAttrappe>();
         dienste.AddSingleton<IWebServer>(_web.Server);
         dienste.AddSingleton(_web.Zugang);
+        dienste.AddSingleton<IServerAdresse>(Server);
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();
     }
 
     public DialogAttrappe Dialog { get; } = new();
+
+    public ServerAdresseAttrappe Server { get; } = new();
 
     public WebServerAttrappe WebServer => _web.Server;
 

@@ -19,6 +19,7 @@ using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.WinUi.Dialoge;
+using Fussballturnierverwaltung.WinUi.Helpers;
 using Fussballturnierverwaltung.WinUi.Navigation;
 using Fussballturnierverwaltung.WinUi.ViewModels;
 using Fussballturnierverwaltung.WinUi.Views;
@@ -55,6 +56,7 @@ public static class DienstRegistrierung
         // disposed und ein Scoped-Service die Auswahl beim Menüwechsel sofort verlieren würde.
         services.AddSingleton<AusgewaehlteTurnierInstanzService>();
         services.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
+        services.AddSingleton<IServerAdresse, WebServerAdresse>();
         services.AddSingleton(zufallsquelle);
         services.AddSingleton<IThemeSpeicher, EinstellungenThemeSpeicher>();
         services.AddSingleton<ThemeService>();

@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.JSInterop;
 
@@ -21,7 +22,7 @@ public static class SitzungsDienste
     [
         typeof(INavigationService), typeof(IDialogService), typeof(WebDialogService),
         typeof(AusgewaehlteTurnierInstanzService), typeof(ThemeService), typeof(IThemeSpeicher), typeof(MainViewModel),
-        typeof(IAktuellerBenutzer), typeof(SitzungsBenutzer),
+        typeof(IAktuellerBenutzer), typeof(SitzungsBenutzer), typeof(IServerAdresse),
     ];
 
     public static IServiceCollection AddSitzungsdienste(this IServiceCollection services)
@@ -42,6 +43,8 @@ public static class SitzungsDienste
         Sitzungsdienst(services, _ => new SitzungsBenutzer());
         Sitzungsdienst<IAktuellerBenutzer>(services, sp => sp.GetRequiredService<SitzungsBenutzer>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
+        // NavigationManager gibt es nur im Circuit-Scope, die Seiten liegen in eigenen Scopes (#658)
+        Sitzungsdienst<IServerAdresse>(services, sp => new BrowserAdresse(sp.GetRequiredService<NavigationManager>()));
         Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));
         Sitzungsdienst<IThemeSpeicher>(services, sp => sp.GetRequiredService<BrowserThemeSpeicher>());
         Sitzungsdienst(services, sp => ActivatorUtilities.CreateInstance<ThemeService>(sp));

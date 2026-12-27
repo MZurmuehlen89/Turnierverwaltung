@@ -7,6 +7,7 @@ using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Web;
 using Fussballturnierverwaltung.Web.Sitzung;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,7 @@ internal sealed class WebUmgebung : IAsyncDisposable
         // In Blazor Server je Circuit vorhanden
         dienste.AddScoped<JsAttrappe>();
         dienste.AddScoped<IJSRuntime>(sp => sp.GetRequiredService<JsAttrappe>());
+        dienste.AddScoped<NavigationManager, NavigationAttrappe>();
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
@@ -96,6 +98,11 @@ internal static class WebUmgebungErweiterungen
         await navigation.NavigiereZuAsync<SondenSeite>();
         return (SondenSeite)navigation.AktuellesViewModel!;
     }
+}
+
+internal sealed class NavigationAttrappe : NavigationManager
+{
+    public NavigationAttrappe() => Initialize("http://localhost/", "http://localhost/");
 }
 
 /// <summary>Zeichnet JS-Aufrufe auf, statt sie auszuführen.</summary>

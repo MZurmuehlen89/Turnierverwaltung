@@ -17,6 +17,9 @@ public partial class NavigationsEintrag : ObservableObject
     /// Eintrag zur offenen Seite gehört, auch wenn die Seite aus dem Code geöffnet wurde.</summary>
     public required Type ZielTyp { get; init; }
 
+    /// <summary>Nur im Menü des Administrators (#658 K9).</summary>
+    public bool NurAdministrator { get; init; }
+
     /// <summary>Gehört die offene Seite zu diesem Eintrag? Genau ein Eintrag zugleich (#269 K9).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
@@ -26,11 +29,13 @@ public partial class NavigationsEintrag : ObservableObject
     public string Status => IstAktiv ? "Aktiv" : string.Empty;
 
     /// <summary>Eintrag, der die Seite <typeparamref name="TViewModel"/> über den <see cref="INavigationService"/> öffnet.</summary>
-    public static NavigationsEintrag Erstellen<TViewModel>(INavigationService navigation, string titel, string ziel)
+    public static NavigationsEintrag Erstellen<TViewModel>(
+        INavigationService navigation, string titel, string ziel, bool nurAdministrator = false)
         where TViewModel : ViewModelBase
         => new()
         {
             Titel = titel,
+            NurAdministrator = nurAdministrator,
             AutomationId = $"Navigation.{ziel}",
             ZielTyp = typeof(TViewModel),
             Befehl = new AsyncRelayCommand(() => navigation.NavigiereZuAsync<TViewModel>()),

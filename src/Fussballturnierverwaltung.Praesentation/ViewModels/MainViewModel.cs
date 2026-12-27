@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -60,7 +61,8 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<NavigationsGruppe> NavigationsGruppen { get; } = [];
 
-    public MainViewModel(INavigationService navigation, ThemeService themeService, INavigationsMenue menue)
+    public MainViewModel(INavigationService navigation, ThemeService themeService, INavigationsMenue menue,
+        IAktuellerBenutzer benutzer)
     {
         _navigation = navigation;
         _themeService = themeService;
@@ -68,9 +70,17 @@ public partial class MainViewModel : ObservableObject
 
         _navigation.AktuellesViewModelGeaendert += (_, _) => AufAktuellesViewModelGeaendert();
 
-        foreach (var gruppe in menue.Erstellen(navigation))
+        foreach (var gruppe in Sichtbare(menue.Erstellen(navigation), benutzer.Aktuell.IstAdministrator))
             NavigationsGruppen.Add(gruppe);
     }
+
+    /// <summary>Helfern fehlen die Einträge, die nur der Administrator sieht (#658 K9); eine leere Gruppe entfällt.</summary>
+    private static IEnumerable<NavigationsGruppe> Sichtbare(IEnumerable<NavigationsGruppe> gruppen, bool administrator) =>
+        gruppen.Select(g => new NavigationsGruppe
+        {
+            Titel = g.Titel,
+            Eintraege = [.. g.Eintraege.Where(e => administrator || !e.NurAdministrator)],
+        }).Where(g => g.Eintraege.Count > 0);
 
     private void AufAktuellesViewModelGeaendert()
     {

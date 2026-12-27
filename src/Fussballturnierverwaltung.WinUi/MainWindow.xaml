@@ -51,6 +51,9 @@
             <DataTemplate x:Key="WebZugangTemplate" x:DataType="vm:WebZugangViewModel">
                 <views:WebZugangPage />
             </DataTemplate>
+            <DataTemplate x:Key="HelferZugaengeTemplate" x:DataType="vm:HelferZugaengeViewModel">
+                <views:HelferZugaengePage />
+            </DataTemplate>
             <local:ViewModelTemplateSelector x:Key="ViewLocator"
                                               xmlns:local="using:Fussballturnierverwaltung.WinUi"
                                               PlatzhalterTemplate="{StaticResource PlatzhalterTemplate}"
@@ -63,7 +66,8 @@
                                               EinzelspielSimulationsTemplate="{StaticResource EinzelspielSimulationsTemplate}"
                                               ImportExportTemplate="{StaticResource ImportExportTemplate}"
                                               DatenbankwartungTemplate="{StaticResource DatenbankwartungTemplate}"
-                                              WebZugangTemplate="{StaticResource WebZugangTemplate}" />
+                                              WebZugangTemplate="{StaticResource WebZugangTemplate}"
+                                              HelferZugaengeTemplate="{StaticResource HelferZugaengeTemplate}" />
         </Grid.Resources>
 
         <Grid.RowDefinitions>
