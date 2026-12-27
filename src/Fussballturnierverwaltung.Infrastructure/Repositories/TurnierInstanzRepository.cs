@@ -33,6 +33,17 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .OrderByDescending(ti => ti.SaisonOderJahr)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<TurnierInstanz>> VorlagenMitUebergaengenAsync(CancellationToken ct = default)
+        => await Context.TurnierInstanzen.IgnoreQueryFilters().AsNoTracking()
+            .Where(ti => ti.Status == TurnierStatus.Vorlage)
+            .Include(ti => ti.Runden.OrderBy(r => r.Reihenfolge))
+                .ThenInclude(r => r.Uebergangsregeln)
+            .OrderByDescending(ti => ti.SaisonOderJahr)
+            .ThenBy(ti => ti.Name)
+            .ThenBy(ti => ti.Id)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+
     /// <summary>Issue #294: vollständiger Objektgraph für <see cref="Application.Turniere.TurnierKlonService"/>
     /// — Runden inkl. ausgehender Übergangsregeln sowie Verbands-/Landesquoten (nie Spiele/Auslosungen/SimulationsLaeufe).</summary>
     public async Task<TurnierInstanz?> FindenNachIdMitVollstaendigenDatenAsync(int id, CancellationToken ct = default)

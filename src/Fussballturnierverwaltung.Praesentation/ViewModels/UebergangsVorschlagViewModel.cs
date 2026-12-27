@@ -51,14 +51,14 @@ public partial class UebergangsVorschlagViewModel : ObservableObject
 
     /// <summary>Lädt die Vorlagen als Muster für den Abgleich (Quelle A) beim ersten Mal und merkt sie; die eigene
     /// Instanz zählt nicht als Vorlage ihrer selbst. Ein Ladefehler lässt nur die Rechenregel übrig.</summary>
-    public async Task VorlagenLadenAsync(UebergangsVorlagenQuelle quelle, int eigeneInstanzId, ILogger logger)
+    public async Task VorlagenLadenAsync(TurnierInstanzService service, int eigeneInstanzId, ILogger logger)
     {
         try
         {
             if (_geladeneVorlagen is null)
             {
                 using var vorgang = logger.Vorgang("Vorlagen für den Übergangsvorschlag laden");
-                _geladeneVorlagen = await quelle.LadenAsync();
+                _geladeneVorlagen = await service.VorlagenMusterAbrufenAsync();
             }
         }
         catch (Exception ex)

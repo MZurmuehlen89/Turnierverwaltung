@@ -184,7 +184,7 @@ internal static class Dienstaufrufe
         [
             "RundenPruefenAsync", "RundePruefenAsync", "StandardPruefenAsync", "RegelwerkAenderungPruefenAsync", "SimulationPruefenAsync"
         ],
-        [typeof(TurnierInstanzService)] = ["AlleAbrufenAsync", "FindenNachIdMitRundenAsync"],
+        [typeof(TurnierInstanzService)] = ["AlleAbrufenAsync", "FindenNachIdMitRundenAsync", "VorlagenMusterAbrufenAsync"],
         [typeof(TurnierFortschrittService)] = ["FortschrittAbrufenAsync"],
         [typeof(TurnierausgangService)] = ["ErmittelnAsync"],
         [typeof(LandesQuoteService)] = ["AlleNachTurnierInstanzIdAsync"],

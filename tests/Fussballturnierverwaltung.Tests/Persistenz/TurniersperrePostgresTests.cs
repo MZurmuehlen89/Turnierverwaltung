@@ -24,6 +24,10 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     private const int EIGENES = 1, FREMDES = 2, FUER_DEN_HELFER = 3, FUER_DEN_ADMINISTRATOR = 4;
     private const int KONTO = 1;
 
+    /// <summary>Das fremde Turnier darf sie ansehen: Sonst fände schon die Abfrage nichts, und das Netz käme nicht zum Zug.</summary>
+    private static readonly Benutzer _turnierleitung =
+        ZugangsUmgebung.Mitglied((EIGENES, Benutzergruppe.Turnierleitung), (FREMDES, Benutzergruppe.Zuschauer));
+
     private WebUmgebung _umgebung = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -58,6 +62,10 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
         ["Eigenes Turnier zur Vorlage machen"] = async c => (await c.TurnierInstanzen.SingleAsync(t => t.Id == EIGENES, Ct)).Status = TurnierStatus.Vorlage,
         ["Fremdes Turnier umbenennen"] = async c => (await c.TurnierInstanzen.SingleAsync(t => t.Id == FREMDES, Ct)).Name = "Geändert",
         ["Fremdes Spiel ändern"] = async c => (await SpielAsync(c, FREMDES)).Spielnummer = 99,
+        ["Spiel eines unsichtbaren Turniers ändern"] = async c =>
+            (await c.Spiele.IgnoreQueryFilters().FirstAsync(s => s.TurnierInstanzId == FUER_DEN_HELFER, Ct)).Spielnummer = 99,
+        ["Eigenes Spiel in eine unsichtbare Runde stellen"] = async c =>
+            (await SpielAsync(c, EIGENES)).TurnierRundeId = RechteUmgebung.Gruppenphase(FUER_DEN_HELFER),
         ["Fremdes Spiel ins eigene Turnier holen"] = async c => (await SpielAsync(c, FREMDES)).TurnierInstanzId = EIGENES,
         ["Eigenes Spiel in die fremde Runde stellen"] = async c => (await SpielAsync(c, EIGENES)).TurnierRundeId = RechteUmgebung.Gruppenphase(FREMDES),
         ["Ergebnis zu einem fremden Spiel, das nicht geladen ist"] = async c =>
@@ -72,7 +80,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     [MemberData(nameof(DerTurnierleitungVerboten))]
     public async Task Speichern_WeistAb_WasDieTurnierleitungNichtDarf(string aenderung)
     {
-        await using var sitzung = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, EIGENES));
+        await using var sitzung = _umgebung.SitzungOeffnen(_turnierleitung);
         var context = Context(sitzung);
         await _derTurnierleitungVerboten[aenderung](context);
 
@@ -102,7 +110,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     [Fact]
     public async Task MassenaenderungOhneAngabeDesTurniers_IstGesperrt()
     {
-        await using var sitzung = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, EIGENES));
+        await using var sitzung = _umgebung.SitzungOeffnen(_turnierleitung);
         var context = Context(sitzung);
         int vorher = await context.Spiele.CountAsync(Ct);
 
@@ -117,7 +125,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     [Fact]
     public async Task RundeLoeschen_ImFremdenTurnier_ScheitertAuchAmRepository()
     {
-        await using var sitzung = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, EIGENES));
+        await using var sitzung = _umgebung.SitzungOeffnen(_turnierleitung);
         var repository = sitzung.ServiceProvider.GetRequiredService<ISpielRepository>();
         int fremdeRunde = RechteUmgebung.Gruppenphase(FREMDES);
 
@@ -132,7 +140,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     [Fact]
     public async Task Turnierleitung_FuehrtIhrTurnierDurch()
     {
-        await using var sitzung = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, EIGENES));
+        await using var sitzung = _umgebung.SitzungOeffnen(_turnierleitung);
         var dienste = sitzung.ServiceProvider;
         var auslosungen = dienste.GetRequiredService<AuslosungService>();
         var spielplan = dienste.GetRequiredService<PlatzhalterKaskadeService>();
@@ -181,7 +189,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
     [Fact]
     public async Task Turnierleitung_OrdnetHelferZu_UndDerAppAdministratorSchreibtUeberall()
     {
-        await using (var sitzung = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, EIGENES)))
+        await using (var sitzung = _umgebung.SitzungOeffnen(_turnierleitung))
         {
             var zuordnung = sitzung.ServiceProvider.GetRequiredService<TurnierzuordnungService>();
             await zuordnung.ZuordnenAsync([KONTO], [EIGENES], Benutzergruppe.Turnierhelfer, Ct);

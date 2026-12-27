@@ -1,3 +1,5 @@
+using System.Reflection;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
@@ -8,13 +10,19 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Fussballturnierverwaltung.Infrastructure.Persistenz;
 
 public class TurnierverwaltungDbContext : DbContext
 {
-    public TurnierverwaltungDbContext(DbContextOptions<TurnierverwaltungDbContext> options)
-        : base(options) { }
+    private const string TURNIER_ID = nameof(TurnierRunde.TurnierInstanzId);
+
+    private readonly IAktuellerBenutzer? _benutzer;
+
+    /// <param name="benutzer">Wessen Turniere der Kontext zeigt (#659). Ohne ihn (Entwurfszeit, Werkzeuge, Tests) alle.</param>
+    public TurnierverwaltungDbContext(DbContextOptions<TurnierverwaltungDbContext> options, IAktuellerBenutzer? benutzer = null)
+        : base(options) => _benutzer = benutzer;
 
     /// <summary>Das Turnier, in dem ein Repository gerade per <c>ExecuteDelete</c> löscht. Ohne diese Angabe weist
     /// <see cref="Turniersperre"/> den Befehl ab (#659).</summary>
@@ -87,5 +95,31 @@ public class TurnierverwaltungDbContext : DbContext
     {
         modelBuilder.HasCollation(SORTIERUNG, locale: "de-DE", provider: "icu", deterministic: true);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TurnierverwaltungDbContext).Assembly);
+        SichtbarkeitEinrichten(modelBuilder);
     }
+
+    // ── Sichtbarkeit (#659) ───────────────────────────────────────────────
+
+    // EF liest beide Eigenschaften bei jeder Abfrage neu: Ein Turnier, das während der Sitzung dazukommt, ist ohne Neuladen da.
+    private bool AlleTurniereSichtbar => _benutzer is null || _benutzer.Aktuell.Art != BenutzerArt.Helfer;
+
+    private List<int> SichtbareTurniere => _benutzer is null ? [] : [.. _benutzer.Aktuell.Turniere.Sichtbare];
+
+    /// <summary>Ein Turnier, das der Benutzer nicht sehen darf, gilt für jede Abfrage als nicht vorhanden. Der Filter steht an
+    /// allem, was die Turnier-Id selbst trägt, und kommt deshalb ohne Verknüpfung aus. Was darunter hängt (Ergebnisse, Töpfe,
+    /// Übergangsregeln), ist nur über seinen unsichtbaren Elternsatz zu finden.</summary>
+    private void SichtbarkeitEinrichten(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TurnierInstanz>().HasQueryFilter(t => AlleTurniereSichtbar || SichtbareTurniere.Contains(t.Id));
+        var filtern = GetType().GetMethod(nameof(NachTurnierFiltern), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        foreach (var typ in modelBuilder.Model.GetEntityTypes().Where(t => t.FindProperty(TURNIER_ID) is not null).Select(t => t.ClrType).ToList())
+            filtern.MakeGenericMethod(typ).Invoke(this, [modelBuilder]);
+    }
+
+    private void NachTurnierFiltern<T>(ModelBuilder modelBuilder) where T : class =>
+        modelBuilder.Entity<T>().HasQueryFilter(e => AlleTurniereSichtbar || SichtbareTurniere.Contains(EF.Property<int>(e, TURNIER_ID)));
+
+    // EF warnt, dass Kinder ohne eigenen Filter mit ihrem unsichtbaren Elternsatz verschwinden: genau das ist gewollt.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.ConfigureWarnings(w =>
+        w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
 }

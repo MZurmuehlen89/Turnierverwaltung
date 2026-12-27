@@ -31,6 +31,10 @@ public class TurnierInstanz : BasisEntitaet
     /// Ergebnissen berechnet. Wird in Klone kopiert.</summary>
     public bool DynamischeTeamstaerkeAktiv { get; set; }
 
+    /// <summary>#659: Schalter „Für alle Zuschauer sichtbar“ – jeder angemeldete Benutzer darf das Turnier ansehen, auch ohne
+    /// Zuordnung. Standard aus; wird nicht in Klone kopiert und gilt nie für Vorlagen.</summary>
+    public bool FuerAlleSichtbar { get; set; }
+
     public int? StandardRegelwerkId { get; set; }
     public Regelwerk? StandardRegelwerk { get; set; }
 

@@ -63,7 +63,6 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// <summary>Vorschläge für eingehende Übergangsregeln (#167).</summary>
     public UebergangsVorschlagViewModel Vorschlag { get; }
 
-    private readonly UebergangsVorlagenQuelle _vorlagenQuelle;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HatInstanz))]
@@ -225,7 +224,6 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         Formular = formular;
         Formular.Geaendert += AenderungMerken;
         _uebergaenge.Geaendert += UebergaengeVeraendert;
-        _vorlagenQuelle = new UebergangsVorlagenQuelle(service, uebergangsregelService);
         Vorschlag = new UebergangsVorschlagViewModel(this); // vor dem Editor: dessen Kopf liest den neuen Stand
         UebergangsregelEditor = new UebergangsregelEditorViewModel(this);
         _ribbonGruppen =
@@ -276,7 +274,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             Formular.StandardRegelwerk = Formular.Regelwerke.FirstOrDefault(r => r.Id == instanz.StandardRegelwerkId);
             var mitRunden = await _service.FindenNachIdMitRundenAsync(instanz.Id);
             var alleRegeln = await _uebergangsregelService.AlleNachTurnierInstanzIdAsync(instanz.Id);
-            await Vorschlag.VorlagenLadenAsync(_vorlagenQuelle, instanz.Id, _logger);
+            await Vorschlag.VorlagenLadenAsync(_service, instanz.Id, _logger);
             if (_ladevorgangLaufendFuer != meineId) return;
 
             var zeileNachId = RundenUebernehmen(mitRunden?.Runden ?? []);

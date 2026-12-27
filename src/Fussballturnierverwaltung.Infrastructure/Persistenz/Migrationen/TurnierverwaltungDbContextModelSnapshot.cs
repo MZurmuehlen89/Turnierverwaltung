@@ -1075,6 +1075,11 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<DateOnly?>("Enddatum")
                         .HasColumnType("date");
 
+                    b.Property<bool>("FuerAlleSichtbar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("Kategorie")
                         .HasColumnType("integer");
 

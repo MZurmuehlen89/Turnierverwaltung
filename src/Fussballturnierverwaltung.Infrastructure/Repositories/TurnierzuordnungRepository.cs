@@ -27,7 +27,10 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
     public async Task<Turnierzugang> ZugangAsync(int benutzerId, CancellationToken ct = default)
         => new(await Context.Turnierzuordnungen
             .Where(z => z.BenutzerkontoId == benutzerId && z.TurnierInstanz.Status != TurnierStatus.Vorlage)
-            .ToDictionaryAsync(z => z.TurnierInstanzId, z => z.Gruppe, ct), []);
+            .ToDictionaryAsync(z => z.TurnierInstanzId, z => z.Gruppe, ct),
+            await Context.TurnierInstanzen
+                .Where(t => t.FuerAlleSichtbar && t.Status != TurnierStatus.Vorlage)
+                .Select(t => t.Id).ToListAsync(ct));
 
     public async Task<IReadOnlyList<WaehlbarerBenutzer>> WaehlbareBenutzerAsync(int turnierId, CancellationToken ct = default)
         => await Context.Benutzerkonten

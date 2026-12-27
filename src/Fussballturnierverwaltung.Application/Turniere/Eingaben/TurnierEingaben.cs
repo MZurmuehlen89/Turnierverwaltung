@@ -21,7 +21,8 @@ public record TurnierInstanzVollAktualisierenEingabe(
     IReadOnlyList<int>? TitelverteidigerIds = null,
     string Variante = "",
     IReadOnlyList<int>? GastgeberIds = null,
-    bool DynamischeTeamstaerkeAktiv = false);
+    bool DynamischeTeamstaerkeAktiv = false,
+    bool FuerAlleSichtbar = false);
 
 public record TurnierInstanzErstellenEingabe(
     string Name,
@@ -40,7 +41,8 @@ public record TurnierInstanzErstellenEingabe(
     IReadOnlyList<int>? TitelverteidigerIds = null,
     string Variante = "",
     IReadOnlyList<int>? GastgeberIds = null,
-    bool DynamischeTeamstaerkeAktiv = false);
+    bool DynamischeTeamstaerkeAktiv = false,
+    bool FuerAlleSichtbar = false);
 
 public record TurnierAktualisierenEingabe(
     string Name,

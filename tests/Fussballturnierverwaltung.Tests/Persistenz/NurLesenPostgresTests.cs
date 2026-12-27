@@ -12,6 +12,7 @@ using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Spielplan;
 using Fussballturnierverwaltung.Tests.Web;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,7 @@ namespace Fussballturnierverwaltung.Tests.Persistenz;
 /// <summary>#658 K8 mit den Registrierungen der App gegen PostgreSQL: Ein Helfer sieht alles und ändert nichts.</summary>
 public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassFixture<PostgresDatenbank>, IAsyncLifetime
 {
-    private static readonly Benutzer _helfer = Benutzer.Helfer(1, "Feld 1 – Anna");
+    private static readonly Benutzer _helfer = ZugangsUmgebung.Mitglied(Benutzergruppe.Zuschauer, 1);
 
     private readonly WarnungsSammler _warnungen = new();
     private WebUmgebung _umgebung = null!;
@@ -97,12 +98,14 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
     // ── Lesen ──────────────────────────────────────
 
     /// <summary>Jede Seite des Menüs, mit allen Reitern: Keine meldet einen Fehler, und keine versucht zu schreiben.</summary>
-    [Fact]
-    public Task Helfer_OeffnetJedeSeiteOhneFehlerUndOhneSchreibversuch() => WieImCircuitAsync(async () =>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(99)] // zuletzt ausgewählt, aber nicht (mehr) sichtbar
+    public Task Helfer_OeffnetJedeSeiteOhneFehlerUndOhneSchreibversuch(int ausgewaehlt) => WieImCircuitAsync(async () =>
     {
         await using var sitzung = _umgebung.SitzungOeffnen(_helfer);
         var dienste = sitzung.ServiceProvider;
-        dienste.GetRequiredService<AusgewaehlteTurnierInstanzService>().TurnierInstanzId = 1;
+        dienste.GetRequiredService<AusgewaehlteTurnierInstanzService>().TurnierInstanzId = ausgewaehlt;
         var navigation = dienste.GetRequiredService<INavigationService>();
         var eintraege = dienste.GetRequiredService<MainViewModel>().NavigationsGruppen.SelectMany(g => g.Eintraege).ToList();
         eintraege.Should().HaveCountGreaterThan(5);

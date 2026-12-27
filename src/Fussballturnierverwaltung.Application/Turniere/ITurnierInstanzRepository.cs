@@ -9,6 +9,9 @@ public interface ITurnierInstanzRepository : IRepository<TurnierInstanz>
     Task<IReadOnlyList<TurnierInstanz>> AlleFindenMitVorlageAsync(CancellationToken ct = default);
     Task<TurnierInstanz?> FindenNachIdMitRundenAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyList<TurnierInstanz>> AlleNachStatusFindenAsync(TurnierStatus status, CancellationToken ct = default);
+    /// <summary>Alle Vorlagen mit Runden und Übergangsregeln, unverfolgt und auch dann, wenn der Benutzer Vorlagen sonst nicht
+    /// sieht (#659).</summary>
+    Task<IReadOnlyList<TurnierInstanz>> VorlagenMitUebergaengenAsync(CancellationToken ct = default);
     Task<IReadOnlyList<TurnierRunde>> RundenErsetzenAsync(int instanzId, IReadOnlyList<TurnierRunde> neueRunden, CancellationToken ct = default);
     Task<IReadOnlyList<int>> GastgeberIdsAsync(int instanzId, CancellationToken ct = default);
     Task GastgeberErsetzenAsync(int instanzId, IReadOnlyCollection<int> mannschaftIds, CancellationToken ct = default);

@@ -27,6 +27,13 @@ public class TurnierInstanzService(
     public Task<TurnierInstanz?> FindenNachIdMitRundenAsync(int id, CancellationToken ct = default)
         => repository.FindenNachIdMitRundenAsync(id, ct);
 
+    /// <summary>Alle Turniervorlagen als Muster für die Vorschläge zu Rundenübergängen (#167, Quelle A). Auch für die
+    /// Turnierleitung, die von den Vorlagen sonst nichts sieht (#659); wer keine Runden bearbeiten darf, bekommt keine.</summary>
+    public async Task<IReadOnlyList<VorlagenMuster>> VorlagenMusterAbrufenAsync(CancellationToken ct = default) =>
+        benutzer.Aktuell.DarfIrgendwo(Berechtigung.TurniereBearbeiten)
+            ? [.. (await repository.VorlagenMitUebergaengenAsync(ct)).Select(v => VorlagenMuster.Aus(v, v.Runden.SelectMany(r => r.Uebergangsregeln)))]
+            : [];
+
     /// <summary>Legt eine TurnierInstanz ohne Runden an (Runden werden später im Runden-Editor gepflegt).</summary>
     public async Task<TurnierInstanz> ErstellenAsync(
         TurnierInstanzErstellenEingabe instanzEingabe,
@@ -54,7 +61,8 @@ public class TurnierInstanzService(
             LandId                = instanzEingabe.LandId,
             MannschaftsartFilter  = instanzEingabe.MannschaftsartFilter,
             StandardRegelwerkId   = instanzEingabe.StandardRegelwerkId,
-            DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv
+            DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv,
+            FuerAlleSichtbar      = instanzEingabe.FuerAlleSichtbar
         };
         foreach (var gastgeberId in (instanzEingabe.GastgeberIds ?? []).Distinct())
             instanz.Gastgeber.Add(new TurnierGastgeber { MannschaftId = gastgeberId });
@@ -95,7 +103,8 @@ public class TurnierInstanzService(
             LandId                = instanzEingabe.LandId,
             MannschaftsartFilter  = instanzEingabe.MannschaftsartFilter,
             StandardRegelwerkId   = instanzEingabe.StandardRegelwerkId,
-            DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv
+            DynamischeTeamstaerkeAktiv = instanzEingabe.DynamischeTeamstaerkeAktiv,
+            FuerAlleSichtbar      = instanzEingabe.FuerAlleSichtbar
         };
         foreach (var gastgeberId in (instanzEingabe.GastgeberIds ?? []).Distinct())
             instanz.Gastgeber.Add(new TurnierGastgeber { MannschaftId = gastgeberId });
@@ -139,6 +148,7 @@ public class TurnierInstanzService(
         instanz.MannschaftsartFilter = eingabe.MannschaftsartFilter;
         instanz.StandardRegelwerkId  = eingabe.StandardRegelwerkId;
         instanz.DynamischeTeamstaerkeAktiv = eingabe.DynamischeTeamstaerkeAktiv;
+        instanz.FuerAlleSichtbar     = eingabe.FuerAlleSichtbar;
         await repository.AktualisierenAsync(instanz, ct);
         if (eingabe.GastgeberIds is not null)
             await repository.GastgeberErsetzenAsync(id, eingabe.GastgeberIds, ct);
