@@ -58,13 +58,10 @@ public class NavigationServiceTests
         public ICommand? LoeschenBefehl => null;
     }
 
-    private sealed class BefehlsSeite(Task arbeit) : ViewModelBase, IRibbonAware
+    private sealed class BefehlsSeite(Task arbeit) : ViewModelBase
     {
-        public string RibbonTabTitel => "Import";
-        public ICommand? NeuBefehl { get; } = new AsyncRelayCommand(() => arbeit);
-        public ICommand? SpeichernBefehl => null;
-        public ICommand? AbbrechenBefehl => null;
-        public ICommand? LoeschenBefehl => null;
+        public AsyncRelayCommand Import { get; } = new(() => arbeit);
+        protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff => [Import];
     }
 
     private sealed class RueckfrageSeite(bool bleiben) : ViewModelBase, IVerlassenBestaetigen
@@ -225,7 +222,7 @@ public class NavigationServiceTests
         var ende = new TaskCompletionSource();
         var seite = new BefehlsSeite(ende.Task);
         var (service, _) = await MitOffenerSeiteAsync(seite);
-        var import = ((IAsyncRelayCommand)seite.NeuBefehl!).ExecuteAsync(null);
+        var import = seite.Import.ExecuteAsync(null);
 
         var wechsel = service.NavigiereZuAsync<ZielSeite>();
 

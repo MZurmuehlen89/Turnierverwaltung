@@ -52,6 +52,9 @@ public partial class LaenderUndVerbaendeViewModel : ViewModelBase, IRibbonAware,
         VerbandEditor.NeuLadenUeber(LadenAsync);
     }
 
+    protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff =>
+        [LandEditor.SpeichernCommand, LandEditor.LoeschenCommand, VerbandEditor.SpeichernCommand, VerbandEditor.LoeschenCommand];
+
     public override async Task AktivierenAsync() => await LadenAsync();
 
     private async Task LadenAsync()

@@ -156,6 +156,10 @@ public partial class DatenbankwartungViewModel : ViewModelBase, IRibbonAware, IH
         };
     }
 
+    // Ohne „Sichern“: pg_dump läuft als eigener Prozess weiter, der Seitenwechsel braucht nicht darauf zu warten
+    protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff =>
+        [PruefenBefehl, Sicherung.WiederherstellenBefehl];
+
     public override async Task AktivierenAsync()
     {
         Sicherung.Laden();

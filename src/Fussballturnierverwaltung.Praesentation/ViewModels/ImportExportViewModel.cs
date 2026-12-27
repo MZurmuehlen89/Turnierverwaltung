@@ -92,9 +92,8 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
             Instanzen.Add(i);
     }
 
-    // Zwei der Exporte stehen nicht in der Befehlsleiste, sondern auf der Seite
-    public override Task LaufendeArbeitAbwartenAsync() =>
-        BefehleAbwartenAsync([_neuBefehl, _speichernBefehl, SpielplanExportierenBefehl, TurnierJsonExportierenBefehl]);
+    protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff =>
+        [_neuBefehl, _speichernBefehl, SpielplanExportierenBefehl, TurnierJsonExportierenBefehl];
 
     // ── Property-Reaktionen ───────────────────────────────────────────────────
 
