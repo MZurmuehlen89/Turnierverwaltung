@@ -11,6 +11,7 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
@@ -53,6 +54,7 @@ public static class DienstRegistrierung
         // "Turnierdurchführung" — zwingend Singleton, da NavigationService bei jeder Navigation den Scope
         // disposed und ein Scoped-Service die Auswahl beim Menüwechsel sofort verlieren würde.
         services.AddSingleton<AusgewaehlteTurnierInstanzService>();
+        services.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
         services.AddSingleton(zufallsquelle);
         services.AddSingleton<IThemeSpeicher, EinstellungenThemeSpeicher>();
         services.AddSingleton<ThemeService>();

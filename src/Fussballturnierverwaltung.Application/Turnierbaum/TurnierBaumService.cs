@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ public class TurnierBaumService(
     ITurnierInstanzRepository instanzRepository,
     ISpielRepository spielRepository,
     KoQuellverknuepfung quellverknuepfung,
+    IAktuellerBenutzer benutzer,
     ILogger<TurnierBaumService> logger)
 {
     /// <summary>Gibt den gespeicherten Turnierbaum zurück (null wenn noch nicht generiert).</summary>
@@ -54,9 +56,11 @@ public class TurnierBaumService(
     /// <summary>Zieht den Turnierbaum nach einer Spielplanänderung nach — der Nutzer soll den Baum nie von Hand
     /// neu erzeugen müssen, auch den ersten nicht (#320-Folgefund). Fehler werden bewusst geschluckt: der Baum ist
     /// Beiwerk der eigentlichen Aktion, und für Turniere ganz ohne K.-o.-Runden wirft
-    /// <see cref="GenerierenAsync"/>.</summary>
+    /// <see cref="GenerierenAsync"/>. Wer nur lesen darf, sieht den gespeicherten Baum: Schon das Öffnen des Spielplans
+    /// kommt hier vorbei (#658).</summary>
     public async Task NachSpielplanAenderungAktualisierenAsync(int turnierInstanzId)
     {
+        if (benutzer.Aktuell.NurLesen) return;
         try { await GenerierenAsync(turnierInstanzId); }
         catch { /* TurnierBaum-Rebuild ist optional — nie Fehler an den Benutzer weitergeben */ }
     }

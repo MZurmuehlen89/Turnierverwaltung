@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.AspNetCore.Connections;
 using Npgsql;
 
@@ -55,7 +56,7 @@ public static class WebStart
 
         try
         {
-            using var scope = app.Services.CreateScope();
+            await using var scope = app.Services.ServerScopeAnlegen();
             using var vorgang = app.Logger.Vorgang("Datenbank prüfen und ergänzen");
             await scope.ServiceProvider.GetRequiredService<DatenbankWartungService>().PruefenUndErgaenzenAsync();
             return ERFOLG;

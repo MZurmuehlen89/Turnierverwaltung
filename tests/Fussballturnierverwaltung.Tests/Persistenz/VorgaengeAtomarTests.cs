@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -105,7 +106,8 @@ public class VorgaengeAtomarTests
 
     private static TurnierBaumService BaumService(TurnierverwaltungDbContext context) => new(
         new TurnierBaumRepository(context), new TurnierInstanzRepository(context), new SpielRepository(context),
-        new SpielplanDienste(context).Quellverknuepfung, NullLogger<TurnierBaumService>.Instance);
+        new SpielplanDienste(context).Quellverknuepfung, new HostBenutzer(),
+        NullLogger<TurnierBaumService>.Instance);
 
     private static async Task<List<string>> BaumAufbauAsync(TurnierverwaltungDbContext context)
     {

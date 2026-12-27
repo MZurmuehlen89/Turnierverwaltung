@@ -1,7 +1,9 @@
 using Bunit;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Input;
 
@@ -17,6 +19,13 @@ internal static class KomponentenUmgebung
         var kontext = new BunitContext();
         kontext.JSInterop.Mode = JSRuntimeMode.Loose;
         WebUmgebung.Registrieren(kontext.Services);
+        // Hier meldet kein Wurzel-Bauteil an: Jeder Scope ist von Anfang an der des Administrators
+        kontext.Services.AddScoped(_ =>
+        {
+            var benutzer = new SitzungsBenutzer();
+            benutzer.Setzen(Benutzer.Administrator);
+            return benutzer;
+        });
         anpassen?.Invoke(kontext.Services);
         return kontext;
     }

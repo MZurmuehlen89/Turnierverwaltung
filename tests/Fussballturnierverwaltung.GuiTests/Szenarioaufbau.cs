@@ -8,6 +8,7 @@ using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -40,6 +41,7 @@ public sealed class Szenarioaufbau : IDisposable
         dienste.AddLogging();
         dienste.AddInfrastruktur(konfiguration);
         dienste.AddFachdienste();
+        dienste.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
         dienste.AddSingleton(new Zufallsquelle(int.Parse(GuiTestUmgebung.ZUFALLS_SEED, System.Globalization.CultureInfo.InvariantCulture)));
         dienste.AddTransient<AuslosungsTeilnehmerpool>();
         dienste.AddTransient<TeilnehmerpoolVorbelegung>();

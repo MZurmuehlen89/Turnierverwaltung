@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -20,6 +21,7 @@ public static class SitzungsDienste
     [
         typeof(INavigationService), typeof(IDialogService), typeof(WebDialogService),
         typeof(AusgewaehlteTurnierInstanzService), typeof(ThemeService), typeof(IThemeSpeicher), typeof(MainViewModel),
+        typeof(IAktuellerBenutzer), typeof(SitzungsBenutzer),
     ];
 
     public static IServiceCollection AddSitzungsdienste(this IServiceCollection services)
@@ -37,6 +39,8 @@ public static class SitzungsDienste
         Sitzungsdienst(services, sp => new WebDialogService(sp.GetRequiredService<MudBlazor.IDialogService>(), sp.GetRequiredService<SitzungsAblauf>(),
             sp.GetRequiredService<IJSRuntime>()));
         Sitzungsdienst<IDialogService>(services, sp => sp.GetRequiredService<WebDialogService>());
+        Sitzungsdienst(services, _ => new SitzungsBenutzer());
+        Sitzungsdienst<IAktuellerBenutzer>(services, sp => sp.GetRequiredService<SitzungsBenutzer>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
         Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));
         Sitzungsdienst<IThemeSpeicher>(services, sp => sp.GetRequiredService<BrowserThemeSpeicher>());

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application;
 using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation;
@@ -37,6 +38,7 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddPraesentation();
         // Die Dienste, die in der App DienstRegistrierung (WinUi) beisteuert.
         dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
+        dienste.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
         dienste.AddSingleton(TestZufall.Folge());
         dienste.AddSingleton<IDialogService>(Dialog);
         dienste.AddSingleton<Application.Einstellungen.IDatenbankEinrichtung, EinrichtungAttrappe>();

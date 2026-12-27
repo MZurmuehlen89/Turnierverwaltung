@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -12,6 +13,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Spielplan;
+using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -26,14 +28,15 @@ public class TurnierBaumServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static (TurnierBaumService Baum, SpielplanService Spielplan) ServiceFuer(TurnierverwaltungDbContext ctx)
+    private static (TurnierBaumService Baum, SpielplanService Spielplan) ServiceFuer(
+        TurnierverwaltungDbContext ctx, IAktuellerBenutzer? benutzer = null)
     {
         var spielRepo = new SpielRepository(ctx);
         var baumRepo = new TurnierBaumRepository(ctx);
         var dienste = new SpielplanDienste(ctx);
         var instanzRepo = new TurnierInstanzRepository(ctx);
         var baumService = new TurnierBaumService(
-            baumRepo, instanzRepo, spielRepo, dienste.Quellverknuepfung,
+            baumRepo, instanzRepo, spielRepo, dienste.Quellverknuepfung, benutzer ?? new HostBenutzer(),
             NullLogger<TurnierBaumService>.Instance);
         return (baumService, dienste.Spielplan);
     }
@@ -187,7 +190,8 @@ public class TurnierBaumServiceTests
 
         var dienste = new SpielplanDienste(ctx);
         var baumService = new TurnierBaumService(new TurnierBaumRepository(ctx), new TurnierInstanzRepository(ctx),
-            new SpielRepository(ctx), dienste.Quellverknuepfung, NullLogger<TurnierBaumService>.Instance);
+            new SpielRepository(ctx), dienste.Quellverknuepfung, new HostBenutzer(),
+            NullLogger<TurnierBaumService>.Instance);
         await baumService.GenerierenAsync(1);
 
         // AF-Spiel 1 (Team 1 vs Team 2) entscheiden: Team 1 gewinnt.
@@ -206,6 +210,23 @@ public class TurnierBaumServiceTests
 
         fortgeschrieben.Should().BeGreaterThan(0);
         ctx.Spiele.First(s => s.Id == 101).HeimMannschaftId.Should().Be(1, "Sieger AF 1 = Team 1");
+    }
+
+    // ── Nur-Lesen (#658) ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task NachSpielplanAenderung_WerNurLesenDarf_LaesstDenVeraltetenBaumStehen()
+    {
+        await using var ctx = NeuerContext();
+        AchtelfinaleUndViertelfinaleAnlegen(ctx, out _, out _);
+        var helfer = new SitzungsBenutzer();
+        helfer.Setzen(Benutzer.Helfer(1, "Feld 1 – Anna"));
+
+        await ServiceFuer(ctx, helfer).Baum.NachSpielplanAenderungAktualisierenAsync(1);
+        ctx.TurnierBaeume.Should().BeEmpty("schon das Öffnen des Spielplans kommt hier vorbei");
+
+        await ServiceFuer(ctx).Baum.NachSpielplanAenderungAktualisierenAsync(1);
+        ctx.TurnierBaeume.Should().ContainSingle("der Administrator zieht ihn nach");
     }
 
     // ── Hin-/Rückspiel (Issue #340) ───────────────────────────────────────

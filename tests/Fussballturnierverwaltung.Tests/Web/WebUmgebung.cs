@@ -1,9 +1,11 @@
 using Fussballturnierverwaltung.Application.Einstellungen;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Web;
+using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -41,8 +43,15 @@ internal sealed class WebUmgebung : IAsyncDisposable
         dienste.AddWebOberflaeche(TestZufall.Folge());
     }
 
-    /// <summary>Eine Browser-Sitzung: der Circuit-Scope.</summary>
-    public AsyncServiceScope SitzungOeffnen() => _provider.CreateAsyncScope();
+    /// <summary>Eine Browser-Sitzung: der Circuit-Scope, angemeldet als Administrator (oder als <paramref name="benutzer"/>).</summary>
+    public AsyncServiceScope SitzungOeffnen(Benutzer? benutzer = null)
+    {
+        var sitzung = SitzungOhneAnmeldung();
+        sitzung.ServiceProvider.GetRequiredService<SitzungsBenutzer>().Setzen(benutzer ?? Benutzer.Administrator);
+        return sitzung;
+    }
+
+    public AsyncServiceScope SitzungOhneAnmeldung() => _provider.CreateAsyncScope();
 
     public ValueTask DisposeAsync() => _provider.DisposeAsync();
 }
