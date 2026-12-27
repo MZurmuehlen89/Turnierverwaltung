@@ -15,6 +15,10 @@ public sealed record RollenOption(Benutzergruppe Wert, string Name)
         new(Benutzergruppe.Turnierleitung, "Turnierleitung"),
     ];
 
+    /// <summary>Was eine Turnierleitung vergeben darf (#659).</summary>
+    public static IReadOnlyList<RollenOption> OhneTurnierleitung { get; } =
+        [.. Alle.Where(o => o.Wert != Benutzergruppe.Turnierleitung)];
+
     public static RollenOption Von(Benutzergruppe gruppe) => Alle.First(o => o.Wert == gruppe);
 
     public override string ToString() => Name;
@@ -22,7 +26,8 @@ public sealed record RollenOption(Benutzergruppe Wert, string Name)
 
 /// <summary>Eine Zuordnung in der Liste: ein Turnier beim Benutzer oder ein Benutzer im Turnierteam (#847).</summary>
 public sealed class ZuordnungZeile(
-    int id, string bezeichnung, RollenOption rolle, bool istAenderbar, Action<ZuordnungZeile> rolleGewaehlt) : ObservableObject
+    int id, string bezeichnung, RollenOption rolle, IReadOnlyList<RollenOption> rollen, bool istAenderbar, bool istEntfernbar,
+    Action<ZuordnungZeile> rolleGewaehlt) : ObservableObject
 {
     private RollenOption _rolle = rolle;
 
@@ -31,10 +36,13 @@ public sealed class ZuordnungZeile(
 
     public string Bezeichnung { get; } = bezeichnung;
 
-    /// <summary>Bei deaktivierten Benutzern steht die Rolle fest.</summary>
+    /// <summary>Bei deaktivierten Benutzern steht die Rolle fest, ebenso bei einer Turnierleitung, die man nicht vergeben
+    /// darf (#659).</summary>
     public bool IstAenderbar { get; } = istAenderbar;
 
-    public IReadOnlyList<RollenOption> Rollen => RollenOption.Alle;
+    public bool IstEntfernbar { get; } = istEntfernbar;
+
+    public IReadOnlyList<RollenOption> Rollen { get; } = rollen;
 
     public RollenOption? Rolle
     {

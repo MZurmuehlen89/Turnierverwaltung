@@ -14,6 +14,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class ZuordnungslisteViewModel : ObservableObject
 {
     private readonly TurnierzuordnungService _service;
+    private readonly IAktuellerBenutzer _benutzer;
     private Quelle? _quelle;
 
     [ObservableProperty] private ObservableCollection<ZuordnungZeile> _zugeordnete = [];
@@ -21,12 +22,17 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     [ObservableProperty] private string? _fehlermeldung;
     private RollenOption _neueRolle = RollenOption.Von(Benutzergruppe.Zuschauer);
 
-    public ZuordnungslisteViewModel(TurnierzuordnungService service) => _service = service;
+    public ZuordnungslisteViewModel(TurnierzuordnungService service, IAktuellerBenutzer benutzer)
+    {
+        _service = service;
+        _benutzer = benutzer;
+    }
 
     /// <summary>Teilen sich Seite und Liste einen DbContext, teilen sie auch den Schutz.</summary>
     public DbContextReentrancySchutz DbContextSchutz { get; set; } = new();
 
-    public IReadOnlyList<RollenOption> Rollen => RollenOption.Alle;
+    /// <summary>Die Rollen, die sich hier vergeben lassen.</summary>
+    public IReadOnlyList<RollenOption> Rollen => _quelle?.Rollen ?? RollenOption.Alle;
 
     /// <summary>Gemeinsame Rolle für alle angehakten.</summary>
     public RollenOption? NeueRolle
@@ -59,7 +65,8 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         (ids, rolle) => _service.ZuordnenAsync([benutzerId], ids, rolle),
         (turnierId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
         turnierId => _service.EntfernenAsync(benutzerId, turnierId),
-        aktiv));
+        aktiv,
+        RollenOption.Alle));
 
     public Task AmTurnierAsync(int turnierId) => ZeigenAsync(new(
         async () => [.. (await _service.TeamAbrufenAsync(turnierId)).Select(m => new Eintrag(
@@ -68,7 +75,10 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         (ids, rolle) => _service.ZuordnenAsync(ids, [turnierId], rolle),
         (benutzerId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
         benutzerId => _service.EntfernenAsync(benutzerId, turnierId),
-        NimmtAuf: true));
+        NimmtAuf: true,
+        _benutzer.Aktuell.Darf(Berechtigung.TurnierleitungZuordnen, turnierId)
+            ? RollenOption.Alle
+            : RollenOption.OhneTurnierleitung));
 
     public void Leeren()
     {
@@ -95,10 +105,19 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         if (!ReferenceEquals(quelle, _quelle)) return;
 
         var angehakt = Kandidaten.Where(k => k.IstAngehakt).Select(k => k.Id).ToHashSet();
-        Zugeordnete = new(eintraege.Select(e => new ZuordnungZeile(
-            e.Id, e.Bezeichnung, RollenOption.Von(e.Gruppe), e.IstAenderbar, zeile => _ = RolleSpeichernAsync(zeile))));
+        Zugeordnete = new(eintraege.Select(e => Zeile(e, quelle.Rollen)));
         Kandidaten = new(waehlbare.Select(w => Kandidat(w.Id, w.Name, angehakt.Contains(w.Id))));
         ZustandMelden();
+    }
+
+    /// <summary>Wessen Gruppe man nicht vergeben darf, den kann man auch nicht ändern oder entfernen (#659).</summary>
+    private ZuordnungZeile Zeile(Eintrag eintrag, IReadOnlyList<RollenOption> vergebbar)
+    {
+        var rolle = RollenOption.Von(eintrag.Gruppe);
+        bool vergibt = vergebbar.Contains(rolle);
+        bool aenderbar = vergibt && eintrag.IstAenderbar;
+        return new ZuordnungZeile(eintrag.Id, eintrag.Bezeichnung, rolle, aenderbar ? vergebbar : RollenOption.Alle,
+            aenderbar, istEntfernbar: vergibt, zeile => _ = RolleSpeichernAsync(zeile));
     }
 
     private ZuordnungsKandidat Kandidat(int id, string bezeichnung, bool angehakt)
@@ -158,6 +177,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     private void ZustandMelden()
     {
         OnPropertyChanged(nameof(IstBelegt));
+        OnPropertyChanged(nameof(Rollen));
         OnPropertyChanged(nameof(HatKeineZuordnung));
         OnPropertyChanged(nameof(ZeigtHinzufuegen));
         OnPropertyChanged(nameof(HatKeineKandidaten));
@@ -175,5 +195,6 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         Func<IReadOnlyCollection<int>, Benutzergruppe, Task> Zuordnen,
         Func<int, Benutzergruppe, Task> RolleSpeichern,
         Func<int, Task> Entfernen,
-        bool NimmtAuf);
+        bool NimmtAuf,
+        IReadOnlyList<RollenOption> Rollen);
 }

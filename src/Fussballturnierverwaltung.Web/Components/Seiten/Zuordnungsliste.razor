@@ -24,9 +24,16 @@
                              Kennung="Zuordnung.Rolle" ElementId="@($"Zuordnung-Rolle-{zeile.Id}")" Optionen="zeile.Rollen"
                              Text="@(r => r.Name)" Gewaehlt="zeile.Rolle" GewaehltChanged="r => zeile.Rolle = r"
                              Gesperrt="!zeile.IstAenderbar" />
-                <MudButton Variant="Variant.Text" data-testid="Zuordnung.Entfernen"
-                           aria-label="@($"Entfernen: {zeile.Bezeichnung}")"
-                           OnClick="() => AusfuehrenAsync(ViewModel.EntfernenCommand, zeile)">Entfernen</MudButton>
+                @if (zeile.IstEntfernbar)
+                {
+                    <MudButton Variant="Variant.Text" data-testid="Zuordnung.Entfernen"
+                               aria-label="@($"Entfernen: {zeile.Bezeichnung}")"
+                               OnClick="() => AusfuehrenAsync(ViewModel.EntfernenCommand, zeile)">Entfernen</MudButton>
+                }
+                else
+                {
+                    <span></span>
+                }
             </div>
         }
     }

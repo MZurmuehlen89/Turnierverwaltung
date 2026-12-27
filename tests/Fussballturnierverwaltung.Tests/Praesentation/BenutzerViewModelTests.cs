@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Microsoft.AspNetCore.DataProtection;
 using FluentAssertions;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
@@ -597,6 +598,47 @@ public sealed class BenutzerViewModelTests : IDisposable
         await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
 
         team.IstAngeboten.Should().BeFalse();
+        team.Liste.IstBelegt.Should().BeFalse();
+    }
+
+    /// <summary>#659 K8: Die Turnierleitung vergibt Zuschauer und Turnierhelfer; Turnierleitungen stehen fest.</summary>
+    [Fact]
+    public async Task Turnierteam_FuerDieTurnierleitung_VergibtKeineTurnierleitung()
+    {
+        var sitzung = new SitzungsBenutzer();
+        sitzung.Setzen(ZugangsUmgebung.Mitglied((1, Benutzergruppe.Turnierleitung), (2, Benutzergruppe.Zuschauer)));
+        using var umgebung = new ViewModelUmgebung(dienste => dienste.AddSingleton<IAktuellerBenutzer>(sitzung));
+        umgebung.Vorbereiten(ctx =>
+        {
+            ctx.TurnierInstanzen.AddRange(
+                new TurnierInstanz { Id = 1, Name = "Eigenes" }, new TurnierInstanz { Id = 2, Name = "Fremdes" });
+            ctx.Turnierzuordnungen.AddRange(
+                new Turnierzuordnung
+                {
+                    TurnierInstanzId = 1, Gruppe = Benutzergruppe.Turnierleitung,
+                    Benutzerkonto = new Benutzerkonto { Name = "Leitung" }
+                },
+                new Turnierzuordnung
+                {
+                    TurnierInstanzId = 1, Gruppe = Benutzergruppe.Turnierhelfer,
+                    Benutzerkonto = new Benutzerkonto { Name = "Helfer" }
+                });
+        });
+        var team = umgebung.Erzeugen<TurnierteamViewModel>();
+
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+
+        team.IstAngeboten.Should().BeTrue();
+        team.Liste.Rollen.Select(r => r.Wert).Should().Equal(Benutzergruppe.Zuschauer, Benutzergruppe.Turnierhelfer);
+        var leitung = team.Liste.Zugeordnete.Single(z => z.Bezeichnung.StartsWith("Leitung", StringComparison.Ordinal));
+        (leitung.IstAenderbar, leitung.IstEntfernbar).Should().Be((false, false));
+        var helfer = team.Liste.Zugeordnete.Single(z => z.Bezeichnung.StartsWith("Helfer", StringComparison.Ordinal));
+        (helfer.IstAenderbar, helfer.IstEntfernbar).Should().Be((true, true));
+        helfer.Rollen.Select(r => r.Wert).Should().Equal(Benutzergruppe.Zuschauer, Benutzergruppe.Turnierhelfer);
+
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 2 });
+
+        team.Hinweis.Should().NotBeNull("im fremden Turnier ist sie nur Zuschauer");
         team.Liste.IstBelegt.Should().BeFalse();
     }
 

@@ -7,7 +7,8 @@ using System.Windows.Input;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Reiter „Turnierteam“ von <see cref="TurnierlisteViewModel"/> (#847): wer mit welcher Rolle zum Turnier gehört.
-/// Nur für den App-Administrator, bei Vorlagen ohne Inhalt. Jede Änderung speichert sofort.</summary>
+/// Für den App-Administrator und die Turnierleitung des Turniers (#659), bei Vorlagen ohne Inhalt. Jede Änderung speichert
+/// sofort.</summary>
 public sealed class TurnierteamViewModel(IAktuellerBenutzer benutzer, ZuordnungslisteViewModel liste)
     : ViewModelBase, IRibbonAware
 {
@@ -15,8 +16,10 @@ public sealed class TurnierteamViewModel(IAktuellerBenutzer benutzer, Zuordnungs
 
     public ZuordnungslisteViewModel Liste { get; } = liste;
 
-    /// <summary>Der Reiter wird nur dem App-Administrator angeboten.</summary>
-    public bool IstAngeboten => benutzer.Aktuell.IstAdministrator;
+    private const string NICHT_DEINES = "Das Turnierteam verwaltet die Turnierleitung dieses Turniers.";
+
+    /// <summary>Den Reiter bekommt, wer irgendein Team verwaltet.</summary>
+    public bool IstAngeboten => benutzer.Aktuell.DarfIrgendwo(Berechtigung.HelferZuordnen);
 
     /// <summary>Steht statt der Liste da; <c>null</c>, wenn es ein Team gibt.</summary>
     public string? Hinweis { get; private set => SetProperty(ref field, value); } = "Bitte zuerst ein Turnier auswählen.";
@@ -38,6 +41,7 @@ public sealed class TurnierteamViewModel(IAktuellerBenutzer benutzer, Zuordnungs
         {
             null => "Bitte zuerst ein Turnier auswählen.",
             { Status: TurnierStatus.Vorlage } => VORLAGE_HINWEIS,
+            _ when !benutzer.Aktuell.Darf(Berechtigung.HelferZuordnen, instanz.Id) => NICHT_DEINES,
             _ => null,
         };
         if (Hinweis is null) await Liste.AmTurnierAsync(instanz!.Id);
