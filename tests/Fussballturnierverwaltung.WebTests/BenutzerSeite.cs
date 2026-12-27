@@ -7,7 +7,7 @@ namespace Fussballturnierverwaltung.WebTests;
 public sealed class BenutzerSeite(IPage seite)
 {
     /// <summary>Legt einen Benutzer an, ordnet ihn dem Turnier zu, lässt den Code zeigen und liefert die PIN.</summary>
-    public async Task<string> AnlegenAsync(string turnier, string name)
+    public async Task<string> AnlegenAsync(string turnier, string name, string rolle = "Zuschauer")
     {
         await seite.GetByTestId("Navigation.Benutzer").ClickAsync();
         await Expect(seite.GetByTestId("Benutzer.Formular")).ToBeVisibleAsync();
@@ -18,13 +18,21 @@ public sealed class BenutzerSeite(IPage seite)
         await Expect(seite.GetByTestId("Benutzer.ListeName").Filter(
             new LocatorFilterOptions { HasTextString = name })).ToBeVisibleAsync();
 
-        await seite.GetByLabel(turnier).CheckAsync();
-        await seite.GetByTestId("Zuordnung.Hinzufuegen").ClickAsync();
-        await Expect(seite.GetByTestId("Zuordnung.Name")).ToContainTextAsync(turnier);
+        await ZuordnenAsync(turnier, rolle);
 
         await seite.GetByTestId("Benutzer.CodeZeigen").ClickAsync();
         await Expect(seite.GetByTestId("Benutzer.QrCode")).ToBeVisibleAsync();
         return await seite.GetByTestId("Benutzer.Pin").TextContentAsync() ?? "";
+    }
+
+    /// <summary>Ordnet dem gewählten Benutzer ein Turnier zu.</summary>
+    public async Task ZuordnenAsync(string turnier, string rolle)
+    {
+        await seite.GetByLabel(turnier).CheckAsync();
+        await TurniereSeite.WaehlenAsync(seite.GetByTestId("Zuordnung.NeueRolle"), rolle);
+        await seite.GetByTestId("Zuordnung.Hinzufuegen").ClickAsync();
+        await Expect(seite.GetByTestId("Zuordnung.Name").Filter(
+            new LocatorFilterOptions { HasTextString = turnier })).ToBeVisibleAsync();
     }
 
     /// <summary>Deaktiviert den gewählten Benutzer und bestätigt die Rückfrage.</summary>
