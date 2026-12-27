@@ -191,6 +191,8 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
             m => Ausgewaehlte = m, id => Mannschaften.FirstOrDefault(m => m.Id == id), FormularAusFuellenMit);
     }
 
+    protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff => [SpeichernCommand, LoeschenCommand];
+
     public override async Task AktivierenAsync() => await LadenAsync();
 
     private async Task LadenAsync()

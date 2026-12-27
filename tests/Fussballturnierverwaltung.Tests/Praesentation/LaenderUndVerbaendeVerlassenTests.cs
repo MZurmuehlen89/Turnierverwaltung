@@ -48,6 +48,25 @@ public class LaenderUndVerbaendeVerlassenTests
         (await NamenAsync(umgebung)).Should().Be(("Deutschland", "Europa-Verband"));
     }
 
+    // #850: Der Befehl des anderen Reiters benutzt denselben DbContext, auch wenn die Befehlsleiste ihn nicht mehr zeigt
+    [Fact]
+    public async Task LoeschenImAnderenReiter_DerSeitenwechselWartetDarauf()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (navigation, seite) = await SeiteOeffnenAsync(umgebung, UngespeichertAntwort.Abbrechen);
+        umgebung.Dialog.OffeneBestaetigung = new TaskCompletionSource<bool>();
+        var loeschen = seite.LandEditor.LoeschenCommand.ExecuteAsync(null);
+        seite.AktiverTabIndex = VERBAENDE;
+
+        var wechsel = navigation.NavigiereZuAsync<ZielSeite>();
+
+        loeschen.IsCompleted.Should().BeFalse();
+        navigation.AktuellesViewModel.Should().BeSameAs(seite, "das Löschen läuft noch");
+        umgebung.Dialog.OffeneBestaetigung.SetResult(false);
+        await wechsel;
+        navigation.AktuellesViewModel.Should().BeOfType<ZielSeite>();
+    }
+
     [Fact]
     public async Task Speichern_PflichtfeldFehlt_BleibtUndZeigtDenReiter()
     {

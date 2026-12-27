@@ -169,6 +169,8 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
             r => Ausgewaehltes = r, id => Regelwerke.FirstOrDefault(r => r.Id == id), FormularAusFuellenMit);
     }
 
+    protected override IReadOnlyList<IAsyncRelayCommand> BefehleMitDatenbankzugriff => [SpeichernCommand, LoeschenCommand];
+
     public override async Task AktivierenAsync() => await LadenAsync();
 
     private async Task LadenAsync()
