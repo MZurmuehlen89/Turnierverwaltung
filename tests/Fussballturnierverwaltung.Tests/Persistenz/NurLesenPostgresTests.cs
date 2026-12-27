@@ -118,7 +118,7 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
             await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)eintrag.Befehl).ExecuteAsync(null);
             var seite = navigation.AktuellesViewModel;
             seite.Should().BeOfType(eintrag.ZielTyp);
-            Fehlermeldungen(seite!).Should().BeEmpty(eintrag.Titel);
+            Fehlermeldungen(seite).Should().BeEmpty(eintrag.Titel);
         }
 
         _warnungen.Texte.Should().BeEmpty();
@@ -234,28 +234,29 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
     private static List<string> Fehlermeldungen(object seite)
     {
         List<string> meldungen = [];
-        HashSet<object> besucht = new(ReferenceEqualityComparer.Instance);
-        Besuchen(seite);
+        Besuchen(seite, new HashSet<object>(ReferenceEqualityComparer.Instance), meldungen);
         return meldungen;
-
-        void Besuchen(object vm)
-        {
-            if (!besucht.Add(vm)) return;
-            foreach (var eigenschaft in vm.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (eigenschaft.GetIndexParameters().Length > 0) continue;
-                if (eigenschaft.Name == "Fehlermeldung")
-                {
-                    if (eigenschaft.GetValue(vm) is string text) meldungen.Add($"{vm.GetType().Name}: {text}");
-                }
-                else if (IstViewModel(eigenschaft.PropertyType) && eigenschaft.GetValue(vm) is { } kind) Besuchen(kind);
-            }
-        }
-
-        static bool IstViewModel(Type typ) =>
-            typ.Namespace?.StartsWith("Fussballturnierverwaltung.Praesentation", StringComparison.Ordinal) == true
-            && typ.IsClass && !typeof(IEnumerable).IsAssignableFrom(typ);
     }
+
+    private static void Besuchen(object vm, HashSet<object> besucht, List<string> meldungen)
+    {
+        if (!besucht.Add(vm)) return;
+        var eigenschaften = vm.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(e => e.GetIndexParameters().Length == 0);
+        foreach (var eigenschaft in eigenschaften)
+        {
+            if (eigenschaft.Name == "Fehlermeldung")
+            {
+                if (eigenschaft.GetValue(vm) is string text) meldungen.Add($"{vm.GetType().Name}: {text}");
+            }
+            else if (IstViewModel(eigenschaft.PropertyType) && eigenschaft.GetValue(vm) is { } kind)
+                Besuchen(kind, besucht, meldungen);
+        }
+    }
+
+    private static bool IstViewModel(Type typ) =>
+        typ.Namespace?.StartsWith("Fussballturnierverwaltung.Praesentation", StringComparison.Ordinal) == true
+        && typ.IsClass && !typeof(IEnumerable).IsAssignableFrom(typ);
 
     /// <summary>Abgewiesene Schreibversuche und Fehler. Andere Warnungen nicht: Unter Last meldet die Diagnose langsame
     /// Abfragen.</summary>

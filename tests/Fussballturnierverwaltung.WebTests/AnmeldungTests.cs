@@ -12,7 +12,7 @@ public sealed partial class AnmeldungTests(WebServer server, ChromiumBrowser bro
     [Fact]
     public async Task OhneAnmeldung_ErscheintDieAnmeldeseite_UndEineFalschePinWirdErklaert()
     {
-        await using var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, angemeldet: false);
+        await using var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, abgemeldetAuf: "/");
         await Expect(sitzung.Seite).ToHaveURLAsync(Anmeldeseite());
         await Expect(sitzung.Seite.GetByLabel("PIN")).ToBeFocusedAsync();
 
@@ -28,7 +28,7 @@ public sealed partial class AnmeldungTests(WebServer server, ChromiumBrowser bro
     [InlineData("/administrator#gibtesnicht")]
     public async Task UngueltigerCode_FuehrtMitMeldungZurAnmeldeseite_UndStehtNichtMehrInDerAdresse(string adresse)
     {
-        await using var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, angemeldet: false, start: adresse);
+        await using var sitzung = await BrowserSitzung.OeffnenAsync(server, browser, abgemeldetAuf: adresse);
 
         await Expect(sitzung.Seite.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
         sitzung.Seite.Url.Should().NotContain("gibtesnicht");

@@ -26,9 +26,10 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
     /// des Servers erscheint das Hauptfenster erst, wenn der Circuit verbunden ist, sie ist dann bedienbar.</summary>
     /// <param name="kennung">Unterscheidet mehrere Sitzungen eines Tests im Namen der Belege („a“, „b“).</param>
     /// <param name="vorbereitung">Läuft vor dem ersten Seitenaufruf, etwa um den WebSocket der Seite abzufangen.</param>
-    /// <param name="angemeldet">Als Administrator (#658); sonst wartet der Aufruf auf die Anmeldeseite.</param>
+    /// <param name="abgemeldetAuf">Ohne diese Angabe als Administrator (#658) auf der Startseite; sonst ohne Anmeldung auf dieser
+    /// Adresse, der Aufruf wartet dann auf die Anmeldeseite.</param>
     public static async Task<BrowserSitzung> OeffnenAsync(WebServer server, ChromiumBrowser browser, string kennung = "",
-        Func<IPage, Task>? vorbereitung = null, bool angemeldet = true, string start = "/")
+        Func<IPage, Task>? vorbereitung = null, string? abgemeldetAuf = null)
     {
         var kontext = await browser.Browser.NewContextAsync(new BrowserNewContextOptions
         {
@@ -37,7 +38,7 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
             TimezoneId = "Europe/Berlin",
             ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
             BaseURL = server.Adresse.ToString(),
-            StorageState = angemeldet ? await browser.AdministratorAsync(server) : null,
+            StorageState = abgemeldetAuf is null ? await browser.AdministratorAsync(server) : null,
         });
         await kontext.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = false });
         var seite = await kontext.NewPageAsync();
@@ -45,8 +46,8 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
         try
         {
             if (vorbereitung is not null) await vorbereitung(seite);
-            await seite.GotoAsync(start);
-            await Assertions.Expect(seite.GetByTestId(angemeldet ? "Hauptfenster" : "Anmeldung.Pin")).ToBeVisibleAsync();
+            await seite.GotoAsync(abgemeldetAuf ?? "/");
+            await Assertions.Expect(seite.GetByTestId(abgemeldetAuf is null ? "Hauptfenster" : "Anmeldung.Pin")).ToBeVisibleAsync();
         }
         catch
         {

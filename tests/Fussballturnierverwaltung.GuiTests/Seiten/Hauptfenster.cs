@@ -93,6 +93,17 @@ public sealed class Hauptfenster(Window fenster)
         return new TurnierdurchfuehrungSeite(fenster, this);
     }
 
+    /// <summary>Öffnet die Turnierdurchführung und prüft, dass sie das Turnier <paramref name="name"/> zeigt (das
+    /// zuletzt bearbeitete).</summary>
+    public TurnierdurchfuehrungSeite TurnierdurchfuehrungOeffnen(string name)
+    {
+        var turnier = TurnierdurchfuehrungOeffnen();
+        if (turnier.GewaehltesTurnier != name)
+            throw new InvalidOperationException(
+                $"Turnierdurchführung zeigt „{turnier.GewaehltesTurnier}“ statt des neuen Turniers „{name}“.");
+        return turnier;
+    }
+
     /// <summary>Legt aus <paramref name="vorlage"/> ein Turnier unter eindeutigem Namen an und öffnet es in der
     /// Turnierdurchführung.</summary>
     public TurnierdurchfuehrungSeite TurnierAusVorlageAnlegen(string vorlage, string variante) =>
@@ -105,17 +116,6 @@ public sealed class Hauptfenster(Window fenster)
         string name = $"GuiTest {Guid.NewGuid().ToString("N")[..8]}";
         TurniereOeffnen().AusVorlageErstellen(vorlage, variante, "2027", name);
         return name;
-    }
-
-    /// <summary>Öffnet die Turnierdurchführung und prüft, dass sie das Turnier <paramref name="name"/> zeigt (das
-    /// zuletzt bearbeitete).</summary>
-    public TurnierdurchfuehrungSeite TurnierdurchfuehrungOeffnen(string name)
-    {
-        var turnier = TurnierdurchfuehrungOeffnen();
-        if (turnier.GewaehltesTurnier != name)
-            throw new InvalidOperationException(
-                $"Turnierdurchführung zeigt „{turnier.GewaehltesTurnier}“ statt des neuen Turniers „{name}“.");
-        return turnier;
     }
 
     /// <summary>Öffnet die Turnierdurchführung für ein Turnier, das neben der App angelegt wurde (#780): Die App kennt es

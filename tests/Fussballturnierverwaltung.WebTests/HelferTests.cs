@@ -16,7 +16,7 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
     public async ValueTask InitializeAsync()
     {
         _admin = await BrowserSitzung.OeffnenAsync(server, browser, "admin");
-        _helfer = await BrowserSitzung.OeffnenAsync(server, browser, "helfer", angemeldet: false);
+        _helfer = await BrowserSitzung.OeffnenAsync(server, browser, "helfer", abgemeldetAuf: "/");
     }
 
     public async ValueTask DisposeAsync()

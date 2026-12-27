@@ -280,46 +280,27 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         List<RibbonAktion> aktionen = EinzelspielMitRueckspiel
             ?
             [
-                new RibbonAktion
-                {
-                    Header = "Hinspiel simulieren",
-                    Befehl = HinspielSimulierenBefehl,
-                    NurAnsicht = true,
-                    AutomationId = "Befehlsleiste.HinspielSimulieren",
-                    Symbol = Symbol.Starten,
-                },
-                new RibbonAktion
-                {
-                    Header = "Rückspiel simulieren",
-                    Befehl = RueckspielSimulierenBefehl,
-                    NurAnsicht = true,
-                    AutomationId = "Befehlsleiste.RueckspielSimulieren",
-                    Symbol = Symbol.Starten,
-                },
+                Simulationsaktion("Hinspiel simulieren", HinspielSimulierenBefehl, "HinspielSimulieren"),
+                Simulationsaktion("Rückspiel simulieren", RueckspielSimulierenBefehl, "RueckspielSimulieren"),
             ]
-            :
-            [
-                new RibbonAktion
-                {
-                    Header = "Einzelspiel simulieren",
-                    Befehl = EinzelspielFreiBefehl,
-                    NurAnsicht = true,
-                    AutomationId = "Befehlsleiste.EinzelspielSimulieren",
-                    Symbol = Symbol.Starten,
-                },
-            ];
+            : [Simulationsaktion("Einzelspiel simulieren", EinzelspielFreiBefehl, "EinzelspielSimulieren")];
 
         if (RegelwerkKenntWiederholungsspiel)
-            aktionen.Add(new RibbonAktion
-            {
-                Header = "Wiederholungsspiel simulieren",
-                Befehl = WiederholungsspielSimulierenBefehl,
-                NurAnsicht = true,
-                AutomationId = "Befehlsleiste.WiederholungsspielSimulieren",
-                Symbol = Symbol.Erneuern,
-            });
+            aktionen.Add(Simulationsaktion("Wiederholungsspiel simulieren", WiederholungsspielSimulierenBefehl,
+                "WiederholungsspielSimulieren", Symbol.Erneuern));
         return aktionen;
     }
+
+    // Simulieren speichert hier nichts, auch Helfer dürfen es (#658)
+    private static RibbonAktion Simulationsaktion(
+        string titel, ICommand befehl, string kennung, Symbol symbol = Symbol.Starten) => new()
+    {
+        Header = titel,
+        Befehl = befehl,
+        NurAnsicht = true,
+        AutomationId = $"Befehlsleiste.{kennung}",
+        Symbol = symbol,
+    };
 
     // ── Konstruktor ───────────────────────────────────────────────────────────
 
