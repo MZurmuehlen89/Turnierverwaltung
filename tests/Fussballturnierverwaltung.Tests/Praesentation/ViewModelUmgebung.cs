@@ -4,11 +4,13 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Webzugang;
 using Fussballturnierverwaltung.Tests.Zufall;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,6 +36,8 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddLogging();
         dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
         dienste.AddRepositories();
+        // Statt des Schlüsselrings im Datenordner (#658)
+        dienste.AddSingleton<IGeheimnisSchutz>(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
         dienste.AddFachdienste();
         dienste.AddPraesentation();
         // Die Dienste, die in der App DienstRegistrierung (WinUi) beisteuert.

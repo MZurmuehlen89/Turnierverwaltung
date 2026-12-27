@@ -10,7 +10,9 @@ using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Fussballturnierverwaltung.Application;
 
@@ -26,6 +28,7 @@ public static class FachdienstRegistrierung
         AuslosungRegistrieren(services);
         TabelleUndSpielplanRegistrieren(services);
         SimulationUndAuswertungRegistrieren(services);
+        ZugaengeRegistrieren(services);
         return services;
     }
 
@@ -45,6 +48,7 @@ public static class FachdienstRegistrierung
         services.AddScoped<SpielErgebnisValidator>();
         services.AddScoped<ImportValidator>();
         services.AddScoped<DatenbankVerbindungValidator>();
+        services.AddScoped<TurnierZugangValidator>();
     }
 
     /// <summary>Fachdienste für Stammdaten, Regelwerke und Turniere.</summary>
@@ -106,5 +110,15 @@ public static class FachdienstRegistrierung
         services.AddScoped<RanglisteService>();
         services.AddScoped<MannschaftenCsvService>();
         services.AddScoped<TurnierExportService>();
+    }
+
+    /// <summary>Helfer-Zugänge (#658). Der <c>IGeheimnisSchutz</c> kommt aus der Infrastruktur, der
+    /// <c>IAktuellerBenutzer</c> von der Oberfläche.</summary>
+    private static void ZugaengeRegistrieren(IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ZugangsGeheimnisse>();
+        services.AddScoped<ZugangsAnmeldung>();
+        services.AddScoped<TurnierZugangService>();
     }
 }

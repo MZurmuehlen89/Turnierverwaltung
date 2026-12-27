@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 
@@ -64,6 +65,7 @@ internal static class RuecknahmeTestdaten
             Gastgeber = [new TurnierGastgeber { MannschaftId = 1 }],
             Titelverteidiger = [new TurnierTitelverteidiger { MannschaftId = 1 }],
         });
+        context.Add(new TurnierZugang { Id = 1, TurnierInstanzId = INSTANZ, Bezeichnung = "Feld 1" });
         for (int i = 1; i <= 3; i++)
             context.Add(new TurnierRunde
             {

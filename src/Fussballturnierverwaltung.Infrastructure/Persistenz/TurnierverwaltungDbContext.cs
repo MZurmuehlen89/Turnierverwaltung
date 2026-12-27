@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -62,6 +63,9 @@ public class TurnierverwaltungDbContext : DbContext
     public DbSet<RanglistenEintrag> RanglistenEintraege => Set<RanglistenEintrag>();
     public DbSet<LandRanglistenEintrag> LandRanglistenEintraege => Set<LandRanglistenEintrag>();
     public DbSet<RanglistenAbschnitt> RanglistenAbschnitte => Set<RanglistenAbschnitt>();
+
+    // Zugänge
+    public DbSet<TurnierZugang> TurnierZugaenge => Set<TurnierZugang>();
 
     // Deutsche Sortierung (ICU de-DE) für jede Textspalte (#49): Umlaute sortieren wie unter SQL Server („Österreich“
     // vor „Polen“), und zwar unabhängig davon, mit welcher Sortierung die Datenbank angelegt wurde – das

@@ -54,6 +54,9 @@ public class RepositoryRuecknahmeTests
         new("Baumknoten verknüpfen", KnotenVerknuepfenAsync),
         new("Turnierbaum löschen", c => new TurnierBaumRepository(c).LoeschenMitKnotenAsync(BAUM)),
 
+        new("Zugang ändern", c => new TurnierZugangRepository(c).AendernAsync(1, z => z.Gesperrt = true)),
+        new("Zugang löschen", c => new TurnierZugangRepository(c).LoeschenAsync(1)),
+
         new("Stärke-Seed sichern", c => new TurnierInstanzRepository(c).StaerkeSeedSichernAsync(INSTANZ, 99)),
         new("Gastgeber ersetzen", c => new TurnierInstanzRepository(c).GastgeberErsetzenAsync(INSTANZ, [2])),
         new("Titelverteidiger ersetzen", c => new TurnierInstanzRepository(c).TitelverteidigerErsetzenAsync(INSTANZ, [2])),

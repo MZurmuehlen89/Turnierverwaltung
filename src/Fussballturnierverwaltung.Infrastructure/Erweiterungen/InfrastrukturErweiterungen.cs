@@ -7,12 +7,14 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Webzugang;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Datenbankserver;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Infrastructure.Seed;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
 using Fussballturnierverwaltung.Infrastructure.Webzugang;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +52,7 @@ public static class InfrastrukturErweiterungen
         services.AddScoped<DatenbankSicherungService>();
         services.AddEigenenDatenbankserver(configuration);
         services.AddWebZugang(configuration);
+        GeheimnisSchutz.Registrieren(services, Datenpfade.Schluessel);
 
         services.AddRepositories();
 
@@ -118,6 +121,9 @@ public static class InfrastrukturErweiterungen
 
         // Ranglisten-Repository
         services.AddScoped<IRanglisteRepository, RanglisteRepository>();
+
+        // Zugänge der Helfer (#658)
+        services.AddScoped<ITurnierZugangRepository, TurnierZugangRepository>();
 
         return services;
     }

@@ -2,10 +2,12 @@ using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Web;
 using Fussballturnierverwaltung.Web.Sitzung;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -38,6 +40,8 @@ internal sealed class WebUmgebung : IAsyncDisposable
         dienste.AddLogging();
         dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
         dienste.AddRepositories();
+        // Statt des Schlüsselrings im Datenordner (#658)
+        dienste.AddSingleton<IGeheimnisSchutz>(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
         // Aus AddInfrastruktur (ohne Npgsql); die Tests lesen damit nur, schreiben nichts
         dienste.AddSingleton<EinstellungenService>();
         dienste.AddWebOberflaeche(TestZufall.Folge());

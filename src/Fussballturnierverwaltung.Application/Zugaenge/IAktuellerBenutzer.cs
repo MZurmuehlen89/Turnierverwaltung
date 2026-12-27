@@ -21,4 +21,5 @@ public sealed class NichtAngemeldetException() : Exception("Es ist niemand angem
 public sealed class KeinZugriffException(string meldung) : Exception(meldung)
 {
     public const string NUR_LESEN = "Dieser Zugang darf nur lesen, Änderungen sind damit nicht möglich.";
+    public const string NUR_ADMINISTRATOR = "Das darf nur der Administrator.";
 }
