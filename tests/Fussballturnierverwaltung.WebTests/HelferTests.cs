@@ -30,14 +30,14 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
     {
         var turnier = await new TurnierbaumTurniere(_admin.Seite).MiniTurnierMitHalbfinaleAsync();
         var bezeichnung = $"Feld 1 {Guid.NewGuid().ToString("N")[..6]}";
-        var pin = await new HelferZugaengeSeite(_admin.Seite).AnlegenAsync(turnier, bezeichnung);
+        var pin = await new BenutzerSeite(_admin.Seite).AnlegenAsync(turnier, bezeichnung);
 
-        await HelferZugaengeSeite.AnmeldenAsync(_helfer.Seite, pin);
+        await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
 
         var seite = _helfer.Seite;
         await Expect(seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync(bezeichnung);
         await Expect(seite.GetByTestId("Hauptfenster.NurLesen")).ToBeVisibleAsync();
-        await Expect(seite.GetByTestId("Navigation.HelferZugaenge")).ToHaveCountAsync(0);
+        await Expect(seite.GetByTestId("Navigation.Benutzer")).ToHaveCountAsync(0);
 
         var spielplan = new SpielplanSeite(seite);
         await new AuslosungSeite(seite).OeffnenAsync();
@@ -52,22 +52,23 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
     }
 
     [Fact]
-    public async Task Sperren_BeendetDieOffeneSeiteDesHelfers_UndDerCodeGiltNichtMehr()
+    public async Task Deaktivieren_BeendetDieOffeneSeiteDesHelfers_UndDerCodeGiltNichtMehr()
     {
         var turnier = TurniereSeite.EindeutigerName();
         var turniere = new TurniereSeite(_admin.Seite);
         await turniere.OeffnenAsync();
         await turniere.AnlegenAsync(turnier);
-        var zugaenge = new HelferZugaengeSeite(_admin.Seite);
-        var pin = await zugaenge.AnlegenAsync(turnier, $"Feld 2 {Guid.NewGuid().ToString("N")[..6]}");
-        await HelferZugaengeSeite.AnmeldenAsync(_helfer.Seite, pin);
+        var zugaenge = new BenutzerSeite(_admin.Seite);
+        var name = $"Feld 2 {Guid.NewGuid().ToString("N")[..6]}";
+        var pin = await zugaenge.AnlegenAsync(turnier, name);
+        await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
         await Expect(_helfer.Seite.GetByTestId("Hauptfenster")).ToBeVisibleAsync();
 
-        await zugaenge.SperrenAsync();
+        await zugaenge.DeaktivierenAsync(name);
 
-        // Die offene Seite prüft alle 15 s, ob ihr Zugang noch gilt (K7: höchstens 30 s)
+        // Die offene Seite prüft alle 15 s, ob ihr Zugang noch gilt (K5: höchstens 30 s)
         await Expect(_helfer.Seite.GetByLabel("PIN")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-        await HelferZugaengeSeite.AnmeldenAsync(_helfer.Seite, pin);
+        await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
         await Expect(_helfer.Seite.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
         await Expect(_helfer.Seite).ToHaveURLAsync(new Regex("/anmelden"));
     }

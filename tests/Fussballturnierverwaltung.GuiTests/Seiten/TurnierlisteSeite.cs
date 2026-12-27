@@ -3,7 +3,7 @@ using GuiTest.Framework;
 
 namespace Fussballturnierverwaltung.GuiTests.Seiten;
 
-/// <summary>Seitenobjekt „Turniere“: links die Turnierliste, rechts die Reiter Turnierkopf, Runden und Vorbelegung.
+/// <summary>Seitenobjekt „Turniere“: links die Turnierliste, rechts die Reiter Turnierkopf, Runden, Vorbelegung und Turnierteam.
 /// Die Befehlsleiste gehört immer dem gewählten Reiter, darum wählt jeder Zugriff zuerst seinen Reiter.</summary>
 public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
 {
@@ -30,6 +30,10 @@ public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
     public RundenReiter Runden() => Reiter("Runden", () => new RundenReiter(fenster, hauptfenster));
 
     public VorbelegungReiter Vorbelegung() => Reiter("Vorbelegung", () => new VorbelegungReiter(fenster, hauptfenster));
+
+    /// <summary>Die Mitglieder im Reiter „Turnierteam“ des gewählten Turniers (#847).</summary>
+    public IReadOnlyList<string> Turnierteam() => Reiter("Turnierteam",
+        () => (IReadOnlyList<string>)[.. fenster.FindAllById("Zuordnung.Name").Select(e => e.NameOrEmpty())]);
 
     /// <summary>Die Meldungen der Live-Prüfung im Turnierkopf, sobald sie <paramref name="erwartet"/> entsprechen
     /// (Reihenfolge egal) – sonst die tatsächlichen.</summary>
