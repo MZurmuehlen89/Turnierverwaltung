@@ -43,14 +43,22 @@ An der Weboberfläche melden sich Benutzer mit QR-Code oder PIN an, ein Kennwort
 nur ein App-Administrator:
 
 1. Unter **Administration → Benutzer** **Neu**, den Namen eintragen und **Speichern**. Die Frist (**Gültig bis**) ist
-   freiwillig. Wer im Browser auch ändern und verwalten soll, bekommt den Haken **App-Administrator**.
+   freiwillig. Wer alles darf, auch Turniere anlegen und Stammdaten pflegen, bekommt den Haken **App-Administrator**.
 2. **QR-Code und PIN zeigen**: Der Benutzer scannt den QR-Code oder tippt auf der Anmeldeseite die PIN ein. Den QR-Code
    gibt es nur, solange der Web-Zugang eingeschaltet ist.
 
 Zugeordnet wird beim Benutzer (Abschnitt **Turniere**) oder am Turnier (Reiter **Turnierteam**, bei Vorlagen gesperrt);
-beide zeigen dieselben Daten. Mehrere lassen sich auf einmal mit einer Rolle hinzufügen: Zuschauer, Turnierhelfer oder
-Turnierleitung, je Turnier eine. **Die Rollen wirken noch nicht:** Wer kein App-Administrator ist, kann nichts ändern
-und sieht alles außer Benutzern und Turnierteams, mit oder ohne Turnier.
+beide zeigen dieselben Daten. Mehrere lassen sich auf einmal mit einer Rolle hinzufügen, je Turnier eine:
+
+- **Zuschauer** sehen das Turnier und ändern nichts.
+- **Turnierhelfer** tragen außerdem Ergebnisse ein und ändern sie.
+- **Turnierleitung** führt das Turnier (Turnierkopf, Status, Runden, Auslosung, Spielplan, Ergebnisse, Simulation,
+  Export) und ordnet im Reiter **Turnierteam** Zuschauer und Turnierhelfer zu.
+
+Nur der App-Administrator legt Turniere an, klont und löscht sie, pflegt Vorlagen, Stammdaten, Regelwerke, Ranglisten
+und Benutzer und vergibt die Turnierleitung. Die Einzelheiten zeigt die Tabelle **Was darf welche Rolle?** unter der
+Zuordnungsliste. Wer kein App-Administrator ist, sieht nur die Turniere, denen er zugeordnet ist, und die, bei denen im
+Turnierkopf **Für alle Zuschauer sichtbar** gesetzt ist.
 
 Eine Anmeldung gilt für ein Gerät. Für ein anderes meldet sich der Benutzer erst ab, oder der Administrator erzeugt mit
 **Neuer Code** einen neuen.

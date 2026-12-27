@@ -41,12 +41,13 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
   nicht in Testmeldungen; in der Datenbank nur geschützt (`IGeheimnisSchutz`, Schlüsselring im Datenordner).
 - **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Deaktivieren wirkt ohne Neuladen. Ändert
   sich „App-Administrator“, lädt die Seite neu (`Routes.razor`): Menü und Verbindung hielten sonst die alten Rechte.
-- **Nur der App-Administrator schreibt**: durchgesetzt in der Infrastructure (`NurLesenSperre` und schreibgeschützte
-  Verbindung), nicht je Seite. Eine neue Seite muss dafür nichts tun, außer keine Schreibaktion anzubieten; was nur der Administrator sehen
-  darf, braucht `NurAdministrator` im Menüeintrag **und** die Prüfung im Dienst.
-- **Benutzer** (`Benutzerkonto`) sind unabhängig vom Turnier; `Turnierzuordnung` gibt je Turnier eine `Benutzergruppe`,
-  die bis #659 nichts erlaubt oder verbietet. Seite „Benutzer“ und Reiter „Turnierteam“ teilen `ZuordnungslisteViewModel`
-  und `Zuordnungsliste.razor` (WinUI: `ZuordnungslisteAnsicht`).
+- **Rechte (#659):** Wer was darf, steht nur in `Rechtetabelle` (Application/Zugaenge). Die Dienste prüfen (`Verlangen`),
+  darunter liegen Sichtbarkeitsfilter, `Turniersperre` und `NurLesenSperre` (Infrastructure-`CLAUDE.md`). Ohne Recht gibt
+  das ViewModel keinen Befehl, keine Ribbon-Aktion und keinen Menüeintrag (`Braucht`); die Seite zeichnet dann nichts
+  oder sperrt die Felder (`fieldset.nur-rahmenlos`). Eine Seite fragt nie selbst nach der Rolle.
+- **Benutzer** (`Benutzerkonto`) sind unabhängig vom Turnier; `Turnierzuordnung` gibt je Turnier eine `Benutzergruppe`.
+  Seite „Benutzer“ und Reiter „Turnierteam“ teilen `ZuordnungslisteViewModel` und `Zuordnungsliste.razor` (WinUI:
+  `ZuordnungslisteAnsicht`), darunter die Tabelle `RechteUebersicht` aus `RechteUebersichtDaten`.
 
 ## Neue Seite
 

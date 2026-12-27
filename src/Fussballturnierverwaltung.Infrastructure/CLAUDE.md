@@ -109,7 +109,11 @@ Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` l
 
 Tests: `LoeschenAtomarPostgresTests` und `VorgaengeAtomarTests` lassen nacheinander jeden Schritt scheitern.
 
-## Zweites Netz unter den Diensten (#659)
+## Sichtbarkeit und zweites Netz unter den Diensten (#659)
+
+Fremde Turniere filtert der DbContext aus jeder Abfrage (`SichtbarkeitEinrichten`). Entitäten mit `TurnierInstanzId`
+bekommen den Filter von selbst; hängt etwas nur an einem Elternsatz, darf es nur über diesen gelesen werden.
+`IgnoreQueryFilters` nur für Vorlagen. Tests: `SichtbarkeitTests`.
 
 `Turniersperre` hängt am Kontext jedes Benutzers, der nur in einzelnen Turnieren schreiben darf: Jeder geänderte Datensatz muss
 über alle Fremdschlüssel (`Turnierzugehoerigkeit`, alter und neuer Wert) zu einem Turnier mit dem nötigen Recht führen. Neuer
