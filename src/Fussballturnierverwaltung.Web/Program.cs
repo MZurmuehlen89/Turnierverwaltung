@@ -17,6 +17,9 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     Args = args,
     ContentRootPath = AppContext.BaseDirectory
 });
+// Aus dem Build-Ordner liegt die Oberfläche noch im Quellbaum bzw. im Paketordner; ohne diesen Aufruf nur mit
+// ASPNETCORE_ENVIRONMENT=Development. Veröffentlicht fehlt das Manifest, dann bewirkt er nichts (#845).
+builder.WebHost.UseStaticWebAssets();
 // Log wie in WinUI, aber in eigener Datei (turnierverwaltung-web-<Datum>.log) unter dem Datenordner (#795).
 var ablaufprotokoll = new Ablaufprotokoll(new EinstellungenService());
 builder.Services.AddSingleton(ablaufprotokoll);

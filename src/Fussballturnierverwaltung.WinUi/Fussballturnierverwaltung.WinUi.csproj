@@ -27,6 +27,15 @@
     <Content Include="Assets\Bereiche\*.jpg" />
   </ItemGroup>
 
+  <!-- #845: Der Debug-Bau kennt den Ausgabeordner des Web-Projekts, F5 braucht so keinen Ordner web neben der App.
+       Ohne Projektverweis: Gebaut wird das Web-Projekt von der Solution -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>WebAusgabeordner</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\Fussballturnierverwaltung.Web\bin'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>

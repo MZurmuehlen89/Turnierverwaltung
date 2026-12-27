@@ -16,6 +16,7 @@ using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Fussballturnierverwaltung.Infrastructure.Webzugang;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -30,6 +31,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Xaml;
 using Npgsql;
 using Serilog;
+using System.Reflection;
 
 namespace Fussballturnierverwaltung.WinUi;
 
@@ -109,12 +111,22 @@ public partial class App : global::Microsoft.UI.Xaml.Application
         builder.Services.AddSingleton(ablaufprotokoll);
         ProtokollEinrichtung.Einrichten(builder.Services, builder.Configuration, ablaufprotokoll, "turnierverwaltung");
         builder.Services.AddInfrastruktur(builder.Configuration);
+        EntwicklungsWebProgrammEinstellen(builder.Configuration);
 
         // Fester Seed nur für GUI-Tests (#519, #494), sonst bleibt Zufall wie bisher
         var zufallsquelle = new Zufallsquelle(builder.Configuration.GetValue<int?>("Zufall:Seed"));
         builder.Services.AddAnwendung(zufallsquelle);
 
         return builder.Build();
+    }
+
+    // Nur der Debug-Bau trägt den Ausgabeordner des Web-Projekts (csproj): Dann braucht F5 keinen Ordner web (#845)
+    private static void EntwicklungsWebProgrammEinstellen(IConfiguration konfiguration)
+    {
+        var binOrdner = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "WebAusgabeordner")?.Value;
+        if (binOrdner is not null && konfiguration[WebServerProzess.PROGRAMM_SCHLUESSEL] is null)
+            konfiguration[WebServerProzess.PROGRAMM_SCHLUESSEL] = EntwicklungsWebProgramm.Neuestes(binOrdner);
     }
 
     private void FestenSeedWarnen()

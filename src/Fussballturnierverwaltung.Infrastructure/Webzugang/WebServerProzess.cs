@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Infrastructure.Webzugang;
 
-/// <summary>Startet den Web-Server neben der App (#52): <c>web\Fussballturnierverwaltung.Web.exe</c> (so liefert ihn der
-/// Installer), sonst das Programm aus der Konfiguration (Entwicklung, Tests). Er lauscht nur auf localhost und bekommt
+/// <summary>Startet den Web-Server neben der App (#52): das Programm aus der Konfiguration (Entwicklung, Tests), sonst
+/// <c>web\Fussballturnierverwaltung.Web.exe</c> (so liefert ihn der Installer). Er lauscht nur auf localhost und bekommt
 /// die Verbindung der App als Umgebungsvariable, nie auf der Befehlszeile – die ist für andere Programme sichtbar.</summary>
 public sealed class WebServerProzess(
     Verbindungseinstellung verbindung, IConfiguration konfiguration, string anwendungsordner, string datenordner,
@@ -21,7 +21,7 @@ public sealed class WebServerProzess(
     public const string PROGRAMM_SCHLUESSEL = "Web:Programm";
     public const string PORT_SCHLUESSEL = "Web:Port";
     public const int STANDARDPORT = 5080;
-    private const string PROGRAMMNAME = "Fussballturnierverwaltung.Web.exe";
+    public const string PROGRAMMNAME = "Fussballturnierverwaltung.Web.exe";
     private const int HOECHSTE_FEHLERZEILEN = 10;
 
     // Beim ersten Start spielt der Server Migrationen und Stammdaten selbst ein, falls die App es noch nicht tat.
@@ -76,7 +76,8 @@ public sealed class WebServerProzess(
     }
 
     private string ProgrammFinden() =>
-        new[] { Path.Combine(anwendungsordner, "web", PROGRAMMNAME), konfiguration[PROGRAMM_SCHLUESSEL] }
+        // Die Einstellung zuerst: Eine alte Handkopie unter web\ darf den frisch gebauten Stand nicht verdecken (#845)
+        new[] { konfiguration[PROGRAMM_SCHLUESSEL], Path.Combine(anwendungsordner, "web", PROGRAMMNAME) }
             .FirstOrDefault(File.Exists)
         ?? throw new WebServerException(
             $"Das Web-Programm fehlt: {Path.Combine(anwendungsordner, "web", PROGRAMMNAME)} gibt es nicht.");

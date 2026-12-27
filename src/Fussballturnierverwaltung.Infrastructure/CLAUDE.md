@@ -69,13 +69,14 @@ Konfiguration `Datenbankserver:Programmordner`.
 
 ## Web-Server neben der App (#52)
 
-`Webzugang/WebServerProzess` (`IWebServer`) startet `web\Fussballturnierverwaltung.Web.exe` neben der App, sonst das
-Programm aus `Web:Programm`; Port `Web:Port` (5080), nur localhost. Die Verbindung geht als
+`Webzugang/WebServerProzess` (`IWebServer`) startet das
+Programm aus `Web:Programm`, sonst `web\Fussballturnierverwaltung.Web.exe` neben der App; Port `Web:Port` (5080), nur localhost. Die Verbindung geht als
 `ConnectionStrings__Standard` in die Umgebung des Kindprozesses, nie auf die Befehlszeile. `ProzessBindung`
 (Windows-Auftragsobjekt) beendet ihn auch beim Absturz der App. Schalter, Zustände und Meldungen: `WebZugang`
 (Application): Die Stellung gilt je Instanz, gespeichert wird nur, was der Nutzer schaltet – ein gescheiterter Start
-speichert nichts (zweite Instanz!). In der Entwicklung zeigt `Web__Programm` auf eine gebaute exe; aus einem Build-Ordner liefert sie ihre
-Oberfläche nur mit `ASPNETCORE_ENVIRONMENT=Development` (Static-Web-Assets-Manifest).
+speichert nichts (zweite Instanz!). Im Debug-Bau braucht F5 keinen Handgriff (#845): Die
+WinUI trägt den `bin`-Ordner des Web-Projekts als Assembly-Metadatum und setzt `Web:Programm` auf den zuletzt gebauten
+Stand (`EntwicklungsWebProgramm`). Gebaut wird das Web-Projekt von der Solution; baut man nur die WinUI, bleibt es alt.
 
 - **Tests:** `Tests/Webzugang/WebServerProzessTests` (echtes Programm gegen den eigenen Datenbankserver, nur Windows),
   GUI `WebZugangTests` (Beenden und Absturz der App).

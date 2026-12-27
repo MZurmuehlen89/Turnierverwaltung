@@ -47,6 +47,9 @@ public sealed class WebServerProzessTests(EingerichteterServer server) : IClassF
         lauf.Adresse.Should().Be($"http://localhost:{port}");
         (await AntwortetAsync(lauf.Adresse)).Should().BeTrue();
         lauf.Ende.IsCompleted.Should().BeFalse();
+        // Auch aus dem Build-Ordner und ohne ASPNETCORE_ENVIRONMENT gehört die Oberfläche dazu (#845)
+        (await InhaltAsync($"{lauf.Adresse}/app.css")).Should().NotBeEmpty();
+        (await InhaltAsync($"{lauf.Adresse}/_framework/blazor.web.js")).Should().NotBeEmpty();
         Directory.GetFiles(Path.Combine(_datenordner, "logs"), "turnierverwaltung-web-*.log")
             .Should().NotBeEmpty("der Server nutzt den Datenordner der App");
 
@@ -134,6 +137,23 @@ public sealed class WebServerProzessTests(EingerichteterServer server) : IClassF
         ergebnis.Should().Be(WebStart.FEHLER);
     }
 
+    [Fact]
+    public async Task EingestelltesProgramm_GewinntGegenDenOrdnerWebNebenDerApp()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Den Web-Server startet die App nur unter Windows.");
+        // Eine veraltete Handkopie (#845); als „Programm“ wäre sie nicht einmal startbar
+        var kopie = Directory.CreateDirectory(Path.Combine(_datenordner, "web")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(kopie, WebServerProzess.PROGRAMMNAME), "alt", TestContext.Current.CancellationToken);
+        using var web = Prozess(Vorgabe(
+            "Host=localhost;Port=1;Database=turnierverwaltung;Username=turnierverwaltung;Password=geheim-4711;Timeout=3"),
+            FreierPort());
+
+        var starten = () => web.StartenAsync();
+
+        // Die Meldung kommt vom eingestellten Server: Er lief und erreichte die Datenbank nicht
+        await starten.Should().ThrowAsync<WebServerException>().WithMessage("*Keine Verbindung zu localhost:1*");
+    }
+
     // ── Hilfen ─────────────────────────────────────
 
     private WebServerProzess Prozess(Verbindungseinstellung verbindung, int port) =>
@@ -178,6 +198,12 @@ public sealed class WebServerProzessTests(EingerichteterServer server) : IClassF
         {
             return false;
         }
+    }
+
+    private static async Task<string> InhaltAsync(string adresse)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        return await http.GetStringAsync(adresse, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Das gebaute Web-Programm im Quellbaum, in derselben Konfiguration wie die Tests.</summary>
