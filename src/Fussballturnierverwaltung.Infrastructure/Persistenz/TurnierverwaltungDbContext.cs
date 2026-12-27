@@ -16,6 +16,10 @@ public class TurnierverwaltungDbContext : DbContext
     public TurnierverwaltungDbContext(DbContextOptions<TurnierverwaltungDbContext> options)
         : base(options) { }
 
+    /// <summary>Das Turnier, in dem ein Repository gerade per <c>ExecuteDelete</c> löscht. Ohne diese Angabe weist
+    /// <see cref="Turniersperre"/> den Befehl ab (#659).</summary>
+    internal int? LoeschtInTurnier { get; set; }
+
     // Stammdaten
     public DbSet<Verband> Verbaende => Set<Verband>();
     public DbSet<Land> Laender => Set<Land>();

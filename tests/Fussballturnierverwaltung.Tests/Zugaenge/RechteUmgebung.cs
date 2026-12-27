@@ -9,7 +9,9 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Web.Sitzung;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Zugaenge;
 
@@ -25,21 +27,34 @@ internal sealed class RechteUmgebung : IDisposable
 
     public ViewModelUmgebung Dienste { get; }
 
-    private RechteUmgebung() => Dienste = new(d => d.AddSingleton<IAktuellerBenutzer>(_benutzer));
-
-    public static async Task<RechteUmgebung> ErstellenAsync()
+    private RechteUmgebung(bool zweitesNetz) => Dienste = new(d =>
     {
-        var umgebung = new RechteUmgebung();
-        umgebung.Dienste.Vorbereiten(context =>
-        {
-            StammdatenAnlegen(context);
-            TurnierAnlegen(context, TURNIER);
-            TurnierAnlegen(context, FREMDES_TURNIER);
-        });
-        foreach (int turnier in new[] { TURNIER, FREMDES_TURNIER })
-            await umgebung.Dienste.Erzeugen<SpielplanService>().GenerierenAusAuslosungAsync(Gruppenphase(turnier), Gruppeneinteilung());
+        d.AddSingleton<IAktuellerBenutzer>(_benutzer);
+        if (zweitesNetz)
+            d.ConfigureDbContext<TurnierverwaltungDbContext>(o =>
+                o.AddInterceptors(new Turniersperre(_benutzer, NullLogger<Turniersperre>.Instance)));
+    });
+
+    /// <param name="zweitesNetz">Ohne zeigt ein Test, was die Dienste selbst abweisen.</param>
+    public static async Task<RechteUmgebung> ErstellenAsync(bool zweitesNetz = false)
+    {
+        var umgebung = new RechteUmgebung(zweitesNetz);
+        umgebung.Dienste.Vorbereiten(context => Anlegen(context, TURNIER, FREMDES_TURNIER));
+        await SpielplaeneErzeugenAsync(umgebung.Dienste.Erzeugen<SpielplanService>(), TURNIER, FREMDES_TURNIER);
         umgebung.Dienste.Kontext.ChangeTracker.Clear();
         return umgebung;
+    }
+
+    public static void Anlegen(TurnierverwaltungDbContext context, params int[] turniere)
+    {
+        StammdatenAnlegen(context);
+        foreach (int turnier in turniere) TurnierAnlegen(context, turnier);
+    }
+
+    public static async Task SpielplaeneErzeugenAsync(SpielplanService spielplan, params int[] turniere)
+    {
+        foreach (int turnier in turniere)
+            await spielplan.GenerierenAusAuslosungAsync(Gruppenphase(turnier), Gruppeneinteilung());
     }
 
     public void AnmeldenAls(Benutzer benutzer) => _benutzer.Setzen(benutzer);
@@ -58,7 +73,7 @@ internal sealed class RechteUmgebung : IDisposable
     public void Dispose() => Dienste.Dispose();
 
     /// <summary>Je Gruppe (Paarungsnummer) ihre Teams, wie die App ein Auslosungsergebnis speichert.</summary>
-    private static List<AuslosungsErgebnis> Gruppeneinteilung() =>
+    public static List<AuslosungsErgebnis> Gruppeneinteilung() =>
         [.. Enumerable.Range(1, TEAMS).Select(id => new AuslosungsErgebnis { PaarungsNummer = id % 2 + 1, HeimMannschaftId = id })];
 
     private static void StammdatenAnlegen(TurnierverwaltungDbContext context)

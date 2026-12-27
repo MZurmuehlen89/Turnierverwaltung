@@ -52,7 +52,10 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
     /// einer Transaktion (#740). Scheitert ein Schritt, ist die Datenbank unverändert und der Kontext zurückgenommen.
     /// Die per <c>ExecuteDelete</c> gelöschten Objekte nimmt der Aufrufer danach aus dem Kontext, nicht schon in
     /// <paramref name="loeschen"/>: Nach einem Rollback gibt es sie noch.</summary>
-    protected async Task InTransaktionSpeichernUndLoeschenAsync(Action aendern, Func<Task> loeschen, CancellationToken ct)
+    /// <param name="turnierId">Das Turnier, zu dem alles Gelöschte gehört (#659); null nur, wo ohnehin allein der
+    /// App-Administrator löscht.</param>
+    protected async Task InTransaktionSpeichernUndLoeschenAsync(
+        int? turnierId, Action aendern, Func<Task> loeschen, CancellationToken ct)
     {
         await using var transaktion = await Context.Database.BeginTransactionAsync(ct);
         try
@@ -61,6 +64,7 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
             // Die Einträge behalten bis zum Commit ihre Originalwerte. Sonst gälten sie nach einem Rollback als
             // gespeichert, und die Rücknahme ließe sie stehen.
             await Context.SaveChangesAsync(acceptAllChangesOnSuccess: false, ct);
+            Context.LoeschtInTurnier = turnierId;
             await loeschen();
             // Nicht abbrechbar: Nach einem Abbruch mitten im Commit wäre offen, ob er gilt.
             await transaktion.CommitAsync(CancellationToken.None);
@@ -69,6 +73,10 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         {
             AenderungenVerwerfen();
             throw;
+        }
+        finally
+        {
+            Context.LoeschtInTurnier = null;
         }
         Context.ChangeTracker.AcceptAllChanges();
     }

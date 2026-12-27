@@ -73,6 +73,7 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
         }
 
         await InTransaktionSpeichernUndLoeschenAsync(
+            baum.TurnierInstanzId,
             () => TurnierBaumLoeschung.VerweiseLoesen(baum),
             () => TurnierBaumLoeschung.ZeilenLoeschenAsync(Context, baum.Id, ct),
             ct);

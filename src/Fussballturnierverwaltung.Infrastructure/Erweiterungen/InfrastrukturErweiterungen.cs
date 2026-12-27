@@ -62,10 +62,14 @@ public static class InfrastrukturErweiterungen
     private static void DbContextEinrichten(IServiceProvider sp, DbContextOptionsBuilder options)
     {
         var verbindung = sp.GetRequiredService<Verbindungseinstellung>().Verbindungszeichenfolge();
-        bool nurLesen = sp.GetRequiredService<IAktuellerBenutzer>().Aktuell.NurLesen;
+        var benutzer = sp.GetRequiredService<IAktuellerBenutzer>();
+        bool nurLesen = benutzer.Aktuell.NurLesen;
         options.UseNpgsql(nurLesen ? NurLesenSperre.Verbindung(verbindung) : verbindung)
             .AddInterceptors(sp.GetRequiredService<DbZugriffsDiagnose>(), sp.GetRequiredService<DbAnteilErfassung>());
-        if (nurLesen) options.AddInterceptors(sp.GetRequiredService<NurLesenSperre>());
+        if (nurLesen)
+            options.AddInterceptors(sp.GetRequiredService<NurLesenSperre>());
+        else if (benutzer.Aktuell.Art == BenutzerArt.Helfer)
+            options.AddInterceptors(new Turniersperre(benutzer, sp.GetRequiredService<ILogger<Turniersperre>>()));
     }
 
     /// <summary>Der eigene Datenbankserver der App (#52). Singleton: Die Instanz hält ihre Sperrdatei bis zum

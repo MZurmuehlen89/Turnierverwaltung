@@ -4,13 +4,18 @@ using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Tests.Persistenz;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Fussballturnierverwaltung.Web;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace Fussballturnierverwaltung.Tests.Web;
@@ -33,6 +38,17 @@ internal sealed class WebUmgebung : IAsyncDisposable
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
+
+    /// <summary>Mit der Datenbankregistrierung der App statt EF InMemory.</summary>
+    public static WebUmgebung AufPostgres(PostgresDatenbank datenbank, ILoggerProvider? protokoll = null) => new(dienste =>
+    {
+        dienste.RemoveAll<DbContextOptions<TurnierverwaltungDbContext>>();
+        dienste.RemoveAll<IDbContextOptionsConfiguration<TurnierverwaltungDbContext>>();
+        dienste.AddInfrastruktur(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Standard"] = datenbank.Verbindung }).Build());
+        dienste.AddSingleton<IGeheimnisSchutz>(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
+        if (protokoll is not null) dienste.AddSingleton(protokoll);
+    });
 
     /// <summary>Die Registrierungen von <c>Program</c> ohne Npgsql und ohne JS; auch für die Komponententests
     /// (<see cref="KomponentenUmgebung"/>).</summary>

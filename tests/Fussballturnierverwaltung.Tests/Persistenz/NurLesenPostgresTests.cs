@@ -7,20 +7,14 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
-using Fussballturnierverwaltung.Infrastructure.Erweiterungen;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
-using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Spielplan;
 using Fussballturnierverwaltung.Tests.Web;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -39,7 +33,7 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
     public async ValueTask InitializeAsync()
     {
         datenbank.VerfuegbarOderUeberspringen();
-        _umgebung = new WebUmgebung(MitPostgres);
+        _umgebung = WebUmgebung.AufPostgres(datenbank, _warnungen);
         await using var context = datenbank.NeuerContext();
         if (await context.TurnierInstanzen.AnyAsync(Ct)) return;
         // Ligaphase und Halbfinale, aber noch kein Turnierbaum: genau der Stand, den der Spielplan sonst beim Öffnen nachzieht
@@ -171,17 +165,6 @@ public sealed class NurLesenPostgresTests(PostgresDatenbank datenbank) : IClassF
     });
 
     // ── Hilfen ─────────────────────────────────────
-
-    /// <summary>Ersetzt EF InMemory durch die Datenbankregistrierung der App.</summary>
-    private void MitPostgres(IServiceCollection dienste)
-    {
-        dienste.RemoveAll<DbContextOptions<TurnierverwaltungDbContext>>();
-        dienste.RemoveAll<IDbContextOptionsConfiguration<TurnierverwaltungDbContext>>();
-        dienste.AddInfrastruktur(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Standard"] = datenbank.Verbindung }).Build());
-        dienste.AddSingleton<IGeheimnisSchutz>(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
-        dienste.AddSingleton<ILoggerProvider>(_warnungen);
-    }
 
     private static async Task<(TurnierdurchfuehrungViewModel Seite, SpielplanViewModel Spielplan)> TurnierOeffnenAsync(IServiceProvider dienste)
     {

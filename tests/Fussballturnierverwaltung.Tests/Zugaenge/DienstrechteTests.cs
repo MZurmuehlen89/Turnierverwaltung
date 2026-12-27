@@ -55,6 +55,22 @@ public class DienstrechteTests
         (await AbgewiesenAsync(umgebung, _aufrufe[name], ziel)).Should().BeFalse();
     }
 
+    /// <summary>Das Netz unter den Diensten darf nichts abweisen, was die Tabelle erlaubt.</summary>
+    [Theory]
+    [MemberData(nameof(Aufrufe))]
+    public async Task ErlaubterAufruf_KommtDurchDasZweiteNetz(string name)
+    {
+        var aufruf = _aufrufe[name];
+        foreach (var gruppe in Enum.GetValues<Benutzergruppe>().Where(Rechtetabelle.Zu(aufruf.Berechtigung).GiltFuer))
+        {
+            using var umgebung = await RechteUmgebung.ErstellenAsync(zweitesNetz: true);
+            var ziel = umgebung.Ziel(TURNIER);
+            umgebung.AnmeldenAls(ZugangsUmgebung.Mitglied(gruppe, TURNIER));
+
+            (await AbgewiesenAsync(umgebung, aufruf, ziel)).Should().BeFalse($"{gruppe} ruft {name} auf");
+        }
+    }
+
     // ── Fremde Turniere (K3) ───────────────────────
 
     [Theory]
@@ -126,6 +142,14 @@ public class DienstrechteTests
         var alsAdministrator = await DurchspielenAsync(Benutzer.Administrator);
         var alsHelfer = await DurchspielenAsync(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierhelfer, TURNIER));
 
+        static async Task<Turnierverlauf> DurchspielenAsync(Benutzer benutzer)
+        {
+            using var umgebung = await RechteUmgebung.ErstellenAsync(zweitesNetz: true);
+            await Turnierverlauf.HalbfinaleAnlegenAsync(umgebung.Dienste.Erzeugen, TURNIER);
+            umgebung.AnmeldenAls(benutzer);
+            return await Turnierverlauf.EintragenAsync(umgebung.Dienste.Erzeugen, TURNIER);
+        }
+
         alsHelfer.Should().BeEquivalentTo(alsAdministrator, o => o.WithStrictOrdering());
         alsHelfer.Halbfinale.Should().HaveCount(2).And.OnlyContain(p => p.Heim != null && p.Auswaerts != null);
         alsHelfer.Finale.Should().ContainSingle(p => p.Heim != null && p.Auswaerts != null);
@@ -145,37 +169,6 @@ public class DienstrechteTests
         await umgebung.Dienste.Erzeugen<TurnierBaumService>().NachSpielplanAenderungAktualisierenAsync(TURNIER);
 
         umgebung.Dienste.Kontext.TurnierBaumKnotenMenge.Should().HaveCount(knoten);
-    }
-
-    private sealed record Paarung(int? Heim, int? Auswaerts);
-
-    private sealed record Verlauf(IReadOnlyList<Paarung> Halbfinale, IReadOnlyList<Paarung> Finale, int Baumknoten);
-
-    /// <summary>Trägt wie der Spielplan Ergebnis für Ergebnis ein, das Heimteam gewinnt mit einem Tor je Spielnummer.</summary>
-    private static async Task<Verlauf> DurchspielenAsync(Benutzer benutzer)
-    {
-        using var umgebung = await RechteUmgebung.ErstellenAsync();
-        // Das Halbfinale steht wie nach der Auslosung mit Platzhaltern da
-        await umgebung.Dienste.Erzeugen<PlatzhalterKaskadeService>().KaskadeAusloesenAsync(TURNIER);
-        umgebung.AnmeldenAls(benutzer);
-
-        foreach (int runde in new[] { RechteUmgebung.Gruppenphase(TURNIER), RechteUmgebung.Halbfinale(TURNIER) })
-        {
-            var spiele = await umgebung.Dienste.Erzeugen<SpielErgebnisService>().AlleNachRundeAsync(runde);
-            foreach (var spiel in spiele.OrderBy(s => s.Spielnummer).ToList())
-            {
-                await umgebung.Dienste.Erzeugen<SpielErgebnisService>().ErgebnisErfassenAsync(
-                    spiel.Id, new(spiel.Spielnummer, 0, EntscheidungArt.RegulaereSpielzeit));
-                await umgebung.Dienste.Erzeugen<FinaleAutomatik>().AbgleichenAsync(TURNIER);
-                await umgebung.Dienste.Erzeugen<TurnierBaumService>().NachSpielplanAenderungAktualisierenAsync(TURNIER);
-            }
-        }
-
-        var context = umgebung.Dienste.Kontext;
-        List<Paarung> Paarungen(int runde) => [.. context.Spiele.AsNoTracking().Where(s => s.TurnierRundeId == runde)
-            .OrderBy(s => s.Spielnummer).Select(s => new Paarung(s.HeimMannschaftId, s.AuswaertsMannschaftId))];
-        return new(Paarungen(RechteUmgebung.Halbfinale(TURNIER)), Paarungen(RechteUmgebung.Finale(TURNIER)),
-            context.TurnierBaumKnotenMenge.Count());
     }
 
     // ── Vollständigkeit (K2) ───────────────────────

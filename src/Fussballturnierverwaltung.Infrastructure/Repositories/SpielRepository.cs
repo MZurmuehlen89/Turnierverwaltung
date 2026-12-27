@@ -98,11 +98,12 @@ public class SpielRepository(TurnierverwaltungDbContext context)
 
     public async Task AlleNachRundeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
     {
-        var spielIds = (await Context.Spiele
+        var gefunden = await Context.Spiele
             .Where(s => s.TurnierRundeId == turnierRundeId)
-            .Select(s => s.Id)
-            .ToListAsync(ct)).ToHashSet();
-        if (spielIds.Count == 0) return;
+            .Select(s => new { s.Id, s.TurnierInstanzId })
+            .ToListAsync(ct);
+        if (gefunden.Count == 0) return;
+        var spielIds = gefunden.Select(s => s.Id).ToHashSet();
 
         var knoten = await BaumKnotenMitSpielDerRundeAsync(turnierRundeId, ct);
 
@@ -141,6 +142,7 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         // Datenbank per Kaskade mit. ExecuteDelete läuft am Change-Tracker vorbei — die gelöschten Zeilen
         // müssen deshalb ausdrücklich aus dem Kontext (Stale-Bug, siehe #103).
         await InTransaktionSpeichernUndLoeschenAsync(
+            gefunden[0].TurnierInstanzId,
             VerweiseLoesen,
             () => Context.Spiele.Where(s => s.TurnierRundeId == turnierRundeId).ExecuteDeleteAsync(ct),
             ct);

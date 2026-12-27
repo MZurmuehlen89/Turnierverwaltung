@@ -103,11 +103,20 @@ Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` l
 
 **Zuerst ein einziger Speichervorgang:** EF speichert ihn in einer Transaktion, und die Rücknahme oben reicht. Neue Objekte, die aufeinander verweisen, über die Navigation verknüpfen statt erst die Id abzuwarten (Rückspiel → `Hinspiel`); Ergebnis, Ereignisse und zurückgesetzte Rückspiele speichert `ErgebnisSetzenAsync` zusammen.
 
-**Nur wo `ExecuteDelete` dazukommt:** `InTransaktionSpeichernUndLoeschenAsync(aendern, loeschen, ct)`. Es speichert mit `acceptAllChangesOnSuccess: false` und ruft `AcceptAllChanges` erst nach dem Commit auf; sonst gälten die Änderungen nach einem Rollback als gespeichert und die Rücknahme ließe sie stehen. In `loeschen` nur `ExecuteDelete` (kein zweites `SaveChanges`). Gelöschte Objekte erst **nach** dem Aufruf aus dem Kontext nehmen, vor dem Commit kann noch ein Rollback kommen. Dieses Aufräumen darf nicht mehr scheitern, sonst meldet die App einen Fehler, obwohl gelöscht ist: nur `Detached` setzen (`AusKontextNehmen`; bei Kaskaden der Datenbank `KaskadeImKontext`), nie `Remove`. InMemory kennt keine Transaktionen: dort ein einziger Speichervorgang mit `RemoveRange`; `LoeschenMitSpielen` läuft nur gegen PostgreSQL.
+**Nur wo `ExecuteDelete` dazukommt:** `InTransaktionSpeichernUndLoeschenAsync(turnierId, aendern, loeschen, ct)`. Es speichert mit `acceptAllChangesOnSuccess: false` und ruft `AcceptAllChanges` erst nach dem Commit auf; sonst gälten die Änderungen nach einem Rollback als gespeichert und die Rücknahme ließe sie stehen. In `loeschen` nur `ExecuteDelete` (kein zweites `SaveChanges`). Gelöschte Objekte erst **nach** dem Aufruf aus dem Kontext nehmen, vor dem Commit kann noch ein Rollback kommen. Dieses Aufräumen darf nicht mehr scheitern, sonst meldet die App einen Fehler, obwohl gelöscht ist: nur `Detached` setzen (`AusKontextNehmen`; bei Kaskaden der Datenbank `KaskadeImKontext`), nie `Remove`. InMemory kennt keine Transaktionen: dort ein einziger Speichervorgang mit `RemoveRange`; `LoeschenMitSpielen` läuft nur gegen PostgreSQL.
 
 **Bewusst nicht atomar:** der Neuaufbau des Turnierbaums (abgeleitet; ein halber Baum weicht vom Plan ab und wird beim nächsten Aufbau ersetzt).
 
 Tests: `LoeschenAtomarPostgresTests` und `VorgaengeAtomarTests` lassen nacheinander jeden Schritt scheitern.
+
+## Zweites Netz unter den Diensten (#659)
+
+`Turniersperre` hängt am Kontext jedes Benutzers, der nur in einzelnen Turnieren schreiben darf: Jeder geänderte Datensatz muss
+über alle Fremdschlüssel (`Turnierzugehoerigkeit`, alter und neuer Wert) zu einem Turnier mit dem nötigen Recht führen. Neuer
+Entitätstyp: ohne Weg zum Turnier ist er gesperrt; ein neuer Fremdschlüssel **auf** einen Turnier-Datensatz braucht eine Zeile
+in `Turnierzugehoerigkeit.Abfrage` (`TurnierzugehoerigkeitTests` schlägt an). `ExecuteDelete`/`-Update`/`-Sql` nur über
+`InTransaktionSpeichernUndLoeschenAsync` mit der Turnier-Id **aus der Datenbank**, nie aus einem Parameter der Oberfläche.
+Tests: `TurniersperrePostgresTests`.
 
 ## Seed-Bildmaterial (#633)
 

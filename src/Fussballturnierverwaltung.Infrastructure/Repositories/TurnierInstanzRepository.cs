@@ -222,6 +222,7 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .FirstOrDefaultAsync(b => b.TurnierInstanzId == id, ct);
 
         await InTransaktionSpeichernUndLoeschenAsync(
+            turnierId: null,
             () =>
             {
                 if (baum is not null) TurnierBaumLoeschung.VerweiseLoesen(baum);
