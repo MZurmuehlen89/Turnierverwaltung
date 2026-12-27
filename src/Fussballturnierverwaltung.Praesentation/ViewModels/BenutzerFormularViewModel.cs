@@ -7,12 +7,14 @@ using System.Globalization;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
-/// <summary>Formular eines Helfer-Zugangs (#658): Bezeichnung und Frist in Ortszeit, gespeichert wird UTC.</summary>
-public partial class ZugangFormularViewModel(BenutzerkontoValidator validator, TimeProvider zeit) : ObservableObject
+/// <summary>Formular eines Benutzers (#847): Name, App-Administrator und die freiwillige Frist in Ortszeit, gespeichert wird
+/// UTC.</summary>
+public partial class BenutzerFormularViewModel(BenutzerkontoValidator validator, TimeProvider zeit) : ObservableObject
 {
     private const string ZEIT_FORMAT = "HH:mm";
 
-    private static readonly HashSet<string> _felder = [nameof(Bezeichnung), nameof(FristDatum), nameof(FristZeit)];
+    private static readonly HashSet<string> _felder =
+        [nameof(Name), nameof(FristDatum), nameof(FristZeit), nameof(IstAppAdministrator)];
 
     private int _fuelltGerade;
     private DateTime? _geladeneFrist;
@@ -21,7 +23,8 @@ public partial class ZugangFormularViewModel(BenutzerkontoValidator validator, T
     [ObservableProperty] private bool _aktiv;
     [ObservableProperty] private bool _istNeu;
     [ObservableProperty] private bool _isDirty;
-    [ObservableProperty] private string _bezeichnung = "";
+    [ObservableProperty] private string _name = "";
+    [ObservableProperty] private bool _istAppAdministrator;
     [ObservableProperty] private DateTimeOffset? _fristDatum;
     [ObservableProperty] private string _fristZeit = "";
 
@@ -34,37 +37,56 @@ public partial class ZugangFormularViewModel(BenutzerkontoValidator validator, T
     {
         Fuellen(() =>
         {
-            Aktiv = IstNeu = false;
-            Bezeichnung = FristZeit = "";
+            Aktiv = IstNeu = IstAppAdministrator = false;
+            Name = FristZeit = "";
             FristDatum = null;
             _geladeneFrist = null;
         });
         IsDirty = false;
     }
 
-    /// <summary>Füllt das Formular; ein neuer Zugang ist von Anfang an ungespeichert.</summary>
-    public void Zeigen(string bezeichnung, DateTime? gueltigBisUtc, bool neu)
+    /// <summary>Leeres Formular für einen neuen Benutzer, ohne Frist; er ist von Anfang an ungespeichert.</summary>
+    public void Neu() => Fuellen(new(""), neu: true);
+
+    public void Zeigen(BenutzerkontoEingabe gespeichert) => Fuellen(gespeichert, neu: false);
+
+    private void Fuellen(BenutzerkontoEingabe eingabe, bool neu)
     {
-        DateTime? ortszeit = gueltigBisUtc is { } frist ? Ortszeit(frist) : null;
+        DateTime? ortszeit = eingabe.GueltigBis is { } frist ? Ortszeit(frist) : null;
         Fuellen(() =>
         {
             Aktiv = true;
             IstNeu = neu;
-            Bezeichnung = bezeichnung;
+            Name = eingabe.Name;
+            IstAppAdministrator = eingabe.IstAppAdministrator;
             FristDatum = ortszeit is { } zeitpunkt ? new DateTimeOffset(zeitpunkt.Date) : null;
             FristZeit = ortszeit?.ToString(ZEIT_FORMAT, CultureInfo.InvariantCulture) ?? "";
-            _geladeneFrist = neu ? null : gueltigBisUtc;
+            _geladeneFrist = eingabe.GueltigBis;
             _geladeneAnzeige = (ortszeit is { } geladen ? DateOnly.FromDateTime(geladen) : default, FristZeit);
         });
         IsDirty = neu;
+    }
+
+    private void Fuellen(Action aktion)
+    {
+        _fuelltGerade++;
+        try
+        {
+            aktion();
+        }
+        finally
+        {
+            _fuelltGerade--;
+        }
+        Pruefen();
     }
 
     public DateTime Ortszeit(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, zeit.LocalTimeZone);
 
     /// <summary>null, solange nur Datum oder Uhrzeit angegeben oder eines unlesbar ist. Beides leer heißt unbefristet.</summary>
     public BenutzerkontoEingabe? Eingabe() =>
-        FristDatum is null && string.IsNullOrWhiteSpace(FristZeit) ? new(Bezeichnung)
-        : Frist() is { } frist ? new(Bezeichnung, frist)
+        FristDatum is null && string.IsNullOrWhiteSpace(FristZeit) ? new(Name, IstAppAdministrator: IstAppAdministrator)
+        : Frist() is { } frist ? new(Name, frist, IstAppAdministrator)
         : null;
 
     private DateTime? Frist()
@@ -82,20 +104,6 @@ public partial class ZugangFormularViewModel(BenutzerkontoValidator validator, T
         return zeit.LocalTimeZone.IsInvalidTime(ortszeit)
             ? null
             : TimeZoneInfo.ConvertTimeToUtc(ortszeit, zeit.LocalTimeZone);
-    }
-
-    private void Fuellen(Action aktion)
-    {
-        _fuelltGerade++;
-        try
-        {
-            aktion();
-        }
-        finally
-        {
-            _fuelltGerade--;
-        }
-        Pruefen();
     }
 
     private void Pruefen()

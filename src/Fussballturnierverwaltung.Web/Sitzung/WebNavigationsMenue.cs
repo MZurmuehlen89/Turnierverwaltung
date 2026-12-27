@@ -27,7 +27,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             [
                 NavigationsEintrag.Erstellen<TurnierlisteViewModel>(navigation, "Turniere", "Turniere"),
                 NavigationsEintrag.Erstellen<TurnierdurchfuehrungViewModel>(navigation, "Turnierdurchführung", "Turnierdurchfuehrung"),
-                NavigationsEintrag.Erstellen<HelferZugaengeViewModel>(navigation, "Helfer-Zugänge", "HelferZugaenge", nurAdministrator: true),
+                NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", nurAdministrator: true),
             ],
         },
         new()

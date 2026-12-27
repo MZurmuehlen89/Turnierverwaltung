@@ -1,0 +1,528 @@
+using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
+using Microsoft.AspNetCore.DataProtection;
+using FluentAssertions;
+using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
+using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Navigation;
+using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Web.Sitzung;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Fussballturnierverwaltung.Tests.Praesentation;
+
+/// <summary>Seite „Benutzer“ (#847). Codes und PINs werden nie in Testmeldungen ausgegeben (K11).</summary>
+public sealed class BenutzerViewModelTests : IDisposable
+{
+    private readonly ViewModelUmgebung _umgebung = new();
+
+    public BenutzerViewModelTests()
+    {
+        _umgebung.Vorbereiten(kontext =>
+        {
+            kontext.Add(new TurnierInstanz { Id = 1, Name = "Sommerturnier", SaisonOderJahr = "2027" });
+            kontext.Add(new TurnierInstanz { Id = 2, Name = "Winterturnier", SaisonOderJahr = "2027" });
+            kontext.Add(new TurnierInstanz { Id = 3, Name = "Liga", Status = TurnierStatus.Vorlage });
+        });
+    }
+
+    public void Dispose() => _umgebung.Dispose();
+
+    [Fact]
+    public async Task Code_DerErstNachDemVerbergenAnkommt_WirdNichtGezeigt()
+    {
+        var geheimnisse = new ZugangsGeheimnisse(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
+        var zugang = new Benutzerkonto { Name = "Feld 1" };
+        geheimnisse.NeuVergeben(zugang, []);
+        var ablage = new WartendeAblage();
+        var service = new BenutzerkontoService(ablage, geheimnisse, new BenutzerkontoValidator(), new HostBenutzer(), TimeProvider.System);
+        var code = new ZugangCodeViewModel(service, new ServerAdresseAttrappe());
+
+        var zeigen = code.ZeigenAsync(1);
+        code.Verbergen();
+        ablage.Antwort.SetResult(zugang);
+        await zeigen;
+
+        code.IstSichtbar.Should().BeFalse();
+        (code.QrPng is null).Should().BeTrue();
+    }
+
+    /// <summary>Antwortet erst, wenn der Test es will.</summary>
+    private sealed class WartendeAblage : IBenutzerkontoRepository
+    {
+        public TaskCompletionSource<Benutzerkonto?> Antwort { get; } = new();
+
+        public Task<Benutzerkonto?> FindenAsync(int id, CancellationToken ct = default) => Antwort.Task;
+
+        public Task<IReadOnlyList<Benutzerkonto>> AlleAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task HinzufuegenAsync(Benutzerkonto konto, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<T?> AendernAsync<T>(int id, Func<Benutzerkonto, T> aendern, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task LoeschenAsync(int id, Action<Benutzerkonto> pruefen, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+    }
+
+    private async Task<BenutzerViewModel> SeiteAsync()
+    {
+        var seite = _umgebung.Erzeugen<BenutzerViewModel>();
+        await seite.AktivierenAsync();
+        return seite;
+    }
+
+    private static async Task AnlegenAsync(BenutzerViewModel seite, string name)
+    {
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = name;
+        await seite.SpeichernCommand.ExecuteAsync(null);
+    }
+
+    private static void Anhaken(ZuordnungslisteViewModel liste, params string[] bezeichnungen)
+    {
+        foreach (var bezeichnung in bezeichnungen)
+            liste.Kandidaten.Single(k => k.Bezeichnung.StartsWith(bezeichnung, StringComparison.Ordinal)).IstAngehakt = true;
+    }
+
+    /// <summary>Meldet die Person einmal an: Danach lässt sie sich nicht mehr löschen (K6).</summary>
+    private void WarSchonAngemeldet(int id) => _umgebung.Vorbereiten(kontext =>
+    {
+        var konto = kontext.Benutzerkonten.Single(k => k.Id == id);
+        konto.LetzteAnmeldung = new DateTime(2027, 6, 1, 10, 0, 0, DateTimeKind.Utc);
+    });
+
+    [Fact]
+    public async Task Neu_OhneTurnierUndOhneFrist_LegtAnUndGibtEinenCode()
+    {
+        var seite = await SeiteAsync();
+
+        await seite.NeuCommand.ExecuteAsync(null);
+
+        seite.Formular.Aktiv.Should().BeTrue();
+        seite.Formular.FristDatum.Should().BeNull("die Frist ist freiwillig");
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse("der Name fehlt noch");
+        seite.Turniere.IstBelegt.Should().BeFalse("Turniere gibt es erst für gespeicherte Benutzer");
+
+        seite.Formular.Name = "Anna Becker";
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        var zeile = seite.Benutzer.Should().ContainSingle().Subject;
+        zeile.Titel.Should().Be("Anna Becker");
+        zeile.Frist.Should().Be("unbefristet");
+        seite.Ausgewaehlt.Should().Be(zeile);
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+        (seite.Code.Pin?.Length == ZugangsGeheimnisse.PIN_LAENGE).Should().BeTrue();
+        seite.Code.QrPng.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task GleicheNamen_BleibenUnterscheidbar()
+    {
+        var seite = await SeiteAsync();
+
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Anna");
+
+        seite.Benutzer.Select(z => z.ToString()).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Umbenennen_BehaeltDieFristUndDenCode()
+    {
+        var seite = await SeiteAsync();
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = "Anna";
+        seite.Formular.FristDatum = DateTimeOffset.Now.AddDays(3);
+        seite.Formular.FristZeit = "23:59";
+        await seite.SpeichernCommand.ExecuteAsync(null);
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+        string pin = seite.Code.Pin!;
+        var frist = seite.Ausgewaehlt!.GueltigBis;
+
+        seite.Formular.Name = "Berta";
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Ausgewaehlt!.Name.Should().Be("Berta");
+        seite.Ausgewaehlt.GueltigBis.Should().Be(frist).And.NotBeNull();
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+        (seite.Code.Pin == pin).Should().BeTrue("der Code gilt weiter");
+    }
+
+    [Fact]
+    public async Task HalbeFrist_SperrtSpeichern()
+    {
+        var seite = await SeiteAsync();
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = "Anna";
+
+        seite.Formular.FristZeit = "halb zehn";
+
+        seite.Formular.Fehler.Should().ContainSingle();
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AppAdministrator_WirdGespeichert()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+
+        seite.Formular.IstAppAdministrator = true;
+        await seite.SpeichernCommand.ExecuteAsync(null);
+
+        seite.Ausgewaehlt!.IstAppAdministrator.Should().BeTrue();
+        seite.Ausgewaehlt.Untertitel.Should().EndWith("App-Administrator");
+    }
+
+    [Fact]
+    public async Task CodeZeigen_OhneServer_ZeigtNurDiePinUndSagtWarum_UndDerWechselVerbirgtBeides()
+    {
+        _umgebung.Server.Adresse = null;
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+
+        seite.Code.IstSichtbar.Should().BeTrue();
+        seite.Code.QrPng.Should().BeNull();
+        seite.Code.Hinweis.Should().Contain("Web-Zugang");
+
+        seite.Ausgewaehlt = null;
+
+        seite.Code.IstSichtbar.Should().BeFalse();
+    }
+
+    // ── Filter (K12) ───────────────────────────────
+
+    [Fact]
+    public async Task Filter_ZeigtAnfangsDieAktiven_UndDeaktivierteNurUnterIhremFilter()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Berta");
+        _umgebung.Dialog.BestaetigenAntwort = true;
+
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+
+        seite.Filter.Should().Be(BenutzerFilter.Aktive);
+        seite.Benutzer.Select(z => z.Name).Should().Equal("Anna");
+        seite.Formular.Aktiv.Should().BeFalse("Berta passt nicht mehr zum Filter");
+
+        seite.Filter = BenutzerFilter.Deaktivierte;
+        seite.Benutzer.Select(z => z.Name).Should().Equal("Berta");
+
+        seite.Filter = BenutzerFilter.Alle;
+        seite.Benutzer.Select(z => z.Name).Should().Equal("Anna", "Berta");
+    }
+
+    [Fact]
+    public async Task Filterwechsel_LeertDieAuswahlDesAusgeblendeten()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+
+        seite.Filter = BenutzerFilter.Deaktivierte;
+
+        seite.Ausgewaehlt.Should().BeNull();
+        seite.Formular.Aktiv.Should().BeFalse();
+        seite.Turniere.IstBelegt.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AnlegenUnterDeaktivierte_SchaltetAufAktiveUm()
+    {
+        var seite = await SeiteAsync();
+        seite.Filter = BenutzerFilter.Deaktivierte;
+
+        await AnlegenAsync(seite, "Anna");
+
+        seite.Filter.Should().Be(BenutzerFilter.Aktive);
+        seite.Ausgewaehlt!.Name.Should().Be("Anna");
+    }
+
+    // ── Deaktivieren, Code, Löschen, Anonymisieren ─
+
+    [Fact]
+    public async Task Deaktivieren_FragtNach_UndAktivierenNicht()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        seite.Filter = BenutzerFilter.Alle;
+
+        _umgebung.Dialog.BestaetigenAntwort = false;
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
+
+        _umgebung.Dialog.BestaetigenAntwort = true;
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
+        seite.RibbonZusatzGruppen[0].Aktionen[0].Header.Should().Be("Aktivieren");
+
+        int rueckfragen = _umgebung.Dialog.Bestaetigungen.Count;
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
+        _umgebung.Dialog.Bestaetigungen.Should().HaveCount(rueckfragen);
+    }
+
+    [Fact]
+    public async Task UngespeicherteEingaben_SperrenDieAktionen()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+
+        seite.Formular.Name = "Berta";
+
+        seite.DeaktivierenUmschaltenCommand.CanExecute(null).Should().BeFalse();
+        seite.NeuerCodeCommand.CanExecute(null).Should().BeFalse();
+        seite.AnonymisierenCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task NeuerCode_FragtNach_UndZeigtDenNeuen()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+        string alt = seite.Code.Pin!;
+        _umgebung.Dialog.BestaetigenAntwort = true;
+
+        await seite.NeuerCodeCommand.ExecuteAsync(null);
+
+        seite.Code.IstSichtbar.Should().BeTrue();
+        (seite.Code.Pin == alt).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Loeschen_FragtNach()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+
+        _umgebung.Dialog.BestaetigenAntwort = false;
+        await seite.LoeschenCommand.ExecuteAsync(null);
+        seite.Benutzer.Should().ContainSingle();
+
+        _umgebung.Dialog.BestaetigenAntwort = true;
+        await seite.LoeschenCommand.ExecuteAsync(null);
+        seite.Benutzer.Should().BeEmpty();
+        seite.Formular.Aktiv.Should().BeFalse();
+    }
+
+    /// <summary>K6.</summary>
+    [Fact]
+    public async Task SchonAngemeldet_LoeschenWirdNichtAngeboten()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        WarSchonAngemeldet(seite.Ausgewaehlt!.Id);
+
+        await seite.AktivierenAsync();
+        seite.Ausgewaehlt = seite.Benutzer.Single();
+
+        seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    /// <summary>K7.</summary>
+    [Fact]
+    public async Task Anonymisieren_SagtDassEsEndgueltigIst_UndSperrtDanachAllesBisAufLoeschen()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        seite.Filter = BenutzerFilter.Alle;
+        int id = seite.Ausgewaehlt!.Id;
+
+        _umgebung.Dialog.BestaetigenAntwort = false;
+        await seite.AnonymisierenCommand.ExecuteAsync(null);
+        _umgebung.Dialog.Bestaetigungen.Last().Nachricht.Should().Contain("nicht rückgängig");
+        seite.Ausgewaehlt!.Name.Should().Be("Anna");
+
+        _umgebung.Dialog.BestaetigenAntwort = true;
+        await seite.AnonymisierenCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Ausgewaehlt!.Titel.Should().Be($"Anonymisiert #{id}");
+        seite.IstAnonymisiert.Should().BeTrue();
+        seite.Formular.Aktiv.Should().BeFalse();
+        seite.Turniere.IstBelegt.Should().BeFalse();
+        seite.DeaktivierenUmschaltenCommand.CanExecute(null).Should().BeFalse();
+        seite.NeuerCodeCommand.CanExecute(null).Should().BeFalse();
+        seite.CodeZeigenCommand.CanExecute(null).Should().BeFalse();
+        seite.AnonymisierenCommand.CanExecute(null).Should().BeFalse();
+        seite.LoeschenCommand.CanExecute(null).Should().BeTrue("nie angemeldet");
+    }
+
+    // ── Turniere (K2, K3, K13) ─────────────────────
+
+    [Fact]
+    public async Task MehrereTurniere_WerdenMitEinerRolleZugeordnet_UndStehenImTurnierteam()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        var turniere = seite.Turniere;
+        turniere.Kandidaten.Select(k => k.Bezeichnung).Should()
+            .Equal("Sommerturnier 2027", "Winterturnier 2027");
+        turniere.HinzufuegenCommand.CanExecute(null).Should().BeFalse("noch nichts angehakt");
+
+        Anhaken(turniere, "Sommerturnier", "Winterturnier");
+        turniere.NeueRolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
+        await turniere.HinzufuegenCommand.ExecuteAsync(null);
+
+        turniere.Fehlermeldung.Should().BeNull();
+        turniere.Zugeordnete.Select(z => (z.Bezeichnung, z.Rolle!.Wert)).Should().Equal(
+            ("Sommerturnier 2027", Benutzergruppe.Turnierhelfer), ("Winterturnier 2027", Benutzergruppe.Turnierhelfer));
+        turniere.Kandidaten.Should().BeEmpty("zur Auswahl stehen nur noch nicht zugeordnete");
+
+        // K3: dieselbe Zuordnung am Turnier
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        var mitglied = team.Liste.Zugeordnete.Should().ContainSingle().Subject;
+        mitglied.Bezeichnung.Should().StartWith("Anna #");
+        mitglied.Rolle!.Wert.Should().Be(Benutzergruppe.Turnierhelfer);
+    }
+
+    [Fact]
+    public async Task RolleAendern_UndEntfernen_SpeichernSofort()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        Anhaken(seite.Turniere, "Sommerturnier");
+        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+
+        seite.Turniere.Zugeordnete.Single().Rolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
+
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        team.Liste.Zugeordnete.Single().Rolle!.Wert.Should().Be(Benutzergruppe.Turnierleitung);
+
+        await seite.Turniere.EntfernenCommand.ExecuteAsync(seite.Turniere.Zugeordnete.Single());
+
+        seite.Turniere.Zugeordnete.Should().BeEmpty();
+        seite.Turniere.Kandidaten.Should().HaveCount(2);
+    }
+
+    /// <summary>K3: die Gegenrichtung.</summary>
+    [Fact]
+    public async Task AmTurnierZugeordnet_StehtBeimBenutzer_UndMehrereAufEinmal()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Berta");
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 2 });
+
+        Anhaken(team.Liste, "Anna", "Berta");
+        team.Liste.NeueRolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
+        await team.Liste.HinzufuegenCommand.ExecuteAsync(null);
+
+        team.Liste.Zugeordnete.Should().HaveCount(2);
+        team.Liste.Kandidaten.Should().BeEmpty();
+        seite.Ausgewaehlt = null;
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Anna");
+        seite.Turniere.Zugeordnete.Single().Bezeichnung.Should().Be("Winterturnier 2027");
+    }
+
+    [Fact]
+    public async Task Deaktivierte_BehaltenIhreRolleUndBekommenNichtsDazu()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        Anhaken(seite.Turniere, "Sommerturnier");
+        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+        seite.Filter = BenutzerFilter.Alle;
+        _umgebung.Dialog.BestaetigenAntwort = true;
+
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+
+        seite.Turniere.ZeigtHinzufuegen.Should().BeFalse();
+        seite.Turniere.Zugeordnete.Single().IstAenderbar.Should().BeFalse();
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        var mitglied = team.Liste.Zugeordnete.Single();
+        mitglied.IstAenderbar.Should().BeFalse();
+        mitglied.Bezeichnung.Should().EndWith("(deaktiviert)");
+        team.Liste.Kandidaten.Should().BeEmpty("nur aktive lassen sich wählen");
+    }
+
+    /// <summary>K13: scheitert das Speichern, ist niemand zugeordnet, und die Liste zeigt den gespeicherten Stand.</summary>
+    [Fact]
+    public async Task Hinzufuegen_ScheitertGanz_WennEinerInzwischenDeaktiviertWurde()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Berta");
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        Anhaken(team.Liste, "Anna", "Berta");
+        _umgebung.Vorbereiten(kontext => kontext.Benutzerkonten.Single(k => k.Name == "Berta").Deaktiviert = true);
+
+        await team.Liste.HinzufuegenCommand.ExecuteAsync(null);
+
+        team.Liste.Fehlermeldung.Should().Contain("nur aktive");
+        team.Liste.Zugeordnete.Should().BeEmpty();
+        team.Liste.Kandidaten.Select(k => k.Bezeichnung).Should().ContainSingle().Which.Should().StartWith("Anna");
+    }
+
+    [Theory]
+    [InlineData(TurnierStatus.Vorlage, TurnierteamViewModel.VORLAGE_HINWEIS)]
+    [InlineData(TurnierStatus.Geplant, null)]
+    public async Task Turnierteam_GibtEsNichtBeiVorlagen(TurnierStatus status, string? hinweis)
+    {
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = status == TurnierStatus.Vorlage ? 3 : 1, Status = status });
+
+        team.Hinweis.Should().Be(hinweis);
+        team.Liste.IstBelegt.Should().Be(hinweis is null);
+    }
+
+    /// <summary>K9: Wer nicht App-Administrator ist, bekommt den Reiter nicht und löst keine Abfrage aus, die der Dienst
+    /// abwiese.</summary>
+    [Fact]
+    public async Task Turnierteam_FuerHelfer_WirdNichtAngebotenUndLaedtNichts()
+    {
+        var sitzung = new SitzungsBenutzer();
+        sitzung.Setzen(Benutzer.Helfer(1, "Anna"));
+        using var umgebung = new ViewModelUmgebung(dienste => dienste.AddSingleton<IAktuellerBenutzer>(sitzung));
+        var team = umgebung.Erzeugen<TurnierteamViewModel>();
+
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+
+        team.IstAngeboten.Should().BeFalse();
+        team.Liste.IstBelegt.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Menue_BietetDieSeiteNurDemAdministratorAn(bool administrator, bool erwartet)
+    {
+        var benutzer = new SitzungsBenutzer();
+        benutzer.Setzen(administrator ? Benutzer.Administrator : Benutzer.Helfer(1, "Anna"));
+        var navigation = new NavigationService(_umgebung.Erzeugen<IServiceScopeFactory>(), _umgebung.Dialog,
+            NullLogger<NavigationService>.Instance);
+        var menue = new MainViewModel(navigation, new ThemeService(new HellSpeicher()),
+            new WebNavigationsMenue(), benutzer);
+
+        var eintraege = menue.NavigationsGruppen.SelectMany(g => g.Eintraege);
+
+        eintraege.Any(e => e.ZielTyp == typeof(BenutzerViewModel)).Should().Be(erwartet);
+        eintraege.Should().Contain(e => e.ZielTyp == typeof(TurnierlisteViewModel));
+    }
+
+    private sealed class HellSpeicher : IThemeSpeicher
+    {
+        public ThemeModus Laden() => ThemeModus.Hell;
+        public void Speichern(ThemeModus modus) { }
+    }
+}

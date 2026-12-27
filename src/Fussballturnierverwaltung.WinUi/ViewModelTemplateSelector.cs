@@ -23,7 +23,7 @@ public class ViewModelTemplateSelector : DataTemplateSelector
     public DataTemplate? ImportExportTemplate { get; set; }
     public DataTemplate? DatenbankwartungTemplate { get; set; }
     public DataTemplate? WebZugangTemplate { get; set; }
-    public DataTemplate? HelferZugaengeTemplate { get; set; }
+    public DataTemplate? BenutzerTemplate { get; set; }
 
     protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container)
         => item switch
@@ -38,7 +38,7 @@ public class ViewModelTemplateSelector : DataTemplateSelector
             ImportExportViewModel => ImportExportTemplate,
             DatenbankwartungViewModel => DatenbankwartungTemplate,
             WebZugangViewModel => WebZugangTemplate,
-            HelferZugaengeViewModel => HelferZugaengeTemplate,
+            BenutzerViewModel => BenutzerTemplate,
             PlatzhalterViewModel => PlatzhalterTemplate,
             _ => null,
         };

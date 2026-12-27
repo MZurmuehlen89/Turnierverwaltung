@@ -1,0 +1,84 @@
+@inherits VmKomponente<BenutzerViewModel>
+@using Fussballturnierverwaltung.Application.Zugaenge
+@using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Benutzer (#847): Filter und Liste links, rechts Formular, Turniere und Code. Alle Logik liegt im BenutzerViewModel, das
+   auch die WinUI-Seite nutzt; Testkennungen wie deren AutomationIds. *@
+<div class="zwei-spalten">
+    <section class="karte" aria-label="Benutzer">
+        <KnopfGruppe T="BenutzerFilterOption" Kennung="Benutzer.Filter" Bezeichnung="Anzeigen" Eintraege="ViewModel.Filteroptionen"
+                     IstGewaehlt="@(o => o.Wert == ViewModel.Filter)" Text="@(o => o.Name)"
+                     EintragKennung="@(o => $"Benutzer.Filter{o.Wert}")" Gewaehlt="o => ViewModel.Filter = o.Wert" />
+        <AuswahlListe T="BenutzerZeile" Kennung="Benutzer.Liste" Bezeichnung="Benutzer" Eintraege="ViewModel.Benutzer"
+                      @bind-Ausgewaehlt="ViewModel.Ausgewaehlt" LeerText="Keine Benutzer in dieser Ansicht.">
+            <EintragVorlage Context="benutzer">
+                <div data-testid="Benutzer.ListeName">@benutzer.Titel</div>
+                <div class="nebentext">@benutzer.Untertitel</div>
+            </EintragVorlage>
+        </AuswahlListe>
+    </section>
+
+    <section class="karte" aria-label="Benutzer bearbeiten" data-testid="Benutzer.Formular">
+        @if (ViewModel.Fehlermeldung is { } meldung)
+        {
+            <div role="alert" class="formular-meldung" data-testid="Benutzer.Fehlermeldung">@meldung</div>
+        }
+        @if (ViewModel.IstAnonymisiert)
+        {
+            <p class="hinweis" data-testid="Benutzer.Anonymisiert">Dieser Benutzer ist anonymisiert. Name, Code und Turniere sind gelöscht.</p>
+        }
+        else if (!ViewModel.Formular.Aktiv)
+        {
+            <p class="hinweis">Benutzer auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        }
+        else
+        {
+            var formular = ViewModel.Formular;
+            <TextFeld Bezeichnung="Name" Kennung="Benutzer.Name" Platzhalter="z. B. Anna Becker"
+                      MaxLaenge="Benutzerkonto.MAX_NAME" @bind-Wert="formular.Name"
+                      Feld="@nameof(BenutzerkontoEingabe.Name)" Fehler="formular.Fehler" />
+            <div class="feldreihe">
+                <DatumFeld Bezeichnung="Gültig bis (freiwillig)" Kennung="Benutzer.FristDatum" @bind-Wert="formular.FristDatum"
+                           Feld="@nameof(BenutzerkontoEingabe.GueltigBis)" Fehler="formular.Fehler" />
+                <TextFeld Bezeichnung="Uhrzeit" Kennung="Benutzer.FristZeit" Platzhalter="hh:mm"
+                          @bind-Wert="formular.FristZeit" />
+            </div>
+            <HakenFeld Bezeichnung="App-Administrator (darf überall alles)" Kennung="Benutzer.AppAdministrator"
+                       Wert="formular.IstAppAdministrator" WertChanged="w => formular.IstAppAdministrator = w" />
+
+            @if (ViewModel.Turniere.IstBelegt)
+            {
+                <h2 class="abschnitt">Turniere</h2>
+                <Zuordnungsliste ViewModel="ViewModel.Turniere" Gegenstueck="Turnier" />
+            }
+
+            @if (ViewModel.Ausgewaehlt is { } zeile)
+            {
+                <h2 class="abschnitt">Anmeldung am Gerät</h2>
+                <p class="nebentext">@zeile.Kennung · @zeile.ZustandText</p>
+                @if (ViewModel.Code.IstSichtbar)
+                {
+                    <MudButton Variant="Variant.Outlined" data-testid="Benutzer.CodeVerbergen"
+                               OnClick="() => AusfuehrenAsync(ViewModel.CodeVerbergenCommand)">Code verbergen</MudButton>
+                    @if (ViewModel.Code.QrPng is { } png)
+                    {
+                        <img class="qr-code" data-testid="Benutzer.QrCode" alt="QR-Code für @zeile.Titel"
+                             src="data:image/png;base64,@Convert.ToBase64String(png)" />
+                    }
+                    <p>PIN: <strong class="pin" data-testid="Benutzer.Pin">@ViewModel.Code.Pin</strong></p>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Outlined" data-testid="Benutzer.CodeZeigen"
+                               OnClick="() => AusfuehrenAsync(ViewModel.CodeZeigenCommand)">QR-Code und PIN zeigen</MudButton>
+                }
+                @if (ViewModel.Code.Hinweis is { } hinweis)
+                {
+                    <p class="nebentext" data-testid="Benutzer.Hinweis">@hinweis</p>
+                }
+            }
+        }
+    </section>
+</div>

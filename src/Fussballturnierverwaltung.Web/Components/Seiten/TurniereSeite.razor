@@ -6,7 +6,8 @@
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using Fussballturnierverwaltung.Web.Components.Formular
 
-@* Turniere (#799): Liste links, rechts die Reiter Turnierkopf, Runden (#816) und Vorbelegung (#800), schmal untereinander. Die Logik liegt im
+@* Turniere (#799): Liste links, rechts die Reiter Turnierkopf, Runden (#816), Vorbelegung (#800) und, für den App-Administrator,
+   Turnierteam (#847), schmal untereinander. Die Logik liegt im
    TurnierlisteViewModel und in den ViewModels der Reiter, die auch die WinUI-Seite nutzt; Kennungen wie deren
    AutomationIds. *@
 @{
@@ -14,7 +15,8 @@
     var koordinator = ViewModel.TabKoordinator;
     var kopf = ViewModel.TurnierkopfVm;
     // Wie WinUI ohne Auswahl gesperrt, zusätzlich beim noch ungespeicherten neuen Turnier: Runden und Vorbelegung gehörten noch zum alten
-    var sperren = ViewModel.RundenTabAktiv && !kopf.IstNeuModus ? _frei : _gesperrt;
+    var gespeichert = ViewModel.RundenTabAktiv && !kopf.IstNeuModus;
+    var sperren = !gespeichert ? _gesperrt : ViewModel.TeamTabAktiv ? _frei : _vorlage;
 }
 <div class="zwei-spalten">
     <section class="karte regelwerke-liste turniere-liste" aria-label="Turniere">
@@ -52,10 +54,10 @@
     </section>
 
     <section class="karte regelwerke-formular" aria-label="Turnier bearbeiten">
-        <Reiter Kennung="@REITER" Bezeichnung="Turnier" Titel="_reiterTitel" Sperrgruende="sperren"
+        <Reiter Kennung="@REITER" Bezeichnung="Turnier" Titel="@(ViewModel.TeamVm.IstAngeboten ? _reiterMitTeam : _reiterTitel)" Sperrgruende="sperren"
                 AktiverIndex="koordinator.AktiverTabIndex" AktiverIndexChanged="i => koordinator.AktiverTabIndex = i" />
         <div role="tabpanel" id="@Reiter.PanelId(REITER)" aria-labelledby="@Reiter.TabId(REITER, koordinator.AktiverTabIndex)"
-             class="reiterinhalt" data-testid="@(koordinator.AktiverTabIndex switch { RUNDEN => "Runden.Formular", VORBELEGUNG => "Vorbelegung.Formular", _ => "Turnierkopf.Formular" })">
+             class="reiterinhalt" data-testid="@(koordinator.AktiverTabIndex switch { RUNDEN => "Runden.Formular", VORBELEGUNG => "Vorbelegung.Formular", TEAM => "Turnierteam.Formular", _ => "Turnierkopf.Formular" })">
             @if (koordinator.AktiverTabIndex == RUNDEN)
             {
                 <RundenReiter ViewModel="ViewModel.RundenVm" />
@@ -63,6 +65,10 @@
             else if (koordinator.AktiverTabIndex == VORBELEGUNG)
             {
                 <VorbelegungReiter ViewModel="ViewModel.VorbelegungVm" />
+            }
+            else if (koordinator.AktiverTabIndex == TEAM)
+            {
+                <TurnierteamReiter ViewModel="ViewModel.TeamVm" />
             }
             else
             {
@@ -76,11 +82,14 @@
     private const string REITER = "Turniere.Reiter";
     private const int RUNDEN = 1;
     private const int VORBELEGUNG = 2;
+    private const int TEAM = 3;
 
     private static readonly IReadOnlyList<string> _reiterTitel = ["Turnierkopf", "Runden", "Vorbelegung"];
-    private static readonly IReadOnlyList<string?> _frei = [null, null, null];
-    private const string GRUND = "Runden und Vorbelegung gibt es, sobald das Turnier gespeichert ist.";
-    private static readonly IReadOnlyList<string?> _gesperrt = [null, GRUND, GRUND];
+    private static readonly IReadOnlyList<string> _reiterMitTeam = [.. _reiterTitel, "Turnierteam"];
+    private static readonly IReadOnlyList<string?> _frei = [null, null, null, null];
+    private const string GRUND = "Runden, Vorbelegung und Turnierteam gibt es, sobald das Turnier gespeichert ist.";
+    private static readonly IReadOnlyList<string?> _gesperrt = [null, GRUND, GRUND, GRUND];
+    private static readonly IReadOnlyList<string?> _vorlage = [null, null, null, TurnierteamViewModel.VORLAGE_HINWEIS];
     private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
     private static readonly IReadOnlyList<bool> _ansichten = [false, true];
 

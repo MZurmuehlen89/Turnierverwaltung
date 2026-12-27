@@ -17,7 +17,7 @@ public class NavigationsMenue : INavigationsMenue
         Gruppe("Turniere",
             NavigationsEintrag.Erstellen<TurnierlisteViewModel>(navigation, "Turniere", "Turniere"),
             NavigationsEintrag.Erstellen<TurnierdurchfuehrungViewModel>(navigation, "Turnierdurchführung", "Turnierdurchfuehrung"),
-            NavigationsEintrag.Erstellen<HelferZugaengeViewModel>(navigation, "Helfer-Zugänge", "HelferZugaenge", nurAdministrator: true)),
+            NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", nurAdministrator: true)),
         Gruppe("Einzelspiel",
             NavigationsEintrag.Erstellen<EinzelspielSimulationsViewModel>(navigation, "Einzelspiel-Simulation", "EinzelspielSimulation")),
         Gruppe("Import / Export",

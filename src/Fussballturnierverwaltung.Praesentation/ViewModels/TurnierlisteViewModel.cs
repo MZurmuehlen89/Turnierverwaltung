@@ -12,7 +12,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>
 /// "Turniere"-Seite (Issue #297) — die EINE vereinheitlichte Turnier-View, Composite aus Turnierkopf-,
-/// Runden- (inkl. Übergangsregeln, #348) und Vorbelegungs-Tab unter einer geteilten Instanzliste (Status-Filter
+/// Runden- (inkl. Übergangsregeln, #348), Vorbelegungs- und Turnierteam-Tab (#847) unter einer geteilten Instanzliste (Status-Filter
 /// Turniere/Vorlagen). Ersetzt sowohl die bisherige "Turniervorlagen"-Seite (#284) als auch die Platzhalter
 /// "Turnierkopf"/"Turnierdefinition" — eine Vorlage ist seit #294 einfach eine <c>TurnierInstanz</c> mit
 /// Status <c>Vorlage</c>, die je nach Status unterschiedliche Interaktionen freischaltet, statt zwei
@@ -26,6 +26,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     public TurnierkopfViewModel TurnierkopfVm { get; }
     public RundenViewModel RundenVm { get; }
     public VorbelegungViewModel VorbelegungVm { get; }
+    public TurnierteamViewModel TeamVm { get; }
 
     public TurnierTabKoordinator TabKoordinator { get; }
 
@@ -38,12 +39,16 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// sitzt auf Formular-Ebene in <see cref="RundenViewModel.RundenBearbeitbar"/>.</summary>
     public bool RundenTabAktiv => TabKoordinator.AusgewaehlteInstanz is not null || _ungespeichert.TurnierHalten;
 
-#pragma warning disable S107 // setzt die drei Reiter unter einer gemeinsamen Turnierliste zusammen (#513)
+    /// <summary>Vorlagen haben kein Turnierteam (#847).</summary>
+    public bool TeamTabAktiv => RundenTabAktiv && TabKoordinator.AusgewaehlteInstanz?.Status != TurnierStatus.Vorlage;
+
+#pragma warning disable S107 // setzt die vier Reiter unter einer gemeinsamen Turnierliste zusammen (#513)
     public TurnierlisteViewModel(
         TurnierInstanzService service,
         TurnierkopfViewModel turnierkopfVm,
         RundenViewModel rundenVm,
         VorbelegungViewModel vorbelegungVm,
+        TurnierteamViewModel teamVm,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
         IDialogService dialogService,
         ILogger<TurnierlisteViewModel> logger)
@@ -53,10 +58,11 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         TurnierkopfVm = turnierkopfVm;
         RundenVm = rundenVm;
         VorbelegungVm = vorbelegungVm;
+        TeamVm = teamVm;
 
         // Geteilter Kontext-Service (#299) — hält die Auswahl über den Wechsel zu "Turnierdurchführung"
         // hinweg, da beide ViewModels per Transient-Scope bei jeder Navigation neu erzeugt werden.
-        TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm], turnierAuswahlService, vorlagenUmschaltbar: true);
+        TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm, TeamVm], turnierAuswahlService, vorlagenUmschaltbar: true);
         _ungespeichert = new UngespeicherteReiter(TurnierkopfVm, RundenVm, VorbelegungVm, dialogService,
             reiter => TabKoordinator.AktiverTabIndex = Array.IndexOf(TabKoordinator.Tabs, reiter));
 
@@ -64,13 +70,14 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         NeuLadenNachAenderungenVerbinden();
     }
 
-    /// <summary>Gemeinsamer Schutz, Auswahl und Rückfragen der drei Reiter; nur einmal, aus dem Konstruktor.</summary>
+    /// <summary>Gemeinsamer Schutz, Auswahl und Rückfragen der Reiter; nur einmal, aus dem Konstruktor.</summary>
     private void ReiterVerbinden()
     {
         // Aktionen aller Reiter reihen sich hinter einen Turnierwechsel ein und umgekehrt (#416, analog #413/#415).
         TurnierkopfVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
         RundenVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
         VorbelegungVm.DbContextSchutz = TabKoordinator.DbContextSchutz;
+        TeamVm.Liste.DbContextSchutz = TabKoordinator.DbContextSchutz;
 
         VorbelegungVm.PropertyChanged += (_, e) =>
         {
@@ -81,14 +88,17 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         TabKoordinator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TurnierTabKoordinator.AusgewaehlteInstanz))
+            {
                 OnPropertyChanged(nameof(RundenTabAktiv));
+                OnPropertyChanged(nameof(TeamTabAktiv));
+            }
             // "Neu" legt an, was die Liste gerade zeigt (#382).
             if (e.PropertyName == nameof(TurnierTabKoordinator.NurVorlagenAnzeigen))
                 TurnierkopfVm.StatusFuerNeueInstanz = TabKoordinator.NurVorlagenAnzeigen ? TurnierStatus.Vorlage : TurnierStatus.Geplant;
         };
 
         // Die ausgewählte Instanz wird direkt an alle Kind-ViewModels durchgereicht, NACHEINANDER (nicht per
-        // Fire-and-Forget parallel) — alle drei Kind-ViewModels teilen sich denselben Scoped-DbContext über
+        // Fire-and-Forget parallel) — die Kind-ViewModels teilen sich denselben Scoped-DbContext über
         // ihre Services, ein gleichzeitiger Start mehrerer DB-Abfragen auf derselben Kontext-Instanz wirft
         // "A second operation was started on this context instance before a previous operation completed"
         // (Fund aus #297-Test, siehe auch feedback_dbcontext_concurrency in Memory). Zusätzlich überlappen
@@ -194,6 +204,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                 await TurnierkopfVm.InstanzSetzenAsync(instanz);
                 await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
+                await TeamVm.InstanzSetzenAsync(instanz);
             },
             ex =>
             {
@@ -204,6 +215,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                     case TurnierkopfViewModel t: t.Fehlermeldung = ex.Message; break;
                     case RundenViewModel r: r.Fehlermeldung = ex.Message; break;
                     case VorbelegungViewModel v: v.Fehlermeldung = ex.Message; break;
+                    case TurnierteamViewModel m: m.Liste.Fehlermeldung = ex.Message; break;
                 }
             });
 

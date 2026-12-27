@@ -1,0 +1,67 @@
+@inherits VmKomponente<ZuordnungslisteViewModel>
+@using Fussballturnierverwaltung.Web.Components.Formular
+@using MudBlazor
+
+@* Zweispaltig „Turnier/Benutzer – Rolle“ mit „Hinzufügen“ für mehrere auf einmal (#847), beim Benutzer und im Turnierteam
+   (WinUI: ZuordnungslisteAnsicht). Jede Änderung speichert sofort. *@
+<div class="zuordnungsliste" data-testid="Zuordnung">
+    @if (ViewModel.Fehlermeldung is { } meldung)
+    {
+        <div role="alert" class="formular-meldung" data-testid="Zuordnung.Fehlermeldung">@meldung</div>
+    }
+    @if (ViewModel.HatKeineZuordnung)
+    {
+        <p class="nebentext">@(IstTurnier ? "Noch keinem Turnier zugeordnet." : "Noch niemand im Team.")</p>
+    }
+    else
+    {
+        <div class="zuordnung-zeile zuordnung-kopf" aria-hidden="true"><span>@Gegenstueck</span><span>Rolle</span><span></span></div>
+        @foreach (var zeile in ViewModel.Zugeordnete)
+        {
+            <div class="zuordnung-zeile" @key="zeile">
+                <span data-testid="Zuordnung.Name">@zeile.Bezeichnung</span>
+                <AuswahlFeld T="RollenOption" Bezeichnung="@($"Rolle: {zeile.Bezeichnung}")" BezeichnungVerborgen="true"
+                             Kennung="Zuordnung.Rolle" ElementId="@($"Zuordnung-Rolle-{zeile.Id}")" Optionen="zeile.Rollen"
+                             Text="@(r => r.Name)" Gewaehlt="zeile.Rolle" GewaehltChanged="r => zeile.Rolle = r"
+                             Gesperrt="!zeile.IstAenderbar" />
+                <MudButton Variant="Variant.Text" data-testid="Zuordnung.Entfernen"
+                           aria-label="@($"Entfernen: {zeile.Bezeichnung}")"
+                           OnClick="() => AusfuehrenAsync(ViewModel.EntfernenCommand, zeile)">Entfernen</MudButton>
+            </div>
+        }
+    }
+
+    @if (ViewModel.ZeigtHinzufuegen)
+    {
+        <h3 class="zuordnung-hinzufuegen">Hinzufügen</h3>
+        @if (ViewModel.HatKeineKandidaten)
+        {
+            <p class="nebentext">@(IstTurnier ? "Keine weiteren Turniere." : "Keine weiteren aktiven Benutzer.")</p>
+        }
+        else
+        {
+            <div class="zuordnung-kandidaten">
+                @foreach (var kandidat in ViewModel.Kandidaten)
+                {
+                    <HakenFeld @key="kandidat" Bezeichnung="@kandidat.Bezeichnung" Kennung="Zuordnung.Kandidat"
+                               ElementId="@($"Zuordnung-Kandidat-{kandidat.Id}")" Wert="kandidat.IstAngehakt"
+                               WertChanged="w => kandidat.IstAngehakt = w" />
+                }
+            </div>
+            <div class="feldreihe feldreihe-unten">
+                <AuswahlFeld T="RollenOption" Bezeichnung="Rolle" Kennung="Zuordnung.NeueRolle" Optionen="ViewModel.Rollen"
+                             Text="@(r => r.Name)" Gewaehlt="ViewModel.NeueRolle" GewaehltChanged="r => ViewModel.NeueRolle = r" />
+                <MudButton Variant="Variant.Outlined" data-testid="Zuordnung.Hinzufuegen"
+                           Disabled="!ViewModel.HinzufuegenCommand.CanExecute(null)"
+                           OnClick="() => AusfuehrenAsync(ViewModel.HinzufuegenCommand)">Hinzufügen</MudButton>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>„Turnier“ oder „Benutzer“: was die erste Spalte zeigt.</summary>
+    [Parameter, EditorRequired] public string Gegenstueck { get; set; } = "";
+
+    private bool IstTurnier => Gegenstueck == "Turnier";
+}

@@ -39,6 +39,8 @@ public static class PraesentationsRegistrierung
         services.AddTransient<TurnierQuotenViewModel>();
         services.AddTransient<TurnierkopfViewModel>();
         services.AddTransient<VorbelegungViewModel>();
+        services.AddTransient<TurnierteamViewModel>();
+        services.AddTransient<TurnierteamViewModel>();
         services.AddTransient<TurnierlisteViewModel>();
     }
 
@@ -68,8 +70,9 @@ public static class PraesentationsRegistrierung
         services.AddTransient<EinzelspielStammdaten>();
         services.AddTransient<ImportExportViewModel>();
         services.AddTransient<WebZugangViewModel>();
-        services.AddTransient<HelferZugaengeViewModel>();
-        services.AddTransient<ZugangFormularViewModel>();
+        services.AddTransient<BenutzerViewModel>();
+        services.AddTransient<BenutzerFormularViewModel>();
+        services.AddTransient<ZuordnungslisteViewModel>();
         services.AddTransient<ZugangCodeViewModel>();
         services.AddTransient<EinrichtungViewModel>();
     }

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Fussballturnierverwaltung.WinUi.Views.ZuordnungslisteAnsicht"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Name="Wurzel">
+
+    <!-- Issue #847: zweispaltig „Turnier/Benutzer – Rolle“, darunter mehrere auf einmal hinzufügen. Beim Benutzer und im
+         Turnierteam dieselbe Ansicht; jede Änderung speichert sofort. -->
+
+    <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,180,100" ColumnSpacing="12">
+            <TextBlock x:Name="Ueberschrift" FontSize="12" Opacity="0.7" />
+            <TextBlock Grid.Column="1" Text="Rolle" FontSize="12" Opacity="0.7" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Zugeordnete}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid ColumnDefinitions="*,180,100" ColumnSpacing="12" Margin="0,0,0,6">
+                        <TextBlock AutomationProperties.AutomationId="Zuordnung.Name" Text="{Binding Bezeichnung}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ComboBox Grid.Column="1" AutomationProperties.AutomationId="Zuordnung.Rolle"
+                                  AutomationProperties.Name="{Binding Bezeichnung}"
+                                  ItemsSource="{Binding Rollen}" SelectedItem="{Binding Rolle, Mode=TwoWay}"
+                                  IsEnabled="{Binding IstAenderbar}" HorizontalAlignment="Stretch" />
+                        <Button Grid.Column="2" AutomationProperties.AutomationId="Zuordnung.Entfernen" Content="Entfernen"
+                                Command="{Binding ElementName=Wurzel, Path=DataContext.EntfernenCommand}"
+                                CommandParameter="{Binding}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock x:Name="LeerText" FontSize="12" Opacity="0.7"
+                   Visibility="{Binding HatKeineZuordnung, Converter={StaticResource BoolToVisibility}}" />
+
+        <StackPanel Spacing="8" Margin="0,16,0,0"
+                    Visibility="{Binding ZeigtHinzufuegen, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Hinzufügen" FontWeight="SemiBold" FontSize="13" />
+            <TextBlock x:Name="KeineKandidaten" FontSize="12" Opacity="0.7"
+                       Visibility="{Binding HatKeineKandidaten, Converter={StaticResource BoolToVisibility}}" />
+            <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Kandidaten}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox AutomationProperties.AutomationId="Zuordnung.Kandidat" Content="{Binding Bezeichnung}"
+                                      IsChecked="{Binding IstAngehakt, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <ComboBox AutomationProperties.AutomationId="Zuordnung.NeueRolle" AutomationProperties.Name="Rolle"
+                          ItemsSource="{Binding Rollen}" SelectedItem="{Binding NeueRolle, Mode=TwoWay}" Width="180" />
+                <Button AutomationProperties.AutomationId="Zuordnung.Hinzufuegen" Content="Hinzufügen"
+                        Command="{Binding HinzufuegenCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock AutomationProperties.AutomationId="Zuordnung.Fehlermeldung" Text="{Binding Fehlermeldung}"
+                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                   Visibility="{Binding Fehlermeldung, Converter={StaticResource NullToCollapsed}}" />
+    </StackPanel>
+</UserControl>

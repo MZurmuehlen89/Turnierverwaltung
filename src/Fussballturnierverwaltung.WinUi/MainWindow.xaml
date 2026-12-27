@@ -51,8 +51,8 @@
             <DataTemplate x:Key="WebZugangTemplate" x:DataType="vm:WebZugangViewModel">
                 <views:WebZugangPage />
             </DataTemplate>
-            <DataTemplate x:Key="HelferZugaengeTemplate" x:DataType="vm:HelferZugaengeViewModel">
-                <views:HelferZugaengePage />
+            <DataTemplate x:Key="BenutzerTemplate" x:DataType="vm:BenutzerViewModel">
+                <views:BenutzerPage />
             </DataTemplate>
             <local:ViewModelTemplateSelector x:Key="ViewLocator"
                                               xmlns:local="using:Fussballturnierverwaltung.WinUi"
@@ -67,7 +67,7 @@
                                               ImportExportTemplate="{StaticResource ImportExportTemplate}"
                                               DatenbankwartungTemplate="{StaticResource DatenbankwartungTemplate}"
                                               WebZugangTemplate="{StaticResource WebZugangTemplate}"
-                                              HelferZugaengeTemplate="{StaticResource HelferZugaengeTemplate}" />
+                                              BenutzerTemplate="{StaticResource BenutzerTemplate}" />
         </Grid.Resources>
 
         <Grid.RowDefinitions>

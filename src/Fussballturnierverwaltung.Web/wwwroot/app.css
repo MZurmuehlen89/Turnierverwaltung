@@ -1218,3 +1218,12 @@ g:hover > .verlauf-grau { stroke: var(--mud-palette-text-primary); }
 .import-export-turnier { display: flex; flex-wrap: wrap; gap: 16px; }
 .import-export-turnier > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 210px; }
 .import-detail { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Zuordnungen mit Rolle (#847): Name, Rolle, Entfernen in Spalten */
+.zuordnungsliste { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.zuordnung-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 180px 110px; gap: 12px; align-items: center; }
+.zuordnung-zeile > .feld { margin: 0; }
+.zuordnung-kopf { font-size: 12px; font-weight: 500; color: var(--mud-palette-text-secondary); }
+.zuordnung-hinzufuegen { margin: 12px 0 0; font-size: 14px; font-weight: 500; }
+.zuordnung-kandidaten { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
+@media (max-width: 760px) { .zuordnung-zeile { grid-template-columns: minmax(0, 1fr) 140px auto; gap: 8px; } }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -47,9 +46,9 @@ public class BenutzerkontoServiceTests
     [Fact]
     public void AufrufListe_NenntJedeOeffentlicheMethode()
     {
-        // Eine neue Methode ohne Fall oben fiele sonst nicht auf. Fristvorschlag rechnet nur mit der Uhr.
+        // Eine neue Methode ohne Fall oben fiele sonst nicht auf.
         typeof(BenutzerkontoService).GetMethods().Where(m => m.DeclaringType == typeof(BenutzerkontoService))
-            .Select(m => m.Name).Except([nameof(BenutzerkontoService.Fristvorschlag)]).Should().HaveCount(_aufrufe.Count);
+            .Select(m => m.Name).Should().HaveCount(_aufrufe.Count);
     }
 
     // ── Geheimnisse (K11) ──────────────────────────
@@ -192,7 +191,7 @@ public class BenutzerkontoServiceTests
         await FluentActions.Awaiting(() => offeneSeite.LoeschenAsync(id)).Should().NotThrowAsync("er ist ja weg");
     }
 
-    // ── Anzeige und Frist ──────────────────────────
+    // ── Anzeige ────────────────────────────────────
 
     [Fact]
     public async Task Zustand_FolgtDerAnmeldungAufDerOffenenSeite()
@@ -206,18 +205,5 @@ public class BenutzerkontoServiceTests
         (await ZustandAsync()).Should().Be(BenutzerZustand.Angemeldet);
         await offeneSeite.DeaktiviertSetzenAsync(id, true);
         (await ZustandAsync()).Should().Be(BenutzerZustand.Deaktiviert);
-    }
-
-    [Theory]
-    [InlineData(null, 12)]
-    [InlineData("2027-06-10", 12)]
-    [InlineData("2027-06-12", 12)]
-    [InlineData("2027-06-14", 14)]
-    public void Fristvorschlag_IstDasEndeDesLetztenTurniertags(string? enddatum, int tag)
-    {
-        var frist = _umgebung.Verwaltung().Fristvorschlag(enddatum is null ? null : DateOnly.Parse(enddatum, CultureInfo.InvariantCulture));
-
-        frist.Kind.Should().Be(DateTimeKind.Utc);
-        frist.ToLocalTime().Should().Be(new DateTime(2027, 6, tag, 23, 59, 0, DateTimeKind.Local));
     }
 }

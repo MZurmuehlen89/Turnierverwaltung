@@ -1,0 +1,11 @@
+@inherits VmKomponente<TurnierteamViewModel>
+
+@* Reiter "Turnierteam" der Turniere-Seite (#847, WinUI: TurnierteamPage). *@
+@if (ViewModel.Hinweis is { } hinweis)
+{
+    <p class="hinweis" data-testid="Turnierteam.Hinweis">@hinweis</p>
+}
+else
+{
+    <Zuordnungsliste ViewModel="ViewModel.Liste" Gegenstueck="Benutzer" />
+}

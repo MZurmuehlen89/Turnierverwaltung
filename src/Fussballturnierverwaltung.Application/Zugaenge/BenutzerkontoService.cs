@@ -116,15 +116,6 @@ public sealed class BenutzerkontoService(
         if (!gefunden) throw NichtGefunden();
     }
 
-    /// <summary>Ende des letzten Turniertags; ohne Enddatum oder nach dem Turnier das Ende des heutigen Tages.</summary>
-    /// <returns>UTC.</returns>
-    public DateTime Fristvorschlag(DateOnly? enddatum)
-    {
-        var heute = DateOnly.FromDateTime(zeit.GetLocalNow().DateTime);
-        var tag = enddatum is { } ende && ende > heute ? ende : heute;
-        return TimeZoneInfo.ConvertTimeToUtc(tag.ToDateTime(new TimeOnly(23, 59)), zeit.LocalTimeZone);
-    }
-
     private async Task AendernAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct)
     {
         benutzer.NurAdministrator();

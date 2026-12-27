@@ -49,7 +49,7 @@
 
         <Rectangle Grid.Column="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}" Width="1" />
 
-        <!-- ── Spalte 2: Pivot mit Turnierkopf-, Runden- und Vorbelegung-Tab ── -->
+        <!-- ── Spalte 2: Pivot mit Turnierkopf-, Runden-, Vorbelegung- und Turnierteam-Tab ── -->
         <Pivot Grid.Column="2" SelectedIndex="{Binding TabKoordinator.AktiverTabIndex, Mode=TwoWay}">
             <PivotItem Header="Turnierkopf">
                 <views:TurnierkopfPage DataContext="{Binding TurnierkopfVm}" />
@@ -59,6 +59,9 @@
             </PivotItem>
             <PivotItem Header="Vorbelegung" IsEnabled="{Binding RundenTabAktiv}">
                 <views:VorbelegungPage DataContext="{Binding VorbelegungVm}" />
+            </PivotItem>
+            <PivotItem Header="Turnierteam" IsEnabled="{Binding TeamTabAktiv}">
+                <views:TurnierteamPage DataContext="{Binding TeamVm}" />
             </PivotItem>
         </Pivot>
     </Grid>
