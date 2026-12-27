@@ -6,13 +6,14 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Eine Rolle zur Auswahl (#847). <see cref="ToString"/> liefert den Namen: So heißt der Eintrag auch im
 /// UIA-Baum.</summary>
-public sealed record RollenOption(Benutzergruppe Wert, string Name)
+public sealed record RollenOption(Benutzergruppe Wert, string Name, string Satz)
 {
     public static IReadOnlyList<RollenOption> Alle { get; } =
     [
-        new(Benutzergruppe.Zuschauer, "Zuschauer"),
-        new(Benutzergruppe.Turnierhelfer, "Turnierhelfer"),
-        new(Benutzergruppe.Turnierleitung, "Turnierleitung"),
+        new(Benutzergruppe.Zuschauer, "Zuschauer", "Sieht das Turnier, ändert nichts."),
+        new(Benutzergruppe.Turnierhelfer, "Turnierhelfer", "Trägt Ergebnisse ein und ändert sie."),
+        new(Benutzergruppe.Turnierleitung, "Turnierleitung",
+            "Leitet das Turnier: Runden, Auslosung, Spielplan, Ergebnisse und Helfer."),
     ];
 
     /// <summary>Was eine Turnierleitung vergeben darf (#659).</summary>

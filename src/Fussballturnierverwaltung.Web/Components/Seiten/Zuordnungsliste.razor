@@ -62,8 +62,10 @@
                            Disabled="!ViewModel.HinzufuegenCommand.CanExecute(null)"
                            OnClick="() => AusfuehrenAsync(ViewModel.HinzufuegenCommand)">Hinzufügen</MudButton>
             </div>
+            <p class="nebentext" data-testid="Zuordnung.Rollensatz">@ViewModel.NeueRolle?.Satz</p>
         }
     }
+    <RechteUebersicht Hervorgehoben="ViewModel.HervorgehobeneGruppe" />
 </div>
 
 @code {

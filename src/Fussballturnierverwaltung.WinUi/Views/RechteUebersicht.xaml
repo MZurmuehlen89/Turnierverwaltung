@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Fussballturnierverwaltung.WinUi.Views.RechteUebersicht"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Issue #659: „Was darf welche Rolle?“ (Web: RechteUebersicht.razor). Die Zeilen entstehen im Code-Behind aus
+         RechteUebersichtDaten; die Markierung steht hier, damit ihre Farbe dem Hell-/Dunkel-Modus folgt. -->
+
+    <Expander AutomationProperties.AutomationId="Zuordnung.Rechte" x:Name="Aufklapper" HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Stretch">
+        <Grid x:Name="Tabelle" ColumnDefinitions="*,90,100,100,110" ColumnSpacing="4">
+            <Border x:Name="Markierung" Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                    Visibility="Collapsed" />
+        </Grid>
+    </Expander>
+</UserControl>

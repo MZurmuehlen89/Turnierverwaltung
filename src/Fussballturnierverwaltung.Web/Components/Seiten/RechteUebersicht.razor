@@ -1,0 +1,44 @@
+@using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+
+@* „Was darf welche Rolle?“ (#659, WinUI: RechteUebersicht). Nur lesend; die Spalte der gewählten Rolle ist hervorgehoben. *@
+<details class="rechte" data-testid="Zuordnung.Rechte">
+    <summary>@RechteUebersichtDaten.TITEL</summary>
+    <div class="tabellen-rahmen">
+        <table class="rechte-tabelle">
+            <thead>
+                <tr>
+                    <th scope="col">Aktion</th>
+                    @for (var i = 0; i < RechteUebersichtDaten.Rollen.Count; i++)
+                    {
+                        <th scope="col" class="@Klasse(i)">@RechteUebersichtDaten.Rollen[i]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var modul in RechteUebersichtDaten.Module)
+                {
+                    <tr class="rechte-modul"><th scope="colgroup" colspan="@(RechteUebersichtDaten.Rollen.Count + 1)">@modul.Name</th></tr>
+                    @foreach (var zeile in modul.Zeilen)
+                    {
+                        <tr data-testid="Zuordnung.RechteZeile">
+                            <th scope="row">@zeile.Aktion</th>
+                            @for (var i = 0; i < zeile.Darf.Count; i++)
+                            {
+                                <td class="@Klasse(i)">@(zeile.Darf[i] ? "ja" : "–")</td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</details>
+
+@code {
+    [Parameter] public Benutzergruppe? Hervorgehoben { get; set; }
+
+    private string? Klasse(int spalte) =>
+        spalte < RollenOption.Alle.Count && RollenOption.Alle[spalte].Wert == Hervorgehoben ? "gewaehlt" : null;
+}

@@ -1228,6 +1228,16 @@ g:hover > .verlauf-grau { stroke: var(--mud-palette-text-primary); }
 .zuordnung-kopf { font-size: 12px; font-weight: 500; color: var(--mud-palette-text-secondary); }
 .zuordnung-hinzufuegen { margin: 12px 0 0; font-size: 14px; font-weight: 500; }
 .zuordnung-kandidaten { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
+/* „Was darf welche Rolle?“ (#659) */
+.rechte { margin-top: 12px; border: 1px solid var(--mud-palette-divider); border-radius: 8px; }
+.rechte > summary { padding: 10px 14px; cursor: pointer; font-weight: 500; }
+.rechte > .tabellen-rahmen { padding: 0 14px 12px; }
+.rechte-tabelle { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rechte-tabelle th, .rechte-tabelle td { padding: 5px 6px; text-align: center; border-bottom: 1px solid var(--mud-palette-divider); }
+.rechte-tabelle tbody th, .rechte-tabelle th:first-child { text-align: left; font-weight: 400; }
+.rechte-tabelle thead th { font-weight: 500; vertical-align: bottom; }
+.rechte-tabelle .rechte-modul th { font-weight: 500; color: var(--mud-palette-text-secondary); padding-top: 10px; }
+.rechte-tabelle .gewaehlt { background: color-mix(in srgb, var(--mud-palette-primary) 14%, transparent); }
 @media (max-width: 760px) { .zuordnung-zeile { grid-template-columns: minmax(0, 1fr) 140px auto; gap: 8px; } }
 /* Am Handy bleibt neben Rolle und „Entfernen“ kein Platz für den Namen: eigene Zeile, ohne Spaltenkopf. */
 @media (max-width: 480px) {

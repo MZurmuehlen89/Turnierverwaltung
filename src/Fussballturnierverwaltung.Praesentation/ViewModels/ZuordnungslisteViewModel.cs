@@ -41,9 +41,12 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         set
         {
             if (value is null) OberflaechenTakt.Einreihen(() => OnPropertyChanged());
-            else SetProperty(ref _neueRolle, value);
+            else if (SetProperty(ref _neueRolle, value)) OnPropertyChanged(nameof(HervorgehobeneGruppe));
         }
     }
+
+    /// <summary>Die Spalte der Rechte-Übersicht, die zur gewählten Rolle gehört (#659).</summary>
+    public Benutzergruppe? HervorgehobeneGruppe => ZeigtHinzufuegen ? _neueRolle.Wert : null;
 
     /// <summary>Zeigt die Liste gerade die Zuordnungen von jemandem?</summary>
     public bool IstBelegt => _quelle is not null;
@@ -178,6 +181,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IstBelegt));
         OnPropertyChanged(nameof(Rollen));
+        OnPropertyChanged(nameof(HervorgehobeneGruppe));
         OnPropertyChanged(nameof(HatKeineZuordnung));
         OnPropertyChanged(nameof(ZeigtHinzufuegen));
         OnPropertyChanged(nameof(HatKeineKandidaten));
