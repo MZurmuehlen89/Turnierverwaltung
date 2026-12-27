@@ -11,7 +11,7 @@
 }
 else
 {
-    @if (!ViewModel.RundenBearbeitbar)
+    @if (ViewModel.SperrtDerStatus)
     {
         <p class="sperrhinweis" data-testid="Runden.Sperrhinweis">Nur für Turniere mit Status „Geplant“ oder „Vorlage“ bearbeitbar.</p>
     }

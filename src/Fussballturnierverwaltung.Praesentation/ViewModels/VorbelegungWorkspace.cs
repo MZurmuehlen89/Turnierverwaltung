@@ -192,7 +192,7 @@ public partial class VorbelegungWorkspace : ObservableObject
     }
 
     private bool KannAbschliessen() => IstBearbeitbar && Belegung.BelegungVollstaendig;
-    private bool KannZuruecksetzen() => IstAbgeschlossen;
+    private bool KannZuruecksetzen() => _darfAendern && IstAbgeschlossen;
 
     private Task<bool> ErgebnisVerlustBestaetigtAsync() =>
         _spielplanRueckfrage.ErgebnisVerlustBestaetigtAsync(

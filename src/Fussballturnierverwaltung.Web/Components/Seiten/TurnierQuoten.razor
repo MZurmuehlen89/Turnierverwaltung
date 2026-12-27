@@ -10,6 +10,7 @@
    Komponente, weil die Auswahllisten der Zeilen tief im ViewModel liegen: So beobachtet sie nur diesen Zweig. *@
 <Klappbereich Kennung="Turnierkopf.Quoten" Titel="@ViewModel.Kopf.Titel" Zusammenfassung="@ViewModel.Kopf.Zusammenfassung"
               ImDom="true" Fehleranzahl="Fehleranzahl" @bind-Offen="ViewModel.Offen">
+    <fieldset class="nur-rahmenlos" disabled="@Gesperrt">
     @if (ViewModel.KapazitaetsHinweisSichtbar)
     {
         <p class="nebentext">Die Summe der Quoten darf die Eingangskapazität der ersten Runde (@ViewModel.ErsteRundeEingang) nicht übersteigen.</p>
@@ -105,9 +106,13 @@
             }
         </div>
     }
+    </fieldset>
 </Klappbereich>
 
 @code {
+    /// <summary>Nur ansehen (#659): Der Klappbereich geht trotzdem auf.</summary>
+    [Parameter] public bool Gesperrt { get; set; }
+
     private int Fehleranzahl =>
         (ViewModel.VerbandsQuotenSichtbar ? ViewModel.VerbandsQuotenZeilen.Sum(z => z.Meldungen.Count) : 0)
         + (ViewModel.LandesQuotenSichtbar ? ViewModel.LandesQuotenZeilen.Sum(z => z.Meldungen.Count) : 0);

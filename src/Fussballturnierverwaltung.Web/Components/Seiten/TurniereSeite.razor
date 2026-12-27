@@ -22,11 +22,14 @@
     <section class="karte regelwerke-liste turniere-liste" aria-label="Turniere">
         <TextFeld Bezeichnung="Suchen" Kennung="Turniere.Suche" Platzhalter="Name oder Variante"
                   Wert="@(koordinator.Suchbegriff ?? "")" WertChanged="w => koordinator.Suchbegriff = w" />
-        <KnopfGruppe T="bool" Kennung="Turniere.Ansicht" Bezeichnung="Ansicht" Eintraege="_ansichten"
-                     IstGewaehlt="@(vorlagen => koordinator.NurVorlagenAnzeigen == vorlagen)"
-                     Text="@(vorlagen => vorlagen ? "Vorlagen" : "Turniere")"
-                     EintragKennung="@(vorlagen => vorlagen ? "Turniere.AnsichtVorlagen" : "Turniere.AnsichtTurniere")"
-                     Gewaehlt="vorlagen => koordinator.NurVorlagenAnzeigen = vorlagen" />
+        @if (kopf.DarfVerwalten)
+        {
+            <KnopfGruppe T="bool" Kennung="Turniere.Ansicht" Bezeichnung="Ansicht" Eintraege="_ansichten"
+                         IstGewaehlt="@(vorlagen => koordinator.NurVorlagenAnzeigen == vorlagen)"
+                         Text="@(vorlagen => vorlagen ? "Vorlagen" : "Turniere")"
+                         EintragKennung="@(vorlagen => vorlagen ? "Turniere.AnsichtVorlagen" : "Turniere.AnsichtTurniere")"
+                         Gewaehlt="vorlagen => koordinator.NurVorlagenAnzeigen = vorlagen" />
+        }
 
         @if (ViewModel.IstLadend)
         {
@@ -37,8 +40,12 @@
         }
         else if (_liste.Count == 0 && string.IsNullOrWhiteSpace(koordinator.Suchbegriff))
         {
-            <p class="hinweis">@(koordinator.NurVorlagenAnzeigen ? "Noch keine Vorlagen." : "Noch keine Turniere.") „Neu“ legt
-                @(koordinator.NurVorlagenAnzeigen ? "die erste" : "das erste") an.</p>
+            <p class="hinweis">@(koordinator.NurVorlagenAnzeigen ? "Noch keine Vorlagen." : "Noch keine Turniere.")
+                @if (kopf.DarfVerwalten)
+                {
+                    <text>„Neu“ legt @(koordinator.NurVorlagenAnzeigen ? "die erste" : "das erste") an.</text>
+                }
+            </p>
         }
         else
         {

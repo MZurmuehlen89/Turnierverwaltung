@@ -52,14 +52,21 @@ else
             }
             else
             {
-                <p class="hinweis" data-testid="Auslosung.Hinweis">@(ViewModel.Auslosungen.Count == 0
-                    ? "Noch keine Auslosung. „Neu“ legt die erste an."
-                    : "Auslosung links wählen oder „Neu“ klicken.")</p>
+                <p class="hinweis" data-testid="Auslosung.Hinweis">@LeerHinweis</p>
             }
         </section>
     </div>
 }
 
 @code {
+    // „Neu“ steht nur in der Befehlsleiste dessen, der auslosen darf (#659)
+    private string LeerHinweis => (ViewModel.Auslosungen.Count == 0, ViewModel.DarfDurchfuehren) switch
+    {
+        (true, true) => "Noch keine Auslosung. „Neu“ legt die erste an.",
+        (true, false) => "Noch keine Auslosung.",
+        (false, true) => "Auslosung links wählen oder „Neu“ klicken.",
+        (false, false) => "Auslosung links wählen.",
+    };
+
     protected override int Beobachtungstiefe => 1;
 }

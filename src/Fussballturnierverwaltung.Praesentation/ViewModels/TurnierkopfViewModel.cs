@@ -104,6 +104,9 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     // ── Dynamische Teamstärke (#359) ──────────────────────────────────────────
     [ObservableProperty] private bool _dynamischeTeamstaerke;
 
+    /// <summary>Alle Benutzer dürfen das Turnier ansehen, auch ohne Zuordnung (#659).</summary>
+    [ObservableProperty] private bool _fuerAlleSichtbar;
+
     /// <summary>#624: Hat eine K.-o.-Runde des Turniers kein eigenes Regelwerk, gilt der Standard für sie – dann nur
     /// Regelwerke mit Entscheidungsverfahren, und „Kein Standard“ entfällt.</summary>
     [ObservableProperty]
@@ -220,7 +223,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     [
         nameof(Name), nameof(Beschreibung), nameof(Variante), nameof(SaisonOderJahr), nameof(ZielMannschaftsanzahl),
         nameof(Kategorie), nameof(Startdatum), nameof(Enddatum), nameof(LogoDaten), nameof(StandardRegelwerk),
-        nameof(DynamischeTeamstaerke)
+        nameof(DynamischeTeamstaerke), nameof(FuerAlleSichtbar)
     ];
 
     /// <summary>Feuert nach erfolgreichem Speichern (mit der neuen/aktualisierten Instanz), Statuswechsel
@@ -360,6 +363,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Filter.Setzen(null, null, MannschaftsartFilter.Alle);
         StandardRegelwerk = _keinStandardRegelwerk;
         DynamischeTeamstaerke = false;
+        FuerAlleSichtbar = false;
         TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, []);
         LogoDaten = null;
         Quoten.Leeren();
@@ -382,6 +386,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Filter.Setzen(instanz.VerbandId, instanz.LandId, instanz.MannschaftsartFilter);
         StandardRegelwerk = StandardRegelwerkOptionen.FirstOrDefault(o => o.Wert?.Id == instanz.StandardRegelwerkId) ?? _keinStandardRegelwerk;
         DynamischeTeamstaerke = instanz.DynamischeTeamstaerkeAktiv;
+        FuerAlleSichtbar = instanz.FuerAlleSichtbar;
         // Die Titelverteidiger kommen mit dem Detail (DetailLadenAsync); bis dahin keine des vorigen Turniers zeigen.
         TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, []);
         Status.GespeichertenSetzen(instanz.Status);
@@ -528,7 +533,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         VerbandId: Filter.VerbandId, LandId: Filter.LandId, MannschaftsartFilter: Filter.Mannschaftsart,
         StandardRegelwerkId: StandardRegelwerk.Wert?.Id, Logo: LogoDaten,
         TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,
-        GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke));
+        GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke,
+            FuerAlleSichtbar: FuerAlleSichtbar));
 
     private async Task<TurnierInstanz?> AktualisierenAsync()
     {
@@ -544,7 +550,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             VerbandId: Filter.VerbandId, LandId: Filter.LandId, MannschaftsartFilter: Filter.Mannschaftsart,
             StandardRegelwerkId: StandardRegelwerk.Wert?.Id, Logo: LogoDaten,
             TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,
-            GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke);
+            GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke,
+            FuerAlleSichtbar: FuerAlleSichtbar);
         await _service.VollAktualisierenAsync(instanz.Id, eingabe);
         await Quoten.ErsetzenAsync(instanz.Id, quoten);
         return instanz;

@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Zugaenge;
+using Microsoft.Extensions.DependencyInjection;
 using static Fussballturnierverwaltung.Tests.Praesentation.ViewModelTestdaten;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
@@ -103,6 +106,46 @@ public class TurnierkopfViewModelTests
 
         Angebot(kopf).Should().Equal(["Mit Verfahren"], "nur Regelwerke mit Verfahren, „Kein Standard“ entfällt");
         kopf.StandardRegelwerk.Anzeige.Should().Be("Mit Verfahren", "die Auswahl bleibt dieselbe");
+    }
+
+    [Fact]
+    public async Task FuerAlleSichtbar_WirdGeladenUndBleibtBeimSpeichernErhalten()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx => Turnier(ctx).FuerAlleSichtbar = true);
+        var kopf = await KopfOeffnenAsync(umgebung);
+        await kopf.InstanzSetzenAsync(umgebung.Kontext.TurnierInstanzen.Single());
+        kopf.FuerAlleSichtbar.Should().BeTrue();
+
+        kopf.Name = "Umbenannt";
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+
+        kopf.Fehlermeldung.Should().BeNull();
+        umgebung.Kontext.TurnierInstanzen.Single().FuerAlleSichtbar.Should().BeTrue("Speichern setzt den Schalter nicht zurück");
+    }
+
+    /// <summary>#659 K7: Befehle und Statusangebot folgen der Gruppe im Turnier.</summary>
+    [Theory]
+    [InlineData(Benutzergruppe.Zuschauer, false)]
+    [InlineData(Benutzergruppe.Turnierhelfer, false)]
+    [InlineData(Benutzergruppe.Turnierleitung, true)]
+    public async Task Gruppe_BestimmtBefehleUndStatusangebot(Benutzergruppe gruppe, bool darfBearbeiten)
+    {
+        const int TURNIER = 1;
+        using var umgebung = new ViewModelUmgebung(d =>
+            d.AddSingleton<IAktuellerBenutzer>(ZugangsUmgebung.Als(ZugangsUmgebung.Mitglied(gruppe, TURNIER))));
+        umgebung.Vorbereiten(ctx => Turnier(ctx).Id = TURNIER);
+        var kopf = await KopfOeffnenAsync(umgebung);
+
+        await kopf.InstanzSetzenAsync(umgebung.Kontext.TurnierInstanzen.Single());
+
+        kopf.DarfBearbeiten.Should().Be(darfBearbeiten);
+        (kopf.SpeichernBefehl is not null).Should().Be(darfBearbeiten);
+        (kopf.AbbrechenBefehl is not null).Should().Be(darfBearbeiten);
+        kopf.NeuBefehl.Should().BeNull("anlegen darf nur der App-Administrator");
+        kopf.LoeschenBefehl.Should().BeNull();
+        kopf.NeuUnterpunkte.Should().BeEmpty();
+        kopf.Status.Optionen.Select(o => o.Wert).Should().NotContain(TurnierStatus.Vorlage);
     }
 
     // ── Bausteine ─────────────────────────────────────────────────────────────

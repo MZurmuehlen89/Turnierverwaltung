@@ -93,6 +93,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     public bool RundenBearbeitbar => DarfBearbeiten && (AktuelleInstanz is null
         || AktuelleInstanz.Status is TurnierStatus.Geplant or TurnierStatus.Vorlage);
 
+    /// <summary>Nur dann lohnt der Hinweis auf den Status: Ohne Recht bliebe auch ein geplantes Turnier gesperrt (#659).</summary>
+    public bool SperrtDerStatus => DarfBearbeiten && !RundenBearbeitbar;
+
     private bool DarfBearbeiten => _benutzer.Darf(Berechtigung.TurniereBearbeiten, AktuelleInstanz);
 
     /// <summary>Auch bei derselben Instanz melden: Ihr Status kann inzwischen im Turnierkopf gespeichert worden sein (#816).
@@ -100,6 +103,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     private void SperreMelden()
     {
         OnPropertyChanged(nameof(RundenBearbeitbar));
+        OnPropertyChanged(nameof(SperrtDerStatus));
         OnPropertyChanged(nameof(NeuBefehl));
         OnPropertyChanged(nameof(SpeichernBefehl));
         OnPropertyChanged(nameof(AbbrechenBefehl));

@@ -21,10 +21,13 @@
 
     @if (kopf.ZeigtAuswahlHinweis)
     {
-        <p class="hinweis">Turnier auswählen oder „Neu“ in der Befehlsleiste klicken.</p>
+        <p class="hinweis">@(kopf.DarfVerwalten ? "Turnier auswählen oder „Neu“ in der Befehlsleiste klicken." : "Turnier auswählen.")</p>
     }
     else if (kopf.FormularAktiv)
     {
+        var gesperrt = !kopf.DarfBearbeiten;
+        @* Je ein Block: Die Klappbereiche darunter müssen auch beim Nur-Ansehen aufgehen (#659) *@
+        <fieldset class="nur-rahmenlos" disabled="@gesperrt">
         <h2 class="abschnitt">Basisdaten</h2>
         <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@logoFehler"
                     Meldungen="FeldRahmen.MeldungenAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo))">
@@ -76,6 +79,11 @@
             Dynamische Teamstärke
         </label>
         <p class="nebentext">Erfolge und Überraschungen verändern die Stärke der Teams im Turnierverlauf.</p>
+        <label class="haken">
+            <input type="checkbox" data-testid="Turnierkopf.FuerAlleSichtbar" @bind="kopf.FuerAlleSichtbar" />
+            Für alle Zuschauer sichtbar
+        </label>
+        <p class="nebentext">Alle Benutzer können das Turnier ansehen, auch ohne Zuordnung.</p>
 
         <h2 class="abschnitt">Teilnehmer &amp; Auslosung</h2>
         <div class="feldreihe">
@@ -88,10 +96,12 @@
             <AuswahlFeld T="TeamfilterOption" Bezeichnung="Mannschaftsart" Kennung="Turnierkopf.Mannschaftsart"
                          Optionen="teamfilter" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Filter.TeamFilter" />
         </div>
+        </fieldset>
 
         var titel = kopf.TitelGastgeber;
         <Klappbereich Kennung="Turnierkopf.TitelGastgeber" Titel="@titel.Kopf.Titel"
                       Zusammenfassung="@titel.Kopf.Zusammenfassung" @bind-Offen="titel.Offen">
+            <fieldset class="nur-rahmenlos" disabled="@gesperrt">
             <div class="feldreihe">
                 <MannschaftsZeilen Bezeichnung="Titelverteidiger" Zeilen="titel.TitelverteidigerZeilen"
                                    Kandidaten="titel.TitelverteidigerKandidaten"
@@ -102,11 +112,12 @@
                                    Hinzufuegen="titel.GastgeberHinzufuegenCommand" Entfernen="titel.GastgeberEntfernenCommand"
                                    Erklaerung="Optional. Gastgeber behalten in Runden mit neutralem Spielort ihren Heimvorteil." />
             </div>
+            </fieldset>
         </Klappbereich>
 
         @if (kopf.Quoten.Sichtbar)
         {
-            <TurnierQuoten ViewModel="kopf.Quoten" />
+            <TurnierQuoten ViewModel="kopf.Quoten" Gesperrt="gesperrt" />
         }
     }
 </CascadingValue>
