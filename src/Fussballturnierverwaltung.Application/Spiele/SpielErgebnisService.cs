@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Spiele;
 
+#pragma warning disable S107 // Rechte (#659) und Logger sind Querschnitt, fachlich bleiben vier Abhängigkeiten
 public class SpielErgebnisService(
     ISpielRepository spielRepository,
     SpielErgebnisValidator validator,
@@ -16,6 +17,7 @@ public class SpielErgebnisService(
     IPlatzhalterKaskadeService kaskade,
     Rechtepruefung rechte,
     ILogger<SpielErgebnisService> logger)
+#pragma warning restore S107
 {
     public Task<IReadOnlyList<Spiel>> AlleNachRundeAsync(int turnierRundeId, CancellationToken ct = default)
         => spielRepository.AlleNachRundeAsync(turnierRundeId, ct);

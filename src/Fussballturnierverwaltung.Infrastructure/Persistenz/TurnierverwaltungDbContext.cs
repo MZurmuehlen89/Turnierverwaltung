@@ -111,7 +111,9 @@ public class TurnierverwaltungDbContext : DbContext
     private void SichtbarkeitEinrichten(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TurnierInstanz>().HasQueryFilter(t => AlleTurniereSichtbar || SichtbareTurniere.Contains(t.Id));
-        var filtern = GetType().GetMethod(nameof(NachTurnierFiltern), BindingFlags.Instance | BindingFlags.NonPublic)!;
+#pragma warning disable S3011 // eigene private Methode; Reflexion nur, weil der Typ erst aus dem Modell kommt
+        var filtern = typeof(TurnierverwaltungDbContext).GetMethod(nameof(NachTurnierFiltern), BindingFlags.Instance | BindingFlags.NonPublic)!;
+#pragma warning restore S3011
         foreach (var typ in modelBuilder.Model.GetEntityTypes().Where(t => t.FindProperty(TURNIER_ID) is not null).Select(t => t.ClrType).ToList())
             filtern.MakeGenericMethod(typ).Invoke(this, [modelBuilder]);
     }

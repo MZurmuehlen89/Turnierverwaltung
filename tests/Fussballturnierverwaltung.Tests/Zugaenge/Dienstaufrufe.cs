@@ -35,6 +35,8 @@ internal static class Dienstaufrufe
 {
     // ── Mit Recht ──────────────────────────────────
 
+    private static readonly Mannschaft _heim = Team("Heim"), _gast = Team("Gast");
+
     public static IReadOnlyList<Dienstaufruf> MitRecht { get; } =
     [
         // Stammdaten
@@ -227,8 +229,6 @@ internal static class Dienstaufrufe
         [typeof(BenutzerkontoService), typeof(TurnierzuordnungService), typeof(ZugangsAnmeldung), typeof(Rechtepruefung)];
 
     // ── Bausteine ──────────────────────────────────
-
-    private static readonly Mannschaft _heim = Team("Heim"), _gast = Team("Gast");
 
     private static Mannschaft Team(string name) => new()
     {

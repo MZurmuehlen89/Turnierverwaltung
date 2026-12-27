@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Turniere;
 
+#pragma warning disable S107 // Rechte (#659) und Logger sind Querschnitt, fachlich bleiben vier Abhängigkeiten
 public class RegelwerkService(
     IRegelwerkRepository repository,
     IRankingRegelSetRepository rankingRegelSetRepository,
@@ -13,6 +14,7 @@ public class RegelwerkService(
     KoRegelwerkPruefung koRegelwerkPruefung, // #624
     IAktuellerBenutzer benutzer,
     ILogger<RegelwerkService> logger)
+#pragma warning restore S107
 {
     public Task<IReadOnlyList<Regelwerk>> AlleAbrufenAsync(CancellationToken ct = default)
         => repository.AlleFindenMitRegelnAsync(ct);

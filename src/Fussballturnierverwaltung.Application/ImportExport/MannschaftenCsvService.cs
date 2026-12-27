@@ -15,6 +15,7 @@ public record ImportErgebnis(
     int Fehler,
     IReadOnlyList<string> FehlerMeldungen);
 
+#pragma warning disable S107 // Rechte (#659) und Logger sind Querschnitt, fachlich bleiben vier Abhängigkeiten
 public class MannschaftenCsvService(
     IMannschaftRepository mannschaftRepository,
     ILandRepository landRepository,
@@ -22,6 +23,7 @@ public class MannschaftenCsvService(
     ImportValidator importValidator,
     IAktuellerBenutzer benutzer,
     ILogger<MannschaftenCsvService> logger)
+#pragma warning restore S107
 {
     private const int STANDARD_RATING = 70;
     private const int STANDARD_HEIMSTAERKE = 75;

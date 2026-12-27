@@ -27,7 +27,7 @@ public sealed class Turnierzugehoerigkeit
     {
         _context = context;
         _turnierTypen = TurnierTypen(context.Model);
-        _geladene = eintraege.Where(e => _turnierTypen.Contains(e.Metadata.ClrType)).ToDictionary(e => new Verweis(e.Metadata.ClrType, Id(e)));
+        _geladene = eintraege.Where(e => _turnierTypen.Contains(e.Metadata.ClrType)).ToDictionary(e => new Verweis(e.Metadata.ClrType, IdVon(e)));
     }
 
     /// <summary>Das Turnier und alles, was über Fremdschlüssel daran hängt. Der Rest gehört zu keinem Turnier.</summary>
@@ -62,7 +62,7 @@ public sealed class Turnierzugehoerigkeit
 
     private IEnumerable<Verweis> Verweise(EntityEntry eintrag)
     {
-        if (eintrag.Entity is TurnierInstanz) yield return new(typeof(TurnierInstanz), Id(eintrag));
+        if (eintrag.Entity is TurnierInstanz) yield return new(typeof(TurnierInstanz), IdVon(eintrag));
         foreach (var schluessel in eintrag.Metadata.GetForeignKeys().Where(InEinTurnier))
         {
             var wert = eintrag.Property(schluessel.Properties[0]);
@@ -86,7 +86,7 @@ public sealed class Turnierzugehoerigkeit
     private bool InEinTurnier(IReadOnlyForeignKey schluessel) => _turnierTypen.Contains(schluessel.PrincipalEntityType.ClrType);
 
     /// <summary>Bei neuen Datensätzen die vorläufige Id, mit der auch ihre Fremdschlüssel arbeiten.</summary>
-    private static int Id(EntityEntry eintrag) => (int)eintrag.Property(nameof(BasisEntitaet.Id)).CurrentValue!;
+    private static int IdVon(EntityEntry eintrag) => (int)eintrag.Property(nameof(BasisEntitaet.Id)).CurrentValue!;
 
     // ── Aus der Datenbank ──────────────────────────
 
