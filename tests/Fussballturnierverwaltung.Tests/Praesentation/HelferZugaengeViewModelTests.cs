@@ -88,7 +88,7 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
         seite.Formular.Bezeichnung = "Feld 2";
         await seite.SpeichernCommand.ExecuteAsync(null);
 
-        seite.Ausgewaehlt!.Bezeichnung.Should().Be("Feld 2");
+        seite.Ausgewaehlt.Bezeichnung.Should().Be("Feld 2");
         seite.Ausgewaehlt.GueltigBis.Should().Be(frist);
         await seite.CodeZeigenCommand.ExecuteAsync(null);
         (seite.Code.Pin == pin).Should().BeTrue("der Code gilt weiter");
@@ -150,12 +150,12 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
 
         _umgebung.Dialog.BestaetigenAntwort = true;
         await seite.SperreUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.Zustand.Should().Be(ZugangsZustand.Gesperrt);
+        seite.Ausgewaehlt.Zustand.Should().Be(ZugangsZustand.Gesperrt);
         seite.RibbonZusatzGruppen[0].Aktionen[0].Header.Should().Be("Entsperren");
 
         int rueckfragen = _umgebung.Dialog.Bestaetigungen.Count;
         await seite.SperreUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.Zustand.Should().Be(ZugangsZustand.Frei);
+        seite.Ausgewaehlt.Zustand.Should().Be(ZugangsZustand.Frei);
         _umgebung.Dialog.Bestaetigungen.Should().HaveCount(rueckfragen);
     }
 
@@ -238,7 +238,7 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
 
         seite.GewaehltesTurnier = seite.Turniere.Single(t => t.Id == 2);
 
-        seite.GewaehltesTurnier!.Id.Should().Be(1);
+        seite.GewaehltesTurnier.Id.Should().Be(1);
         seite.Formular.Aktiv.Should().BeTrue();
     }
 
