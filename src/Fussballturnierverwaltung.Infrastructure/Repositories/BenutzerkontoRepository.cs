@@ -33,7 +33,9 @@ public class BenutzerkontoRepository(TurnierverwaltungDbContext context)
         {
             pruefen(zugeordnet);
             Context.Benutzerkonten.Remove(konto);
-        }, ct, async () => zugeordnet = await Context.Turnierzuordnungen.AnyAsync(z => z.BenutzerkontoId == id, ct));
+        },
+            // Frisch geladen: Eine gemerkte, anderswo schon entfernte Zuordnung ließe das Löschen immer wieder scheitern
+            ct, async () => zugeordnet = (await Context.FrischeZuordnungenAsync(z => z.BenutzerkontoId == id, ct)).Count > 0);
     }
 
     public async Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default)

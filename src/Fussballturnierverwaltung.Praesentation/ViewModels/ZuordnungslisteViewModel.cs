@@ -57,7 +57,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
                 t => (t.Id, Turniername(t.Name, t.SaisonOderJahr)))]
             : [],
         (ids, rolle) => _service.ZuordnenAsync([benutzerId], ids, rolle),
-        turnierId => _service.ZuordnenAsync([benutzerId], [turnierId], Zeile(turnierId)!.Rolle!.Wert),
+        (turnierId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
         turnierId => _service.EntfernenAsync(benutzerId, turnierId),
         aktiv));
 
@@ -66,7 +66,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
             m.BenutzerId, $"{m.Name} #{m.BenutzerId}{(m.Deaktiviert ? " (deaktiviert)" : "")}", m.Gruppe, !m.Deaktiviert))],
         async () => [.. (await _service.WaehlbareBenutzerAbrufenAsync(turnierId)).Select(b => (b.Id, $"{b.Name} #{b.Id}"))],
         (ids, rolle) => _service.ZuordnenAsync(ids, [turnierId], rolle),
-        benutzerId => _service.ZuordnenAsync([benutzerId], [turnierId], Zeile(benutzerId)!.Rolle!.Wert),
+        (benutzerId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
         benutzerId => _service.EntfernenAsync(benutzerId, turnierId),
         NimmtAuf: true));
 
@@ -108,7 +108,12 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         return kandidat;
     }
 
-    private Task RolleSpeichernAsync(ZuordnungZeile zeile) => AendernAsync(quelle => quelle.RolleSpeichern(zeile.Id));
+    private Task RolleSpeichernAsync(ZuordnungZeile zeile)
+    {
+        // Die Rolle gleich festhalten: Läuft noch ein Speichern, lädt es die Liste vorher neu
+        var rolle = zeile.Rolle!.Wert;
+        return AendernAsync(quelle => quelle.RolleSpeichern(zeile.Id, rolle));
+    }
 
     [RelayCommand(CanExecute = nameof(KannHinzufuegen))]
     private Task Hinzufuegen()
@@ -150,8 +155,6 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         }
     }
 
-    private ZuordnungZeile? Zeile(int id) => Zugeordnete.FirstOrDefault(z => z.Id == id);
-
     private void ZustandMelden()
     {
         OnPropertyChanged(nameof(IstBelegt));
@@ -170,7 +173,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         Func<Task<IReadOnlyList<Eintrag>>> Zugeordnete,
         Func<Task<IReadOnlyList<(int Id, string Name)>>> Waehlbare,
         Func<IReadOnlyCollection<int>, Benutzergruppe, Task> Zuordnen,
-        Func<int, Task> RolleSpeichern,
+        Func<int, Benutzergruppe, Task> RolleSpeichern,
         Func<int, Task> Entfernen,
         bool NimmtAuf);
 }

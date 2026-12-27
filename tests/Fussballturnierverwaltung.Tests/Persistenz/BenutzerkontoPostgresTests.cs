@@ -152,6 +152,24 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         (await umgebung.ZugangAnlegenAsync()).Id.Should().BeGreaterThan(alt);
     }
 
+    /// <summary>Die Seite hat die Zuordnung selbst gespeichert, ein anderes Gerät entfernt sie: Sie darf dem Löschen nicht
+    /// im Weg stehen.</summary>
+    [Fact]
+    public async Task Loeschen_NachAnderswoEntfernterZuordnung_Gelingt()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        await using var seite = datenbank.NeuerContext();
+        await new TurnierzuordnungRepository(seite).SetzenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
+        await umgebung.Zuordnung().EntfernenAsync(id, turnier, Ct);
+
+        await new BenutzerkontoRepository(seite).LoeschenAsync(id, _ => { }, Ct);
+
+        await using var context = datenbank.NeuerContext();
+        (await context.Benutzerkonten.AnyAsync(k => k.Id == id, Ct)).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Anonymisiert_IstNurNochDieIdUebrig()
     {

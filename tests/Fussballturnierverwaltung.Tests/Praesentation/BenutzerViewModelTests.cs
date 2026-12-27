@@ -148,7 +148,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.Formular.Name = "Berta";
         await seite.SpeichernCommand.ExecuteAsync(null);
 
-        seite.Ausgewaehlt!.Name.Should().Be("Berta");
+        seite.Ausgewaehlt.Name.Should().Be("Berta");
         seite.Ausgewaehlt.GueltigBis.Should().Be(frist).And.NotBeNull();
         await seite.CodeZeigenCommand.ExecuteAsync(null);
         (seite.Code.Pin == pin).Should().BeTrue("der Code gilt weiter");
@@ -309,13 +309,13 @@ public sealed class BenutzerViewModelTests : IDisposable
 
         _umgebung.Dialog.BestaetigenAntwort = true;
         await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
+        seite.Ausgewaehlt.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
         seite.RibbonZusatzGruppen[0].Aktionen[0].Header.Should().Be("Aktivieren");
         seite.RibbonZusatzGruppen[0].Aktionen[0].Symbol.Should().Be(Symbol.Bestaetigen, "Aktivieren sieht nicht aus wie Deaktivieren");
 
         int rueckfragen = _umgebung.Dialog.Bestaetigungen.Count;
         await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
+        seite.Ausgewaehlt.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
         _umgebung.Dialog.Bestaetigungen.Should().HaveCount(rueckfragen);
     }
 
@@ -404,13 +404,13 @@ public sealed class BenutzerViewModelTests : IDisposable
         _umgebung.Dialog.BestaetigenAntwort = false;
         await seite.AnonymisierenCommand.ExecuteAsync(null);
         _umgebung.Dialog.Bestaetigungen.Last().Nachricht.Should().Contain("nicht rückgängig");
-        seite.Ausgewaehlt!.Name.Should().Be("Anna");
+        seite.Ausgewaehlt.Name.Should().Be("Anna");
 
         _umgebung.Dialog.BestaetigenAntwort = true;
         await seite.AnonymisierenCommand.ExecuteAsync(null);
 
         seite.Fehlermeldung.Should().BeNull();
-        seite.Ausgewaehlt!.Titel.Should().Be($"Anonymisiert #{id}");
+        seite.Ausgewaehlt.Titel.Should().Be($"Anonymisiert #{id}");
         seite.IstAnonymisiert.Should().BeTrue();
         seite.Formular.Aktiv.Should().BeFalse();
         seite.Turniere.IstBelegt.Should().BeFalse();
@@ -468,6 +468,45 @@ public sealed class BenutzerViewModelTests : IDisposable
 
         seite.Turniere.Zugeordnete.Should().BeEmpty();
         seite.Turniere.Kandidaten.Should().HaveCount(2);
+    }
+
+    /// <summary>Der zweite Wechsel wartet, während der erste die Liste neu lädt.</summary>
+    [Fact]
+    public async Task ZweiRollenKurzNacheinander_BleibenBeide()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        Anhaken(seite.Turniere, "Sommerturnier", "Winterturnier");
+        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+        var zeilen = seite.Turniere.Zugeordnete;
+
+        var besetzt = await seite.Turniere.DbContextSchutz.BetretenAsync();
+        zeilen[0].Rolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
+        zeilen[1].Rolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
+        besetzt.Dispose();
+        // Stellt sich hinten an: Danach ist beides gespeichert
+        (await seite.Turniere.DbContextSchutz.BetretenAsync()).Dispose();
+
+        seite.Turniere.Zugeordnete.Select(z => z.Rolle!.Wert).Should()
+            .Equal(Benutzergruppe.Turnierleitung, Benutzergruppe.Turnierhelfer);
+    }
+
+    [Fact]
+    public async Task InzwischenZugeordnet_LoeschenMeldetEs_UndZeigtDasTurnier()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        int id = seite.Ausgewaehlt!.Id;
+        _umgebung.Vorbereiten(kontext =>
+            kontext.Add(new Turnierzuordnung { BenutzerkontoId = id, TurnierInstanzId = 1 }));
+        _umgebung.Dialog.BestaetigenAntwort = true;
+
+        await seite.LoeschenCommand.ExecuteAsync(null);
+
+        seite.Fehlermeldung.Should().Be(BenutzerkontoService.NOCH_ZUGEORDNET);
+        seite.Turniere.Zugeordnete.Should().ContainSingle();
+        seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
+        seite.LoeschHinweis.Should().NotBeNull();
     }
 
     /// <summary>K3: die Gegenrichtung.</summary>

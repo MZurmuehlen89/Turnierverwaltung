@@ -9,17 +9,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
 {
     public IReadOnlyList<NavigationsGruppe> Erstellen(INavigationService navigation) =>
     [
-        new()
-        {
-            Titel = "Stammdaten",
-            Eintraege =
-            [
-                NavigationsEintrag.Erstellen<MannschaftenViewModel>(navigation, "Mannschaften", "Mannschaften"),
-                NavigationsEintrag.Erstellen<LaenderUndVerbaendeViewModel>(navigation, "Länder & Verbände", "LaenderUndVerbaende"),
-                NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke"),
-                NavigationsEintrag.Erstellen<RanglistenViewModel>(navigation, "Ranglisten", "Ranglisten"),
-            ],
-        },
+        Stammdaten(navigation),
         new()
         {
             Titel = "Turniere",
@@ -54,4 +44,16 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             ],
         },
     ];
+
+    private static NavigationsGruppe Stammdaten(INavigationService navigation) => new()
+    {
+        Titel = "Stammdaten",
+        Eintraege =
+        [
+            NavigationsEintrag.Erstellen<MannschaftenViewModel>(navigation, "Mannschaften", "Mannschaften"),
+            NavigationsEintrag.Erstellen<LaenderUndVerbaendeViewModel>(navigation, "Länder & Verbände", "LaenderUndVerbaende"),
+            NavigationsEintrag.Erstellen<RegelwerkeViewModel>(navigation, "Regelwerke", "Regelwerke"),
+            NavigationsEintrag.Erstellen<RanglistenViewModel>(navigation, "Ranglisten", "Ranglisten"),
+        ],
+    };
 }

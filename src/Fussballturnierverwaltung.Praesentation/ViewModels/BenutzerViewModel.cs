@@ -274,6 +274,8 @@ public partial class BenutzerViewModel
             await _service.LoeschenAsync(zeile.Id);
             return zeile.Id;
         });
+        // Abgewiesen, weil inzwischen jemand zugeordnet hat: Turniere und Hinweis zeigen den neuen Stand
+        if (Fehlermeldung is not null) await TurniereZeigenAsync(Ausgewaehlt);
     }
 
     [RelayCommand(CanExecute = nameof(KannAendern))]
