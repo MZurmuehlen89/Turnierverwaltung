@@ -49,8 +49,10 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   (Regex, array) under a mutant, it stays active until the next restart: mutants tested there meanwhile are
   `Killed` (test state `error`). Recheck with a targeted run.
 - **Targeted run** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`: 1 job, ~15 min, for test gaps.
-- **When to run**: `-Seit origin/main` locally for every issue that changes files in the scope; the full run at the
-  end of every phase, after Stryker/test framework/runtime/config updates, larger refactorings, before test-gap work.
+- **When to run** (reduced 28.12.2026, cost/benefit in #541): only (a) a **targeted** run (`-Mutieren`) on files with
+  new or substantially changed logic, not for renames, moves, texts or small edits; (b) the **full** run before a larger
+  refactoring inside the scope and after a Stryker update. No run at the end of a phase, no routine `-Seit` per issue
+  (changed test files blow it up, #805). Raising the score is not a goal of its own.
 - **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
   globs only from within PowerShell). A span narrows a glob:
   `"**/X.cs{5914..5981}"` = **character positions** as checked out (CRLF locally, LF on GitHub, #755), not lines. Fixed cost ~11 min/job. Report: `artifacts/stryker/<timestamp>/reports/`.
@@ -58,7 +60,7 @@ Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabell
   that method ("Safe Mode", CompileError); accepted.
 - `Timeout` counts as detected (endless loop).
 - `ignore-methods` (`stryker-config.json`) skips log calls and exception constructors; other texts stay in.
-- Baseline (02.12.2026, GitHub run 46960479470, Stryker 5.2.0): score 86.15 %.
+- Baseline (25.12.2026, GitHub run 51784881219, Stryker 5.2.0): score 92.33 %.
 - **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
   per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
   the timeout (or stays `Pending`) and is not reported as survived. Signs: 0 Survived, many Timeouts, `Dubious` in the log.
