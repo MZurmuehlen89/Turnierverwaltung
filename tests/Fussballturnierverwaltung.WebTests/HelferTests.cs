@@ -31,6 +31,9 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         var turnier = await new TurnierbaumTurniere(_admin.Seite).MiniTurnierMitHalbfinaleAsync();
         var bezeichnung = $"Feld 1 {Guid.NewGuid().ToString("N")[..6]}";
         var pin = await new BenutzerSeite(_admin.Seite).AnlegenAsync(turnier, bezeichnung);
+        // Dieselbe Zuordnung vom Turnier aus (#847 K3)
+        await TurnierteamOeffnenAsync(_admin.Seite, turnier);
+        await Expect(_admin.Seite.GetByTestId("Zuordnung.Name")).ToContainTextAsync(bezeichnung);
 
         await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
 
@@ -48,6 +51,13 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(new TurnierbaumSeite(seite).Karten.First).ToBeVisibleAsync();
         await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Statistik").ClickAsync();
         await KeineSchreibaktionenAsync(seite);
+        // Das Turnierteam verwaltet nur der App-Administrator (#847 K9)
+        var turniere = new TurniereSeite(seite);
+        // Ohne „Neu“ steht vor der Auswahl kein Formular da, auf das OeffnenAsync warten könnte
+        await turniere.Menueeintrag.ClickAsync();
+        await turniere.AuswaehlenAsync(turnier);
+        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierkopf")).ToBeVisibleAsync();
+        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierteam")).ToHaveCountAsync(0);
         await Expect(seite.GetByTestId("Hauptfenster.Fehler")).ToHaveCountAsync(0);
     }
 
@@ -71,6 +81,14 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
         await Expect(_helfer.Seite.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
         await Expect(_helfer.Seite).ToHaveURLAsync(new Regex("/anmelden"));
+    }
+
+    private static async Task TurnierteamOeffnenAsync(IPage seite, string turnier)
+    {
+        var turniere = new TurniereSeite(seite);
+        await turniere.OeffnenAsync();
+        await turniere.AuswaehlenAsync(turnier);
+        await seite.GetByTestId("Turniere.Reiter.Turnierteam").ClickAsync();
     }
 
     private static async Task KeineSchreibaktionenAsync(IPage seite)
