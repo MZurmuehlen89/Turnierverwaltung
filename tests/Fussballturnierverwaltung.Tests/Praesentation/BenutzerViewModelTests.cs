@@ -383,6 +383,31 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
     }
 
+    /// <summary>K14: Die Seite nennt den Grund und was stattdessen geht.</summary>
+    [Fact]
+    public async Task SchonAngemeldet_NenntDenGrund_JeNachZustand()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        seite.Filter = BenutzerFilter.Alle;
+        seite.Ausgewaehlt!.LoeschHinweis.Should().BeNull("noch nie angemeldet");
+        WarSchonAngemeldet(seite.Ausgewaehlt.Id);
+        await seite.AktivierenAsync();
+        seite.Ausgewaehlt = seite.Benutzer.Single();
+
+        // Die Anmeldung steht in UTC in der Datenbank, angezeigt wird die Ortszeit
+        var zuletzt = seite.Formular.Ortszeit(new DateTime(2027, 6, 1, 10, 0, 0, DateTimeKind.Utc));
+        string grund = $"Nicht löschbar: Die letzte Anmeldung war am {zuletzt:dd.MM.yyyy HH:mm}.";
+        seite.Ausgewaehlt!.LoeschHinweis.Should().Be($"{grund} Du kannst ihn deaktivieren oder anonymisieren.");
+
+        _umgebung.Dialog.BestaetigenAntwort = true;
+        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt!.LoeschHinweis.Should().Be($"{grund} Du kannst ihn anonymisieren.");
+
+        await seite.AnonymisierenCommand.ExecuteAsync(null);
+        seite.Ausgewaehlt!.LoeschHinweis.Should().Be(grund);
+    }
+
     /// <summary>K7.</summary>
     [Fact]
     public async Task Anonymisieren_SagtDassEsEndgueltigIst_UndSperrtDanachAllesBisAufLoeschen()

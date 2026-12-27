@@ -179,6 +179,7 @@ public partial class BenutzerViewModel
         Frist = konto.GueltigBis is { } frist ? $"bis {Formular.Ortszeit(frist):dd.MM.yyyy HH:mm}" : "unbefristet",
         IstAppAdministrator = konto.IstAppAdministrator,
         IstLoeschbar = konto.IstLoeschbar,
+        LetzteAnmeldung = konto.LetzteAnmeldung is { } zuletzt ? Formular.Ortszeit(zuletzt) : null,
         Zustand = konto.Zustand,
     };
 

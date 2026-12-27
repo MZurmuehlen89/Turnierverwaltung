@@ -23,6 +23,19 @@ public sealed class BenutzerZeile : BasisEntitaet
     /// <summary>Nur wer noch nie angemeldet war (K6).</summary>
     public required bool IstLoeschbar { get; init; }
 
+    /// <summary>In Ortszeit; null = noch nie angemeldet.</summary>
+    public required DateTime? LetzteAnmeldung { get; init; }
+
+    /// <summary>Warum sich der Benutzer nicht löschen lässt und was stattdessen geht; null, wenn er sich löschen lässt.</summary>
+    public string? LoeschHinweis => IstLoeschbar || LetzteAnmeldung is not { } zuletzt
+        ? null
+        : $"Nicht löschbar: Die letzte Anmeldung war am {zuletzt:dd.MM.yyyy HH:mm}." + Zustand switch
+        {
+            BenutzerZustand.Anonymisiert => "",
+            BenutzerZustand.Deaktiviert => " Du kannst ihn anonymisieren.",
+            _ => " Du kannst ihn deaktivieren oder anonymisieren.",
+        };
+
     public bool IstAnonymisiert => Zustand == BenutzerZustand.Anonymisiert;
 
     public bool IstDeaktiviert => Zustand is BenutzerZustand.Deaktiviert or BenutzerZustand.Anonymisiert;

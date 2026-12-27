@@ -57,7 +57,7 @@ Eine Anmeldung gilt für ein Gerät. Für ein anderes meldet sich der Benutzer e
 
 - **Deaktivieren** sperrt den Benutzer, **Aktivieren** lässt denselben Code wieder gelten. Die Liste zeigt anfangs nur
   die Aktiven.
-- **Löschen** geht nur, solange er sich noch nie angemeldet hat.
+- **Löschen** geht nur, solange er sich noch nie angemeldet hat. Sonst nennt das Formular die letzte Anmeldung und was stattdessen geht.
 - **Anonymisieren** entfernt Name, Code und Turniere endgültig, nur die Nummer bleibt.
 
 Deaktivieren, Löschen, Anonymisieren, ein neuer Code und der Ablauf der Frist melden den Benutzer innerhalb von
