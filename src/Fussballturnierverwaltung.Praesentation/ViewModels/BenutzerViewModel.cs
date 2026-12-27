@@ -42,6 +42,7 @@ public partial class BenutzerViewModel
     [NotifyCanExecuteChangedFor(nameof(NeuerCodeCommand))]
     [NotifyCanExecuteChangedFor(nameof(AnonymisierenCommand))]
     [NotifyCanExecuteChangedFor(nameof(CodeZeigenCommand))]
+    [NotifyPropertyChangedFor(nameof(LoeschHinweis))]
     private BenutzerZeile? _ausgewaehlt;
 
     [ObservableProperty]
@@ -67,6 +68,7 @@ public partial class BenutzerViewModel
         _wechsel = new(dialog, () => HatUngespeicherteAenderungen, SpeichernCommand,
             z => Ausgewaehlt = z, id => _alle.FirstOrDefault(z => z.Id == id), FormularFuellen);
         Formular.PropertyChanged += AufFormularGeaendert;
+        Turniere.PropertyChanged += AufTurniereGeaendert;
     }
 
     public BenutzerFormularViewModel Formular { get; }
@@ -93,6 +95,7 @@ public partial class BenutzerViewModel
 
     public bool HatKeinenBenutzer => Benutzer.Count == 0;
     public bool IstAnonymisiert => Ausgewaehlt?.IstAnonymisiert == true;
+    public string? LoeschHinweis => Ausgewaehlt?.LoeschHinweis;
     public bool ZeigtAuswahlHinweis => !Formular.Aktiv && !IstAnonymisiert;
 
     // ── IRibbonAware ──────────────────────────────────────────────────────────
@@ -178,8 +181,7 @@ public partial class BenutzerViewModel
         GueltigBis = konto.GueltigBis,
         Frist = konto.GueltigBis is { } frist ? $"bis {Formular.Ortszeit(frist):dd.MM.yyyy HH:mm}" : "unbefristet",
         IstAppAdministrator = konto.IstAppAdministrator,
-        IstLoeschbar = konto.IstLoeschbar,
-        LetzteAnmeldung = konto.LetzteAnmeldung is { } zuletzt ? Formular.Ortszeit(zuletzt) : null,
+        IstZugeordnet = konto.IstZugeordnet,
         Zustand = konto.Zustand,
     };
 
@@ -263,7 +265,8 @@ public partial class BenutzerViewModel
     private async Task Loeschen()
     {
         if (Ausgewaehlt is not { } zeile || !await _dialog.BestaetigenAsync("Benutzer löschen",
-                $"Soll „{zeile}“ gelöscht werden? Eine Anmeldung gab es noch nie.", "Löschen"))
+                $"Soll „{zeile}“ gelöscht werden? Ein angemeldetes Gerät wird abgemeldet. Das lässt sich nicht "
+                + "rückgängig machen.", "Löschen"))
             return;
         using var vorgang = _logger.Vorgang($"Benutzer: löschen (#{zeile.Id})", "Benutzer wird gelöscht …");
         await AendernAsync(async () =>
@@ -369,6 +372,17 @@ public partial class BenutzerViewModel
     private bool KannCodeZeigen() => Ausgewaehlt is { IstAnonymisiert: false };
     // Deaktivieren, neuer Code und Anonymisieren laden neu: Ungespeicherte Eingaben gingen dabei verloren
     private bool KannAendern() => Ausgewaehlt is { IstAnonymisiert: false } && !Formular.IsDirty;
+
+    private void AufTurniereGeaendert(object? sender, PropertyChangedEventArgs e)
+    {
+        // Nur eine geladene Liste sagt etwas; beim Leeren bleibt der Stand aus der Benutzerliste
+        if (e.PropertyName != nameof(ZuordnungslisteViewModel.HatKeineZuordnung) || !Turniere.IstBelegt
+            || _wechsel.Gezeigt is not { } zeile)
+            return;
+        zeile.IstZugeordnet = !Turniere.HatKeineZuordnung;
+        LoeschenCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(LoeschHinweis));
+    }
 
     private void AufFormularGeaendert(object? sender, PropertyChangedEventArgs e)
     {

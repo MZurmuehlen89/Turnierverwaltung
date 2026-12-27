@@ -20,21 +20,13 @@ public sealed class BenutzerZeile : BasisEntitaet
 
     public required bool IstAppAdministrator { get; init; }
 
-    /// <summary>Nur wer noch nie angemeldet war (K6).</summary>
-    public required bool IstLoeschbar { get; init; }
+    /// <summary>Gehört zu mindestens einem Turnier. Die Seite zieht das nach, sobald sich die Liste im Formular ändert.</summary>
+    public required bool IstZugeordnet { get; set; }
 
-    /// <summary>In Ortszeit; null = noch nie angemeldet.</summary>
-    public required DateTime? LetzteAnmeldung { get; init; }
+    public bool IstLoeschbar => !IstZugeordnet;
 
-    /// <summary>Warum sich der Benutzer nicht löschen lässt und was stattdessen geht; null, wenn er sich löschen lässt.</summary>
-    public string? LoeschHinweis => IstLoeschbar || LetzteAnmeldung is not { } zuletzt
-        ? null
-        : $"Nicht löschbar: Die letzte Anmeldung war am {zuletzt:dd.MM.yyyy HH:mm}." + Zustand switch
-        {
-            BenutzerZustand.Anonymisiert => "",
-            BenutzerZustand.Deaktiviert => " Du kannst ihn anonymisieren.",
-            _ => " Du kannst ihn deaktivieren oder anonymisieren.",
-        };
+    /// <summary>Warum sich der Benutzer nicht löschen lässt, sonst null.</summary>
+    public string? LoeschHinweis => IstZugeordnet ? "Löschen geht erst, wenn er keinem Turnier mehr zugeordnet ist." : null;
 
     public bool IstAnonymisiert => Zustand == BenutzerZustand.Anonymisiert;
 

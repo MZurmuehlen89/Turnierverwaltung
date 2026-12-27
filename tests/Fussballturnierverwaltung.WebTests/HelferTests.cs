@@ -86,6 +86,26 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(_helfer.Seite).ToHaveURLAsync(new Regex("/anmelden"));
     }
 
+    /// <summary>#847 K6, K14: Knopf und Hinweis folgen der Turnierliste im Formular, ohne neu zu laden.</summary>
+    [Fact]
+    public async Task ZugeordneterBenutzer_LaesstSichErstNachDemEntfernenLoeschen()
+    {
+        var turnier = TurniereSeite.EindeutigerName();
+        var turniere = new TurniereSeite(_admin.Seite);
+        await turniere.OeffnenAsync();
+        await turniere.AnlegenAsync(turnier);
+        await new BenutzerSeite(_admin.Seite).AnlegenAsync(turnier, $"Feld 3 {Guid.NewGuid().ToString("N")[..6]}");
+        var loeschen = _admin.Seite.GetByTestId("Befehlsleiste.Loeschen");
+        var hinweis = _admin.Seite.GetByTestId("Benutzer.LoeschHinweis");
+        await Expect(loeschen).ToBeDisabledAsync();
+        await Expect(hinweis).ToBeVisibleAsync();
+
+        await _admin.Seite.GetByTestId("Zuordnung.Entfernen").ClickAsync();
+
+        await Expect(hinweis).ToHaveCountAsync(0);
+        await Expect(loeschen).ToBeEnabledAsync();
+    }
+
     private static async Task TurnierteamOeffnenAsync(IPage seite, string turnier)
     {
         var turniere = new TurniereSeite(seite);

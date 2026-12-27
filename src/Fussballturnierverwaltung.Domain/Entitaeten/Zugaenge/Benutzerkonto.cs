@@ -24,7 +24,7 @@ public class Benutzerkonto : BasisEntitaet
     /// <summary>Darf überall alles, ohne Zuordnung zu einem Turnier.</summary>
     public bool IstAppAdministrator { get; set; }
 
-    /// <summary>UTC; null = noch nie. Wer schon einmal da war, wird nicht mehr gelöscht, damit Verweise auf ihn gelten.</summary>
+    /// <summary>UTC; null = noch nie.</summary>
     public DateTime? LetzteAnmeldung { get; set; }
 
     /// <summary>Zufällige Kennung des angemeldeten Geräts; null = auf keinem angemeldet. Ein Code gilt zur selben Zeit nur

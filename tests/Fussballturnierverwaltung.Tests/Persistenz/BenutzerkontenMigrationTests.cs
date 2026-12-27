@@ -48,8 +48,8 @@ public sealed class BenutzerkontenMigrationTests(PostgresDatenbank datenbank) : 
 
         (await umgebung.Verwaltung().AlleAbrufenAsync(Ct)).Select(b => (b.Id, b.Name, b.Zustand, b.GueltigBis, b.IstLoeschbar)).Should().Equal(
             (11, "Anna", BenutzerZustand.Angemeldet, frist, false),
-            (12, "Ben", BenutzerZustand.Deaktiviert, frist, true),
-            (15, "Cem", BenutzerZustand.NichtAngemeldet, frist, true));
+            (12, "Ben", BenutzerZustand.Deaktiviert, frist, false),
+            (15, "Cem", BenutzerZustand.NichtAngemeldet, frist, false));
         (await umgebung.Zuordnung().TeamAbrufenAsync(71, Ct)).Select(m => (m.BenutzerId, m.Gruppe)).Should()
             .Equal((11, Benutzergruppe.Zuschauer), (15, Benutzergruppe.Zuschauer));
         (await umgebung.Zuordnung().TeamAbrufenAsync(72, Ct)).Select(m => (m.BenutzerId, m.Gruppe)).Should()

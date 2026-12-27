@@ -10,11 +10,11 @@ public enum BenutzerZustand { NichtAngemeldet, Angemeldet, Abgelaufen, Deaktivie
 
 /// <summary>Ein Benutzer für die Liste des Administrators, ohne Geheimnisse.</summary>
 /// <param name="GueltigBis">UTC; null = unbefristet.</param>
-/// <param name="LetzteAnmeldung">UTC; null = noch nie, nur dann lässt er sich löschen.</param>
+/// <param name="IstZugeordnet">Gehört zu mindestens einem Turnier.</param>
 public sealed record BenutzerAnzeige(
-    int Id, string Name, DateTime? GueltigBis, bool IstAppAdministrator, DateTime? LetzteAnmeldung, BenutzerZustand Zustand)
+    int Id, string Name, DateTime? GueltigBis, bool IstAppAdministrator, bool IstZugeordnet, BenutzerZustand Zustand)
 {
-    public bool IstLoeschbar => LetzteAnmeldung is null;
+    public bool IstLoeschbar => !IstZugeordnet;
 }
 
 /// <summary>Verwaltung der Benutzer (#847), nur für den App-Administrator. Meldungen nennen nie einen Code. Turniere ordnet
@@ -26,14 +26,15 @@ public sealed class BenutzerkontoService(
     IAktuellerBenutzer benutzer,
     TimeProvider zeit)
 {
-    public const string SCHON_ANGEMELDET =
-        "Dieser Benutzer hat sich schon angemeldet und lässt sich nicht mehr löschen. Du kannst ihn deaktivieren oder anonymisieren.";
+    public const string NOCH_ZUGEORDNET =
+        "Dieser Benutzer ist noch einem Turnier zugeordnet. Entferne ihn dort, dann lässt er sich löschen.";
 
     public async Task<IReadOnlyList<BenutzerAnzeige>> AlleAbrufenAsync(CancellationToken ct = default)
     {
         benutzer.NurAdministrator();
+        var zugeordnet = await repository.ZugeordneteAsync(ct);
         return [.. (await repository.AlleAsync(ct)).Select(k => new BenutzerAnzeige(
-            k.Id, k.Name, k.GueltigBis, k.IstAppAdministrator, k.LetzteAnmeldung, Zustand(k)))];
+            k.Id, k.Name, k.GueltigBis, k.IstAppAdministrator, zugeordnet.Contains(k.Id), Zustand(k)))];
     }
 
     public async Task<int> AnlegenAsync(BenutzerkontoEingabe eingabe, CancellationToken ct = default)
@@ -102,13 +103,14 @@ public sealed class BenutzerkontoService(
         return geheimnisse.Oeffnen(await repository.FindenAsync(id, ct) ?? throw NichtGefunden());
     }
 
-    /// <summary>Nur wer noch nie angemeldet war: Später verweisen Ergebnisse auf den Benutzer.</summary>
+    /// <summary>Nur ohne Turnierzuordnung: Wer noch bei einem Turnier mitmacht, verliert seinen Code nicht aus Versehen.
+    /// Eine frühere Anmeldung sperrt nicht.</summary>
     public Task LoeschenAsync(int id, CancellationToken ct = default)
     {
         benutzer.NurAdministrator();
-        return repository.LoeschenAsync(id, konto =>
+        return repository.LoeschenAsync(id, zugeordnet =>
         {
-            if (konto.LetzteAnmeldung is not null) throw new InvalidOperationException(SCHON_ANGEMELDET);
+            if (zugeordnet) throw new InvalidOperationException(NOCH_ZUGEORDNET);
         }, ct);
     }
 

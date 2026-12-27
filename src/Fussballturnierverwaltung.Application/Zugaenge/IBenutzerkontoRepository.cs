@@ -18,8 +18,12 @@ public interface IBenutzerkontoRepository
     /// Gibt es den Benutzer nicht mehr, kommt <c>default</c> zurück.</summary>
     Task<T?> AendernAsync<T>(int id, Func<Benutzerkonto, T> aendern, CancellationToken ct = default);
 
-    /// <summary>Löscht den Benutzer, wenn <paramref name="pruefen"/> bei seinem frischen Stand nicht wirft.</summary>
-    Task LoeschenAsync(int id, Action<Benutzerkonto> pruefen, CancellationToken ct = default);
+    /// <summary>Die Ids aller Benutzer, die mindestens einem Turnier zugeordnet sind.</summary>
+    Task<IReadOnlySet<int>> ZugeordneteAsync(CancellationToken ct = default);
+
+    /// <summary>Löscht den Benutzer, wenn <paramref name="pruefen"/> nicht wirft. Übergeben wird, ob er gerade einem
+    /// Turnier zugeordnet ist.</summary>
+    Task LoeschenAsync(int id, Action<bool> pruefen, CancellationToken ct = default);
 
     /// <summary>Wie <see cref="AendernAsync{T}"/>, entfernt aber im selben Speichervorgang alle Turnierzuordnungen.</summary>
     /// <returns><c>false</c>, wenn es den Benutzer nicht mehr gibt.</returns>

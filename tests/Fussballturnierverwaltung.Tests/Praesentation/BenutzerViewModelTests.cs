@@ -68,7 +68,8 @@ public sealed class BenutzerViewModelTests : IDisposable
         public Task<T?> AendernAsync<T>(int id, Func<Benutzerkonto, T> aendern, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
-        public Task LoeschenAsync(int id, Action<Benutzerkonto> pruefen, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlySet<int>> ZugeordneteAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task LoeschenAsync(int id, Action<bool> pruefen, CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default) =>
             throw new NotSupportedException();
@@ -93,13 +94,6 @@ public sealed class BenutzerViewModelTests : IDisposable
         foreach (var bezeichnung in bezeichnungen)
             liste.Kandidaten.Single(k => k.Bezeichnung.StartsWith(bezeichnung, StringComparison.Ordinal)).IstAngehakt = true;
     }
-
-    /// <summary>Meldet die Person einmal an: Danach lässt sie sich nicht mehr löschen (K6).</summary>
-    private void WarSchonAngemeldet(int id) => _umgebung.Vorbereiten(kontext =>
-    {
-        var konto = kontext.Benutzerkonten.Single(k => k.Id == id);
-        konto.LetzteAnmeldung = new DateTime(2027, 6, 1, 10, 0, 0, DateTimeKind.Utc);
-    });
 
     [Fact]
     public async Task Neu_OhneTurnierUndOhneFrist_LegtAnUndGibtEinenCode()
@@ -369,43 +363,33 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.Formular.Aktiv.Should().BeFalse();
     }
 
-    /// <summary>K6.</summary>
+    /// <summary>K6, K14: Die Sperre folgt den Turnierzuordnungen sofort, ohne neu zu laden.</summary>
     [Fact]
-    public async Task SchonAngemeldet_LoeschenWirdNichtAngeboten()
+    public async Task Zugeordnet_LoeschenErstNachDemEntfernen_MitHinweis()
     {
+        const string hinweis = "Löschen geht erst, wenn er keinem Turnier mehr zugeordnet ist.";
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
-        WarSchonAngemeldet(seite.Ausgewaehlt!.Id);
+        seite.LoeschenCommand.CanExecute(null).Should().BeTrue("noch keinem Turnier zugeordnet");
+        seite.LoeschHinweis.Should().BeNull();
 
-        await seite.AktivierenAsync();
-        seite.Ausgewaehlt = seite.Benutzer.Single();
+        Anhaken(seite.Turniere, "Sommerturnier");
+        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
 
         seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
-    }
+        seite.LoeschHinweis.Should().Be(hinweis);
 
-    /// <summary>K14: Die Seite nennt den Grund und was stattdessen geht.</summary>
-    [Fact]
-    public async Task SchonAngemeldet_NenntDenGrund_JeNachZustand()
-    {
-        var seite = await SeiteAsync();
-        await AnlegenAsync(seite, "Anna");
-        seite.Filter = BenutzerFilter.Alle;
-        seite.Ausgewaehlt!.LoeschHinweis.Should().BeNull("noch nie angemeldet");
-        WarSchonAngemeldet(seite.Ausgewaehlt.Id);
+        // Auch nach dem erneuten Laden der Seite
         await seite.AktivierenAsync();
+        seite.Ausgewaehlt = null;
         seite.Ausgewaehlt = seite.Benutzer.Single();
+        seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
+        seite.LoeschHinweis.Should().Be(hinweis);
 
-        // Die Anmeldung steht in UTC in der Datenbank, angezeigt wird die Ortszeit
-        var zuletzt = seite.Formular.Ortszeit(new DateTime(2027, 6, 1, 10, 0, 0, DateTimeKind.Utc));
-        string grund = $"Nicht löschbar: Die letzte Anmeldung war am {zuletzt:dd.MM.yyyy HH:mm}.";
-        seite.Ausgewaehlt!.LoeschHinweis.Should().Be($"{grund} Du kannst ihn deaktivieren oder anonymisieren.");
+        await seite.Turniere.EntfernenCommand.ExecuteAsync(seite.Turniere.Zugeordnete.Single());
 
-        _umgebung.Dialog.BestaetigenAntwort = true;
-        await seite.DeaktivierenUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.LoeschHinweis.Should().Be($"{grund} Du kannst ihn anonymisieren.");
-
-        await seite.AnonymisierenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.LoeschHinweis.Should().Be(grund);
+        seite.LoeschenCommand.CanExecute(null).Should().BeTrue();
+        seite.LoeschHinweis.Should().BeNull();
     }
 
     /// <summary>K7.</summary>
@@ -434,7 +418,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.NeuerCodeCommand.CanExecute(null).Should().BeFalse();
         seite.CodeZeigenCommand.CanExecute(null).Should().BeFalse();
         seite.AnonymisierenCommand.CanExecute(null).Should().BeFalse();
-        seite.LoeschenCommand.CanExecute(null).Should().BeTrue("nie angemeldet");
+        seite.LoeschenCommand.CanExecute(null).Should().BeTrue("Anonymisieren hat die Zuordnungen entfernt");
     }
 
     // ── Turniere (K2, K3, K13) ─────────────────────

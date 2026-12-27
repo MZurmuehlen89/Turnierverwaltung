@@ -136,12 +136,15 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
     // ── Löschen und Anonymisieren ──────────────────
 
     [Fact]
-    public async Task Id_WirdNachDemLoeschenNichtWiederverwendet_UndDieZuordnungenSindWeg()
+    public async Task Loeschen_ErstOhneZuordnung_DieIdWirdNichtWiederverwendet()
     {
         var umgebung = Umgebung();
         int turnier = await TurnierAsync();
         var (alt, _) = await umgebung.ZugangAnlegenAsync();
         await umgebung.Zuordnung().ZuordnenAsync([alt], [turnier], Benutzergruppe.Zuschauer, Ct);
+        await FluentActions.Awaiting(() => umgebung.Verwaltung().LoeschenAsync(alt, Ct)).Should()
+            .ThrowAsync<InvalidOperationException>().WithMessage("*noch einem Turnier zugeordnet*");
+        await umgebung.Zuordnung().EntfernenAsync(alt, turnier, Ct);
 
         await umgebung.Verwaltung().LoeschenAsync(alt, Ct);
 
@@ -202,31 +205,5 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         }, Ct);
 
         (staende.Count == 2 && staende[0] != staende[1]).Should().BeTrue();
-    }
-
-    /// <summary>Jemand meldet sich an und gleich wieder ab, während der Administrator löscht: Der zweite Anlauf sieht die
-    /// Anmeldung.</summary>
-    [Fact]
-    public async Task AngemeldetWaehrendDesLoeschens_BleibtDerBenutzer()
-    {
-        var umgebung = Umgebung();
-        var (id, code) = await umgebung.ZugangAnlegenAsync();
-        await using var context = datenbank.NeuerContext();
-        var staende = new List<DateTime?>();
-
-        await new BenutzerkontoRepository(context).Invoking(r => r.LoeschenAsync(id, konto =>
-        {
-            staende.Add(konto.LetzteAnmeldung);
-            if (staende.Count == 1)
-                Task.Run(async () =>
-                {
-                    var geraet = (await umgebung.Anmeldung().MitPinAsync(code.Pin, null, Ct)).Geraet!;
-                    await umgebung.Anmeldung().AbmeldenAsync(id, geraet.Geraet, Ct);
-                }, Ct).Wait(Ct);
-            if (konto.LetzteAnmeldung is not null) throw new InvalidOperationException("angemeldet");
-        }, Ct)).Should().ThrowAsync<InvalidOperationException>().WithMessage("angemeldet");
-
-        await using var neu = datenbank.NeuerContext();
-        (await neu.Benutzerkonten.AnyAsync(k => k.Id == id, Ct)).Should().BeTrue();
     }
 }

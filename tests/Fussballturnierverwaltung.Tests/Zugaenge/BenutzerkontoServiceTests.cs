@@ -108,7 +108,7 @@ public class BenutzerkontoServiceTests
         int id = await _umgebung.Verwaltung().AnlegenAsync(new(" Anna "));
 
         (await _umgebung.Verwaltung().AlleAbrufenAsync()).Should().ContainSingle()
-            .Which.Should().Be(new BenutzerAnzeige(id, "Anna", null, false, null, BenutzerZustand.NichtAngemeldet));
+            .Which.Should().Be(new BenutzerAnzeige(id, "Anna", null, false, false, BenutzerZustand.NichtAngemeldet));
         (await _umgebung.Zuordnung().TurniereAbrufenAsync(id)).Should().BeEmpty();
         var code = (await _umgebung.Verwaltung().CodeAbrufenAsync(id))!;
         (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Fehler.Should().BeNull();
@@ -116,20 +116,25 @@ public class BenutzerkontoServiceTests
 
     // ── Löschen und Anonymisieren (K6, K7) ─────────
 
+    /// <summary>K6: Nur die Zuordnung zu einem Turnier sperrt, eine frühere Anmeldung nicht.</summary>
     [Fact]
-    public async Task Loeschen_GehtNurVorDerErstenAnmeldung()
+    public async Task Loeschen_GehtNurOhneTurnierzuordnung()
     {
-        var (nie, _) = await _umgebung.ZugangAnlegenAsync("Anna");
-        var (schon, code) = await _umgebung.ZugangAnlegenAsync("Ben");
-        var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
-        await _umgebung.Anmeldung().AbmeldenAsync(schon, geraet.Geraet);
-        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Select(b => (b.Id, b.IstLoeschbar)).Should().Equal((nie, true), (schon, false));
+        var (zugeordnet, _) = await _umgebung.ZugangAnlegenAsync("Anna");
+        var (angemeldet, code) = await _umgebung.ZugangAnlegenAsync("Ben");
+        await _umgebung.Zuordnung().ZuordnenAsync([zugeordnet], [ZugangsUmgebung.TURNIER], Benutzergruppe.Zuschauer);
+        (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Fehler.Should().BeNull();
+        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Select(b => (b.Id, b.IstLoeschbar)).Should()
+            .Equal((zugeordnet, false), (angemeldet, true));
 
-        await _umgebung.Verwaltung().LoeschenAsync(nie);
-        await FluentActions.Awaiting(() => _umgebung.Verwaltung().LoeschenAsync(schon)).Should()
-            .ThrowAsync<InvalidOperationException>().WithMessage(BenutzerkontoService.SCHON_ANGEMELDET);
+        await _umgebung.Verwaltung().LoeschenAsync(angemeldet);
+        await FluentActions.Awaiting(() => _umgebung.Verwaltung().LoeschenAsync(zugeordnet)).Should()
+            .ThrowAsync<InvalidOperationException>().WithMessage("*noch einem Turnier zugeordnet*");
 
-        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Select(b => b.Id).Should().Equal(schon);
+        await _umgebung.Zuordnung().EntfernenAsync(zugeordnet, ZugangsUmgebung.TURNIER);
+        await _umgebung.Verwaltung().LoeschenAsync(zugeordnet);
+
+        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Should().BeEmpty();
     }
 
     [Fact]
@@ -142,7 +147,7 @@ public class BenutzerkontoServiceTests
         await verwaltung.AnonymisierenAsync(id);
 
         (await verwaltung.AlleAbrufenAsync()).Should().ContainSingle()
-            .Which.Should().Be(new BenutzerAnzeige(id, "", _umgebung.Morgen, false, null, BenutzerZustand.Anonymisiert));
+            .Which.Should().Be(new BenutzerAnzeige(id, "", _umgebung.Morgen, false, false, BenutzerZustand.Anonymisiert));
         (await _umgebung.Zuordnung().TeamAbrufenAsync(ZugangsUmgebung.TURNIER)).Should().BeEmpty();
         (await verwaltung.CodeAbrufenAsync(id) is null).Should().BeTrue();
         foreach (var versuch in new Func<Task>[]
@@ -176,7 +181,7 @@ public class BenutzerkontoServiceTests
             .Should().ThrowAsync<ValidationException>();
 
         (await _umgebung.Verwaltung().AlleAbrufenAsync()).Should().ContainSingle()
-            .Which.Should().Be(new BenutzerAnzeige(id, "Ben", frist, false, null, BenutzerZustand.Abgelaufen));
+            .Which.Should().Be(new BenutzerAnzeige(id, "Ben", frist, false, false, BenutzerZustand.Abgelaufen));
     }
 
     [Fact]

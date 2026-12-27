@@ -28,10 +28,6 @@
         @if (ViewModel.IstAnonymisiert)
         {
             <p class="hinweis" data-testid="Benutzer.Anonymisiert">Dieser Benutzer ist anonymisiert. Name, Code und Turniere sind gelöscht.</p>
-            @if (ViewModel.Ausgewaehlt?.LoeschHinweis is { } sperre)
-            {
-                <p class="nebentext" data-testid="Benutzer.LoeschHinweis">@sperre</p>
-            }
         }
         else if (!ViewModel.Formular.Aktiv)
         {
@@ -56,16 +52,16 @@
             {
                 <h2 class="abschnitt abschnitt-abgesetzt">Turniere</h2>
                 <Zuordnungsliste ViewModel="ViewModel.Turniere" Gegenstueck="Turnier" />
+                @if (ViewModel.LoeschHinweis is { } sperre)
+                {
+                    <p class="nebentext" data-testid="Benutzer.LoeschHinweis">@sperre</p>
+                }
             }
 
             @if (ViewModel.Ausgewaehlt is { } zeile)
             {
                 <h2 class="abschnitt abschnitt-abgesetzt">Anmeldung am Gerät</h2>
                 <p class="nebentext">@zeile.Kennung · @zeile.ZustandText</p>
-                @if (zeile.LoeschHinweis is { } sperre)
-                {
-                    <p class="nebentext" data-testid="Benutzer.LoeschHinweis">@sperre</p>
-                }
                 @if (ViewModel.Code.IstSichtbar)
                 {
                     <MudButton Variant="Variant.Outlined" data-testid="Benutzer.CodeVerbergen"

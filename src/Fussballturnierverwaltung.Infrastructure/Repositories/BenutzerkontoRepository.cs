@@ -23,12 +23,18 @@ public class BenutzerkontoRepository(TurnierverwaltungDbContext context)
         return ergebnis;
     }
 
-    public Task LoeschenAsync(int id, Action<Benutzerkonto> pruefen, CancellationToken ct = default)
-        => MitFrischemStandAsync(id, konto =>
+    public async Task<IReadOnlySet<int>> ZugeordneteAsync(CancellationToken ct = default)
+        => await Context.Turnierzuordnungen.Select(z => z.BenutzerkontoId).Distinct().ToHashSetAsync(ct);
+
+    public Task LoeschenAsync(int id, Action<bool> pruefen, CancellationToken ct = default)
+    {
+        bool zugeordnet = false;
+        return MitFrischemStandAsync(id, konto =>
         {
-            pruefen(konto);
+            pruefen(zugeordnet);
             Context.Benutzerkonten.Remove(konto);
-        }, ct);
+        }, ct, async () => zugeordnet = await Context.Turnierzuordnungen.AnyAsync(z => z.BenutzerkontoId == id, ct));
+    }
 
     public async Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default)
     {
