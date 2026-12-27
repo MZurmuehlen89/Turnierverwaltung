@@ -1227,3 +1227,10 @@ g:hover > .verlauf-grau { stroke: var(--mud-palette-text-primary); }
 .zuordnung-hinzufuegen { margin: 12px 0 0; font-size: 14px; font-weight: 500; }
 .zuordnung-kandidaten { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
 @media (max-width: 760px) { .zuordnung-zeile { grid-template-columns: minmax(0, 1fr) 140px auto; gap: 8px; } }
+/* Am Handy bleibt neben Rolle und „Entfernen“ kein Platz für den Namen: eigene Zeile, ohne Spaltenkopf. */
+@media (max-width: 480px) {
+    .zuordnung-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+    .zuordnung-zeile > span:first-child { grid-column: 1 / -1; }
+    .zuordnung-kopf { display: none; }
+}
+.abschnitt-abgesetzt { margin-top: 16px; }

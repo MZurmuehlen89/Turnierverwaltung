@@ -50,13 +50,13 @@
 
             @if (ViewModel.Turniere.IstBelegt)
             {
-                <h2 class="abschnitt">Turniere</h2>
+                <h2 class="abschnitt abschnitt-abgesetzt">Turniere</h2>
                 <Zuordnungsliste ViewModel="ViewModel.Turniere" Gegenstueck="Turnier" />
             }
 
             @if (ViewModel.Ausgewaehlt is { } zeile)
             {
-                <h2 class="abschnitt">Anmeldung am Gerät</h2>
+                <h2 class="abschnitt abschnitt-abgesetzt">Anmeldung am Gerät</h2>
                 <p class="nebentext">@zeile.Kennung · @zeile.ZustandText</p>
                 @if (ViewModel.Code.IstSichtbar)
                 {
