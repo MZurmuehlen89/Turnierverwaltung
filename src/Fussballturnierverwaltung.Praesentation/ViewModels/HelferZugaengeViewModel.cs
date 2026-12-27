@@ -17,7 +17,7 @@ using System.Windows.Input;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Übergang bis zur Seite „Benutzer“ (#847 Schritt 5): die Seite aus #658 auf den Diensten der Benutzer. Sie
-/// zeigt das Team eines Turniers, „Neu“ legt einen Zuschauer an.
+/// zeigt das Team eines Turniers und Benutzer ohne Turnier, „Neu“ legt einen Zuschauer an.
 /// <para>Seite „Helfer-Zugänge“ (#658): je Turnier anlegen, umbenennen, QR-Code und PIN zeigen, sperren, neuen Code
 /// erzeugen und löschen. Nur für den Administrator; das Menü bietet sie Helfern nicht an, der Dienst weist sie ab.</para></summary>
 public partial class HelferZugaengeViewModel
@@ -167,11 +167,20 @@ public partial class HelferZugaengeViewModel
 
     private async Task ZugaengeLadenAsync(int? turnierId)
     {
-        var team = turnierId is { } id
-            ? (await _zuordnungen.TeamAbrufenAsync(id)).Select(m => m.BenutzerId).ToHashSet()
-            : [];
-        Zugaenge = team.Count == 0 ? [] : new((await _service.AlleAbrufenAsync()).Where(b => team.Contains(b.Id)).Select(Zeile));
+        List<HelferZugangZeile> zeilen = [];
+        foreach (var konto in await _service.AlleAbrufenAsync())
+            if (await GehoertAufDieSeiteAsync(konto.Id, turnierId))
+                zeilen.Add(Zeile(konto));
+        Zugaenge = new(zeilen);
         OnPropertyChanged(nameof(HatKeinenZugang));
+    }
+
+    /// <summary>Das Team des Turniers und wer keines (mehr) hat: Mit seinem Turnier verschwindet nur die Zuordnung, die
+    /// Anmeldung gilt weiter. Hier fehlend ließe sie sich nicht mehr sperren.</summary>
+    private async Task<bool> GehoertAufDieSeiteAsync(int benutzerId, int? turnierId)
+    {
+        var turniere = await _zuordnungen.TurniereAbrufenAsync(benutzerId);
+        return turniere.Count == 0 || turniere.Any(t => t.TurnierId == turnierId);
     }
 
     private HelferZugangZeile Zeile(BenutzerAnzeige zugang) => new()

@@ -258,6 +258,20 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
         seite.Formular.Aktiv.Should().BeFalse();
     }
 
+    /// <summary>#847: Nach dem Löschen eines Turniers bleiben seine Benutzer angemeldet; sie müssen erreichbar bleiben.</summary>
+    [Fact]
+    public async Task BenutzerOhneTurnier_LaesstSichWeiterSperren()
+    {
+        _umgebung.Vorbereiten(kontext => kontext.Add(new Benutzerkonto { Id = 9, Name = "Anna" }));
+        var seite = await SeiteAsync();
+        _umgebung.Dialog.BestaetigenAntwort = true;
+
+        seite.Ausgewaehlt = seite.Zugaenge.Should().ContainSingle().Subject;
+        await seite.SperreUmschaltenCommand.ExecuteAsync(null);
+
+        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
+    }
+
     [Fact]
     public async Task TurnierwechselMitSpeichern_SpeichertImAltenTurnier()
     {

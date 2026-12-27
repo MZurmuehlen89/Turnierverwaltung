@@ -3,9 +3,11 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Persistenz;
@@ -69,17 +71,36 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle();
     }
 
+    /// <summary>Eine zweite Oberfläche ordnet zwischen Lesen und Speichern zu: Der zweite Anlauf sieht deren Zuordnung.</summary>
     [Fact]
     public async Task GleichzeitigZugeordnet_BleibtEineZuordnung_OhneFehler()
     {
         var umgebung = Umgebung();
         int turnier = await TurnierAsync();
         var (id, _) = await umgebung.ZugangAnlegenAsync();
+        var dazwischen = new Dazwischen(() => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct));
+        await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
+            .UseNpgsql(datenbank.Verbindung).AddInterceptors(dazwischen).Options);
 
-        await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
-            Task.Run(() => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct), Ct)));
+        await new TurnierzuordnungRepository(context).SetzenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct);
 
-        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle();
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle()
+            .Which.Gruppe.Should().Be(Benutzergruppe.Turnierhelfer);
+    }
+
+    /// <summary>Führt vor dem ersten Speichern einmal etwas anderes aus.</summary>
+    private sealed class Dazwischen(Func<Task> vorgang) : SaveChangesInterceptor
+    {
+        private bool _erledigt;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (_erledigt) return result;
+            _erledigt = true;
+            await vorgang();
+            return result;
+        }
     }
 
     [Fact]
