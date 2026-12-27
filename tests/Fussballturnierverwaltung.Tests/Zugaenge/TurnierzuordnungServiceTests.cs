@@ -88,7 +88,7 @@ public class TurnierzuordnungServiceTests
 
     [Theory]
     [MemberData(nameof(Aufrufe))]
-    public async Task NurDerAppAdministrator_ErreichtDenDienst(string name)
+    public async Task WerNichtZugeordnetIst_ErreichtDenDienstNicht(string name)
     {
         int id = await BenutzerAsync("Anna");
         Task AufrufenAls(IAktuellerBenutzer benutzer) => _aufrufe[name](_umgebung.Zuordnung(benutzer), id);
@@ -97,6 +97,70 @@ public class TurnierzuordnungServiceTests
         await FluentActions.Awaiting(() => AufrufenAls(new SitzungsBenutzer())).Should().ThrowAsync<NichtAngemeldetException>();
         await FluentActions.Awaiting(() => AufrufenAls(new HostBenutzer())).Should().NotThrowAsync();
         await FluentActions.Awaiting(() => AufrufenAls(ZugangsUmgebung.Als(new Benutzer(BenutzerArt.Administrator, "Ben", 7)))).Should().NotThrowAsync();
+    }
+
+    // ── Turnierleitung (#659 K5) ───────────────────
+
+    /// <summary>Anna leitet das Sommerturnier, Ben leitet mit, Cem hilft, Dora gehört nicht dazu.</summary>
+    private async Task<(TurnierzuordnungService AlsAnna, int Anna, int Ben, int Cem, int Dora)> LeitungAsync()
+    {
+        int anna = await BenutzerAsync("Anna"), ben = await BenutzerAsync("Ben"), cem = await BenutzerAsync("Cem"), dora = await BenutzerAsync("Dora");
+        await _umgebung.Zuordnung().ZuordnenAsync([anna, ben], [SOMMER], Benutzergruppe.Turnierleitung);
+        await _umgebung.Zuordnung().ZuordnenAsync([cem], [SOMMER, WINTER], Benutzergruppe.Turnierhelfer);
+        var benutzer = ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, SOMMER) with { KontoId = anna };
+        return (_umgebung.Zuordnung(ZugangsUmgebung.Als(benutzer)), anna, ben, cem, dora);
+    }
+
+    [Fact]
+    public async Task Turnierleitung_VerwaltetHelferUndZuschauerIhresTurniers()
+    {
+        var (alsAnna, anna, ben, cem, dora) = await LeitungAsync();
+
+        (await alsAnna.WaehlbareBenutzerAbrufenAsync(SOMMER)).Should().Equal(new WaehlbarerBenutzer(dora, "Dora"));
+        await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Turnierhelfer);
+        await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Zuschauer);
+        await alsAnna.EntfernenAsync(cem, SOMMER);
+
+        (await alsAnna.TeamAbrufenAsync(SOMMER)).Select(m => (m.BenutzerId, m.Gruppe)).Should().Equal(
+            (anna, Benutzergruppe.Turnierleitung), (ben, Benutzergruppe.Turnierleitung), (dora, Benutzergruppe.Zuschauer));
+    }
+
+    [Fact]
+    public async Task Turnierleitung_VergibtUndNimmtKeineTurnierleitung_AuchNichtDieEigene()
+    {
+        var (alsAnna, anna, ben, cem, dora) = await LeitungAsync();
+        Func<Task>[] verboten =
+        [
+            () => alsAnna.ZuordnenAsync([cem], [SOMMER], Benutzergruppe.Turnierleitung),
+            () => alsAnna.ZuordnenAsync([anna], [SOMMER], Benutzergruppe.Turnierhelfer),
+            () => alsAnna.ZuordnenAsync([dora, ben], [SOMMER], Benutzergruppe.Zuschauer),
+            () => alsAnna.EntfernenAsync(anna, SOMMER),
+            () => alsAnna.EntfernenAsync(ben, SOMMER),
+        ];
+
+        foreach (var aufruf in verboten) await aufruf.Should().ThrowAsync<KeinZugriffException>();
+
+        (await _umgebung.Zuordnung().TeamAbrufenAsync(SOMMER)).Select(m => (m.BenutzerId, m.Gruppe)).Should().Equal(
+            (anna, Benutzergruppe.Turnierleitung), (ben, Benutzergruppe.Turnierleitung), (cem, Benutzergruppe.Turnierhelfer));
+    }
+
+    [Fact]
+    public async Task Turnierleitung_ErreichtWederFremdeTeamsNochDieTurniereEinesBenutzers()
+    {
+        var (alsAnna, _, _, cem, dora) = await LeitungAsync();
+        Func<Task>[] verboten =
+        [
+            () => alsAnna.TeamAbrufenAsync(WINTER),
+            () => alsAnna.WaehlbareBenutzerAbrufenAsync(WINTER),
+            () => alsAnna.ZuordnenAsync([dora], [SOMMER, WINTER], Benutzergruppe.Zuschauer),
+            () => alsAnna.EntfernenAsync(cem, WINTER),
+            () => alsAnna.TurniereAbrufenAsync(cem),
+            () => alsAnna.WaehlbareTurniereAbrufenAsync(cem),
+        ];
+
+        foreach (var aufruf in verboten) await aufruf.Should().ThrowAsync<KeinZugriffException>();
+
+        (await _umgebung.Zuordnung().TurniereAbrufenAsync(dora)).Should().BeEmpty("sonst wäre die Hälfte zugeordnet");
     }
 
     [Fact]

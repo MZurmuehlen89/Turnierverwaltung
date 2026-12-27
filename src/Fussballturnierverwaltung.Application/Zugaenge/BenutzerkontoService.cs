@@ -31,7 +31,7 @@ public sealed class BenutzerkontoService(
 
     public async Task<IReadOnlyList<BenutzerAnzeige>> AlleAbrufenAsync(CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         var zugeordnet = await repository.ZugeordneteAsync(ct);
         return [.. (await repository.AlleAsync(ct)).Select(k => new BenutzerAnzeige(
             k.Id, k.Name, k.GueltigBis, k.IstAppAdministrator, zugeordnet.Contains(k.Id), Zustand(k)))];
@@ -39,7 +39,7 @@ public sealed class BenutzerkontoService(
 
     public async Task<int> AnlegenAsync(BenutzerkontoEingabe eingabe, CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe, Jetzt));
         var konto = new Benutzerkonto
         {
@@ -87,7 +87,7 @@ public sealed class BenutzerkontoService(
     /// <summary>Neuer QR-Code und neue PIN; der alte Code und das angemeldete Gerät gelten nicht mehr.</summary>
     public async Task CodeErneuernAsync(int id, CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         var alle = await repository.AlleAsync(ct);
         await AendernAsync(id, konto =>
         {
@@ -99,7 +99,7 @@ public sealed class BenutzerkontoService(
     /// <summary>null, wenn der Code auf diesem Rechner nicht lesbar ist; dann einen neuen erzeugen.</summary>
     public async Task<ZugangCode?> CodeAbrufenAsync(int id, CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         return geheimnisse.Oeffnen(await repository.FindenAsync(id, ct) ?? throw NichtGefunden());
     }
 
@@ -107,7 +107,7 @@ public sealed class BenutzerkontoService(
     /// Eine frühere Anmeldung sperrt nicht.</summary>
     public Task LoeschenAsync(int id, CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         return repository.LoeschenAsync(id, zugeordnet =>
         {
             if (zugeordnet) throw new InvalidOperationException(NOCH_ZUGEORDNET);
@@ -117,7 +117,7 @@ public sealed class BenutzerkontoService(
     /// <summary>Entfernt endgültig Name, Code und Turniere und meldet das Gerät ab. Die Id bleibt.</summary>
     public async Task AnonymisierenAsync(int id, CancellationToken ct = default)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         bool gefunden = await repository.AendernOhneTurniereAsync(id, konto =>
         {
             konto.Anonymisiert = konto.Deaktiviert = true;
@@ -130,7 +130,7 @@ public sealed class BenutzerkontoService(
 
     private async Task AendernAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct)
     {
-        benutzer.NurAdministrator();
+        benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         bool gefunden = await repository.AendernAsync(id, konto =>
         {
             if (konto.Anonymisiert)

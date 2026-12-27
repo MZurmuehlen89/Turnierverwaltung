@@ -21,6 +21,9 @@ public interface ITurnierzuordnungRepository
 
     Task<IReadOnlyList<BenutzerTurnier>> TurniereAsync(int benutzerId, CancellationToken ct = default);
 
+    /// <summary>Was der Benutzer sehen darf und seine Gruppe je Turnier, ohne Vorlagen (#659).</summary>
+    Task<Turnierzugang> ZugangAsync(int benutzerId, CancellationToken ct = default);
+
     /// <summary>Aktive Benutzer, die noch nicht zum Team gehören.</summary>
     Task<IReadOnlyList<WaehlbarerBenutzer>> WaehlbareBenutzerAsync(int turnierId, CancellationToken ct = default);
 

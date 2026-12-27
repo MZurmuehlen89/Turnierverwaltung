@@ -14,7 +14,8 @@ public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? 
 
 /// <summary>Anmeldung eines Benutzers mit QR-Schlüssel oder PIN und die laufende Prüfung (#658). Arbeitet vor der Anmeldung
 /// und läuft deshalb im Scope des Servers.</summary>
-public sealed class ZugangsAnmeldung(IBenutzerkontoRepository repository, ZugangsGeheimnisse geheimnisse, TimeProvider zeit)
+public sealed class ZugangsAnmeldung(
+    IBenutzerkontoRepository repository, ITurnierzuordnungRepository zuordnungen, ZugangsGeheimnisse geheimnisse, TimeProvider zeit)
 {
     /// <param name="bisherigesGeraet">Kennung aus einem vorhandenen Cookie: Wer erneut scannt, bleibt angemeldet.</param>
     public Task<AnmeldeErgebnis> MitSchluesselAsync(string schluessel, string? bisherigesGeraet, CancellationToken ct = default)
@@ -33,7 +34,8 @@ public sealed class ZugangsAnmeldung(IBenutzerkontoRepository repository, Zugang
         var konto = await repository.FindenAsync(kontoId, ct);
         if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return fehler;
         // Mit einem neuen Code ist das alte Gerät abgemeldet
-        return konto!.GeraeteKennung == geraet ? Angemeldet(konto) : ZugangsFehler.Unbekannt;
+        if (konto!.GeraeteKennung != geraet) return ZugangsFehler.Unbekannt;
+        return new AngemeldetesGeraet(await MitTurnierenAsync(Benutzer.Von(konto), ct), geraet);
     }
 
     /// <summary>Gibt den Code für ein anderes Gerät frei.</summary>
@@ -58,12 +60,16 @@ public sealed class ZugangsAnmeldung(IBenutzerkontoRepository repository, Zugang
             if (konto.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
             konto.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
             konto.LetzteAnmeldung = Jetzt;
-            return Angemeldet(konto);
+            // Noch ohne Turniere: Die Seite entsteht erst nach PruefenAsync
+            return new AngemeldetesGeraet(Benutzer.Von(konto), konto.GeraeteKennung);
         }, ct) ?? ZugangsFehler.Unbekannt;
     }
 
-    private DateTime Jetzt => zeit.GetUtcNow().UtcDateTime;
+    /// <summary>Der App-Administrator braucht keine Zuordnung, er darf überall alles.</summary>
+    private async Task<Benutzer> MitTurnierenAsync(Benutzer benutzer, CancellationToken ct) =>
+        benutzer.IstAdministrator
+            ? benutzer
+            : benutzer with { Turniere = await zuordnungen.ZugangAsync(benutzer.KontoId!.Value, ct) };
 
-    private static AngemeldetesGeraet Angemeldet(Benutzerkonto konto) =>
-        new(Benutzer.Von(konto), konto.GeraeteKennung!);
+    private DateTime Jetzt => zeit.GetUtcNow().UtcDateTime;
 }

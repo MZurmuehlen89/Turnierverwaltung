@@ -121,6 +121,7 @@ public static class FachdienstRegistrierung
         services.AddScoped<ZugangsAnmeldung>();
         services.AddScoped<BenutzerkontoService>();
         services.AddScoped<TurnierzuordnungService>();
+        services.AddScoped<Rechtepruefung>();
         services.AddSingleton<AdministratorLink>();
         services.AddSingleton<Fehlversuchssperre>();
     }

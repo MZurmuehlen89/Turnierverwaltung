@@ -54,7 +54,11 @@ internal sealed class ZugangsUmgebung
         return new(new TurnierzuordnungRepository(context), new BenutzerkontoRepository(context), benutzer ?? new HostBenutzer());
     }
 
-    public ZugangsAnmeldung Anmeldung() => new(new BenutzerkontoRepository(NeuerContext()), Geheimnisse, Zeit);
+    public ZugangsAnmeldung Anmeldung()
+    {
+        var context = NeuerContext();
+        return new(new BenutzerkontoRepository(context), new TurnierzuordnungRepository(context), Geheimnisse, Zeit);
+    }
 
     public async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(string name = "Feld 1 – Anna", bool appAdministrator = false)
     {
@@ -62,6 +66,13 @@ internal sealed class ZugangsUmgebung
         int id = await verwaltung.AnlegenAsync(new(name, Morgen, appAdministrator));
         return (id, (await verwaltung.CodeAbrufenAsync(id))!);
     }
+
+    /// <summary>Ein Benutzer mit dieser Gruppe in jedem der Turniere (#659).</summary>
+    public static Benutzer Mitglied(Benutzergruppe gruppe, params int[] turniere) =>
+        Mitglied([.. turniere.Select(t => (t, gruppe))]);
+
+    public static Benutzer Mitglied(params (int TurnierId, Benutzergruppe Gruppe)[] turniere) =>
+        Benutzer.Helfer(1, "Anna") with { Turniere = new(turniere.ToDictionary(t => t.TurnierId, t => t.Gruppe), []) };
 
     public static SitzungsBenutzer Als(Benutzer benutzer)
     {

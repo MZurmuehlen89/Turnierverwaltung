@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Tests.Zugaenge;
 
@@ -188,6 +189,23 @@ public class ZugangsAnmeldungTests
         var jetzt = (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Geraet!.Benutzer;
         jetzt.IstAdministrator.Should().BeFalse();
         jetzt.NurLesen.Should().BeTrue();
+    }
+
+    // ── Rechte je Turnier (#659) ───────────────────
+
+    [Fact]
+    public async Task Pruefung_LiefertDieGruppenVonJetzt_OhneVorlagen()
+    {
+        var (id, code) = await _umgebung.ZugangAnlegenAsync("Anna");
+        var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
+        await _umgebung.Zuordnung().ZuordnenAsync(
+            [id], [ZugangsUmgebung.TURNIER, ZugangsUmgebung.VORLAGE], Benutzergruppe.Turnierleitung);
+
+        async Task<Benutzer> JetztAsync() => (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Geraet!.Benutzer;
+
+        (await JetztAsync()).Turniere.Should().Be(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, ZugangsUmgebung.TURNIER).Turniere);
+        await _umgebung.Zuordnung().EntfernenAsync(id, ZugangsUmgebung.TURNIER);
+        (await JetztAsync()).Turniere.Should().Be(Turnierzugang.Keiner);
     }
 
     // ── Umbenennen (K13) ───────────────────────────

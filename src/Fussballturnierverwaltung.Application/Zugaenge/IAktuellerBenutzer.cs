@@ -10,10 +10,18 @@ public interface IAktuellerBenutzer
 
 public static class BenutzerRechte
 {
-    /// <exception cref="KeinZugriffException">Der angemeldete Benutzer ist kein App-Administrator.</exception>
-    public static void NurAdministrator(this IAktuellerBenutzer benutzer)
+    /// <summary>Für alles, was zu keinem Turnier gehört: Stammdaten, Benutzer, Einzelspiel. Es reicht, das Recht in
+    /// irgendeinem Turnier zu haben.</summary>
+    /// <exception cref="KeinZugriffException">Der angemeldete Benutzer hat das Recht nirgends.</exception>
+    public static void Verlangen(this IAktuellerBenutzer benutzer, Berechtigung berechtigung)
     {
-        if (!benutzer.Aktuell.IstAdministrator) throw new KeinZugriffException(KeinZugriffException.NUR_ADMINISTRATOR);
+        if (!benutzer.Aktuell.DarfIrgendwo(berechtigung)) throw KeinZugriffException.Fuer(berechtigung);
+    }
+
+    /// <exception cref="KeinZugriffException">Der angemeldete Benutzer hat das Recht in diesem Turnier nicht.</exception>
+    public static void Verlangen(this IAktuellerBenutzer benutzer, Berechtigung berechtigung, int turnierId)
+    {
+        if (!benutzer.Aktuell.Darf(berechtigung, turnierId)) throw KeinZugriffException.Fuer(berechtigung);
     }
 }
 
@@ -31,4 +39,8 @@ public sealed class KeinZugriffException(string meldung) : Exception(meldung)
 {
     public const string NUR_LESEN = "Dieser Zugang darf nur lesen, Änderungen sind damit nicht möglich.";
     public const string NUR_ADMINISTRATOR = "Das darf nur der Administrator.";
+    public const string NICHT_IN_DIESEM_TURNIER = "Dafür fehlt in diesem Turnier die Berechtigung.";
+
+    public static KeinZugriffException Fuer(Berechtigung berechtigung) =>
+        new(Rechtetabelle.Zu(berechtigung).Ab is null ? NUR_ADMINISTRATOR : NICHT_IN_DIESEM_TURNIER);
 }

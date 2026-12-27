@@ -90,9 +90,7 @@
         return false;
     }
 
-    /// <summary>Offene Seiten halten Menü und Datenbankverbindung mit den Rechten, mit denen sie entstanden: Wer kein
-    /// App-Administrator mehr ist, dürfte auf ihnen weiter schreiben.</summary>
-    private bool RechteGeaendert(Benutzer benutzer) => _angemeldet && Benutzer.Aktuell.Art != benutzer.Art;
+    private bool RechteGeaendert(Benutzer benutzer) => _angemeldet && !benutzer.PasstZuSeitenVon(Benutzer.Aktuell);
 
     public void Dispose()
     {
