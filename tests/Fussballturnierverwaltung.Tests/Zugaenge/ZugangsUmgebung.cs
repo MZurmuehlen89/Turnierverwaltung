@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Infrastructure.Zugaenge;
@@ -18,11 +19,13 @@ internal sealed class StellbareZeit : TimeProvider
     public void Weiter(TimeSpan dauer) => Jetzt += dauer;
 }
 
-/// <summary>Die Dienste rund um die Helfer-Zugänge (#658) auf einer InMemory-Datenbank mit einem Turnier. Verwaltung und
+/// <summary>Die Dienste rund um die Benutzer (#658, #847) auf einer InMemory-Datenbank mit zwei Turnieren und einer Vorlage. Verwaltung und
 /// Anmeldung arbeiten wie in der App in getrennten Kontexten.</summary>
 internal sealed class ZugangsUmgebung
 {
     public const int TURNIER = 1;
+    public const int ZWEITES_TURNIER = 2;
+    public const int VORLAGE = 3;
 
     private readonly Func<TurnierverwaltungDbContext> _neuerContext;
 
@@ -31,7 +34,7 @@ internal sealed class ZugangsUmgebung
         var datenbank = Guid.NewGuid().ToString();
         _neuerContext = neuerContext ?? (() => new(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseInMemoryDatabase(datenbank).Options));
-        if (neuerContext is null) TurnierAnlegen();
+        if (neuerContext is null) TurniereAnlegen();
     }
 
     public StellbareZeit Zeit { get; } = new();
@@ -42,15 +45,21 @@ internal sealed class ZugangsUmgebung
     public TurnierverwaltungDbContext NeuerContext() => _neuerContext();
 
     /// <summary>Verwaltung mit eigenem, langlebigem Kontext wie eine offene Seite.</summary>
-    public TurnierZugangService Verwaltung(IAktuellerBenutzer? benutzer = null) =>
-        new(new TurnierZugangRepository(NeuerContext()), Geheimnisse, new TurnierZugangValidator(), benutzer ?? new HostBenutzer(), Zeit);
+    public BenutzerkontoService Verwaltung(IAktuellerBenutzer? benutzer = null) =>
+        new(new BenutzerkontoRepository(NeuerContext()), Geheimnisse, new BenutzerkontoValidator(), benutzer ?? new HostBenutzer(), Zeit);
 
-    public ZugangsAnmeldung Anmeldung() => new(new TurnierZugangRepository(NeuerContext()), Geheimnisse, Zeit);
+    public TurnierzuordnungService Zuordnung(IAktuellerBenutzer? benutzer = null)
+    {
+        var context = NeuerContext();
+        return new(new TurnierzuordnungRepository(context), new BenutzerkontoRepository(context), benutzer ?? new HostBenutzer());
+    }
 
-    public async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(string bezeichnung = "Feld 1 – Anna", int turnier = TURNIER)
+    public ZugangsAnmeldung Anmeldung() => new(new BenutzerkontoRepository(NeuerContext()), Geheimnisse, Zeit);
+
+    public async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(string name = "Feld 1 – Anna", bool appAdministrator = false)
     {
         var verwaltung = Verwaltung();
-        int id = await verwaltung.AnlegenAsync(turnier, new(bezeichnung, Morgen));
+        int id = await verwaltung.AnlegenAsync(new(name, Morgen, appAdministrator));
         return (id, (await verwaltung.CodeAbrufenAsync(id))!);
     }
 
@@ -61,10 +70,12 @@ internal sealed class ZugangsUmgebung
         return sitzung;
     }
 
-    private void TurnierAnlegen()
+    private void TurniereAnlegen()
     {
         using var context = NeuerContext();
         context.Add(new TurnierInstanz { Id = TURNIER, Name = "Sommerturnier", SaisonOderJahr = "2027" });
+        context.Add(new TurnierInstanz { Id = ZWEITES_TURNIER, Name = "Winterturnier", SaisonOderJahr = "2027" });
+        context.Add(new TurnierInstanz { Id = VORLAGE, Name = "Liga", Status = TurnierStatus.Vorlage });
         context.SaveChanges();
     }
 }

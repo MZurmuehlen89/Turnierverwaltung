@@ -8,6 +8,15 @@ public interface IAktuellerBenutzer
     Benutzer Aktuell { get; }
 }
 
+public static class BenutzerRechte
+{
+    /// <exception cref="KeinZugriffException">Der angemeldete Benutzer ist kein App-Administrator.</exception>
+    public static void NurAdministrator(this IAktuellerBenutzer benutzer)
+    {
+        if (!benutzer.Aktuell.IstAdministrator) throw new KeinZugriffException(KeinZugriffException.NUR_ADMINISTRATOR);
+    }
+}
+
 /// <summary>WinUI läuft nur auf dem Host, mit den Zugangsdaten der Datenbank: Wer davor sitzt, ist Administrator. Eine
 /// Anmeldung dort täuschte Schutz nur vor (#658).</summary>
 public sealed class HostBenutzer : IAktuellerBenutzer

@@ -38,7 +38,8 @@
         if (await PruefenAsync()) _ = UeberwachenAsync();
     }
 
-    /// <summary>Eine offene Seite stellt keine HTTP-Anfragen: Sperre, Ablauf und Umbenennung (#658 K7, K13) bemerkt sie nur
+    /// <summary>Eine offene Seite stellt keine HTTP-Anfragen: Deaktivieren, Ablauf, Umbenennen (#658 K7, K13) und
+    /// geänderte Rechte (#847) bemerkt sie nur
     /// durch Nachsehen.</summary>
     private async Task UeberwachenAsync()
     {
@@ -72,7 +73,7 @@
     {
         var angemeldet = await Anmeldung.GetAuthenticationStateAsync();
         var ergebnis = await Pruefung.PruefenAsync(angemeldet.User, _ende.Token);
-        if (ergebnis.Benutzer is { } benutzer)
+        if (ergebnis.Benutzer is { } benutzer && !RechteGeaendert(benutzer))
         {
             Benutzer.Setzen(benutzer);
             _angemeldet = true;
@@ -84,9 +85,14 @@
         StateHasChanged();
         Benutzer.Abmelden();
         await Js.InvokeVoidAsync("turnierverwaltung.verlassenSchuetzen", _ende.Token, false);
-        Navigation.NavigateTo(AnmeldeHinweis.Adresse(ergebnis.Fehler), forceLoad: true);
+        // Mit geänderten Rechten ist der Benutzer noch angemeldet und bekommt nur eine neue Sitzung
+        Navigation.NavigateTo(ergebnis.Benutzer is null ? AnmeldeHinweis.Adresse(ergebnis.Fehler) : "/", forceLoad: true);
         return false;
     }
+
+    /// <summary>Offene Seiten halten Menü und Datenbankverbindung mit den Rechten, mit denen sie entstanden: Wer kein
+    /// App-Administrator mehr ist, dürfte auf ihnen weiter schreiben.</summary>
+    private bool RechteGeaendert(Benutzer benutzer) => _angemeldet && Benutzer.Aktuell.Art != benutzer.Art;
 
     public void Dispose()
     {

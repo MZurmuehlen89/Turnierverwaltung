@@ -49,11 +49,11 @@
         {
             var formular = ViewModel.Formular;
             <TextFeld Bezeichnung="Bezeichnung" Kennung="HelferZugaenge.Bezeichnung" Platzhalter="z. B. Feld 1 – Anna"
-                      MaxLaenge="TurnierZugang.MAX_BEZEICHNUNG" @bind-Wert="formular.Bezeichnung"
-                      Feld="@nameof(TurnierZugangEingabe.Bezeichnung)" Fehler="formular.Fehler" />
+                      MaxLaenge="Benutzerkonto.MAX_NAME" @bind-Wert="formular.Bezeichnung"
+                      Feld="@nameof(BenutzerkontoEingabe.Name)" Fehler="formular.Fehler" />
             <div class="feldreihe">
                 <DatumFeld Bezeichnung="Gültig bis" Kennung="HelferZugaenge.FristDatum" @bind-Wert="formular.FristDatum"
-                           Feld="@nameof(TurnierZugangEingabe.GueltigBis)" Fehler="formular.Fehler" />
+                           Feld="@nameof(BenutzerkontoEingabe.GueltigBis)" Fehler="formular.Fehler" />
                 <TextFeld Bezeichnung="Uhrzeit" Kennung="HelferZugaenge.FristZeit" Platzhalter="hh:mm"
                           @bind-Wert="formular.FristZeit" />
             </div>

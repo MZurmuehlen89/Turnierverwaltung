@@ -9,21 +9,23 @@ public sealed class HelferZugangZeile : BasisEntitaet
 {
     public required string Bezeichnung { get; init; }
 
-    /// <summary>UTC.</summary>
-    public required DateTime GueltigBis { get; init; }
+    /// <summary>UTC; null = unbefristet.</summary>
+    public required DateTime? GueltigBis { get; init; }
 
-    /// <summary>Frist in Ortszeit, z. B. „bis 12.06.2027 23:59“.</summary>
+    /// <summary>Frist in Ortszeit, z. B. „bis 12.06.2027 23:59“, oder „unbefristet“.</summary>
     public required string Frist { get; init; }
 
-    public required ZugangsZustand Zustand { get; init; }
+    public required BenutzerZustand Zustand { get; init; }
+
+    public required bool IstAppAdministrator { get; init; }
 
     public string Kennung => $"#{Id}";
 
     public string ZustandText => Zustand switch
     {
-        ZugangsZustand.Angemeldet => "Angemeldet",
-        ZugangsZustand.Abgelaufen => "Abgelaufen",
-        ZugangsZustand.Gesperrt => "Gesperrt",
+        BenutzerZustand.Angemeldet => "Angemeldet",
+        BenutzerZustand.Abgelaufen => "Abgelaufen",
+        BenutzerZustand.Deaktiviert => "Gesperrt",
         _ => "Nicht angemeldet",
     };
 

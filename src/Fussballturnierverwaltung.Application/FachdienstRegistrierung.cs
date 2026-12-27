@@ -48,7 +48,7 @@ public static class FachdienstRegistrierung
         services.AddScoped<SpielErgebnisValidator>();
         services.AddScoped<ImportValidator>();
         services.AddScoped<DatenbankVerbindungValidator>();
-        services.AddScoped<TurnierZugangValidator>();
+        services.AddScoped<BenutzerkontoValidator>();
     }
 
     /// <summary>Fachdienste für Stammdaten, Regelwerke und Turniere.</summary>
@@ -112,14 +112,15 @@ public static class FachdienstRegistrierung
         services.AddScoped<TurnierExportService>();
     }
 
-    /// <summary>Helfer-Zugänge (#658). Der <c>IGeheimnisSchutz</c> kommt aus der Infrastruktur, der
+    /// <summary>Benutzer, Turnierteams und Anmeldung (#658, #847). Der <c>IGeheimnisSchutz</c> kommt aus der Infrastruktur, der
     /// <c>IAktuellerBenutzer</c> von der Oberfläche.</summary>
     private static void ZugaengeRegistrieren(IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ZugangsGeheimnisse>();
         services.AddScoped<ZugangsAnmeldung>();
-        services.AddScoped<TurnierZugangService>();
+        services.AddScoped<BenutzerkontoService>();
+        services.AddScoped<TurnierzuordnungService>();
         services.AddSingleton<AdministratorLink>();
         services.AddSingleton<Fehlversuchssperre>();
     }

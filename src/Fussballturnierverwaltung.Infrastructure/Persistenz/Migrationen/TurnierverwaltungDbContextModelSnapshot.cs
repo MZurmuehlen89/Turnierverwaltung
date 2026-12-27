@@ -1348,7 +1348,7 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.ToTable("VerbandsQuoten", (string)null);
                 });
 
-            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.TurnierZugang", b =>
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Benutzerkonto", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1356,11 +1356,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Bezeichnung")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .UseCollation("deutsch");
+                    b.Property<bool>("Anonymisiert")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Deaktiviert")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean");
 
                     b.Property<string>("GeraeteKennung")
                         .IsConcurrencyToken()
@@ -1368,23 +1369,49 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("character varying(64)")
                         .UseCollation("deutsch");
 
-                    b.Property<bool>("Gesperrt")
-                        .IsConcurrencyToken()
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime>("GueltigBis")
+                    b.Property<DateTime?>("GueltigBis")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("PinGeschuetzt")
+                    b.Property<bool>("IstAppAdministrator")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LetzteAnmeldung")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("deutsch");
+
+                    b.Property<string>("PinGeschuetzt")
                         .HasColumnType("text")
                         .UseCollation("deutsch");
 
                     b.Property<string>("SchluesselGeschuetzt")
                         .IsConcurrencyToken()
-                        .IsRequired()
                         .HasColumnType("text")
                         .UseCollation("deutsch");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Benutzerkonten", (string)null);
+                });
+
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Turnierzuordnung", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BenutzerkontoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Gruppe")
+                        .HasColumnType("integer");
 
                     b.Property<int>("TurnierInstanzId")
                         .HasColumnType("integer");
@@ -1393,7 +1420,10 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.HasIndex("TurnierInstanzId");
 
-                    b.ToTable("TurnierZugaenge", (string)null);
+                    b.HasIndex("BenutzerkontoId", "TurnierInstanzId")
+                        .IsUnique();
+
+                    b.ToTable("Turnierzuordnungen", (string)null);
                 });
 
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen.Auslosung", b =>
@@ -1969,13 +1999,21 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Navigation("Verband");
                 });
 
-            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.TurnierZugang", b =>
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Turnierzuordnung", b =>
                 {
+                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Benutzerkonto", "Benutzerkonto")
+                        .WithMany()
+                        .HasForeignKey("BenutzerkontoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Turniere.TurnierInstanz", "TurnierInstanz")
                         .WithMany()
                         .HasForeignKey("TurnierInstanzId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Benutzerkonto");
 
                     b.Navigation("TurnierInstanz");
                 });

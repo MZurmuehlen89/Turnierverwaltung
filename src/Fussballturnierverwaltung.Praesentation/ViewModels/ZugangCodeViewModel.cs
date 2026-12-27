@@ -5,9 +5,9 @@ using QRCoder;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
-/// <summary>QR-Code und PIN des gewählten Helfer-Zugangs (#658). Erscheinen erst auf Wunsch, damit Umstehende sie nicht
+/// <summary>QR-Code und PIN des gewählten Benutzers (#658). Erscheinen erst auf Wunsch, damit Umstehende sie nicht
 /// nebenbei sehen; nie ins Log (K11).</summary>
-public partial class ZugangCodeViewModel(TurnierZugangService service, IServerAdresse server) : ObservableObject
+public partial class ZugangCodeViewModel(BenutzerkontoService service, IServerAdresse server) : ObservableObject
 {
     private const int PIXEL_JE_MODUL = 8;
 
@@ -25,11 +25,11 @@ public partial class ZugangCodeViewModel(TurnierZugangService service, IServerAd
 
     public bool IstSichtbar => Pin is not null;
 
-    public async Task ZeigenAsync(int zugangId)
+    public async Task ZeigenAsync(int benutzerId)
     {
         Verbergen();
         int stand = _stand;
-        var gefunden = await service.CodeAbrufenAsync(zugangId);
+        var gefunden = await service.CodeAbrufenAsync(benutzerId);
         if (stand != _stand) return;
         if (gefunden is not { } code)
         {

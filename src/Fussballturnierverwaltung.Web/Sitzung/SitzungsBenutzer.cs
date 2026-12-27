@@ -11,7 +11,7 @@ public sealed class SitzungsBenutzer : IAktuellerBenutzer
 
     public Benutzer Aktuell => _benutzer ?? throw new NichtAngemeldetException();
 
-    /// <summary>Der Administrator hat den Zugang umbenannt (K13).</summary>
+    /// <summary>Der Administrator hat den Benutzer umbenannt (#658 K13).</summary>
     public event Action? Geaendert;
 
     public void Setzen(Benutzer benutzer)
@@ -21,7 +21,7 @@ public sealed class SitzungsBenutzer : IAktuellerBenutzer
         Geaendert?.Invoke();
     }
 
-    /// <summary>Nach einem gesperrten oder abgelaufenen Zugang: Ab jetzt hat die Sitzung keinen Zugriff mehr.</summary>
+    /// <summary>Nach einem deaktivierten oder abgelaufenen Zugang: Ab jetzt hat die Sitzung keinen Zugriff mehr.</summary>
     public void Abmelden() => _benutzer = null;
 }
 

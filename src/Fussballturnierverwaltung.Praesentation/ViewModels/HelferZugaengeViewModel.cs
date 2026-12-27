@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -15,12 +16,15 @@ using System.Windows.Input;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
-/// <summary>Seite „Helfer-Zugänge“ (#658): je Turnier anlegen, umbenennen, QR-Code und PIN zeigen, sperren, neuen Code
-/// erzeugen und löschen. Nur für den Administrator; das Menü bietet sie Helfern nicht an, der Dienst weist sie ab.</summary>
+/// <summary>Übergang bis zur Seite „Benutzer“ (#847 Schritt 5): die Seite aus #658 auf den Diensten der Benutzer. Sie
+/// zeigt das Team eines Turniers, „Neu“ legt einen Zuschauer an.
+/// <para>Seite „Helfer-Zugänge“ (#658): je Turnier anlegen, umbenennen, QR-Code und PIN zeigen, sperren, neuen Code
+/// erzeugen und löschen. Nur für den Administrator; das Menü bietet sie Helfern nicht an, der Dienst weist sie ab.</para></summary>
 public partial class HelferZugaengeViewModel
     : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IHatBereichsbild
 {
-    private readonly TurnierZugangService _service;
+    private readonly BenutzerkontoService _service;
+    private readonly TurnierzuordnungService _zuordnungen;
     private readonly TurnierInstanzService _turnierService;
     private readonly AusgewaehlteTurnierInstanzService _turnierAuswahl;
     private readonly IDialogService _dialog;
@@ -50,12 +54,13 @@ public partial class HelferZugaengeViewModel
 
 #pragma warning disable S107 // Die Seite verbindet Turnierauswahl, Verwaltung, Formular und Codeanzeige; die letzten zwei sind schon Kind-ViewModels
     public HelferZugaengeViewModel(
-        TurnierZugangService service, TurnierInstanzService turnierService,
+        BenutzerkontoService service, TurnierzuordnungService zuordnungen, TurnierInstanzService turnierService,
         AusgewaehlteTurnierInstanzService turnierAuswahl, IDialogService dialog,
         ZugangFormularViewModel formular, ZugangCodeViewModel code, ILogger<HelferZugaengeViewModel> logger)
 #pragma warning restore S107
     {
         _service = service;
+        _zuordnungen = zuordnungen;
         _turnierService = turnierService;
         _turnierAuswahl = turnierAuswahl;
         _dialog = dialog;
@@ -89,7 +94,7 @@ public partial class HelferZugaengeViewModel
             [
                 new RibbonAktion
                 {
-                    Header = Ausgewaehlt?.Zustand == ZugangsZustand.Gesperrt ? "Entsperren" : "Sperren",
+                    Header = Ausgewaehlt?.Zustand == BenutzerZustand.Deaktiviert ? "Entsperren" : "Sperren",
                     AutomationId = "Befehlsleiste.ZugangSperren",
                     Befehl = SperreUmschaltenCommand,
                     Symbol = Symbol.Abbrechen,
@@ -162,17 +167,20 @@ public partial class HelferZugaengeViewModel
 
     private async Task ZugaengeLadenAsync(int? turnierId)
     {
-        var anzeigen = turnierId is { } id ? await _service.AlleAbrufenAsync(id) : [];
-        Zugaenge = new(anzeigen.Select(Zeile));
+        var team = turnierId is { } id
+            ? (await _zuordnungen.TeamAbrufenAsync(id)).Select(m => m.BenutzerId).ToHashSet()
+            : [];
+        Zugaenge = team.Count == 0 ? [] : new((await _service.AlleAbrufenAsync()).Where(b => team.Contains(b.Id)).Select(Zeile));
         OnPropertyChanged(nameof(HatKeinenZugang));
     }
 
-    private HelferZugangZeile Zeile(ZugangAnzeige zugang) => new()
+    private HelferZugangZeile Zeile(BenutzerAnzeige zugang) => new()
     {
         Id = zugang.Id,
-        Bezeichnung = zugang.Bezeichnung,
+        Bezeichnung = zugang.Name,
         GueltigBis = zugang.GueltigBis,
-        Frist = $"bis {Formular.Ortszeit(zugang.GueltigBis):dd.MM.yyyy HH:mm}",
+        Frist = zugang.GueltigBis is { } frist ? $"bis {Formular.Ortszeit(frist):dd.MM.yyyy HH:mm}" : "unbefristet",
+        IstAppAdministrator = zugang.IstAppAdministrator,
         Zustand = zugang.Zustand,
     };
 
@@ -223,13 +231,19 @@ public partial class HelferZugaengeViewModel
         using var vorgang = _logger.Vorgang("Helfer-Zugänge: speichern", "Zugang wird gespeichert …");
         await AusfuehrenAsync(async () =>
         {
-            int id = Formular.IstNeu
-                ? await _service.AnlegenAsync(_formularTurnierId, eingabe)
-                : _wechsel.Gezeigt!.Id;
-            if (!Formular.IstNeu) await _service.AktualisierenAsync(id, eingabe);
+            int id = Formular.IstNeu ? await AnlegenAsync(eingabe) : _wechsel.Gezeigt!.Id;
+            if (!Formular.IstNeu)
+                await _service.AktualisierenAsync(id, eingabe with { IstAppAdministrator = _wechsel.Gezeigt!.IstAppAdministrator });
             await ZugaengeLadenAsync(_formularTurnierId);
             AuswahlSetzen(id);
         });
+    }
+
+    private async Task<int> AnlegenAsync(BenutzerkontoEingabe eingabe)
+    {
+        int id = await _service.AnlegenAsync(eingabe);
+        await _zuordnungen.ZuordnenAsync([id], [_formularTurnierId], Benutzergruppe.Zuschauer);
+        return id;
     }
 
     [RelayCommand(CanExecute = nameof(KannAbbrechen))]
@@ -254,14 +268,14 @@ public partial class HelferZugaengeViewModel
     private async Task SperreUmschalten()
     {
         if (Ausgewaehlt is not { } zeile) return;
-        bool sperren = zeile.Zustand != ZugangsZustand.Gesperrt;
+        bool sperren = zeile.Zustand != BenutzerZustand.Deaktiviert;
         if (sperren && !await _dialog.BestaetigenAsync("Zugang sperren",
                 $"Soll „{zeile}“ gesperrt werden? Ein angemeldetes Gerät wird abgemeldet.", "Sperren"))
             return;
         using var vorgang = _logger.Vorgang($"Helfer-Zugänge: {(sperren ? "sperren" : "entsperren")} (#{zeile.Id})");
         await AusfuehrenAsync(async () =>
         {
-            await _service.SperreSetzenAsync(zeile.Id, sperren);
+            await _service.DeaktiviertSetzenAsync(zeile.Id, sperren);
             await ZugaengeLadenAsync(_formularTurnierId);
             AuswahlSetzen(zeile.Id);
         });

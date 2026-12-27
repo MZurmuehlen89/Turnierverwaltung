@@ -120,16 +120,16 @@ public class ZugangsAnmeldungTests
     }
 
     [Fact]
-    public async Task Gesperrt_MeldetAb_UndNachDemEntsperrenGiltDerselbeCode()
+    public async Task Deaktiviert_MeldetAb_UndNachDemAktivierenGiltDerselbeCode()
     {
         var (id, code) = await _umgebung.ZugangAnlegenAsync();
         var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
 
-        await _umgebung.Verwaltung().SperreSetzenAsync(id, true);
-        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Gesperrt);
-        (await _umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Gesperrt);
+        await _umgebung.Verwaltung().DeaktiviertSetzenAsync(id, true);
+        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Deaktiviert);
+        (await _umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Deaktiviert);
 
-        await _umgebung.Verwaltung().SperreSetzenAsync(id, false);
+        await _umgebung.Verwaltung().DeaktiviertSetzenAsync(id, false);
         (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Fehler.Should().BeNull();
     }
 
@@ -149,15 +149,45 @@ public class ZugangsAnmeldungTests
     }
 
     [Fact]
-    public async Task Geloescht_GiltNichtMehr()
+    public async Task Anonymisiert_GiltNichtMehr()
     {
         var (id, code) = await _umgebung.ZugangAnlegenAsync();
         var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
 
-        await _umgebung.Verwaltung().LoeschenAsync(id);
+        await _umgebung.Verwaltung().AnonymisierenAsync(id);
 
-        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Unbekannt);
+        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Deaktiviert);
         (await _umgebung.Anmeldung().MitPinAsync(code.Pin, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Unbekannt);
+        (await _umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Unbekannt);
+    }
+
+    [Fact]
+    public async Task OhneFrist_LaeuftDieAnmeldungNieAb()
+    {
+        var (id, code) = await _umgebung.ZugangAnlegenAsync();
+        await _umgebung.Verwaltung().AktualisierenAsync(id, new("Anna"));
+        var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
+
+        _umgebung.Zeit.Weiter(TimeSpan.FromDays(3650));
+
+        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().BeNull();
+    }
+
+    // ── App-Administrator (#847) ───────────────────
+
+    [Fact]
+    public async Task AppAdministrator_IstAuchMitPinAdministrator_BisIhmDasRechtFehlt()
+    {
+        var (id, code) = await _umgebung.ZugangAnlegenAsync("Anna", appAdministrator: true);
+        var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
+        geraet.Benutzer.Should().Be(new Benutzer(BenutzerArt.Administrator, "Anna", id));
+        geraet.Benutzer.NurLesen.Should().BeFalse();
+
+        await _umgebung.Verwaltung().AktualisierenAsync(id, new("Anna"));
+
+        var jetzt = (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Geraet!.Benutzer;
+        jetzt.IstAdministrator.Should().BeFalse();
+        jetzt.NurLesen.Should().BeTrue();
     }
 
     // ── Umbenennen (K13) ───────────────────────────
@@ -180,8 +210,8 @@ public class ZugangsAnmeldungTests
         var (erste, ersterCode) = await _umgebung.ZugangAnlegenAsync("Anna");
         var (zweite, zweiterCode) = await _umgebung.ZugangAnlegenAsync("Anna");
 
-        (await _umgebung.Anmeldung().MitPinAsync(ersterCode.Pin, null)).Geraet!.Benutzer.ZugangId.Should().Be(erste);
-        (await _umgebung.Anmeldung().MitPinAsync(zweiterCode.Pin, null)).Geraet!.Benutzer.ZugangId.Should().Be(zweite);
+        (await _umgebung.Anmeldung().MitPinAsync(ersterCode.Pin, null)).Geraet!.Benutzer.KontoId.Should().Be(erste);
+        (await _umgebung.Anmeldung().MitPinAsync(zweiterCode.Pin, null)).Geraet!.Benutzer.KontoId.Should().Be(zweite);
     }
 
     [Fact]

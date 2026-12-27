@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 namespace Fussballturnierverwaltung.Application.Zugaenge;
 
 /// <summary>Ein angemeldetes Gerät: Was das Cookie trägt.</summary>
-public sealed record AngemeldetesGeraet(Benutzer Benutzer, string Geraet, DateTime GueltigBis);
+public sealed record AngemeldetesGeraet(Benutzer Benutzer, string Geraet);
 
 /// <summary>Entweder ein Gerät oder der Grund der Ablehnung.</summary>
 public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? Fehler)
@@ -12,9 +12,9 @@ public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? 
     public static implicit operator AnmeldeErgebnis(AngemeldetesGeraet geraet) => new(geraet, null);
 }
 
-/// <summary>Anmeldung eines Helfers mit QR-Schlüssel oder PIN und die laufende Prüfung (#658). Arbeitet vor der Anmeldung
+/// <summary>Anmeldung eines Benutzers mit QR-Schlüssel oder PIN und die laufende Prüfung (#658). Arbeitet vor der Anmeldung
 /// und läuft deshalb im Scope des Servers.</summary>
-public sealed class ZugangsAnmeldung(ITurnierZugangRepository repository, ZugangsGeheimnisse geheimnisse, TimeProvider zeit)
+public sealed class ZugangsAnmeldung(IBenutzerkontoRepository repository, ZugangsGeheimnisse geheimnisse, TimeProvider zeit)
 {
     /// <param name="bisherigesGeraet">Kennung aus einem vorhandenen Cookie: Wer erneut scannt, bleibt angemeldet.</param>
     public Task<AnmeldeErgebnis> MitSchluesselAsync(string schluessel, string? bisherigesGeraet, CancellationToken ct = default)
@@ -27,42 +27,43 @@ public sealed class ZugangsAnmeldung(ITurnierZugangRepository repository, Zugang
         return AnmeldenAsync(z => geheimnisse.PinPasst(z, ziffern), bisherigesGeraet, ct);
     }
 
-    /// <summary>Gilt die Anmeldung dieses Geräts noch? Liefert die aktuelle Bezeichnung mit.</summary>
-    public async Task<AnmeldeErgebnis> PruefenAsync(int zugangId, string geraet, CancellationToken ct = default)
+    /// <summary>Gilt die Anmeldung dieses Geräts noch? Liefert Name und Rechte von jetzt mit.</summary>
+    public async Task<AnmeldeErgebnis> PruefenAsync(int kontoId, string geraet, CancellationToken ct = default)
     {
-        var zugang = await repository.FindenAsync(zugangId, ct);
-        if (ZugangsPruefung.Fehler(zugang, Jetzt) is { } fehler) return fehler;
+        var konto = await repository.FindenAsync(kontoId, ct);
+        if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return fehler;
         // Mit einem neuen Code ist das alte Gerät abgemeldet
-        return zugang!.GeraeteKennung == geraet ? Angemeldet(zugang) : ZugangsFehler.Unbekannt;
+        return konto!.GeraeteKennung == geraet ? Angemeldet(konto) : ZugangsFehler.Unbekannt;
     }
 
     /// <summary>Gibt den Code für ein anderes Gerät frei.</summary>
-    public Task AbmeldenAsync(int zugangId, string geraet, CancellationToken ct = default)
-        => repository.AendernAsync(zugangId, zugang =>
+    public Task AbmeldenAsync(int kontoId, string geraet, CancellationToken ct = default)
+        => repository.AendernAsync(kontoId, konto =>
         {
-            if (zugang.GeraeteKennung == geraet) zugang.GeraeteKennung = null;
+            if (konto.GeraeteKennung == geraet) konto.GeraeteKennung = null;
             return true;
         }, ct);
 
     private async Task<AnmeldeErgebnis> AnmeldenAsync(
-        Func<TurnierZugang, bool> passt, string? bisherigesGeraet, CancellationToken ct)
+        Func<Benutzerkonto, bool> passt, string? bisherigesGeraet, CancellationToken ct)
     {
-        var treffer = (await repository.AlleAsync(ct: ct)).FirstOrDefault(passt);
+        var treffer = (await repository.AlleAsync(ct)).FirstOrDefault(passt);
         if (treffer is null) return ZugangsFehler.Unbekannt;
 
-        return await repository.AendernAsync<AnmeldeErgebnis>(treffer.Id, zugang =>
+        return await repository.AendernAsync<AnmeldeErgebnis>(treffer.Id, konto =>
         {
             // Noch einmal mit dem frischen Stand: Der Code kann in diesem Augenblick ersetzt worden sein
-            if (!passt(zugang)) return ZugangsFehler.Unbekannt;
-            if (ZugangsPruefung.Fehler(zugang, Jetzt) is { } fehler) return fehler;
-            if (zugang.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
-            zugang.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
-            return Angemeldet(zugang);
+            if (!passt(konto)) return ZugangsFehler.Unbekannt;
+            if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return fehler;
+            if (konto.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
+            konto.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
+            konto.LetzteAnmeldung = Jetzt;
+            return Angemeldet(konto);
         }, ct) ?? ZugangsFehler.Unbekannt;
     }
 
     private DateTime Jetzt => zeit.GetUtcNow().UtcDateTime;
 
-    private static AngemeldetesGeraet Angemeldet(TurnierZugang zugang) =>
-        new(Benutzer.Helfer(zugang.Id, zugang.Bezeichnung), zugang.GeraeteKennung!, zugang.GueltigBis);
+    private static AngemeldetesGeraet Angemeldet(Benutzerkonto konto) =>
+        new(Benutzer.Von(konto), konto.GeraeteKennung!);
 }

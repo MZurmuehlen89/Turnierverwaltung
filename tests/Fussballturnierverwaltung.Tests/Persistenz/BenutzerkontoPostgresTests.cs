@@ -1,0 +1,211 @@
+using FluentAssertions;
+using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Repositories;
+using Fussballturnierverwaltung.Tests.Zugaenge;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Fussballturnierverwaltung.Tests.Persistenz;
+
+/// <summary>#847 K2, K6–K8, K13 und #658 K6 gegen PostgreSQL: Kaskaden, Eindeutigkeit, gleichzeitige Anmeldung, feste
+/// IDs.</summary>
+public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IClassFixture<PostgresDatenbank>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private ZugangsUmgebung Umgebung()
+    {
+        datenbank.VerfuegbarOderUeberspringen();
+        return new ZugangsUmgebung(datenbank.NeuerContext);
+    }
+
+    private async Task<int> TurnierAsync()
+    {
+        await using var context = datenbank.NeuerContext();
+        var turnier = new TurnierInstanz { Name = "Zugangsprobe", SaisonOderJahr = "2027" };
+        context.Add(turnier);
+        await context.SaveChangesAsync(Ct);
+        return turnier.Id;
+    }
+
+    // ── Turnierzuordnung ───────────────────────────
+
+    [Fact]
+    public async Task ZweiTurniere_VerschiedeneGruppen_UndDieZweiteGruppeErsetztDieErste()
+    {
+        var umgebung = Umgebung();
+        int a = await TurnierAsync(), b = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        var seite = umgebung.Zuordnung();
+
+        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct);
+        await seite.ZuordnenAsync([id], [b], Benutzergruppe.Turnierhelfer, Ct);
+        // Eine zweite Oberfläche ändert, danach dieselbe Seite zurück auf den Wert, den ihr Kontext noch kennt
+        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
+        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct);
+
+        (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
+            .BeEquivalentTo([(a, Benutzergruppe.Turnierleitung), (b, Benutzergruppe.Turnierhelfer)]);
+    }
+
+    [Fact]
+    public async Task Mehrfachzuordnung_MitEinemGeloeschtenTurnier_OrdnetKeinenZu()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (anna, _) = await umgebung.ZugangAnlegenAsync("Anna");
+        var (ben, _) = await umgebung.ZugangAnlegenAsync("Ben");
+        var seite = umgebung.Zuordnung();
+
+        await seite.Invoking(s => s.ZuordnenAsync([anna, ben], [turnier, int.MaxValue], Benutzergruppe.Zuschauer, Ct))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("Die Zuordnung*");
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().BeEmpty();
+
+        // Der Kontext der offenen Seite schleppt nichts mit
+        await seite.ZuordnenAsync([anna], [turnier], Benutzergruppe.Zuschauer, Ct);
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task GleichzeitigZugeordnet_BleibtEineZuordnung_OhneFehler()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+
+        await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+            Task.Run(() => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct), Ct)));
+
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task TurnierGeloescht_NimmtSeinTeamMit_DieBenutzerBleiben()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync(), anderes = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier, anderes], Benutzergruppe.Turnierleitung, Ct);
+
+        await using var context = datenbank.NeuerContext();
+        await new TurnierInstanzRepository(context).LoeschenMitSpielen(turnier, Ct);
+
+        (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => t.TurnierId).Should().Equal(anderes);
+        (await context.Benutzerkonten.AnyAsync(k => k.Id == id, Ct)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Klon_BekommtKeinTeam()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct);
+        await using var context = datenbank.NeuerContext();
+
+        var klon = await new TurnierKlonService(new TurnierInstanzRepository(context), NullLogger<TurnierKlonService>.Instance)
+            .KlonenAsync(turnier, "Klon", "2028", TurnierStatus.Geplant, Ct);
+
+        (await context.Turnierzuordnungen.AnyAsync(z => z.TurnierInstanzId == klon.Id, Ct)).Should().BeFalse();
+    }
+
+    // ── Löschen und Anonymisieren ──────────────────
+
+    [Fact]
+    public async Task Id_WirdNachDemLoeschenNichtWiederverwendet_UndDieZuordnungenSindWeg()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (alt, _) = await umgebung.ZugangAnlegenAsync();
+        await umgebung.Zuordnung().ZuordnenAsync([alt], [turnier], Benutzergruppe.Zuschauer, Ct);
+
+        await umgebung.Verwaltung().LoeschenAsync(alt, Ct);
+
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().BeEmpty();
+        (await umgebung.ZugangAnlegenAsync()).Id.Should().BeGreaterThan(alt);
+    }
+
+    [Fact]
+    public async Task Anonymisiert_IstNurNochDieIdUebrig()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, code) = await umgebung.ZugangAnlegenAsync("Anna Beispiel", appAdministrator: true);
+        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct);
+        await umgebung.Anmeldung().MitPinAsync(code.Pin, null, Ct);
+
+        await umgebung.Verwaltung().AnonymisierenAsync(id, Ct);
+
+        await using var context = datenbank.NeuerContext();
+        var konto = await context.Benutzerkonten.SingleAsync(k => k.Id == id, Ct);
+        konto.Name.Should().BeEmpty();
+        (konto.SchluesselGeschuetzt is null && konto.PinGeschuetzt is null && konto.GeraeteKennung is null).Should().BeTrue();
+        (konto.Deaktiviert, konto.Anonymisiert, konto.IstAppAdministrator).Should().Be((true, true, false));
+        (await context.Turnierzuordnungen.AnyAsync(z => z.BenutzerkontoId == id, Ct)).Should().BeFalse();
+    }
+
+    // ── Gleichzeitig ───────────────────────────────
+
+    [Fact]
+    public async Task VieleGeraeteScannenZugleich_GenauEinesGewinnt()
+    {
+        var umgebung = Umgebung();
+        var (_, code) = await umgebung.ZugangAnlegenAsync();
+
+        var ergebnisse = await Task.WhenAll(Enumerable.Range(0, 5)
+            .Select(_ => Task.Run(() => umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, null, Ct), Ct)));
+
+        ergebnisse.Count(e => e.Geraet is not null).Should().Be(1);
+        ergebnisse.Where(e => e.Geraet is null).Should().OnlyContain(e => e.Fehler == ZugangsFehler.AnderesGeraet);
+    }
+
+    /// <summary>Der Administrator ersetzt den Code zwischen Prüfen und Speichern der Anmeldung: Der zweite Anlauf sieht den
+    /// neuen Stand und weist den alten Code ab.</summary>
+    [Fact]
+    public async Task CodeErneuertWaehrendDerAnmeldung_DerAlteGewinntNicht()
+    {
+        var umgebung = Umgebung();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        await using var context = datenbank.NeuerContext();
+        var staende = new List<string>();
+
+        await new BenutzerkontoRepository(context).AendernAsync(id, konto =>
+        {
+            staende.Add(konto.SchluesselGeschuetzt!);
+            if (staende.Count == 1) Task.Run(() => umgebung.Verwaltung().CodeErneuernAsync(id, Ct), Ct).Wait(Ct);
+            konto.GeraeteKennung = "geraet";
+            return true;
+        }, Ct);
+
+        (staende.Count == 2 && staende[0] != staende[1]).Should().BeTrue();
+    }
+
+    /// <summary>Jemand meldet sich an und gleich wieder ab, während der Administrator löscht: Der zweite Anlauf sieht die
+    /// Anmeldung.</summary>
+    [Fact]
+    public async Task AngemeldetWaehrendDesLoeschens_BleibtDerBenutzer()
+    {
+        var umgebung = Umgebung();
+        var (id, code) = await umgebung.ZugangAnlegenAsync();
+        await using var context = datenbank.NeuerContext();
+        var staende = new List<DateTime?>();
+
+        await new BenutzerkontoRepository(context).Invoking(r => r.LoeschenAsync(id, konto =>
+        {
+            staende.Add(konto.LetzteAnmeldung);
+            if (staende.Count == 1)
+                Task.Run(async () =>
+                {
+                    var geraet = (await umgebung.Anmeldung().MitPinAsync(code.Pin, null, Ct)).Geraet!;
+                    await umgebung.Anmeldung().AbmeldenAsync(id, geraet.Geraet, Ct);
+                }, Ct).Wait(Ct);
+            if (konto.LetzteAnmeldung is not null) throw new InvalidOperationException("angemeldet");
+        }, Ct)).Should().ThrowAsync<InvalidOperationException>().WithMessage("angemeldet");
+
+        await using var neu = datenbank.NeuerContext();
+        (await neu.Benutzerkonten.AnyAsync(k => k.Id == id, Ct)).Should().BeTrue();
+    }
+}

@@ -8,7 +8,7 @@ using System.Globalization;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Formular eines Helfer-Zugangs (#658): Bezeichnung und Frist in Ortszeit, gespeichert wird UTC.</summary>
-public partial class ZugangFormularViewModel(TurnierZugangValidator validator, TimeProvider zeit) : ObservableObject
+public partial class ZugangFormularViewModel(BenutzerkontoValidator validator, TimeProvider zeit) : ObservableObject
 {
     private const string ZEIT_FORMAT = "HH:mm";
 
@@ -43,26 +43,29 @@ public partial class ZugangFormularViewModel(TurnierZugangValidator validator, T
     }
 
     /// <summary>Füllt das Formular; ein neuer Zugang ist von Anfang an ungespeichert.</summary>
-    public void Zeigen(string bezeichnung, DateTime gueltigBisUtc, bool neu)
+    public void Zeigen(string bezeichnung, DateTime? gueltigBisUtc, bool neu)
     {
-        var ortszeit = Ortszeit(gueltigBisUtc);
+        DateTime? ortszeit = gueltigBisUtc is { } frist ? Ortszeit(frist) : null;
         Fuellen(() =>
         {
             Aktiv = true;
             IstNeu = neu;
             Bezeichnung = bezeichnung;
-            FristDatum = new DateTimeOffset(ortszeit.Date);
-            FristZeit = ortszeit.ToString(ZEIT_FORMAT, CultureInfo.InvariantCulture);
+            FristDatum = ortszeit is { } zeitpunkt ? new DateTimeOffset(zeitpunkt.Date) : null;
+            FristZeit = ortszeit?.ToString(ZEIT_FORMAT, CultureInfo.InvariantCulture) ?? "";
             _geladeneFrist = neu ? null : gueltigBisUtc;
-            _geladeneAnzeige = (DateOnly.FromDateTime(ortszeit), FristZeit);
+            _geladeneAnzeige = (ortszeit is { } geladen ? DateOnly.FromDateTime(geladen) : default, FristZeit);
         });
         IsDirty = neu;
     }
 
     public DateTime Ortszeit(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, zeit.LocalTimeZone);
 
-    /// <summary>null, solange Datum oder Uhrzeit fehlen oder unlesbar sind.</summary>
-    public TurnierZugangEingabe? Eingabe() => Frist() is { } frist ? new(Bezeichnung, frist) : null;
+    /// <summary>null, solange nur Datum oder Uhrzeit angegeben oder eines unlesbar ist. Beides leer heißt unbefristet.</summary>
+    public BenutzerkontoEingabe? Eingabe() =>
+        FristDatum is null && string.IsNullOrWhiteSpace(FristZeit) ? new(Bezeichnung)
+        : Frist() is { } frist ? new(Bezeichnung, frist)
+        : null;
 
     private DateTime? Frist()
     {
@@ -105,7 +108,7 @@ public partial class ZugangFormularViewModel(TurnierZugangValidator validator, T
 
         if (Eingabe() is not { } eingabe)
         {
-            Fehler = [new("Frist: Datum und Uhrzeit (hh:mm) angeben.", nameof(TurnierZugangEingabe.GueltigBis))];
+            Fehler = [new("Frist: Datum und Uhrzeit (hh:mm) angeben oder beide leer lassen.", nameof(BenutzerkontoEingabe.GueltigBis))];
             return;
         }
 

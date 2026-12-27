@@ -57,13 +57,13 @@ public static class AnmeldeEndpunkte
     {
         var quelle = http.Connection.RemoteIpAddress?.ToString() ?? "";
         if (sperre.VersuchBeginnen(quelle) is not { } versuch) return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.WARTEN));
-        var ergebnis = await HelferAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitPinAsync(code ?? "", geraet, http.RequestAborted));
+        var ergebnis = await KontoAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitPinAsync(code ?? "", geraet, http.RequestAborted));
         if (ergebnis.Fehler is null) sperre.Erfolg(versuch);
         return Weiter(ergebnis);
     }
 
     private static async Task<IResult> MitSchluesselAsync(HttpContext http, [FromForm] string? code, IServiceProvider dienste) =>
-        Weiter(await HelferAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitSchluesselAsync(code ?? "", geraet, http.RequestAborted)));
+        Weiter(await KontoAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitSchluesselAsync(code ?? "", geraet, http.RequestAborted)));
 
     private static async Task<IResult> AlsAdministratorAsync(
         HttpContext http, [FromForm] string? code, AdministratorLink link, AnmeldePruefung pruefung, IServiceProvider dienste)
@@ -75,7 +75,7 @@ public static class AnmeldeEndpunkte
         return TypedResults.LocalRedirect("/");
     }
 
-    private static async Task<AnmeldeErgebnis> HelferAnmeldenAsync(
+    private static async Task<AnmeldeErgebnis> KontoAnmeldenAsync(
         HttpContext http, IServiceProvider dienste, Func<ZugangsAnmeldung, string?, Task<AnmeldeErgebnis>> anmelden)
     {
         var bisher = Anmeldedaten.Aus(http.User);
@@ -83,9 +83,9 @@ public static class AnmeldeEndpunkte
         var ergebnis = await anmelden(scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>(), bisher?.Kennung);
         if (ergebnis.Geraet is not { } geraet) return ergebnis;
 
-        // Wechselt das Gerät zu einem anderen Zugang, wird sein bisheriger frei
-        if (bisher?.ZugangId != geraet.Benutzer.ZugangId) await GeraetFreigebenAsync(http, dienste);
-        await http.SignInAsync(new Anmeldedaten(BenutzerArt.Helfer, geraet.Geraet, geraet.Benutzer.ZugangId).AlsPrincipal(),
+        // Wechselt das Gerät zu einem anderen Benutzer, wird sein bisheriger frei
+        if (bisher?.KontoId != geraet.Benutzer.KontoId) await GeraetFreigebenAsync(http, dienste);
+        await http.SignInAsync(new Anmeldedaten(geraet.Geraet, geraet.Benutzer.KontoId).AlsPrincipal(),
             new AuthenticationProperties { IsPersistent = true });
         return ergebnis;
     }
@@ -101,16 +101,17 @@ public static class AnmeldeEndpunkte
         if (http.Request.Headers["Sec-Fetch-Site"].ToString() is not ("" or "same-origin" or "none"))
             return TypedResults.LocalRedirect("/");
         await GeraetFreigebenAsync(http, dienste);
-        if (Anmeldedaten.Aus(http.User) is { Art: BenutzerArt.Administrator }) pruefung.AdministratorAbmelden();
+        // Nur wer selbst über einen Einmal-Link kam: Ein Benutzerkonto beendet nur die eigene Anmeldung
+        if (Anmeldedaten.Aus(http.User) is { KontoId: null }) pruefung.AdministratorAbmelden();
         await http.SignOutAsync();
         return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.ABGEMELDET));
     }
 
     private static async Task GeraetFreigebenAsync(HttpContext http, IServiceProvider dienste)
     {
-        if (Anmeldedaten.Aus(http.User) is not { ZugangId: { } zugang, Kennung: var geraet }) return;
+        if (Anmeldedaten.Aus(http.User) is not { KontoId: { } konto, Kennung: var geraet }) return;
         await using var scope = dienste.ServerScopeAnlegen();
         // Nicht abbrechbar: Auch wer den Tab gleich schließt, soll den Code freigeben
-        await scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>().AbmeldenAsync(zugang, geraet, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>().AbmeldenAsync(konto, geraet, CancellationToken.None);
     }
 }

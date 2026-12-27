@@ -140,8 +140,8 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
         (await geraet.HolenAsync("/_blazor/initializers")).Status.Should().Be(HttpStatusCode.OK);
         geraet.CookieLaeuftAb().Should().BeAfter(DateTime.Now.AddDays(100), "das Cookie übersteht das Schließen des Browsers");
-        await MitDiensten(async d => (await d.GetRequiredService<TurnierZugangService>().AlleAbrufenAsync(1, Ct))
-            .Single(z => z.Id == id).Zustand.Should().Be(ZugangsZustand.Angemeldet), Benutzer.Administrator);
+        await MitDiensten(async d => (await d.GetRequiredService<BenutzerkontoService>().AlleAbrufenAsync(Ct))
+            .Single(z => z.Id == id).Zustand.Should().Be(BenutzerZustand.Angemeldet), Benutzer.Administrator);
     }
 
     [Fact]
@@ -160,15 +160,15 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GesperrterHelfer_WirdBeimNaechstenAufrufMitGrundAbgemeldet()
+    public async Task DeaktivierterBenutzer_WirdBeimNaechstenAufrufMitGrundAbgemeldet()
     {
         var (id, code) = await ZugangAnlegenAsync();
         using var geraet = new Geraet(_adresse);
         await geraet.SendenAsync("/zugang", code.Schluessel);
 
-        await MitDiensten(d => d.GetRequiredService<TurnierZugangService>().SperreSetzenAsync(id, true, Ct), Benutzer.Administrator);
+        await MitDiensten(d => d.GetRequiredService<BenutzerkontoService>().DeaktiviertSetzenAsync(id, true, Ct), Benutzer.Administrator);
 
-        (await geraet.HolenAsync("/")).Should().Be((HttpStatusCode.Redirect, "/anmelden?grund=gesperrt"));
+        (await geraet.HolenAsync("/")).Should().Be((HttpStatusCode.Redirect, "/anmelden?grund=deaktiviert"));
         (await geraet.HolenAsync("/")).Should().Be((HttpStatusCode.Redirect, "/anmelden"), "das Cookie ist gelöscht");
     }
 
@@ -312,6 +312,23 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await pruefung.PruefenAsync(frueher, Ct)).Benutzer.Should().BeNull();
         (await pruefung.PruefenAsync(pruefung.Administrator().AlsPrincipal(), Ct)).Benutzer.Should().Be(Benutzer.Administrator);
     }
+    /// <summary>#847: Ein App-Administrator meldet sich mit seinem eigenen Code an und ist trotzdem Administrator. Meldet er
+    /// sich ab, endet nur seine Anmeldung, nicht die am Host.</summary>
+    [Fact]
+    public async Task AppAdministrator_MeldetSichMitPinAn_UndBeendetNurSeineAnmeldung()
+    {
+        var (_, code) = await ZugangAnlegenAsync(appAdministrator: true);
+        using var host = new Geraet(_adresse);
+        using var geraet = new Geraet(_adresse);
+        await host.SendenAsync("/administrator", _app.Services.GetRequiredService<AdministratorLink>().Ausstellen(_adresse).Fragment[1..]);
+
+        (await geraet.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
+        (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
+
+        await geraet.HolenAsync("/abmelden", ("Sec-Fetch-Site", "same-origin"));
+        (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.Redirect);
+        (await host.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
+    }
 
     // ── Geheimnisse (K11) ──────────────────────────
 
@@ -332,13 +349,13 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 
     // ── Hilfen ─────────────────────────────────────
 
-    private async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync()
+    private async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(bool appAdministrator = false)
     {
         (int, ZugangCode) ergebnis = default;
         await MitDiensten(async dienste =>
         {
-            var verwaltung = dienste.GetRequiredService<TurnierZugangService>();
-            int id = await verwaltung.AnlegenAsync(1, new("Feld 1 – Anna", _zeit.Jetzt.UtcDateTime.AddDays(1)), Ct);
+            var verwaltung = dienste.GetRequiredService<BenutzerkontoService>();
+            int id = await verwaltung.AnlegenAsync(new("Feld 1 – Anna", _zeit.Jetzt.UtcDateTime.AddDays(1), appAdministrator), Ct);
             ergebnis = (id, (await verwaltung.CodeAbrufenAsync(id, Ct))!);
         }, Benutzer.Administrator);
         return ergebnis;

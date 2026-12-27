@@ -36,10 +36,10 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
     public async Task Code_DerErstNachDemVerbergenAnkommt_WirdNichtGezeigt()
     {
         var geheimnisse = new ZugangsGeheimnisse(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
-        var zugang = new TurnierZugang { Bezeichnung = "Feld 1" };
+        var zugang = new Benutzerkonto { Name = "Feld 1" };
         geheimnisse.NeuVergeben(zugang, []);
         var ablage = new WartendeAblage();
-        var service = new TurnierZugangService(ablage, geheimnisse, new TurnierZugangValidator(), new HostBenutzer(), TimeProvider.System);
+        var service = new BenutzerkontoService(ablage, geheimnisse, new BenutzerkontoValidator(), new HostBenutzer(), TimeProvider.System);
         var code = new ZugangCodeViewModel(service, new ServerAdresseAttrappe());
 
         var zeigen = code.ZeigenAsync(1);
@@ -52,21 +52,24 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
     }
 
     /// <summary>Antwortet erst, wenn der Test es will.</summary>
-    private sealed class WartendeAblage : ITurnierZugangRepository
+    private sealed class WartendeAblage : IBenutzerkontoRepository
     {
-        public TaskCompletionSource<TurnierZugang?> Antwort { get; } = new();
+        public TaskCompletionSource<Benutzerkonto?> Antwort { get; } = new();
 
-        public Task<TurnierZugang?> FindenAsync(int id, CancellationToken ct = default) => Antwort.Task;
+        public Task<Benutzerkonto?> FindenAsync(int id, CancellationToken ct = default) => Antwort.Task;
 
-        public Task<IReadOnlyList<TurnierZugang>> AlleAsync(int? turnierInstanzId = null, CancellationToken ct = default) =>
+        public Task<IReadOnlyList<Benutzerkonto>> AlleAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
 
-        public Task HinzufuegenAsync(TurnierZugang zugang, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task HinzufuegenAsync(Benutzerkonto konto, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<T?> AendernAsync<T>(int id, Func<TurnierZugang, T> aendern, CancellationToken ct = default) =>
+        public Task<T?> AendernAsync<T>(int id, Func<Benutzerkonto, T> aendern, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
-        public Task LoeschenAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task LoeschenAsync(int id, Action<Benutzerkonto> pruefen, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default) =>
+            throw new NotSupportedException();
     }
 
     private async Task<HelferZugaengeViewModel> SeiteAsync()
@@ -187,16 +190,16 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
 
         _umgebung.Dialog.BestaetigenAntwort = false;
         await seite.SperreUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt!.Zustand.Should().Be(ZugangsZustand.Frei);
+        seite.Ausgewaehlt!.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
 
         _umgebung.Dialog.BestaetigenAntwort = true;
         await seite.SperreUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt.Zustand.Should().Be(ZugangsZustand.Gesperrt);
+        seite.Ausgewaehlt.Zustand.Should().Be(BenutzerZustand.Deaktiviert);
         seite.RibbonZusatzGruppen[0].Aktionen[0].Header.Should().Be("Entsperren");
 
         int rueckfragen = _umgebung.Dialog.Bestaetigungen.Count;
         await seite.SperreUmschaltenCommand.ExecuteAsync(null);
-        seite.Ausgewaehlt.Zustand.Should().Be(ZugangsZustand.Frei);
+        seite.Ausgewaehlt.Zustand.Should().Be(BenutzerZustand.NichtAngemeldet);
         _umgebung.Dialog.Bestaetigungen.Should().HaveCount(rueckfragen);
     }
 

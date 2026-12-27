@@ -65,7 +65,8 @@ internal static class RuecknahmeTestdaten
             Gastgeber = [new TurnierGastgeber { MannschaftId = 1 }],
             Titelverteidiger = [new TurnierTitelverteidiger { MannschaftId = 1 }],
         });
-        context.Add(new TurnierZugang { Id = 1, TurnierInstanzId = INSTANZ, Bezeichnung = "Feld 1" });
+        context.Add(new Benutzerkonto { Id = 1, Name = "Anna" });
+        context.Add(new Turnierzuordnung { BenutzerkontoId = 1, TurnierInstanzId = INSTANZ });
         for (int i = 1; i <= 3; i++)
             context.Add(new TurnierRunde
             {
