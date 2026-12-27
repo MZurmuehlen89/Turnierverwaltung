@@ -46,7 +46,9 @@ public sealed record Benutzer(BenutzerArt Art, string Anzeigename, int? KontoId 
         IstAdministrator || (Art == BenutzerArt.Helfer && Turniere.DarfIrgendwo(Rechtetabelle.Zu(berechtigung)));
 
     /// <summary>Offene Seiten halten Menü, Befehle und Datenbankverbindung mit den Rechten, mit denen sie entstanden. Sie
-    /// passen weiter, solange höchstens Turniere dazugekommen sind.</summary>
+    /// passen weiter, solange höchstens Turniere dazugekommen sind, die ihm keine neue Art von Recht bringen: Daran hängen
+    /// Menüpunkte und Verbindung.</summary>
     public bool PasstZuSeitenVon(Benutzer frueher) =>
-        Art == frueher.Art && NurLesen == frueher.NurLesen && Turniere.Enthaelt(frueher.Turniere);
+        Art == frueher.Art && Turniere.Enthaelt(frueher.Turniere)
+        && Rechtetabelle.Alle.All(r => DarfIrgendwo(r.Berechtigung) == frueher.DarfIrgendwo(r.Berechtigung));
 }

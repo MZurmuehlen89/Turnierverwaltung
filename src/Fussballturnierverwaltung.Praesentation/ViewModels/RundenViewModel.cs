@@ -228,10 +228,12 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     // Deaktiviert (nicht ausgeblendet), solange kein eindeutiger Vorschlag offen ist (#167, K8).
     private readonly IReadOnlyList<RibbonGruppe> _ribbonGruppen;
 
+#pragma warning disable S107 // DI-Konstruktor; der Benutzer kam mit den Rechten dazu (#659), ein Schnitt brächte nichts Zusammengehöriges
     public RundenViewModel(
         TurnierInstanzService service, UebergangsregelService uebergangsregelService,
         RundenPruefung pruefung, RundenFormularViewModel formular, IAktuellerBenutzer benutzer,
         ILogger<RundenViewModel> logger)
+#pragma warning restore S107
     {
         _logger = logger;
         _benutzer = benutzer;

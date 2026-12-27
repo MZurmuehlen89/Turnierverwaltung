@@ -25,10 +25,13 @@ public sealed record RollenOption(Benutzergruppe Wert, string Name, string Satz)
     public override string ToString() => Name;
 }
 
+/// <summary>Was an einer Zeile erlaubt ist (#659).</summary>
+public sealed record ZeilenRechte(IReadOnlyList<RollenOption> Rollen, bool IstAenderbar, bool IstEntfernbar);
+
 /// <summary>Eine Zuordnung in der Liste: ein Turnier beim Benutzer oder ein Benutzer im Turnierteam (#847).</summary>
 public sealed class ZuordnungZeile(
-    int id, string bezeichnung, RollenOption rolle, IReadOnlyList<RollenOption> rollen, bool istAenderbar, bool istEntfernbar,
-    Action<ZuordnungZeile> rolleGewaehlt) : ObservableObject
+    int id, string bezeichnung, RollenOption rolle, ZeilenRechte rechte, Action<ZuordnungZeile> rolleGewaehlt)
+    : ObservableObject
 {
     private RollenOption _rolle = rolle;
 
@@ -39,11 +42,11 @@ public sealed class ZuordnungZeile(
 
     /// <summary>Bei deaktivierten Benutzern steht die Rolle fest, ebenso bei einer Turnierleitung, die man nicht vergeben
     /// darf (#659).</summary>
-    public bool IstAenderbar { get; } = istAenderbar;
+    public bool IstAenderbar { get; } = rechte.IstAenderbar;
 
-    public bool IstEntfernbar { get; } = istEntfernbar;
+    public bool IstEntfernbar { get; } = rechte.IstEntfernbar;
 
-    public IReadOnlyList<RollenOption> Rollen { get; } = rollen;
+    public IReadOnlyList<RollenOption> Rollen { get; } = rechte.Rollen;
 
     public RollenOption? Rolle
     {

@@ -82,8 +82,10 @@ public class RechtetabelleTests
     {
         var bisher = ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierhelfer, SOMMER);
 
-        ZugangsUmgebung.Mitglied((SOMMER, Benutzergruppe.Turnierhelfer), (WINTER, Benutzergruppe.Turnierleitung))
+        ZugangsUmgebung.Mitglied((SOMMER, Benutzergruppe.Turnierhelfer), (WINTER, Benutzergruppe.Zuschauer))
             .PasstZuSeitenVon(bisher).Should().BeTrue();
+        ZugangsUmgebung.Mitglied((SOMMER, Benutzergruppe.Turnierhelfer), (WINTER, Benutzergruppe.Turnierleitung))
+            .PasstZuSeitenVon(bisher).Should().BeFalse("dem Menü fehlten sonst Einzelspiel und Import/Export");
         (bisher with { Anzeigename = "Umbenannt" }).PasstZuSeitenVon(bisher).Should().BeTrue();
         ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, SOMMER).PasstZuSeitenVon(bisher).Should().BeFalse("die Gruppe ist eine andere");
         ZugangsUmgebung.Mitglied().PasstZuSeitenVon(bisher).Should().BeFalse("das Turnier ist weggefallen");

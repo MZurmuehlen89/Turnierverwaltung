@@ -119,8 +119,8 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         var rolle = RollenOption.Von(eintrag.Gruppe);
         bool vergibt = vergebbar.Contains(rolle);
         bool aenderbar = vergibt && eintrag.IstAenderbar;
-        return new ZuordnungZeile(eintrag.Id, eintrag.Bezeichnung, rolle, aenderbar ? vergebbar : RollenOption.Alle,
-            aenderbar, istEntfernbar: vergibt, zeile => _ = RolleSpeichernAsync(zeile));
+        var rechte = new ZeilenRechte(aenderbar ? vergebbar : RollenOption.Alle, aenderbar, IstEntfernbar: vergibt);
+        return new ZuordnungZeile(eintrag.Id, eintrag.Bezeichnung, rolle, rechte, zeile => _ = RolleSpeichernAsync(zeile));
     }
 
     private ZuordnungsKandidat Kandidat(int id, string bezeichnung, bool angehakt)
