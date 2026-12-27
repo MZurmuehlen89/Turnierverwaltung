@@ -289,6 +289,20 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Abmelden_DesAdministrators_BeendetAlleSeineAnmeldungen()
+    {
+        var link = _app.Services.GetRequiredService<AdministratorLink>();
+        using var erstes = new Geraet(_adresse);
+        using var zweites = new Geraet(_adresse);
+        await erstes.SendenAsync("/administrator", link.Ausstellen(_adresse).Fragment[1..]);
+        await zweites.SendenAsync("/administrator", link.Ausstellen(_adresse).Fragment[1..]);
+
+        await zweites.HolenAsync("/abmelden", ("Sec-Fetch-Site", "same-origin"));
+
+        (await erstes.HolenAsync("/")).Status.Should().Be(HttpStatusCode.Redirect);
+    }
+
+    [Fact]
     public async Task Administrator_EinesFrueherenServerlaufs_GiltNicht()
     {
         var frueher = new AnmeldePruefung(_app.Services).Administrator().AlsPrincipal();

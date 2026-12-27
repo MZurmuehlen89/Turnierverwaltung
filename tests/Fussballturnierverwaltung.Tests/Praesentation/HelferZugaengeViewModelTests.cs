@@ -1,3 +1,7 @@
+using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
+using Fussballturnierverwaltung.Infrastructure.Zugaenge;
+using Microsoft.AspNetCore.DataProtection;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -27,6 +31,43 @@ public sealed class HelferZugaengeViewModelTests : IDisposable
     }
 
     public void Dispose() => _umgebung.Dispose();
+
+    [Fact]
+    public async Task Code_DerErstNachDemVerbergenAnkommt_WirdNichtGezeigt()
+    {
+        var geheimnisse = new ZugangsGeheimnisse(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));
+        var zugang = new TurnierZugang { Bezeichnung = "Feld 1" };
+        geheimnisse.NeuVergeben(zugang, []);
+        var ablage = new WartendeAblage();
+        var service = new TurnierZugangService(ablage, geheimnisse, new TurnierZugangValidator(), new HostBenutzer(), TimeProvider.System);
+        var code = new ZugangCodeViewModel(service, new ServerAdresseAttrappe());
+
+        var zeigen = code.ZeigenAsync(1);
+        code.Verbergen();
+        ablage.Antwort.SetResult(zugang);
+        await zeigen;
+
+        code.IstSichtbar.Should().BeFalse();
+        (code.QrPng is null).Should().BeTrue();
+    }
+
+    /// <summary>Antwortet erst, wenn der Test es will.</summary>
+    private sealed class WartendeAblage : ITurnierZugangRepository
+    {
+        public TaskCompletionSource<TurnierZugang?> Antwort { get; } = new();
+
+        public Task<TurnierZugang?> FindenAsync(int id, CancellationToken ct = default) => Antwort.Task;
+
+        public Task<IReadOnlyList<TurnierZugang>> AlleAsync(int? turnierInstanzId = null, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task HinzufuegenAsync(TurnierZugang zugang, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<T?> AendernAsync<T>(int id, Func<TurnierZugang, T> aendern, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task LoeschenAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+    }
 
     private async Task<HelferZugaengeViewModel> SeiteAsync()
     {

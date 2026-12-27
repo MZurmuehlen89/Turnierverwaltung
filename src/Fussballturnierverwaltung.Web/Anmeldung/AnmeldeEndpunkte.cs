@@ -95,12 +95,13 @@ public static class AnmeldeEndpunkte
 
     // ── Abmelden ───────────────────────────────────
 
-    private static async Task<IResult> AbmeldenAsync(HttpContext http, IServiceProvider dienste)
+    private static async Task<IResult> AbmeldenAsync(HttpContext http, AnmeldePruefung pruefung, IServiceProvider dienste)
     {
         // Eine fremde Seite soll niemanden über einen Link abmelden können
         if (http.Request.Headers["Sec-Fetch-Site"].ToString() is not ("" or "same-origin" or "none"))
             return TypedResults.LocalRedirect("/");
         await GeraetFreigebenAsync(http, dienste);
+        if (Anmeldedaten.Aus(http.User) is { Art: BenutzerArt.Administrator }) pruefung.AdministratorAbmelden();
         await http.SignOutAsync();
         return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.ABGEMELDET));
     }

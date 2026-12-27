@@ -30,7 +30,11 @@ Earlier UIs (Console, WPF, Avalonia spike) are removed; archive and reasons: Iss
 **DI registration** lives in `FachdienstRegistrierung.cs` (Application, `AddFachdienste`), `PraesentationsRegistrierung.cs` (Praesentation, `AddPraesentation` = the ViewModels, #782), `DienstRegistrierung.cs` (WinUi: host ViewModels and UI services; started from `App.HostErstellen`, #512; see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`) and `InfrastrukturErweiterungen.cs` (Infrastructure; `AddRepositories` is the part without Npgsql). All services are `Scoped` except `EinstellungenService` (reads/writes a JSON file, holds no DbContext) and
 `Verbindungseinstellung` (#49: caches the connection string for the whole run; the start window switches it via
 `GespeicherteUebernehmen`), which are `Singleton` – both registered in `AddInfrastruktur`. Also `Singleton`, because they live as long as the program
-(#52): `IDatenbankEinrichtung`, `IWebServer`, `WebZugang` and WinUi's `BeendenRueckfrage`.
+(#52): `IDatenbankEinrichtung`, `IWebServer`, `WebZugang` and WinUi's `BeendenRueckfrage`; (#658): `TimeProvider`,
+`AdministratorLink`, `Fehlversuchssperre`, `IGeheimnisSchutz` and `NurLesenSperre`.
+
+**Anmeldung (#658):** every UI registers `IAktuellerBenutzer` – without it no DbContext; helpers get a read-only
+connection (`NurLesenSperre`). Details: `src/Fussballturnierverwaltung.Web/CLAUDE.md`.
 
 **Data folder**: settings (`einstellungen.json`) and logs (`logs\`) live under `%APPDATA%\Turnierverwaltung`. The environment variable `TURNIERVERWALTUNG_DATENPFAD` redirects that folder (meant for automated GUI tests, #518/#494). Always get these paths from `Datenpfade` (Application/Einstellungen), never build them from `SpecialFolder.ApplicationData` yourself.
 

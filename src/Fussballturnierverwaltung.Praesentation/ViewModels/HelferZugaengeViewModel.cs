@@ -27,6 +27,8 @@ public partial class HelferZugaengeViewModel
     private readonly ILogger<HelferZugaengeViewModel> _logger;
     private readonly AuswahlWechsel<HelferZugangZeile> _wechsel;
     private bool _turnierStumm;
+    // Schnelles Weiterblättern in der Turnierauswahl startet sonst zwei Abfragen auf demselben DbContext
+    private readonly DbContextReentrancySchutz _schutz = new();
     /// <summary>Das Turnier, zu dem das Formular gehört: Beim Turnierwechsel mit „Speichern“ ist schon das neue gewählt.</summary>
     private int _formularTurnierId;
 
@@ -114,7 +116,8 @@ public partial class HelferZugaengeViewModel
             OnPropertyChanged(nameof(HatKeinTurnier));
             TurnierZeigen(Turniere.FirstOrDefault(t => t.Id == _turnierAuswahl.TurnierInstanzId)
                 ?? Turniere.FirstOrDefault());
-            await ZugaengeLadenAsync(GewaehltesTurnier?.Id);
+            using (await _schutz.BetretenAsync())
+                await ZugaengeLadenAsync(GewaehltesTurnier?.Id);
         }
         finally
         {
@@ -149,11 +152,12 @@ public partial class HelferZugaengeViewModel
 
         using var vorgang = _logger.Vorgang("Helfer-Zugänge: Turnier wechseln");
         _turnierAuswahl.TurnierInstanzId = neu.Id;
-        await AusfuehrenAsync(async () =>
+        Fehlermeldung = null;
+        await _schutz.AusfuehrenAsync(async () =>
         {
             await ZugaengeLadenAsync(neu.Id);
             AuswahlSetzen(null);
-        });
+        }, ex => Fehlermeldung = ex.Message, () => GewaehltesTurnier?.Id == neu.Id);
     }
 
     private async Task ZugaengeLadenAsync(int? turnierId)

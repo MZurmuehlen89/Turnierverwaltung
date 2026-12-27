@@ -11,6 +11,9 @@ public partial class ZugangCodeViewModel(TurnierZugangService service, IServerAd
 {
     private const int PIXEL_JE_MODUL = 8;
 
+    /// <summary>Zählt jedes Verbergen: Kommt ein Code erst danach an, gehört er zu niemandem mehr.</summary>
+    private int _stand;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstSichtbar))]
     private string? _pin;
@@ -25,7 +28,10 @@ public partial class ZugangCodeViewModel(TurnierZugangService service, IServerAd
     public async Task ZeigenAsync(int zugangId)
     {
         Verbergen();
-        if (await service.CodeAbrufenAsync(zugangId) is not { } code)
+        int stand = _stand;
+        var gefunden = await service.CodeAbrufenAsync(zugangId);
+        if (stand != _stand) return;
+        if (gefunden is not { } code)
         {
             Hinweis = "Der Code ist auf diesem Rechner nicht lesbar. „Neuer Code“ erzeugt einen neuen.";
             return;
@@ -40,6 +46,7 @@ public partial class ZugangCodeViewModel(TurnierZugangService service, IServerAd
 
     public void Verbergen()
     {
+        _stand++;
         Pin = null;
         QrPng = null;
         Hinweis = null;

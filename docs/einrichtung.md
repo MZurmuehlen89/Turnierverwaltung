@@ -23,7 +23,7 @@ Bricht die Einrichtung ab, **Erneut versuchen** wählen. Sie macht dort weiter, 
 Unter **Wartung → Web-Zugang** den Schalter einschalten, dann **Im Browser öffnen**. Der Zugang gilt nur auf diesem PC.
 
 Die Oberfläche verlangt eine Anmeldung. **Im Browser öffnen** meldet als Administrator an; die Anmeldung endet, wenn der
-Browser geschlossen wird oder der Web-Zugang neu startet. Wer die Adresse selbst eintippt, sieht nur die Anmeldeseite.
+Browser geschlossen wird oder der Web-Zugang neu startet. **Abmelden** beendet sie in allen Tabs und Browsern. Wer die Adresse selbst eintippt, sieht nur die Anmeldeseite.
 Läuft der Web-Server ohne die App, gibt dieser Befehl auf demselben Rechner und mit denselben Einstellungen wie beim
 Server einen Link für die Anmeldung aus. Er gilt einmal und zwei Minuten:
 
