@@ -58,6 +58,15 @@ public class NavigationServiceTests
         public ICommand? LoeschenBefehl => null;
     }
 
+    private sealed class BefehlsSeite(Task arbeit) : ViewModelBase, IRibbonAware
+    {
+        public string RibbonTabTitel => "Import";
+        public ICommand? NeuBefehl { get; } = new AsyncRelayCommand(() => arbeit);
+        public ICommand? SpeichernBefehl => null;
+        public ICommand? AbbrechenBefehl => null;
+        public ICommand? LoeschenBefehl => null;
+    }
+
     private sealed class RueckfrageSeite(bool bleiben) : ViewModelBase, IVerlassenBestaetigen
     {
         public Task<bool> VerlassenBestaetigenAsync() => Task.FromResult(!bleiben);
@@ -205,5 +214,68 @@ public class NavigationServiceTests
 
         dialog.Rueckfragen.Should().Be(3);
         service.AktuellesViewModel.Should().BeOfType<ZielSeite>();
+    }
+
+    // ── Laufende Arbeit der offenen Seite (#850) ──────────────────────────────
+
+    // Ein Import oder Löschen läuft weiter, während ein Menüpunkt gewählt wird: Der DbContext gehört ihm bis zum Ende.
+    [Fact]
+    public async Task LaufenderBefehl_DerSeitenwechselWartetDarauf_AuchWennErScheitert()
+    {
+        var ende = new TaskCompletionSource();
+        var seite = new BefehlsSeite(ende.Task);
+        var (service, _) = await MitOffenerSeiteAsync(seite);
+        var import = ((IAsyncRelayCommand)seite.NeuBefehl!).ExecuteAsync(null);
+
+        var wechsel = service.NavigiereZuAsync<ZielSeite>();
+
+        service.AktuellesViewModel.Should().BeSameAs(seite, "der Befehl läuft noch");
+        ende.SetException(new InvalidOperationException("Import scheitert"));
+        await wechsel;
+        service.AktuellesViewModel.Should().BeOfType<ZielSeite>();
+        await import.Invoking(i => i).Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task SchutzDerSeite_LeerlaufWartetAuchAufEingereihteVorgaenge()
+    {
+        var schutz = new DbContextReentrancySchutz();
+        var erster = new TaskCompletionSource();
+        var zweiter = new TaskCompletionSource();
+        var dritter = new TaskCompletionSource();
+        var laden = schutz.AusfuehrenAsync(async () =>
+        {
+            await erster.Task;
+            _ = schutz.AusfuehrenAsync(() => dritter.Task);
+        });
+        _ = schutz.AusfuehrenAsync(() => zweiter.Task);
+        var leerlauf = schutz.LeerlaufAbwartenAsync();
+
+        erster.SetResult();
+        await laden;
+        leerlauf.IsCompleted.Should().BeFalse("der zweite Vorgang war schon eingereiht");
+        zweiter.SetResult();
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        leerlauf.IsCompleted.Should().BeFalse("der dritte kam während des Wartens dazu");
+        dritter.SetResult();
+
+        await leerlauf;
+    }
+
+    [Theory]
+    [InlineData(typeof(TurnierlisteViewModel))]
+    [InlineData(typeof(TurnierdurchfuehrungViewModel))]
+    public async Task ReiterSeiten_WartenAufDenGemeinsamenSchutz(Type typ)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = (ViewModelBase)umgebung.Erzeugen(typ);
+        var koordinator = seite is TurnierlisteViewModel t ? t.TabKoordinator : ((TurnierdurchfuehrungViewModel)seite).TabKoordinator;
+        var laden = await koordinator.DbContextSchutz.BetretenAsync();
+
+        var arbeit = seite.LaufendeArbeitAbwartenAsync();
+
+        arbeit.IsCompleted.Should().BeFalse();
+        laden.Dispose();
+        await arbeit;
     }
 }

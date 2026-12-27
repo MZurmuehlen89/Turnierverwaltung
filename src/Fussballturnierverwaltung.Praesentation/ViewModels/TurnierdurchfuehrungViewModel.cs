@@ -163,6 +163,8 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         return false;
     }
 
+    public override Task LaufendeArbeitAbwartenAsync() => TabKoordinator.DbContextSchutz.LeerlaufAbwartenAsync();
+
     public override async Task AktivierenAsync()
     {
         try { await ErstmalsLadenAsync(); }

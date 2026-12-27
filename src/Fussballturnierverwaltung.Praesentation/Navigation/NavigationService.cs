@@ -49,6 +49,9 @@ public class NavigationService : INavigationService, IAsyncDisposable
         {
             // Die Freigabe kam, während diese Navigation auf die Sperre wartete
             if (_freigegeben) return;
+            // Reiter- und Turnierwechsel laden, ohne dass die Navigation davon weiß: Die Freigabe des DbContext mitten
+            // in einer Abfrage scheitert, und der Menübefehl mit ihr (#850)
+            if (AktuellesViewModel is { } offeneSeite) await offeneSeite.LaufendeArbeitAbwartenAsync();
             _aktiverScope?.Dispose();
             _aktiverScope = _scopeFactory.CreateScope();
             var vm = _aktiverScope.ServiceProvider.GetRequiredService<TViewModel>();
@@ -77,6 +80,8 @@ public class NavigationService : INavigationService, IAsyncDisposable
         await _navigationLock.WaitAsync();
         try
         {
+            // Endet auch bei offenem Dialog: Der gilt mit dem Ende der Sitzung als abgebrochen
+            if (AktuellesViewModel is { } offeneSeite) await offeneSeite.LaufendeArbeitAbwartenAsync();
             if (_aktiverScope is IAsyncDisposable asynchron) await asynchron.DisposeAsync();
             else _aktiverScope?.Dispose();
             _aktiverScope = null;

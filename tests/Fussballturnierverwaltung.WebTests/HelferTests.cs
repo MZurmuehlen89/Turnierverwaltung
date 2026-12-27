@@ -49,8 +49,6 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await turniere.AuswaehlenAsync(turnier);
         await Expect(seite.GetByTestId("Turniere.Reiter.Turnierkopf")).ToBeVisibleAsync();
         await Expect(seite.GetByTestId("Turniere.Reiter.Turnierteam")).ToHaveCountAsync(0);
-        // Erst weiter, wenn alles geladen ist: Ein Seitenwechsel mitten in einer Abfrage scheitert noch
-        await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
 
         var spielplan = new SpielplanSeite(seite);
         await new AuslosungSeite(seite).OeffnenAsync();
@@ -61,6 +59,13 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(new TurnierbaumSeite(seite).Karten.First).ToBeVisibleAsync();
         await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Statistik").ClickAsync();
         await KeineSchreibaktionenAsync(seite);
+        await Expect(seite.GetByTestId("Hauptfenster.Fehler")).ToHaveCountAsync(0);
+
+        // Weiter im Menü, während der Reiter noch lädt (#850)
+        await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Auslosung").ClickAsync();
+        await seite.GetByTestId("Turnierdurchfuehrung.Reiter.Statistik").ClickAsync();
+        await turniere.Menueeintrag.ClickAsync();
+        await Expect(seite.GetByTestId("Turniere.Reiter.Turnierkopf")).ToBeVisibleAsync();
         await Expect(seite.GetByTestId("Hauptfenster.Fehler")).ToHaveCountAsync(0);
     }
 

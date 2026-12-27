@@ -39,6 +39,24 @@ public class NavigationServiceFreigabeTests
         seite.Aktivierungen.Should().Be(1);
     }
 
+    // #850: nach dem Öffnen gestartete Ladevorgänge, z. B. ein Reiterwechsel kurz vor dem Schließen des Tabs
+    [Fact]
+    public async Task Freigabe_WartetAufDieLaufendeArbeitDerOffenenSeite()
+    {
+        var navigation = Erstellen();
+        await navigation.NavigiereZuAsync<SondenSeite>();
+        var seite = (SondenSeite)navigation.AktuellesViewModel!;
+        var arbeit = new TaskCompletionSource();
+        seite.Arbeit = arbeit.Task;
+
+        var freigabe = navigation.DisposeAsync().AsTask();
+
+        seite.Sonde.Freigegeben.Should().BeFalse("ihr Scope wird noch gebraucht");
+        arbeit.SetResult();
+        await freigabe;
+        seite.Sonde.Freigegeben.Should().BeTrue();
+    }
+
     [Fact]
     public async Task NachDerFreigabe_NavigiertNichtMehr()
     {
