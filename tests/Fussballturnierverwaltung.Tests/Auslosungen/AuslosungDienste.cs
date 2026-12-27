@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Tests.Zufall;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Auslosungen;
@@ -30,6 +31,6 @@ internal static class AuslosungDienste
             repository, runden, pruefung, ranglisten ?? new FakeRanglisteRepository());
         return new AuslosungService(
             repository, runden, vorbereitung, kaskade ?? new FakePlatzhalterKaskadeService(),
-            zufallsquelle ?? TestZufall.Folge(), NullLogger<AuslosungService>.Instance);
+            zufallsquelle ?? TestZufall.Folge(), TestRechte.Host(), NullLogger<AuslosungService>.Instance);
     }
 }

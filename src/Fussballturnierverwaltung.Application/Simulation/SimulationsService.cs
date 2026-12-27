@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Simulation;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Simulation;
 
-#pragma warning disable S107 // acht Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), die Tabellenquelle liefert den Bedarf (#176), die K.-o.-Prüfung bricht vor dem ersten Spiel ab (#708)
+#pragma warning disable S107 // neun Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), ebenso die Rechte (#659), die Tabellenquelle liefert den Bedarf (#176), die K.-o.-Prüfung bricht vor dem ersten Spiel ab (#708)
 public class SimulationsService(
     ISpielRepository spielRepository,
     ITurnierInstanzRepository instanzRepository,
@@ -22,6 +23,7 @@ public class SimulationsService(
     TabellenbedarfQuelle tabellenbedarfQuelle,
     KoRegelwerkPruefung koRegelwerkPruefung,
     Zufallsquelle zufallsquelle,
+    Rechtepruefung rechte,
     ILogger<SimulationsService> logger)
 #pragma warning restore S107
 {
@@ -51,6 +53,7 @@ public class SimulationsService(
         SimulationsModus modus,
         Random? rng = null)
     {
+        rechte.Verlangen(Berechtigung.SimulationAusfuehren);
         rng ??= zufallsquelle.Erzeugen();
         bool ausfuehrlich = modus == SimulationsModus.AusfuehrlicheSimulation;
         var schritt = SimulationsEngine.SimulierenBisWiederholung(heim, auswaerts, verfahren, ausfuehrlich, rng);
@@ -82,6 +85,7 @@ public class SimulationsService(
         IReadOnlyList<EntscheidungsVerfahren> verfahren, Random rng, bool auswaertstorRegelAktiv = false)
 #pragma warning restore S107
     {
+        rechte.Verlangen(Berechtigung.SimulationAusfuehren);
         var ergebnis = SimulationsEngine.Simulieren(heim, auswaerts, [], ausfuehrlich: true, rng,
             hinspielstand: Hinspielstand.AusHinspiel(hinspiel.HeimToreRegulaer, hinspiel.AuswaertsToreRegulaer, auswaertstorRegelAktiv));
         logger.LogDebug("Rückspiel: {Heim} {H}:{G} {Gast}",
@@ -114,6 +118,7 @@ public class SimulationsService(
         CancellationToken ct = default,
         bool ueberschreiben = false)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Spiel, spielId, ct);
         var ergebnis = await SimulierenUndSpeichernAsync(spielId, rng ?? zufallsquelle.Erzeugen(), [], ct, ueberschreiben);
 
         // Issue #90: Vorwärts-Auflösung der Folgerunden-Platzhalter — hier für das eine Spiel, bei
@@ -343,6 +348,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Spiel, spielIds, ct);
         // Issue #346: Hinspiele vor Rückspielen — ein K.-o.-Rückspiel braucht das Hinspiel-Ergebnis.
         var offene = new List<Spiel>();
         foreach (var spielId in spielIds)
@@ -373,6 +379,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         var offene = spiele
             .Where(s => s.Spieltag == spieltag && s.Status != SpielStatus.Abgeschlossen)
@@ -398,6 +405,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         var offene = spiele
             .Where(s => s.Status != SpielStatus.Abgeschlossen
@@ -424,6 +432,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         var offene = spiele
             .Where(s => s.Spieltag == spieltag
@@ -456,6 +465,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         var offene = spiele
             .Where(s => s.IstRueckspiel == istRueckrunde && s.Status != SpielStatus.Abgeschlossen)
@@ -496,6 +506,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         // Issue #346: Hinspiele vor Rückspielen — ein K.-o.-Rückspiel braucht das Hinspiel-Ergebnis.
         var offene = spiele.Where(s => s.Status != SpielStatus.Abgeschlossen)
@@ -522,6 +533,7 @@ public class SimulationsService(
         int? seed = null,
         CancellationToken ct = default)
     {
+        rechte.Verlangen(Berechtigung.SimulationAusfuehren, turnierInstanzId);
         // #708: vor Seed, Lauf und erstem Spiel – ein Abbruch mitten im Turnier ließe halbe Ergebnisse zurück.
         await KoRundenMitOffenenSpielenPruefenAsync(turnierInstanzId, ct);
 
@@ -610,7 +622,7 @@ public class SimulationsService(
             ImWiederholungsspiel = e.ImWiederholungsspiel
         }).ToList();
 
-        await ergebnisService.ErgebnisErfassenAsync(
+        await ergebnisService.ErgebnisSetzenAsync(
             spiel.Id, eingabe, ct, platzhalterAufloesen: false, ereignisse: dbEreignisse);
     }
 }

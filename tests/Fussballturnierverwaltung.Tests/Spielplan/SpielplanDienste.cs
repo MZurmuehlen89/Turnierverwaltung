@@ -2,9 +2,11 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Zufall;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Spielplan;
@@ -34,13 +36,13 @@ internal sealed class SpielplanDienste
             rundeRepo, spielRepo, mannschaftRepo,
             generatoren, Aufloesung,
             NullLogger<SpielplanService>.Instance);
-        Schweizer = new SchweizerRundenfolge(auslosungRepo, tabellen, Spielplan);
+        Schweizer = new SchweizerRundenfolge(auslosungRepo, tabellen, Spielplan, TestRechte.Host());
         Finale = new FinaleAutomatik(
             rundeRepo, uebergangsregelRepo, auslosungRepo, spielRepo, Aufloesung, Spielplan,
-            NullLogger<FinaleAutomatik>.Instance);
+            new HostBenutzer(), NullLogger<FinaleAutomatik>.Instance);
         Kaskade = new PlatzhalterKaskadeService(
             rundeRepo, spielRepo, auslosungRepo, zwischenspeicher, Aufloesung, Spielplan, Finale,
-            NullLogger<PlatzhalterKaskadeService>.Instance);
+            TestRechte.Host(), NullLogger<PlatzhalterKaskadeService>.Instance);
         Qualifikanten = new QualifikantenAufloesung(Aufloesung, zwischenspeicher, rundeRepo, mannschaftRepo);
     }
 

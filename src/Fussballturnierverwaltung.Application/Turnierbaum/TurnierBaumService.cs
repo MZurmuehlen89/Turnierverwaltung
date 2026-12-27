@@ -26,7 +26,7 @@ public class TurnierBaumService(
     /// Bringt den Turnierbaum auf den Stand der K.-o.-Runden eines Turniers: Runden mit Spielen bekommen einen
     /// Knoten je Paarung, Runden ohne Spiele Platzhalter-Knoten.
     /// </summary>
-    public async Task<TurnierBaum> GenerierenAsync(int turnierInstanzId, CancellationToken ct = default)
+    internal async Task<TurnierBaum> GenerierenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         var uhr = Stopwatch.StartNew();
         var plan = await PlanErmittelnAsync(turnierInstanzId, ct);
@@ -58,11 +58,11 @@ public class TurnierBaumService(
     /// <summary>Zieht den Turnierbaum nach einer Spielplanänderung nach — der Nutzer soll den Baum nie von Hand
     /// neu erzeugen müssen, auch den ersten nicht (#320-Folgefund). Fehler werden bewusst geschluckt: der Baum ist
     /// Beiwerk der eigentlichen Aktion, und für Turniere ganz ohne K.-o.-Runden wirft
-    /// <see cref="GenerierenAsync"/>. Wer nur lesen darf, sieht den gespeicherten Baum: Schon das Öffnen des Spielplans
-    /// kommt hier vorbei (#658).</summary>
+    /// <see cref="GenerierenAsync"/>. Wer in diesem Turnier nichts eintragen darf, sieht den gespeicherten Baum:
+    /// Schon das Öffnen des Spielplans kommt hier vorbei (#658, #659).</summary>
     public async Task NachSpielplanAenderungAktualisierenAsync(int turnierInstanzId)
     {
-        if (benutzer.Aktuell.NurLesen) return;
+        if (!benutzer.Aktuell.Darf(Berechtigung.ErgebnisseEintragen, turnierInstanzId)) return;
         try { await GenerierenAsync(turnierInstanzId); }
         catch { /* TurnierBaum-Rebuild ist optional — nie Fehler an den Benutzer weitergeben */ }
     }
@@ -121,7 +121,7 @@ public class TurnierBaumService(
     }
 
     /// <summary>Löscht den Turnierbaum einer Turnierinstanz (inkl. aller Knoten).</summary>
-    public async Task LoeschenAsync(int turnierInstanzId, CancellationToken ct = default)
+    internal async Task LoeschenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         var baum = await baumRepository.FindenNachInstanzAsync(turnierInstanzId, ct);
         if (baum is not null)

@@ -11,6 +11,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Tests.Simulation;
 using Fussballturnierverwaltung.Tests.Zufall;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fussballturnierverwaltung.Tests.Spielplan;
@@ -101,7 +102,7 @@ public class KoOhneEntscheidungsverfahrenTests
         var dienste = new SpielplanDienste(ctx);
         var service = new SpielErgebnisService(
             new Infrastructure.Repositories.SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung,
-            dienste.Kaskade, Microsoft.Extensions.Logging.Abstractions.NullLogger<SpielErgebnisService>.Instance);
+            dienste.Kaskade, TestRechte.Host(), Microsoft.Extensions.Logging.Abstractions.NullLogger<SpielErgebnisService>.Instance);
 
         var akt = () => service.ErgebnisErfassenAsync(1, new ErgebnisErfassenEingabe(1, 1, EntscheidungArt.RegulaereSpielzeit));
 

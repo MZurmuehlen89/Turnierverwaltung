@@ -11,6 +11,7 @@ using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Simulation;
 using Fussballturnierverwaltung.Tests.Spielplan;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -68,7 +69,7 @@ public class VorgaengeAtomarTests
         {
             var dienste = new SpielplanDienste(c);
             return new SpielErgebnisService(new SpielRepository(c), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
-                    NullLogger<SpielErgebnisService>.Instance)
+                    TestRechte.Host(), NullLogger<SpielErgebnisService>.Instance)
                 .ErgebnisErfassenAsync(1, new ErgebnisErfassenEingabe(4, 0, EntscheidungArt.RegulaereSpielzeit), Ct);
         },
         async (c, gelungen) =>

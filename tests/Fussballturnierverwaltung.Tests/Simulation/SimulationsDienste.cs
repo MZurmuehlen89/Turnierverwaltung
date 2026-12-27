@@ -7,6 +7,7 @@ using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Spielplan;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -27,7 +28,7 @@ internal static class SimulationsDienste
         var dienste = new SpielplanDienste(ctx);
         return new SpielErgebnisService(
             new SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
-            NullLogger<SpielErgebnisService>.Instance);
+            TestRechte.Host(), NullLogger<SpielErgebnisService>.Instance);
     }
 
     public static SimulationsService Service(TurnierverwaltungDbContext ctx, Zufallsquelle zufallsquelle)
@@ -40,6 +41,6 @@ internal static class SimulationsDienste
             new TabellenbedarfQuelle(new TurnierRundeRepository(ctx), new UebergangsregelRepository(ctx), new RegelwerkRepository(ctx),
                 new TabellenService(new TurnierRundeRepository(ctx), spielRepo, new RegelwerkRepository(ctx), new RanglisteRepository(ctx), new AuslosungRepository(ctx), new UebergangsregelRepository(ctx))),
             new KoRegelwerkPruefung(new RegelwerkRepository(ctx), new TurnierRundeRepository(ctx)),
-            zufallsquelle, NullLogger<SimulationsService>.Instance);
+            zufallsquelle, TestRechte.Host(), NullLogger<SimulationsService>.Instance);
     }
 }

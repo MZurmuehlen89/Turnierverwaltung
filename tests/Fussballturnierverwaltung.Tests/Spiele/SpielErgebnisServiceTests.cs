@@ -13,6 +13,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Spielplan;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -32,7 +33,7 @@ public class SpielErgebnisServiceTests
         var dienste = new SpielplanDienste(ctx);
         return new SpielErgebnisService(
             new SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
-            NullLogger<SpielErgebnisService>.Instance);
+            TestRechte.Host(), NullLogger<SpielErgebnisService>.Instance);
     }
 
     private static void GrundSetupAnlegen(TurnierverwaltungDbContext ctx, bool auswaertstorRegel)

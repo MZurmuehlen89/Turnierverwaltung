@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -13,6 +14,7 @@ public class SpielErgebnisService(
     SpielErgebnisValidator validator,
     PlatzhalterAufloesung aufloesung,
     IPlatzhalterKaskadeService kaskade,
+    Rechtepruefung rechte,
     ILogger<SpielErgebnisService> logger)
 {
     public Task<IReadOnlyList<Spiel>> AlleNachRundeAsync(int turnierRundeId, CancellationToken ct = default)
@@ -31,10 +33,18 @@ public class SpielErgebnisService(
     public Task<Spiel?> FindenNachIdMitEreignissenAsync(int spielId, CancellationToken ct = default)
         => spielRepository.FindenNachIdMitEreignissenAsync(spielId, ct);
 
+    public async Task ErgebnisErfassenAsync(int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default)
+    {
+        await rechte.VerlangenAsync(Berechtigung.ErgebnisseEintragen, Turnierteil.Spiel, spielId, ct);
+        await ErgebnisSetzenAsync(spielId, eingabe, ct);
+    }
+
+    /// <summary>Wie <see cref="ErgebnisErfassenAsync"/>, ohne Prüfung der Rechte: Die Simulation hat ihr eigenes Recht einmal
+    /// für alle Spiele geprüft.</summary>
     /// <param name="platzhalterAufloesen">Issue #386: <c>false</c> nur für Massensimulationen, die die Vorwärts-Auflösung
     /// (<see cref="PlatzhalterAutomatischAufloesenAsync"/>) einmal je Block statt je Spiel selbst anstoßen.</param>
     /// <param name="ereignisse">Die Ereignisse des simulierten Spiels, im selben Speichervorgang wie das Ergebnis (#740).</param>
-    public async Task ErgebnisErfassenAsync(
+    internal async Task ErgebnisSetzenAsync(
         int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default, bool platzhalterAufloesen = true,
         IReadOnlyCollection<SpielEreignis>? ereignisse = null)
     {
@@ -156,7 +166,7 @@ public class SpielErgebnisService(
     /// genutzt, da simulierte Ergebnisse den Spielrepository-Zugriff direkt nutzen und nicht über
     /// <see cref="ErgebnisErfassenAsync"/> laufen.
     /// </summary>
-    public async Task PlatzhalterAutomatischAufloesenAsync(int spielId, CancellationToken ct = default)
+    internal async Task PlatzhalterAutomatischAufloesenAsync(int spielId, CancellationToken ct = default)
     {
         var spiel = await spielRepository.FindenNachIdMitErgebnisAsync(spielId, ct);
         if (spiel is null) return;
@@ -166,6 +176,7 @@ public class SpielErgebnisService(
 
     public async Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.ErgebnisseLoeschen, Turnierteil.Spiel, spielId, ct);
         var ids = await MitAbhaengigenRueckspielenAsync([spielId], ct);
         await spielRepository.ErgebnisseLoeschenAsync(ids, ct);
         logger.LogInformation("Ergebnis für Spiel {Id} gelöscht.", spielId);
@@ -174,6 +185,7 @@ public class SpielErgebnisService(
 
     public async Task<int> MehrereErgebnisseLoeschenAsync(IReadOnlyList<int> spielIds, CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.ErgebnisseLoeschen, Turnierteil.Spiel, spielIds, ct);
         var ids = await MitAbhaengigenRueckspielenAsync(spielIds, ct);
         await spielRepository.ErgebnisseLoeschenAsync(ids, ct);
         logger.LogInformation("{Anzahl} Ergebnis(se) gelöscht.", ids.Count);

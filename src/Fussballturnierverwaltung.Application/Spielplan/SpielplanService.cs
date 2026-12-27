@@ -25,7 +25,7 @@ public class SpielplanService(
     /// Generiert den Spielplan für eine Runde. Die Mannschafts-IDs bestimmen Reihenfolge und Paarungen
     /// (typischerweise aus dem Auslosungsergebnis).
     /// </summary>
-    public async Task<SpielplanErgebnis> GenerierenAsync(
+    internal async Task<SpielplanErgebnis> GenerierenAsync(
         int turnierRundeId,
         IReadOnlyList<int> mannschaftIds,
         CancellationToken ct = default) =>
@@ -53,7 +53,7 @@ public class SpielplanService(
     /// "Neu generieren"-Befehl im Spielplan und beim Abschließen einer Auslosung (Issue #19) — sowie von der
     /// Kaskade selbst, wenn sie eine Folgerunde neu generiert.
     /// </summary>
-    public async Task GenerierenAusAuslosungAsync(
+    internal async Task GenerierenAusAuslosungAsync(
         int turnierRundeId, IReadOnlyList<AuslosungsErgebnis> ergebnisse, CancellationToken ct = default)
     {
         var runde = await RundeLadenAsync(turnierRundeId, ct);
@@ -178,7 +178,7 @@ public class SpielplanService(
     /// würde die <see cref="FinaleAutomatik"/> hier die volle Kaskade auslösen, riefe sie sich reentrant selbst
     /// auf, bevor sie ihr Spiel generiert hat — mit doppelt generiertem Spiel als Folge. Ein Aufruf ohne
     /// existierenden Spielplan ändert nichts.</summary>
-    public async Task<TurnierRunde> RundenSpielplanOhneKaskadeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
+    internal async Task<TurnierRunde> RundenSpielplanOhneKaskadeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
     {
         var runde = await RundeLadenAsync(turnierRundeId, ct);
         await spielRepository.AlleNachRundeLoeschenAsync(turnierRundeId, ct);

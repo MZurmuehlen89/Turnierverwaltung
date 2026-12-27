@@ -51,7 +51,7 @@ public class PlatzhalterAufloesung(
     /// Löst die Platzhalter einer Runde auf: sucht in Vorrunden-Tabellen und K.o.-Ergebnissen nach den realen
     /// Teams und aktualisiert die Spiele. Gibt die Anzahl aufgelöster Spiele zurück.
     /// </summary>
-    public Task<int> RundeAufloesenAsync(int turnierRundeId, CancellationToken ct = default)
+    internal Task<int> RundeAufloesenAsync(int turnierRundeId, CancellationToken ct = default)
         => zwischenspeicher.DurchlaufAsync(() => RundeImDurchlaufAufloesenAsync(turnierRundeId, ct));
 
     private async Task<int> RundeImDurchlaufAufloesenAsync(int turnierRundeId, CancellationToken ct)
@@ -93,7 +93,7 @@ public class PlatzhalterAufloesung(
 
     /// <summary>Nach dem Generieren der Runde: Quellspiele aller Runden verknüpfen, dann die Platzhalter der
     /// Runde auflösen.</summary>
-    public async Task NachGenerierungAufloesenAsync(TurnierRunde runde, CancellationToken ct = default)
+    internal async Task NachGenerierungAufloesenAsync(TurnierRunde runde, CancellationToken ct = default)
     {
         // Issue #241: K.o.-Quellverknüpfungen (Sieger/Verlierer eines konkreten Vorrundenspiels) direkt
         // nach jeder Generierung nachziehen — idempotent, unabhängig davon, in welcher Reihenfolge Runden
@@ -111,7 +111,7 @@ public class PlatzhalterAufloesung(
     /// <summary>Löst die Platzhalter aller Runden der Turnierinstanz auf (Issue #90, Vorwärts-Gegenstück
     /// zur Rückwärts-Kaskade aus #88). Idempotent und günstig: eine Runde ohne offene Spiele kostet nur das
     /// Laden ihrer Spiele. Gibt die Gesamtanzahl neu aufgelöster Spiele zurück.</summary>
-    public Task<int> AlleRundenAufloesenAsync(int turnierInstanzId, CancellationToken ct = default)
+    internal Task<int> AlleRundenAufloesenAsync(int turnierInstanzId, CancellationToken ct = default)
         => zwischenspeicher.DurchlaufAsync(() => AlleRundenImDurchlaufAufloesenAsync(turnierInstanzId, ct));
 
     private async Task<int> AlleRundenImDurchlaufAufloesenAsync(int turnierInstanzId, CancellationToken ct)

@@ -25,7 +25,7 @@ public class AuslosungsVorbereitung(
             throw new InvalidOperationException($"Eine abgebrochene Auslosung kann nicht {tat} werden.");
     }
 
-    public async Task<LosVorbereitung> VorbereitenAsync(Auslosung auslosung, CancellationToken ct)
+    internal async Task<LosVorbereitung> VorbereitenAsync(Auslosung auslosung, CancellationToken ct)
     {
         NurOffen(auslosung, "durchgeführt");
 
@@ -111,7 +111,7 @@ public class AuslosungsVorbereitung(
     /// <summary>Gastgeber und Titelverteidiger mit fester Gruppe (#487) gehören in jede Gruppenauslosung: das Programm
     /// legt die fehlenden selbst in Topf 1, statt sich darauf zu verlassen, dass jemand sie von Hand hineinlegt. Sind
     /// die Töpfe schon voll, nennt es die übrigen in <c>OhnePlatz</c>. Speichert nicht — das übernimmt der Aufrufer.</summary>
-    public async Task<(IReadOnlyDictionary<int, int> Koepfe, bool Geaendert, IReadOnlyList<string> OhnePlatz)>
+    internal async Task<(IReadOnlyDictionary<int, int> Koepfe, bool Geaendert, IReadOnlyList<string> OhnePlatz)>
         GruppenkoepfeEinlegenAsync(Auslosung auslosung, CancellationToken ct)
     {
         if (auslosung.TurnierRunde is not { Rundenart: Rundenart.Gruppenphase } runde ||

@@ -17,7 +17,7 @@ public class KoQuellverknuepfung(
 {
     /// <summary>Verknüpft alle K.o.-artigen Runden (K.o.-Runde/Finale/Spiel um Platz 3) einer Turnierinstanz.
     /// Idempotent und günstig: bereits verknüpfte Seiten werden übersprungen.</summary>
-    public async Task AlleRundenVerknuepfenAsync(int turnierInstanzId, CancellationToken ct = default)
+    internal async Task AlleRundenVerknuepfenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         var alleRunden = await rundeRepository.AlleNachInstanzAsync(turnierInstanzId, ct);
         var koRunden = alleRunden

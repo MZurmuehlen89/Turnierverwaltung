@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -20,6 +21,7 @@ public class PlatzhalterKaskadeService(
     PlatzhalterAufloesung aufloesung,
     SpielplanService spielplanService,
     FinaleAutomatik finaleAutomatik,
+    Rechtepruefung rechte,
     ILogger<PlatzhalterKaskadeService> logger) : IPlatzhalterKaskadeService
 #pragma warning restore S107
 {
@@ -204,7 +206,7 @@ public class PlatzhalterKaskadeService(
     /// die neu ermittelten Teams setzen oder — falls noch nicht vollständig auflösbar — auf Platzhalter
     /// zurücksetzen), ohne andere, nicht betroffene Spiele derselben Runde anzufassen. Nur echt leere
     /// Runden werden komplett neu aus ihrer Auslosung generiert.</summary>
-    public async Task AusfuehrenAsync(KaskadenPlan plan, CancellationToken ct = default)
+    internal async Task AusfuehrenAsync(KaskadenPlan plan, CancellationToken ct = default)
     {
         // Spielkorrekturen gebündelt und vor den Neu-Generierungen (#411/#414, vorher zwei Datenbankzugriffe je
         // Spiel): ihre Soll-Werte stehen im Plan fest, und eine neu generierte Runde liest beim Auflösen ihrer
@@ -259,6 +261,7 @@ public class PlatzhalterKaskadeService(
     /// günstig, wenn nichts betroffen ist.</summary>
     public async Task KaskadeAusloesenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
+        rechte.Verlangen(Berechtigung.ErgebnisseEintragen, turnierInstanzId);
         using var vorgang = logger.Vorgang($"Kaskade (Instanz {turnierInstanzId})");
 
         await finaleAutomatik.AbgleichenAsync(turnierInstanzId, ct);
@@ -269,8 +272,11 @@ public class PlatzhalterKaskadeService(
         await finaleAutomatik.AbgleichenAsync(turnierInstanzId, ct);
     }
 
-    public Task RundenSpielplanOhneKaskadeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
-        => spielplanService.RundenSpielplanOhneKaskadeLoeschenAsync(turnierRundeId, ct);
+    public async Task RundenSpielplanOhneKaskadeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
+    {
+        await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
+        await spielplanService.RundenSpielplanOhneKaskadeLoeschenAsync(turnierRundeId, ct);
+    }
 
     /// <summary>Issue #411: Spielplan einer Runde in einem Zug ersetzen — alten Spielplan kaskadenlos löschen, aus
     /// den Auslosungsergebnissen neu generieren, dann einmal die Kaskade für die Folgerunden. Vorher lief die
@@ -281,6 +287,7 @@ public class PlatzhalterKaskadeService(
     public async Task RundenSpielplanAusAuslosungErsetzenAsync(
         int turnierRundeId, IReadOnlyList<AuslosungsErgebnis> ergebnisse, CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
         using var vorgang = logger.Vorgang($"Spielplan aus Auslosung ersetzen (Runde {turnierRundeId})");
 
         var runde = await spielplanService.RundenSpielplanOhneKaskadeLoeschenAsync(turnierRundeId, ct);

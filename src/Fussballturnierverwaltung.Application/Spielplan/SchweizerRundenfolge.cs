@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Tabelle;
+using Fussballturnierverwaltung.Application.Zugaenge;
 
 namespace Fussballturnierverwaltung.Application.Spielplan;
 
@@ -10,10 +11,12 @@ namespace Fussballturnierverwaltung.Application.Spielplan;
 public class SchweizerRundenfolge(
     IAuslosungRepository auslosungRepository,
     TabellenService tabellenService,
-    SpielplanService spielplanService)
+    SpielplanService spielplanService,
+    Rechtepruefung rechte)
 {
     public async Task<SpielplanErgebnis> NaechsteRundeGenerierenAsync(int turnierRundeId, CancellationToken ct = default)
     {
+        await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
         var runde = await spielplanService.RundeLadenAsync(turnierRundeId, ct);
 
         // Die Auslosung ist Voraussetzung: aus ihr kennt die Tabelle auch ein Team, das an Spieltag 1 ein Freilos
