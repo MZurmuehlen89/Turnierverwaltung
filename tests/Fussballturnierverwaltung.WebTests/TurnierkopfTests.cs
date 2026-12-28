@@ -163,25 +163,29 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
     }
 
     /// <summary>K6: Schnelles Durchsteppen lädt Turnier um Turnier; die Ladevorgänge dürfen sich nicht auf demselben
-    /// DbContext überholen („A second operation was started …“ stünde als Fehlermeldung in der Leiste).</summary>
+    /// DbContext überholen („A second operation was started …“ stünde als Fehlermeldung in der Leiste). Wie viele der
+    /// Pfeiltasten ankommen, hängt von der Antwortzeit ab; „Ende“ gibt deshalb das Ziel fest vor.</summary>
     [Fact]
     public async Task Pfeiltasten_DurchDieVorlagen_ZeigenAmEndeDasGewaehlteTurnierOhneFehler()
     {
         var seite = _sitzung.Seite;
-        await seite.GetByTestId("Turniere.AnsichtVorlagen").ClickAsync();
-        var namen = _seite.ListeNamen;
-        await _seite.Liste.GetByRole(AriaRole.Option).First.ClickAsync();
-        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await namen.First.InnerTextAsync());
+        var ansicht = seite.GetByTestId("Turniere.AnsichtVorlagen");
+        await ansicht.ClickAsync();
+        // Erst dann steht die Vorlagenliste da: vorher läse InnerText unten noch die Turniere anderer Tests
+        await Expect(ansicht).ToHaveAttributeAsync("aria-checked", "true");
+        var zeilen = _seite.Liste.GetByRole(AriaRole.Option);
+        await zeilen.First.ClickAsync();
+        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.First.InnerTextAsync());
 
         for (var i = 0; i < 12; i++) await _seite.Liste.PressAsync("ArrowDown");
+        await _seite.Liste.PressAsync("End");
 
-        var gewaehlt = _seite.Liste.Locator("[role='option'][aria-selected='true']");
-        await Expect(gewaehlt).ToHaveCountAsync(1);
-        await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
-        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await gewaehlt.GetByTestId("Turniere.ListeName").InnerTextAsync());
+        await Expect(zeilen.Last).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.Last.InnerTextAsync());
         // Gleichnamige Vorlagen unterscheidet die zweite Zeile: die Variante, ohne sie „Vorlage“
-        var variante = await _seite.Feld("Variante").InputValueAsync();
-        await Expect(gewaehlt.Locator(".nebentext")).ToHaveTextAsync(variante.Length == 0 ? "Vorlage" : variante);
+        var zweiteZeile = await zeilen.Last.Locator(".nebentext").InnerTextAsync();
+        await Expect(_seite.Feld("Variante")).ToHaveValueAsync(zweiteZeile == "Vorlage" ? "" : zweiteZeile);
+        await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
         await Expect(seite.GetByTestId("Turnierkopf.Fehlermeldung")).ToHaveCountAsync(0);
         await Expect(seite.Locator("#blazor-error-ui")).ToBeHiddenAsync();
     }
