@@ -173,6 +173,41 @@ public class VorbelegungViewModelTests
         seite.HatVerlierbareEingaben.Should().BeFalse();
     }
 
+    /// <summary>#855: Im Browser können weitere Pfeiltasten ankommen, bevor die Rückfrage gezeichnet ist. Jede fragte
+    /// sonst erneut, und je nach Antwortreihenfolge passten Liste und Arbeitsbereich nicht zusammen.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Rundenwechsel_BeiOffenerRueckfrage_FragtNichtErneut(bool antwort)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        var vm = umgebung.Erzeugen<VorbelegungViewModel>();
+        await vm.InstanzSetzenAsync(instanz);
+        var begonnen = vm.Runden.Single();
+        vm.AusgewaehlteRunde = begonnen;
+        VorbelegungWorkspace workspace;
+        using (await vm.DbContextSchutz.BetretenAsync())
+            workspace = vm.Workspace!;
+        workspace.Belegung.AufNaechstenFreienPlatz(workspace.Belegung.VerfuegbarerTeilnehmer(KreuzPaarungen[0])!);
+        var naechste = new RundenVorbelegungsEintrag { Runde = begonnen.Runde };
+        var uebernaechste = new RundenVorbelegungsEintrag { Runde = begonnen.Runde };
+        vm.Runden.Add(naechste);
+        vm.Runden.Add(uebernaechste);
+        umgebung.Dialog.OffeneBestaetigung = new TaskCompletionSource<bool>();
+
+        vm.AusgewaehlteRunde = naechste;
+        vm.AusgewaehlteRunde = uebernaechste;
+
+        umgebung.Dialog.Bestaetigungen.Should().ContainSingle();
+        vm.AusgewaehlteRunde.Should().BeSameAs(naechste);
+
+        umgebung.Dialog.OffeneBestaetigung.SetResult(antwort);
+
+        vm.AusgewaehlteRunde.Should().BeSameAs(antwort ? naechste : begonnen);
+        vm.Workspace.Should().BeSameAs(antwort ? null : workspace);
+    }
+
     [Fact]
     public async Task Laden_VonTurnierUndRunde_IstErkennbar()
     {

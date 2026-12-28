@@ -247,17 +247,38 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
     partial void OnAusgewaehlteRundeChanged(RundenVorbelegungsEintrag? oldValue, RundenVorbelegungsEintrag? newValue)
     {
         if (_rundenRuecksprungAktiv) return;
+        // Solange die Rückfrage offen ist, bleibt die Liste beim erfragten Wechsel: Im Browser kommen weitere Pfeiltasten
+        // an, bevor der Dialog gezeichnet ist (#855). Ein Turnierwechsel setzt die Runde ohne Rückfrage und geht durch.
+        if (_rundenRueckfrageOffen && !_rundenAuswahlOhneRueckfrage)
+        {
+            RundeZurueckstellen(oldValue);
+            return;
+        }
         _ = RundenWechselAsync(oldValue, newValue);
+    }
+
+    private bool _rundenRueckfrageOffen;
+
+    private void RundeZurueckstellen(RundenVorbelegungsEintrag? runde)
+    {
+        _rundenRuecksprungAktiv = true;
+        try { AusgewaehlteRunde = runde; }
+        finally { _rundenRuecksprungAktiv = false; }
+    }
+
+    private async Task<bool> RundenwechselBestaetigtAsync()
+    {
+        _rundenRueckfrageOffen = true;
+        try { return await VerwerfenBestaetigtAsync(); }
+        finally { _rundenRueckfrageOffen = false; }
     }
 
     private async Task RundenWechselAsync(RundenVorbelegungsEintrag? oldValue, RundenVorbelegungsEintrag? newValue)
     {
         // Läuft ohne begonnene Vorbelegung synchron durch (abgeschlossener Task) — wie vor der Rückfrage.
-        if (!_rundenAuswahlOhneRueckfrage && !await VerwerfenBestaetigtAsync())
+        if (!_rundenAuswahlOhneRueckfrage && !await RundenwechselBestaetigtAsync())
         {
-            _rundenRuecksprungAktiv = true;
-            try { AusgewaehlteRunde = oldValue; }
-            finally { _rundenRuecksprungAktiv = false; }
+            RundeZurueckstellen(oldValue);
             return;
         }
 
