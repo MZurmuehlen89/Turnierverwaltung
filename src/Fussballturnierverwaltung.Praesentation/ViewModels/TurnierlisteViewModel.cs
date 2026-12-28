@@ -63,7 +63,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         // Geteilter Kontext-Service (#299) — hält die Auswahl über den Wechsel zu "Turnierdurchführung"
         // hinweg, da beide ViewModels per Transient-Scope bei jeder Navigation neu erzeugt werden.
         TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm, TeamVm], turnierAuswahlService, vorlagenUmschaltbar: true);
-        _ungespeichert = new UngespeicherteReiter(TurnierkopfVm, RundenVm, VorbelegungVm, dialogService,
+        _ungespeichert = new UngespeicherteReiter(TurnierkopfVm, RundenVm, TeamVm, VorbelegungVm, dialogService,
             reiter => TabKoordinator.AktiverTabIndex = Array.IndexOf(TabKoordinator.Tabs, reiter));
 
         ReiterVerbinden();
@@ -168,6 +168,13 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             await RundenVm.InstanzSetzenAsync(instanz);
     }
 
+    /// <summary>Ebenso das Turnierteam (#859).</summary>
+    private async Task TeamSetzenAsync(TurnierInstanz? instanz)
+    {
+        if (instanz is not null && TeamVm.HatUngespeicherteAenderungen && TeamVm.TurnierId == instanz.Id) return;
+        await TeamVm.InstanzSetzenAsync(instanz);
+    }
+
     /// <summary>Was ein Reiter speichert, laden die anderen neu; nur einmal, aus dem Konstruktor.</summary>
     private void NeuLadenNachAenderungenVerbinden()
     {
@@ -213,7 +220,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                 sperre.Dispose();
                 await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
-                await TeamVm.InstanzSetzenAsync(instanz);
+                await TeamSetzenAsync(instanz);
             },
             ex =>
             {

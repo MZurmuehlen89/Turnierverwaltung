@@ -23,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HatRibbonBereich))]
     [NotifyPropertyChangedFor(nameof(RibbonTabTitel))]
     [NotifyPropertyChangedFor(nameof(RibbonNeuBefehl))]
+    [NotifyPropertyChangedFor(nameof(HatNeuKnopf))]
     [NotifyPropertyChangedFor(nameof(RibbonSpeichernBefehl))]
     [NotifyPropertyChangedFor(nameof(RibbonAbbrechenBefehl))]
     [NotifyPropertyChangedFor(nameof(RibbonLoeschenBefehl))]
@@ -46,6 +47,8 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => (AktuellesViewModel as IRibbonAware)?.RibbonZusatzGruppen ?? [];
     public IReadOnlyList<RibbonAktion> RibbonNeuUnterpunkte => (AktuellesViewModel as IRibbonAware)?.NeuUnterpunkte ?? [];
     public bool HatStandardAktionen => (AktuellesViewModel as IRibbonAware)?.HatStandardAktionen ?? false;
+    /// <summary>Für die WinUI: Ein Knopf ohne Befehl sähe benutzbar aus (#859, Turnierteam).</summary>
+    public bool HatNeuKnopf => HatStandardAktionen && RibbonNeuBefehl is not null;
     public bool HatLoeschenAktion   => (AktuellesViewModel as IRibbonAware)?.HatLoeschenAktion ?? false;
 
     /// <summary>Hat die offene Seite ungespeicherte Änderungen? Das Web warnt damit vor Neuladen und Schließen des Tabs
@@ -125,6 +128,7 @@ public partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(HatRibbonBereich));
             OnPropertyChanged(nameof(RibbonTabTitel));
             OnPropertyChanged(nameof(RibbonNeuBefehl));
+            OnPropertyChanged(nameof(HatNeuKnopf));
             OnPropertyChanged(nameof(RibbonSpeichernBefehl));
             OnPropertyChanged(nameof(RibbonAbbrechenBefehl));
             OnPropertyChanged(nameof(RibbonLoeschenBefehl));

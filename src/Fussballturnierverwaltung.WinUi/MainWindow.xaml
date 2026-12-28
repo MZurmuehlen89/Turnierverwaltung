@@ -114,7 +114,7 @@
                                    Visibility="{x:Bind ViewModel.HatRibbonBereich, Mode=OneWay}" />
                     </AppBarElementContainer>
                     <AppBarButton x:Name="NeuButton" Icon="Add" Label="Neu" AutomationProperties.AutomationId="Befehlsleiste.Neu" Command="{x:Bind ViewModel.RibbonNeuBefehl, Mode=OneWay}"
-                                  Visibility="{x:Bind ViewModel.HatStandardAktionen, Mode=OneWay}" />
+                                  Visibility="{x:Bind ViewModel.HatNeuKnopf, Mode=OneWay}" />
                     <!-- Zusatzpunkte zu "Neu" (z.B. "Aus Vorlage erstellen", Issue #297-Nachzug) werden hier
                          als eigenständige Buttons eingefügt — siehe MainWindow.xaml.cs,
                          NeuUnterpunkteAktualisieren. Kein Flyout/Split-Button (Nutzerwunsch: sieht "nicht

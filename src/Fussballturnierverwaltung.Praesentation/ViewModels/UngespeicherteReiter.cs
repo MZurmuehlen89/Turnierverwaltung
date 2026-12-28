@@ -5,14 +5,16 @@ using Fussballturnierverwaltung.Praesentation.Dialoge;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Ungespeicherte Änderungen der Seite „Turniere“ über alle Reiter (#820): Turnierkopf und Runden liegen im
-/// Speicher, auch wenn ein anderer Reiter offen ist. Vor allem, was sie verwerfen würde, fragt diese Klasse einmal nach und
-/// speichert oder verwirft dann beide. Die begonnene Vorbelegung hat ihre eigene Rückfrage, sie lässt sich nicht
+/// Speicher, auch wenn ein anderer Reiter offen ist, ebenso das Turnierteam (#859). Vor allem, was sie verwerfen würde,
+/// fragt diese Klasse einmal nach und speichert oder verwirft dann alle offenen. Die begonnene Vorbelegung hat ihre eigene Rückfrage, sie lässt sich nicht
 /// zwischenspeichern.</summary>
+#pragma warning disable S107 // die vier Reiter, die Rückfrage und der Weg zum Reiter gehören zusammen
 public sealed class UngespeicherteReiter(
-    TurnierkopfViewModel kopf, RundenViewModel runden, VorbelegungViewModel vorbelegung, IDialogService dialog,
-    Action<ViewModelBase> reiterZeigen)
+    TurnierkopfViewModel kopf, RundenViewModel runden, TurnierteamViewModel team, VorbelegungViewModel vorbelegung,
+    IDialogService dialog, Action<ViewModelBase> reiterZeigen)
+#pragma warning restore S107
 {
-    public bool Vorhanden => kopf.HatUngespeicherteAenderungen || runden.HatUngespeicherteAenderungen;
+    public bool Vorhanden => Offene(mitKopf: true).Count > 0;
 
     /// <summary>Auch eine begonnene Vorbelegung: Wird die Auswahl leer, behalten die Reiter ihr Turnier.</summary>
     public bool TurnierHalten => Vorhanden || vorbelegung.IstBegonnen;
@@ -54,49 +56,65 @@ public sealed class UngespeicherteReiter(
 
     private async Task<bool> ReiterKlaerenAsync(bool mitKopf)
     {
-        bool kopfOffen = mitKopf && kopf.HatUngespeicherteAenderungen;
-        if (!kopfOffen && !runden.HatUngespeicherteAenderungen) return true;
+        var offene = Offene(mitKopf);
+        if (offene.Count == 0) return true;
 
-        return await dialog.UngespeicherteAenderungenAbfragenAsync(Bereich(kopfOffen, runden.HatUngespeicherteAenderungen)) switch
+        return await dialog.UngespeicherteAenderungenAbfragenAsync(Bereich(offene)) switch
         {
-            UngespeichertAntwort.Speichern => await AlleSpeichernAsync(kopfOffen),
-            UngespeichertAntwort.Verwerfen => await AlleVerwerfenAsync(kopfOffen),
+            UngespeichertAntwort.Speichern => await AlleSpeichernAsync(offene),
+            UngespeichertAntwort.Verwerfen => await AlleVerwerfenAsync(offene),
             _ => false,
         };
     }
 
-    private static string Bereich(bool kopfOffen, bool rundenOffen) => (kopfOffen, rundenOffen) switch
-    {
-        (true, true) => "in den Reitern „Turnierkopf“ und „Runden“",
-        (true, false) => "im Reiter „Turnierkopf“",
-        _ => "im Reiter „Runden“",
-    };
-
     // Der Kopf zuerst: Eine K.-o.-Runde kann sein neues Standard-Regelwerk brauchen (#624).
-    private async Task<bool> AlleSpeichernAsync(bool kopfOffen)
+    private List<Reiter> Offene(bool mitKopf) => [.. new Reiter[]
     {
-        if (kopfOffen)
-        {
-            if (!await SpeichernAsync(kopf, kopf.SpeichernCommand, () => kopf.HatUngespeicherteAenderungen)) return false;
-            if (runden.HatUngespeicherteAenderungen && kopf.AktuelleInstanz is { } instanz && instanz.Id == runden.AktuelleInstanz?.Id)
-                runden.KopfstandUebernehmen(instanz);
-        }
-        return await SpeichernAsync(runden, runden.SpeichernCommand, () => runden.HatUngespeicherteAenderungen);
+        new(kopf, "Turnierkopf", () => mitKopf && kopf.HatUngespeicherteAenderungen, kopf.SpeichernCommand, kopf.AbbrechenCommand),
+        new(runden, "Runden", () => runden.HatUngespeicherteAenderungen, runden.SpeichernCommand, runden.AbbrechenCommand),
+        new(team, "Turnierteam", () => team.HatUngespeicherteAenderungen, team.SpeichernCommand, team.AbbrechenCommand),
+    }.Where(r => r.Offen())];
+
+    private static string Bereich(List<Reiter> offene)
+    {
+        var namen = offene.Select(r => $"„{r.Name}“").ToList();
+        return namen.Count == 1
+            ? $"im Reiter {namen[0]}"
+            : $"in den Reitern {string.Join(", ", namen.SkipLast(1))} und {namen[^1]}";
     }
 
-    private async Task<bool> AlleVerwerfenAsync(bool kopfOffen)
+    private async Task<bool> AlleSpeichernAsync(List<Reiter> offene)
     {
-        if (kopfOffen) await kopf.AbbrechenCommand.ExecuteAsync(null);
-        if (runden.HatUngespeicherteAenderungen) await runden.AbbrechenCommand.ExecuteAsync(null);
+        foreach (var reiter in offene)
+        {
+            if (!await SpeichernAsync(reiter)) return false;
+            if (reiter.Ansicht == kopf) KopfstandWeitergeben();
+        }
+        return true;
+    }
+
+    private void KopfstandWeitergeben()
+    {
+        if (runden.HatUngespeicherteAenderungen && kopf.AktuelleInstanz is { } instanz && instanz.Id == runden.AktuelleInstanz?.Id)
+            runden.KopfstandUebernehmen(instanz);
+    }
+
+    private static async Task<bool> AlleVerwerfenAsync(List<Reiter> offene)
+    {
+        foreach (var reiter in offene.Where(r => r.Offen()))
+            await reiter.Abbrechen.ExecuteAsync(null);
         return true;
     }
 
     /// <summary>Scheitert das Speichern (Meldungen, Datenbankfehler), zeigt die Seite den Reiter, an dem es liegt.</summary>
-    private async Task<bool> SpeichernAsync(ViewModelBase reiter, IAsyncRelayCommand speichern, Func<bool> nochOffen)
+    private async Task<bool> SpeichernAsync(Reiter reiter)
     {
-        if (nochOffen() && speichern.CanExecute(null)) await speichern.ExecuteAsync(null);
-        if (!nochOffen()) return true;
-        reiterZeigen(reiter);
+        if (reiter.Offen() && reiter.Speichern.CanExecute(null)) await reiter.Speichern.ExecuteAsync(null);
+        if (!reiter.Offen()) return true;
+        reiterZeigen(reiter.Ansicht);
         return false;
     }
+
+    private sealed record Reiter(
+        ViewModelBase Ansicht, string Name, Func<bool> Offen, IAsyncRelayCommand Speichern, IAsyncRelayCommand Abbrechen);
 }

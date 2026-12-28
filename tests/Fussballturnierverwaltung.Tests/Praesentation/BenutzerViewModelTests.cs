@@ -651,7 +651,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         Anhaken(team.Liste, "Anna", "Berta");
         team.Liste.NeueRolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
         team.Liste.HinzufuegenCommand.Execute(null);
-        await team.Liste.AenderungenSpeichernAsync();
+        await team.SpeichernCommand.ExecuteAsync(null);
 
         team.Liste.Zugeordnete.Should().HaveCount(2);
         team.Liste.Kandidaten.Should().BeEmpty();
@@ -694,12 +694,35 @@ public sealed class BenutzerViewModelTests : IDisposable
         team.Liste.HinzufuegenCommand.Execute(null);
         _umgebung.Vorbereiten(kontext => kontext.Benutzerkonten.Single(k => k.Name == "Berta").Deaktiviert = true);
 
-        await team.Liste.Invoking(l => l.AenderungenSpeichernAsync())
-            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*nur aktive*");
+        await team.SpeichernCommand.ExecuteAsync(null);
 
+        team.Liste.Fehlermeldung.Should().Contain("nur aktive");
         Zuordnungen().Should().BeEmpty();
         team.Liste.Zugeordnete.Should().HaveCount(2);
-        team.Liste.HatAenderungen.Should().BeTrue();
+        team.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
+    /// <summary>#859: Das Turnierteam entfernt erst mit „Speichern“; „Abbrechen“ holt das Mitglied zurück.</summary>
+    [Fact]
+    public async Task Turnierteam_EntfernenGiltErstMitSpeichern()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        team.SpeichernCommand.CanExecute(null).Should().BeFalse();
+
+        team.Liste.EntfernenCommand.Execute(team.Liste.Zugeordnete.Single());
+        Zuordnungen().Should().ContainSingle();
+        await team.AbbrechenCommand.ExecuteAsync(null);
+        team.Liste.Zugeordnete.Should().ContainSingle();
+
+        team.Liste.EntfernenCommand.Execute(team.Liste.Zugeordnete.Single());
+        await team.SpeichernCommand.ExecuteAsync(null);
+
+        Zuordnungen().Should().BeEmpty();
+        team.HatUngespeicherteAenderungen.Should().BeFalse();
     }
 
     [Theory]

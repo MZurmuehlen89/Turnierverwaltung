@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -235,6 +236,36 @@ public class TurnierlisteViewModelTests
         turnierliste.HatUngespeicherteAenderungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen);
         GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
         GespeicherteVariante(umgebung).Should().Be(gespeichert == 1 ? "geändert" : "");
+    }
+
+    /// <summary>#859 K9, K10.</summary>
+    [Theory]
+    [InlineData(UngespeichertAntwort.Speichern, 1)]
+    [InlineData(UngespeichertAntwort.Verwerfen, 0)]
+    public async Task OffenesTurnierteam_UeberlebtKopfSpeichern_UndBeimTurnierwechselWirdGefragt(
+        UngespeichertAntwort antwort, int gespeichert)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ctx => { MehrereTurniere(ctx); ctx.Add(new Benutzerkonto { Name = "Anna" }); });
+        var (kopf, team) = (turnierliste.TurnierkopfVm, turnierliste.TeamVm);
+        team.Liste.Kandidaten.Single().IstAngehakt = true;
+        team.Liste.HinzufuegenCommand.Execute(null);
+
+        kopf.Variante = "geändert";
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+        team.HatUngespeicherteAenderungen.Should().BeTrue("der Turnierkopf speichert nur sich");
+        turnierliste.HatUngespeicherteAenderungen.Should().BeTrue();
+
+        umgebung.Dialog.UngespeichertAntwort = antwort;
+        await WaehlenAsync(turnierliste, ANDERES);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        umgebung.Dialog.LetzterBereich.Should().Be("im Reiter „Turnierteam“");
+        turnierliste.HatUngespeicherteAenderungen.Should().BeFalse();
+        var zuordnungen = 0;
+        umgebung.Vorbereiten(ctx => zuordnungen = ctx.Turnierzuordnungen.Count());
+        zuordnungen.Should().Be(gespeichert);
     }
 
     [Fact]
