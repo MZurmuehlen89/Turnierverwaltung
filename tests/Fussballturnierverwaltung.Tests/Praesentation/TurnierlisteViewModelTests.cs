@@ -110,6 +110,27 @@ public class TurnierlisteViewModelTests
         runden.SpeichernCommand.CanExecute(null).Should().BeTrue();
     }
 
+    /// <summary>#859: Die neue K.-o.-Runde braucht das neue Standard-Regelwerk, der neue Status sperrte sie.</summary>
+    [Fact]
+    public async Task StatusSpeichern_MitNeuemRegelwerkUndOffenerKoRunde_SpeichertAlles()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ctx => { RegelwerkMitVerfahren(ctx, "Mit Verfahren"); Turnier(ctx); });
+        var (kopf, runden) = (turnierliste.TurnierkopfVm, turnierliste.RundenVm);
+        RundeAnlegen(runden, "Finale", Rundenart.KoRunde, 2, 1);
+        kopf.StandardRegelwerk = kopf.StandardRegelwerkOptionen.Single(o => o.Anzeige == "Mit Verfahren");
+        kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        kopf.Fehlermeldung.Should().BeNull();
+        GespeicherteRunden(umgebung).Should().Equal("Finale");
+        GespeicherterStatus(umgebung).Should().Be(TurnierStatus.Auslosung);
+        kopf.HatUngespeicherteAenderungen.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(UngespeichertAntwort.Abbrechen, false, 0)]
     [InlineData(UngespeichertAntwort.Verwerfen, true, 0)]

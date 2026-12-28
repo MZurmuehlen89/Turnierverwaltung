@@ -92,11 +92,25 @@ public sealed class UngespeicherteReiter(
 
     private async Task<bool> AlleSpeichernAsync(List<Reiter> offene)
     {
+        if (offene.Exists(r => r.Ansicht == runden) && !await KopfVorDenRundenAsync()) return false;
         foreach (var reiter in offene)
         {
             if (!await SpeichernAsync(reiter)) return false;
             if (reiter.Ansicht == kopf) KopfstandWeitergeben();
         }
+        return true;
+    }
+
+    // Nur bei neuem Status: Sonst kommt der Kopf ohnehin zuerst oder bleibt bewusst offen
+    private async Task<bool> KopfVorDenRundenAsync()
+    {
+        if (!kopf.StatusGeaendert) return true;
+        if (!await kopf.OhneStatusSpeichernAsync())
+        {
+            reiterZeigen(kopf);
+            return false;
+        }
+        KopfstandWeitergeben();
         return true;
     }
 

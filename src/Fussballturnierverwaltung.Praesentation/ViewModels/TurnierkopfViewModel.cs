@@ -505,25 +505,45 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     {
         if (VorSpeichernBestaetigen is { } bestaetigen && !await bestaetigen()) return;
 
+        await SchreibenAsync();
+    }
+
+    /// <summary>Speichert den Kopf mit dem bisherigen Status, die neue Wahl bleibt ungespeichert stehen (#859): Eine neue
+    /// K.-o.-Runde braucht das neue Standard-Regelwerk, der neue Status sperrte sie. <c>false</c> = gescheitert.</summary>
+    public async Task<bool> OhneStatusSpeichernAsync()
+    {
+        if (!StatusGeaendert) return true;
+        var gewaehlt = Status.Wert;
+        Status.Zeigen(AktuelleInstanz!.Status);
+        bool gespeichert = await SchreibenAsync();
+        Status.Zeigen(gewaehlt);
+        IsDirty = true;
+        return gespeichert;
+    }
+
+    private async Task<bool> SchreibenAsync()
+    {
         using var sperre = EingabeSperren();
         using var schutz = await DbContextSchutz.BetretenAsync();
         // Hat ein Turnierwechsel das Formular während des Wartens neu befüllt, gibt es nichts mehr zu speichern.
-        if (!KannSpeichern()) return;
+        if (!KannSpeichern()) return false;
 
         Fehlermeldung = null;
         try
         {
             using var vorgang = _logger.Vorgang($"Turnierkopf: speichern (Instanz {AktuelleInstanz?.Id})", "Turnier wird gespeichert …");
             var gespeichert = IstNeuModus ? await ErstellenAsync() : await AktualisierenAsync();
-            if (gespeichert is null) return;
+            if (gespeichert is null) return false;
 
             if (IstNeuModus) AlsGespeichertUebernehmen(gespeichert);
             IsDirty = false;
             InstanzGeaendert?.Invoke(gespeichert);
+            return true;
         }
         catch (Exception ex)
         {
             Fehlermeldung = ex.Message;
+            return false;
         }
     }
 

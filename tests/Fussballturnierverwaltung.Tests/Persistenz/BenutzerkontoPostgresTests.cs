@@ -71,6 +71,24 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle();
     }
 
+    /// <summary>#859 K7: Setzen und Entfernen in einem Paket gelten zusammen oder gar nicht.</summary>
+    [Fact]
+    public async Task Aenderungspaket_MitEinemGeloeschtenTurnier_LaesstAllesStehen()
+    {
+        var umgebung = Umgebung();
+        int a = await TurnierAsync(), b = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        var seite = umgebung.Zuordnung();
+        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
+
+        await seite.Invoking(s => s.AendernAsync(
+                [new(id, a, null), new(id, b, Benutzergruppe.Turnierhelfer), new(id, int.MaxValue, Benutzergruppe.Zuschauer)], Ct))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("Die Zuordnung*");
+
+        (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
+            .Equal((a, Benutzergruppe.Zuschauer));
+    }
+
     /// <summary>Eine zweite Oberfläche ordnet zwischen Lesen und Speichern zu: Der zweite Anlauf sieht deren Zuordnung.</summary>
     [Fact]
     public async Task GleichzeitigZugeordnet_BleibtEineZuordnung_OhneFehler()
