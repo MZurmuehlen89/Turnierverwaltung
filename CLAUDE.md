@@ -112,6 +112,7 @@ that needs interpreting. Full procedure: skill `issue-start`.
 
 - **Plan abweichend → stoppen:** Läuft die Umsetzung anders als der Grobplan (neue Erkenntnis, unerwarteter Umfang), nicht weiterbauen, sondern anhalten und den Plan neu fassen.
 - **Bugfix = Ursache belegen:** Die Ursache wird vollständig belegt (DB-Werte, Log, Repro-Test), bevor ein Fix entsteht. Keine Kandidaten-Fixes, keine temporären Workarounds.
+- **Nebenfunde:** erst Issue (mit Modellempfehlung), dann untersuchen; Ursachenforschung höchstens 10–15 Min. – Skill `issue-start`.
 - **Bugs: erst Erreichbarkeit** (Maus **und** Tastatur) prüfen, beim Anlegen und beim Start – Skill `issue-start`.
 
 ## Definition of Done (#665)

@@ -19,6 +19,16 @@ Auslöser: der Nutzer nennt ein Issue. Reihenfolge einhalten.
 6. **`## Kriterien`** in den Issue-Body schreiben, **bevor** Code entsteht (K1, K2 … mit Test je Kriterium; bei `hard` zusammen mit dem Plan-Recap). Inhalt je Typ: Tabelle unten. Bei `hard` zusätzlich **Plan-Recap** vorlegen (Konzept, Schichten/Dateien, Reihenfolge) und bei sichtbarer UI-Änderung ein klickbares Mockup; erst nach Bestätigung codieren.
 7. Beim Anlegen neuer Issues: Titel-Präfix `Bug:`/`Feature:`/`Verbesserung:`, Labels Typ + Aufwand (selbst eingeschätzt) + Prio, Phase (Meilenstein, außer `prio: parked`), `## Grobplan` mit `Modell-Empfehlung`. **Bug:** vor dem Anlegen die Erreichbarkeit prüfen und als `## Erreichbarkeit` in den Body schreiben; lohnt die Umsetzung nicht, erst mit dem Nutzer klären, ob überhaupt ein Issue entsteht. Issue-Nummern nie raten — erst `gh issue create`.
 
+## Nebenfunde und Ursachenforschung
+
+Regel des Nutzers (28.12.2026). Ein **Nebenfund** ist ein Fehler, der bei anderer Arbeit auffällt.
+
+1. **Erst das Issue, dann untersuchen.** So greift die Modellempfehlung aus Schritt 2, bevor Zeit hineinfließt.
+2. **Wackelnde Tests, verschluckte Eingaben und Zeitfehler gelten von vornherein als „Ursache unklar“** → Opus.
+3. **Höchstens 10–15 Minuten bis zur belegten Ursache.** Danach anhalten: Stand ins Issue (was belegt, was ausgeschlossen ist) und dem Nutzer vorlegen, mit Vorschlag (Modellwechsel, feinerer Test, parken). Kein Kandidaten-Fix, um die Zeit zu halten.
+
+Damit die Zeit reicht, auf der **kleinsten Ebene** nachstellen, die den Fehler zeigt: ViewModel-Test (Abfrage anhalten mit `AngehalteneAbfrage`) vor Web-Test (späte Antworten mit `LangsameVerbindung`) vor gezieltem GUI-Lauf (`ci/<nr>-gegenprobe`, rund 4 Min. je Runde). Nie den ganzen Testsatz laufen lassen, um eine Vermutung zu prüfen.
+
 ## Erreichbarkeit eines Bugs
 
 Gilt für bestehende Bug-Issues (beim Start), neue Bug-Einträge (vor dem Anlegen) und Funde aus Review oder Messung, bevor sie behoben werden.
