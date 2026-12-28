@@ -24,7 +24,10 @@
         <ScrollViewer Grid.Column="0"
                       Visibility="{Binding FormularAktiv, Converter={StaticResource BoolToVisibility}}"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="28,20,28,28" HorizontalAlignment="Stretch">
+            <!-- Während Speichern und Neuladen (#856) kommt nichts an – ohne IsEnabled: Das graute bei jedem
+                 Turnierwechsel alles aus und nähme dem Feld den Fokus. -->
+            <StackPanel Margin="28,20,28,28" HorizontalAlignment="Stretch"
+                        IsHitTestVisible="{Binding EingabeFrei}" PreviewKeyDown="Formular_PreviewKeyDown">
 
                 <!-- ── Basisdaten ──────────────────────────────────────────────── -->
                 <TextBlock Text="BASISDATEN" FontWeight="SemiBold" FontSize="11" Opacity="0.6" Margin="0,0,0,12" />

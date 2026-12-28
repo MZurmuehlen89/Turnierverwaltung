@@ -70,6 +70,9 @@ nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, 
 Taste, langsames Netz). Ein Baustein, der von der aktuellen Wahl fortrechnet, führt sie selbst nach (`AuswahlListe._index`,
 `MarkierListe._fokus`), nie erst über den zurückkommenden Parameter, sonst gehen Schritte verloren.
 
+**Kurze Eingabesperre (#856):** Solange der Turnierkopf speichert oder lädt, ist das `fieldset` gesperrt (`EingabeGesperrt`).
+Ein gesperrtes Feld verliert den Fokus: wer ihn zurückgibt, merkt die Sperre beim Zeichnen, nicht in `OnAfterRender`.
+
 **Datum und Uhrzeit:** nur `DatumFeld`/`ZeitFeld` (MudBlazor-Auswahl mit `de-DE`), nie `type="date"`/`"time"`: Die zeigen
 das Format der Browsersprache. Die Auswahl bindet nur `Text`, nie `Date`/`Time`, sonst geht Unlesbares beim nächsten
 Zeichnen verloren. Unlesbares meldet das Feld über `UnlesbarChanged`, nicht als leeren Wert.
