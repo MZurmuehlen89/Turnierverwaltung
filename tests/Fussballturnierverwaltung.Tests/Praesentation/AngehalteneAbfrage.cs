@@ -20,8 +20,7 @@ public class AngehalteneAbfrage : DispatchProxy
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
-        var warten = _halt!.Warten(targetMethod!.Name);
-        if (warten is null) return targetMethod.Invoke(_echt, args);
+        if (!_halt!.Trifft(targetMethod!.Name, out var warten)) return targetMethod.Invoke(_echt, args);
 
         return typeof(AngehalteneAbfrage)
             .GetMethod(nameof(NachFreigabeAsync), BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -65,10 +64,12 @@ public sealed class Haltepunkt
         _freigabe.SetException(new InvalidOperationException(AusfallendeAbfrage.MELDUNG));
     }
 
-    public Task? Warten(string methode)
+    /// <summary>Ob diese Abfrage angehalten wird; dann liefert <paramref name="warten"/> die Freigabe.</summary>
+    public bool Trifft(string methode, out Task warten)
     {
-        if (methode != _methode) return null;
+        warten = _freigabe.Task;
+        if (methode != _methode) return false;
         _erreicht.TrySetResult();
-        return _freigabe.Task;
+        return true;
     }
 }

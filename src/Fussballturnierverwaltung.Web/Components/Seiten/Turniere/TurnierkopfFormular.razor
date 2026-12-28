@@ -30,9 +30,10 @@
     {
         // Während Speichern und Neuladen (#856) ohne Ausgrauen: Die Sperre dauert nur einen Wimpernschlag
         var gesperrt = !kopf.DarfBearbeiten || kopf.EingabeGesperrt;
-        var sperrKlasse = kopf.DarfBearbeiten ? "nur-rahmenlos kurz-gesperrt" : "nur-rahmenlos";
+        var sperrKlasse = kopf.DarfBearbeiten && kopf.EingabeGesperrt ? "nur-rahmenlos kurz-gesperrt" : "nur-rahmenlos";
+        <div class="@sperrKlasse">
         @* Je ein Block: Die Klappbereiche darunter müssen auch beim Nur-Ansehen aufgehen (#659) *@
-        <fieldset class="@sperrKlasse" disabled="@gesperrt">
+        <fieldset class="nur-rahmenlos" disabled="@gesperrt">
         <h2 class="abschnitt">Basisdaten</h2>
         <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@logoFehler"
                     Meldungen="FeldRahmen.MeldungenAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo))">
@@ -104,10 +105,10 @@
         </div>
         </fieldset>
 
-        var titel = kopf.TitelGastgeber;
+        @{ var titel = kopf.TitelGastgeber; }
         <Klappbereich Kennung="Turnierkopf.TitelGastgeber" Titel="@titel.Kopf.Titel"
                       Zusammenfassung="@titel.Kopf.Zusammenfassung" @bind-Offen="titel.Offen">
-            <fieldset class="@sperrKlasse" disabled="@gesperrt">
+            <fieldset class="nur-rahmenlos" disabled="@gesperrt">
             <div class="feldreihe">
                 <MannschaftsZeilen Bezeichnung="Titelverteidiger" Zeilen="titel.TitelverteidigerZeilen"
                                    Kandidaten="titel.TitelverteidigerKandidaten"
@@ -125,6 +126,7 @@
         {
             <TurnierQuoten ViewModel="kopf.Quoten" Gesperrt="gesperrt" />
         }
+        </div>
     }
 </CascadingValue>
 
