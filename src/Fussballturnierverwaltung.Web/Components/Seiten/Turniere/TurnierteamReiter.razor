@@ -7,5 +7,9 @@
 }
 else
 {
-    <Zuordnungsliste ViewModel="ViewModel.Liste" Gegenstueck="Benutzer" />
+    <div class="kurz-gesperrt">
+        <fieldset class="nur-rahmenlos" disabled="@(!ViewModel.EingabeFrei)">
+            <Zuordnungsliste ViewModel="ViewModel.Liste" Gegenstueck="Benutzer" />
+        </fieldset>
+    </div>
 }

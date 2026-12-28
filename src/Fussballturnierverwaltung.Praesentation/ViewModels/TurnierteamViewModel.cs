@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -22,11 +23,13 @@ public sealed partial class TurnierteamViewModel : ViewModelBase, IRibbonAware, 
 
     private readonly IAktuellerBenutzer _benutzer;
     private readonly ILogger<TurnierteamViewModel> _logger;
+    private readonly Eingabesperre _sperre;
 
     public TurnierteamViewModel(IAktuellerBenutzer benutzer, ZuordnungslisteViewModel liste, ILogger<TurnierteamViewModel> logger)
     {
         _benutzer = benutzer;
         _logger = logger;
+        _sperre = new(() => OnPropertyChanged(nameof(EingabeFrei)));
         Liste = liste;
         Liste.PropertyChanged += AufListeGeaendert;
     }
@@ -41,6 +44,9 @@ public sealed partial class TurnierteamViewModel : ViewModelBase, IRibbonAware, 
 
     /// <summary>Das Turnier, dessen Team gerade gezeigt wird.</summary>
     public int? TurnierId { get; private set; }
+
+    /// <summary>Während des Speicherns nimmt der Reiter keine Eingaben an.</summary>
+    public bool EingabeFrei => !_sperre.IstGesperrt;
 
     public bool HatUngespeicherteAenderungen => Liste.HatAenderungen;
 
@@ -77,6 +83,7 @@ public sealed partial class TurnierteamViewModel : ViewModelBase, IRibbonAware, 
 
     private async Task AusfuehrenAsync(string was, string anzeige, Func<Task> aktion)
     {
+        using var sperre = _sperre.Sperren();
         using var schutz = await Liste.DbContextSchutz.BetretenAsync();
         // Inzwischen kann ein anderes Turnier geladen oder schon gespeichert sein
         if (!HatAenderungen()) return;

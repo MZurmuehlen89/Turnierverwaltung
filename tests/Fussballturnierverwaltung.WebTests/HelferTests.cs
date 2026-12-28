@@ -106,6 +106,8 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(hinweis).ToBeVisibleAsync();
 
         await _admin.Seite.GetByTestId("Zuordnung.Entfernen").ClickAsync();
+        await Expect(loeschen).ToBeDisabledAsync();
+        await new BenutzerSeite(_admin.Seite).SpeichernAsync();
 
         await Expect(hinweis).ToHaveCountAsync(0);
         await Expect(loeschen).ToBeEnabledAsync();

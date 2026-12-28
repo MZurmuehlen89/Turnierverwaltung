@@ -7,7 +7,8 @@
     x:Name="Wurzel">
 
     <!-- Issue #847: zweispaltig „Turnier/Benutzer – Rolle“, darunter mehrere auf einmal hinzufügen. Beim Benutzer und im
-         Turnierteam dieselbe Ansicht; jede Änderung speichert sofort. -->
+         Turnierteam dieselbe Ansicht; gespeichert wird mit „Speichern“ in der
+         Befehlsleiste. -->
 
     <StackPanel Spacing="8">
         <Grid ColumnDefinitions="*,180,100" ColumnSpacing="12">

@@ -40,12 +40,14 @@ public sealed class BenutzerSeite(Window fenster, Hauptfenster hauptfenster)
         Wait.Until(() => Pin.Length > 0, Wait.DefaultTimeout, "PIN sichtbar");
     }
 
-    /// <summary>Hakt das Turnier an und fügt es mit der vorgewählten Rolle hinzu.</summary>
+    /// <summary>Hakt das Turnier an, fügt es mit der vorgewählten Rolle hinzu und speichert.</summary>
     public void ZuTurnierHinzufuegen(string turnier)
     {
         fenster.FindAllById("Zuordnung.Kandidat").First(e => e.NameOrEmpty().StartsWith(turnier)).AsCheckBox().IsChecked = true;
         fenster.ActivateById("Zuordnung.Hinzufuegen");
         Wait.Until(() => Turniere.Any(t => t.StartsWith(turnier)), Wait.DefaultTimeout, "Turnier beim Benutzer");
+        fenster.ActivateById("Befehlsleiste.Speichern");
+        hauptfenster.WarteBisRuhig();
     }
 
     /// <summary>Deaktiviert den gewählten Benutzer, bestätigt die Rückfrage und wartet, bis er aus den Aktiven fehlt.</summary>

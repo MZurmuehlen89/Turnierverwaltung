@@ -36,6 +36,8 @@
         else
         {
             var formular = ViewModel.Formular;
+            <div class="kurz-gesperrt">
+            <fieldset class="nur-rahmenlos" disabled="@(!ViewModel.EingabeFrei)">
             <TextFeld Bezeichnung="Name" Kennung="Benutzer.Name" Platzhalter="z. B. Anna Becker"
                       MaxLaenge="Benutzerkonto.MAX_NAME" @bind-Wert="formular.Name"
                       Feld="@nameof(BenutzerkontoEingabe.Name)" Fehler="formular.Fehler" />
@@ -87,6 +89,8 @@
                     <p class="nebentext" data-testid="Benutzer.Hinweis">@hinweis</p>
                 }
             }
+            </fieldset>
+            </div>
         }
     </section>
 </div>

@@ -32,6 +32,7 @@ public partial class BenutzerViewModel
     private readonly AuswahlWechsel<BenutzerZeile> _wechsel;
     // Seite und Turnierliste teilen sich den DbContext: Schnelles Weiterblättern startet sonst zwei Abfragen darauf
     private readonly DbContextReentrancySchutz _schutz = new();
+    private readonly Eingabesperre _sperre;
     private List<BenutzerZeile> _alle = [];
 
     [ObservableProperty] private ObservableCollection<BenutzerZeile> _benutzer = [];
@@ -65,6 +66,7 @@ public partial class BenutzerViewModel
         Code = code;
         Turniere = turniere;
         Turniere.DbContextSchutz = _schutz;
+        _sperre = new(() => OnPropertyChanged(nameof(EingabeFrei)));
         _wechsel = new(dialog, () => HatUngespeicherteAenderungen, SpeichernCommand,
             z => Ausgewaehlt = z, id => _alle.FirstOrDefault(z => z.Id == id), FormularFuellen);
         Formular.PropertyChanged += AufFormularGeaendert;
@@ -92,6 +94,9 @@ public partial class BenutzerViewModel
             else Filter = value.Wert;
         }
     }
+
+    /// <summary>Während des Speicherns nimmt die Seite keine Eingaben an.</summary>
+    public bool EingabeFrei => !_sperre.IstGesperrt;
 
     public bool HatKeinenBenutzer => Benutzer.Count == 0;
     public bool IstAnonymisiert => Ausgewaehlt?.IstAnonymisiert == true;
@@ -243,6 +248,7 @@ public partial class BenutzerViewModel
     private async Task Speichern()
     {
         if (Formular.Eingabe() is not { } eingabe) return;
+        using var sperre = _sperre.Sperren();
         using var vorgang = _logger.Vorgang("Benutzer: speichern", "Benutzer wird gespeichert …");
         await AendernAsync(async () =>
         {

@@ -37,7 +37,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private readonly IAktuellerBenutzer _benutzer;
     private readonly ILogger<TurnierkopfViewModel> _logger;
     private int _populiertGerade;
-    private int _sperren;
+    private readonly Eingabesperre _sperre;
 
     private static readonly RegelwerkOption _keinStandardRegelwerk = new("— Kein Standard —", null);
 
@@ -46,35 +46,17 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private TurnierInstanz? _aktuelleInstanz;
 
     // ── Eingabesperre (#856) ──────────────────────────────────────────────────
-    // Zwischen Speichern und Neuladen überschriebe das Befüllen jede Eingabe, oder sie gälte nicht als Änderung. Die
-    // Abschnitte überlappen sich (Speichern → Liste → Turnierkopf), darum ein Zähler.
+    // Abschnitte: Speichern → Liste → Turnierkopf
 
-    public bool EingabeGesperrt => _sperren > 0;
+    public bool EingabeGesperrt => _sperre.IstGesperrt;
     public bool EingabeFrei => !EingabeGesperrt;
 
-    /// <summary>Sperrt das Formular bis zum Dispose der Rückgabe. Vor dem ersten Warten aufrufen, sonst bleibt eine Lücke.</summary>
-    public IDisposable EingabeSperren()
-    {
-        if (++_sperren == 1) SperreMelden();
-        return new Eingabesperre(this);
-    }
+    public IDisposable EingabeSperren() => _sperre.Sperren();
 
     private void SperreMelden()
     {
         OnPropertyChanged(nameof(EingabeGesperrt));
         OnPropertyChanged(nameof(EingabeFrei));
-    }
-
-    private sealed class Eingabesperre(TurnierkopfViewModel kopf) : IDisposable
-    {
-        private bool _freigegeben;
-
-        public void Dispose()
-        {
-            if (_freigegeben) return;
-            _freigegeben = true;
-            if (--kopf._sperren == 0) kopf.SperreMelden();
-        }
     }
 
     // ── Formular-Zustand ──────────────────────────────────────────────────────
@@ -319,6 +301,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Quoten.Geaendert += AenderungMerken;
         TitelGastgeber = titelGastgeber;
         TitelGastgeber.Geaendert += AenderungMerken;
+        _sperre = new(SperreMelden);
         Status = new TurnierStatusViewModel(StatusWechselnAsync, vorlageAnbieten: DarfVerwalten);
         Status.EingabeGeaendert += AenderungMerken;
     }

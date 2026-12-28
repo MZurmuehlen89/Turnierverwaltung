@@ -90,6 +90,33 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.SpeichernCommand.ExecuteAsync(null);
     }
 
+    /// <summary>#859 K14: Während des Speicherns nimmt das Formular keine Eingaben an.</summary>
+    [Fact]
+    public async Task Speichern_SperrtDieEingaben_BisEsFertigIst()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
+        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
+        seite.Formular.Name = "Berta";
+        Anhaken(team.Liste, "Anna");
+        team.Liste.HinzufuegenCommand.Execute(null);
+
+        var besetzt = await seite.Turniere.DbContextSchutz.BetretenAsync();
+        var speichern = seite.SpeichernCommand.ExecuteAsync(null);
+        seite.EingabeFrei.Should().BeFalse();
+        besetzt.Dispose();
+        await speichern;
+        seite.EingabeFrei.Should().BeTrue();
+
+        besetzt = await team.Liste.DbContextSchutz.BetretenAsync();
+        speichern = team.SpeichernCommand.ExecuteAsync(null);
+        team.EingabeFrei.Should().BeFalse();
+        besetzt.Dispose();
+        await speichern;
+        team.EingabeFrei.Should().BeTrue();
+    }
+
     private static async Task ZuordnenUndSpeichernAsync(BenutzerViewModel seite, params string[] turniere)
     {
         Anhaken(seite.Turniere, turniere);
@@ -564,7 +591,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.SpeichernCommand.ExecuteAsync(null);
 
         seite.Fehlermeldung.Should().BeNull();
-        seite.Ausgewaehlt!.Name.Should().Be("Berta");
+        seite.Ausgewaehlt.Name.Should().Be("Berta");
         Zuordnungen().Should().Equal((id, 1, Benutzergruppe.Turnierhelfer));
         seite.HatUngespeicherteAenderungen.Should().BeFalse();
         seite.SpeichernCommand.CanExecute(null).Should().BeFalse();
@@ -616,7 +643,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.LaufendeArbeitAbwartenAsync();
 
         _umgebung.Dialog.Rueckfragen.Should().Be(1);
-        seite.Ausgewaehlt!.Name.Should().Be(antwort == UngespeichertAntwort.Abbrechen ? "Anna" : "Berta");
+        seite.Ausgewaehlt.Name.Should().Be(antwort == UngespeichertAntwort.Abbrechen ? "Anna" : "Berta");
         Zuordnungen().Should().HaveCount(antwort == UngespeichertAntwort.Speichern ? 1 : 0);
     }
 

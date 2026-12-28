@@ -54,7 +54,8 @@
 
             <ScrollViewer Visibility="{Binding Formular.Aktiv, Converter={StaticResource BoolToVisibility}}"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="28,20,48,28" MaxWidth="640" HorizontalAlignment="Left">
+                <StackPanel Margin="28,20,48,28" MaxWidth="640" HorizontalAlignment="Left"
+                            IsHitTestVisible="{Binding EingabeFrei}" PreviewKeyDown="Formular_PreviewKeyDown">
                     <TextBlock Text="Name" FontSize="12" Margin="0,0,0,3" />
                     <TextBox AutomationProperties.AutomationId="Benutzer.Name" Width="420" HorizontalAlignment="Left"
                              Text="{Binding Formular.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

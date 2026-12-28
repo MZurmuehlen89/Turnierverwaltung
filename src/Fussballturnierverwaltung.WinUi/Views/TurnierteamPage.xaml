@@ -15,6 +15,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <!-- Der Wrapper trägt die Sichtbarkeit, weil die Ansicht einen eigenen DataContext hat -->
             <StackPanel Margin="20,16,20,28" MaxWidth="640" HorizontalAlignment="Left"
+                        IsHitTestVisible="{Binding EingabeFrei}" PreviewKeyDown="Formular_PreviewKeyDown"
                         Visibility="{Binding Liste.IstBelegt, Converter={StaticResource BoolToVisibility}}">
                 <views:ZuordnungslisteAnsicht DataContext="{Binding Liste}" Gegenstueck="Benutzer" />
             </StackPanel>

@@ -25,7 +25,7 @@ public sealed class BenutzerSeite(IPage seite)
         return await seite.GetByTestId("Benutzer.Pin").TextContentAsync() ?? "";
     }
 
-    /// <summary>Ordnet dem gewählten Benutzer ein Turnier zu.</summary>
+    /// <summary>Ordnet dem gewählten Benutzer ein Turnier zu und speichert.</summary>
     public async Task ZuordnenAsync(string turnier, string rolle)
     {
         await seite.GetByLabel(turnier).CheckAsync();
@@ -33,6 +33,14 @@ public sealed class BenutzerSeite(IPage seite)
         await seite.GetByTestId("Zuordnung.Hinzufuegen").ClickAsync();
         await Expect(seite.GetByTestId("Zuordnung.Name").Filter(
             new LocatorFilterOptions { HasTextString = turnier })).ToBeVisibleAsync();
+        await SpeichernAsync();
+    }
+
+    public async Task SpeichernAsync()
+    {
+        var speichern = seite.GetByTestId("Befehlsleiste.Speichern");
+        await speichern.ClickAsync();
+        await Expect(speichern).ToBeDisabledAsync();
     }
 
     /// <summary>Deaktiviert den gewählten Benutzer und bestätigt die Rückfrage.</summary>
