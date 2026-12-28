@@ -66,6 +66,10 @@ Feldfehler kommen wie in WinUI über den Feld-Schlüssel des Validators (`Feld="
 den getippten Text selbst; zeichnete es den Wert des ViewModels, spränge ein geleertes Feld zurück. Listen mit Auswahl
 nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, Pos1/Ende).
 
+**Tasten rechnen von eigenem Zustand (#855):** Blazor zeichnet nicht, solange 10 Render-Pakete unbestätigt sind (gehaltene
+Taste, langsames Netz). Ein Baustein, der von der aktuellen Wahl fortrechnet, führt sie selbst nach (`AuswahlListe._index`,
+`MarkierListe._fokus`), nie erst über den zurückkommenden Parameter, sonst gehen Schritte verloren.
+
 **Datum und Uhrzeit:** nur `DatumFeld`/`ZeitFeld` (MudBlazor-Auswahl mit `de-DE`), nie `type="date"`/`"time"`: Die zeigen
 das Format der Browsersprache. Die Auswahl bindet nur `Text`, nie `Date`/`Time`, sonst geht Unlesbares beim nächsten
 Zeichnen verloren. Unlesbares meldet das Feld über `UnlesbarChanged`, nicht als leeren Wert.
