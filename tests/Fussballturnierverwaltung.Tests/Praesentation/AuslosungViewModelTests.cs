@@ -4,6 +4,8 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Tests.Praesentation;
 
@@ -227,6 +229,31 @@ public class AuslosungViewModelTests
         gemeldet.Should().EndWith(false);
     }
 
+    // #858: Auf dem CI-Runner brach das Neuladen nach dem Abschließen ab, und nichts im Log nannte den Grund.
+    [Fact]
+    public async Task HandziehungAbschliessen_ScheitertDieAnzeige_StehtDieAusnahmeImLog()
+    {
+        var protokoll = new FehlerProtokoll();
+        using var umgebung = new ViewModelUmgebung(d => d.AddSingleton<ILogger<AuslosungViewModel>>(protokoll));
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung, Auslosungsart.Manuell);
+        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
+        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
+        await AuslosungTestaufbau.ToepfeFuellenAsync(viewModel);
+        await viewModel.AuslosungAusfuehrenCommand.ExecuteAsync(null);
+        for (int zug = 0; zug < 200 && !viewModel.HandZiehung.IstFertig; zug++) NaechstenZugZiehen(viewModel);
+        viewModel.HandZiehung.IstFertig.Should().BeTrue();
+        var fehler = new InvalidOperationException("Bindung gescheitert");
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AuslosungViewModel.IstAbgeschlossen)) throw fehler;
+        };
+
+        await viewModel.HandZiehungAbschliessenCommand.ExecuteAsync(null);
+
+        viewModel.Fehlermeldung.Should().Be(fehler.Message);
+        protokoll.Fehler.Should().Equal(fehler);
+    }
+
     // ── Regeln aus dem Code-Behind ──────────────────────────────────────────────
 
     [Fact]
@@ -263,6 +290,27 @@ public class AuslosungViewModelTests
     private static void ErstesTeamZiehen(AuslosungViewModel viewModel) =>
         viewModel.HandZiehung.Toepfe.SelectMany(t => t.Teams).First(t => t.Wahl.IstWaehlbar).Wahl.Waehlen();
 
+    /// <summary>Nimmt die erste wählbare Fläche des Schritts: Team, Gruppe oder Platz.</summary>
+    private static void NaechstenZugZiehen(AuslosungViewModel viewModel) =>
+        viewModel.HandZiehung.Toepfe.SelectMany(t => t.Teams).Select(t => t.Wahl)
+            .Concat(viewModel.HandZiehung.Gruppen.Select(g => g.Wahl))
+            .Concat(viewModel.HandZiehung.Gruppen.SelectMany(g => g.Plaetze).Select(p => p.Wahl))
+            .First(w => w.IstWaehlbar).Waehlen();
+
     private static IEnumerable<string?> RibbonKennungen(AuslosungViewModel viewModel) =>
         viewModel.RibbonZusatzGruppen.SelectMany(g => g.Aktionen).Select(a => a.AutomationId);
+
+    private sealed class FehlerProtokoll : ILogger<AuslosungViewModel>
+    {
+        public List<Exception?> Fehler { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error) Fehler.Add(exception);
+        }
+    }
 }

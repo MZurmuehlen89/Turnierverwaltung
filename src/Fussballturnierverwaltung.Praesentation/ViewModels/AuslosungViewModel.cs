@@ -797,7 +797,11 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             if (IstAbgeschlossen) HandZiehung.Beenden();
             if (detail is not null) await TurnierbaumUndSeitenlisteAktualisierenAsync(detail.TurnierInstanzId);
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Anzeige nach dem Abschließen der Ziehung von Hand (Auslosung {AuslosungId}) fehlgeschlagen.", auslosungId);
+            Fehlermeldung = ex.Message;
+        }
     }
 
     /// <summary>Führt die abschließende Aktion aus (Auslosen, Ziehung von Hand speichern) und lädt das Detail auch
@@ -808,7 +812,11 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         Exception? fehler = null;
         try { await aktion(); }
-        catch (Exception ex) { fehler = ex; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Auslosung {AuslosungId} konnte nicht abgeschlossen werden.", auslosungId);
+            fehler = ex;
+        }
 
         await LadeDetailAsync(auslosungId);
         if (fehler is not null)
