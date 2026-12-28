@@ -163,8 +163,7 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
     }
 
     /// <summary>K6: Schnelles Durchsteppen lädt Turnier um Turnier; die Ladevorgänge dürfen sich nicht auf demselben
-    /// DbContext überholen („A second operation was started …“ stünde als Fehlermeldung in der Leiste). Wie viele der
-    /// Pfeiltasten ankommen, hängt von der Antwortzeit ab; „Ende“ gibt deshalb das Ziel fest vor.</summary>
+    /// DbContext überholen („A second operation was started …“ stünde als Fehlermeldung in der Leiste).</summary>
     [Fact]
     public async Task Pfeiltasten_DurchDieVorlagen_ZeigenAmEndeDasGewaehlteTurnierOhneFehler()
     {
@@ -178,12 +177,12 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
         await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.First.InnerTextAsync());
 
         for (var i = 0; i < 12; i++) await _seite.Liste.PressAsync("ArrowDown");
-        await _seite.Liste.PressAsync("End");
 
-        await Expect(zeilen.Last).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.Last.InnerTextAsync());
+        var ziel = zeilen.Nth(12);
+        await Expect(ziel).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.Nth(12).InnerTextAsync());
         // Gleichnamige Vorlagen unterscheidet die zweite Zeile: die Variante, ohne sie „Vorlage“
-        var zweiteZeile = await zeilen.Last.Locator(".nebentext").InnerTextAsync();
+        var zweiteZeile = await ziel.Locator(".nebentext").InnerTextAsync();
         await Expect(_seite.Feld("Variante")).ToHaveValueAsync(zweiteZeile == "Vorlage" ? "" : zweiteZeile);
         await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
         await Expect(seite.GetByTestId("Turnierkopf.Fehlermeldung")).ToHaveCountAsync(0);

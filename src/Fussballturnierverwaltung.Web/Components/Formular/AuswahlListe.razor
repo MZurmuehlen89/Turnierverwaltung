@@ -160,6 +160,10 @@
     {
         if (e.Key == "Enter" && _index >= 0) await Aktiviert.InvokeAsync(Eintraege[_index]);
         if (Eintraege.Count == 0 || Zielindex(e.Key) is not { } ziel || ziel == _index) return;
+        // Sofort nachführen, nicht erst mit dem Zeichnen der Seite: Das stellt Blazor zurück, solange zu viele
+        // Render-Pakete unbestätigt sind, und die nächste Taste rechnete vom alten Stand (#855). Gilt die Wahl nicht
+        // (abgelehnter Wechsel), korrigiert OnParametersSet.
+        _index = ziel;
         _perTaste = true;
         await WaehlenAsync(Eintraege[ziel]);
     }
