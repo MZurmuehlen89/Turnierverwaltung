@@ -107,6 +107,25 @@ public class TurniereSeiteTests
         seite.WaitForAssertion(() => seite.FindAll("[data-testid='Turnierkopf.GastgeberAuswahl']").Should().BeEmpty());
     }
 
+    /// <summary>#856 K5: Während Speichern und Neuladen nimmt das Formular nichts an.</summary>
+    [Fact]
+    public async Task Eingabesperre_SperrtDieFelderDesKopfs()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        await seite.InvokeAsync(() => { vm.TurnierkopfVm.NeuCommand.Execute(null); });
+        seite.WaitForElement("[data-testid='Turnierkopf.Name']");
+
+        IDisposable? sperre = null;
+        await seite.InvokeAsync(() => { sperre = vm.TurnierkopfVm.EingabeSperren(); });
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").Closest("fieldset")!
+            .HasAttribute("disabled").Should().BeTrue());
+
+        await seite.InvokeAsync(() => sperre!.Dispose());
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").Closest("fieldset")!
+            .HasAttribute("disabled").Should().BeFalse());
+    }
+
     // ── Reiter (#816 K1) ──────────────────────────────────
 
     private const string RUNDEN_REITER = "[data-testid='Turniere.Reiter.Runden']";

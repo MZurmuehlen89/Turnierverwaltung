@@ -152,11 +152,19 @@ public class TurnierkopfSperreTests
         _halt.Anhalten(LISTE);
         await kopf.SpeichernCommand.ExecuteAsync(null);
         await _halt.Erreicht;
+        // „Neu“ wartet auf alle Reiter; bis dahin darf keine Eingabe ins alte Turnier gehen
+        List<bool> neuModusBeimEntsperren = [];
+        kopf.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TurnierkopfViewModel.EingabeGesperrt) && !kopf.EingabeGesperrt)
+                neuModusBeimEntsperren.Add(kopf.IstNeuModus);
+        };
         var neu = kopf.NeuCommand.ExecuteAsync(null);
         _halt.Freigeben();
         await neu;
         await TurnierlisteViewModelTests.HintergrundAbwartenAsync(turnierliste);
 
+        neuModusBeimEntsperren.Should().Equal([true], "frei erst mit dem leeren Formular");
         kopf.IstNeuModus.Should().BeTrue();
         kopf.Name.Should().BeEmpty();
         kopf.Variante.Should().BeEmpty();

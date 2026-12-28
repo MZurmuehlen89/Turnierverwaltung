@@ -112,6 +112,28 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
             """, ("n", name))).Should().Equal("Frankreich");
     }
 
+    /// <summary>#856 K7: Die Sperre während des Neuladens nimmt dem Statusfeld den Fokus, er kommt danach zurück.</summary>
+    [Fact]
+    public async Task Statuswechsel_PerTastatur_BehaeltDenFokusImStatusfeld()
+    {
+        var name = TurniereSeite.EindeutigerName();
+        await _seite.AnlegenAsync(name);
+        await _seite.AuswaehlenAsync(name);
+        var status = _seite.Feld("Status");
+
+        // Der Name steht schon, bevor die Sperre fällt: ein gesperrtes Feld nimmt keinen Fokus an
+        await Expect(_sitzung.Seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
+        await Expect(status).ToBeEnabledAsync();
+        await status.FocusAsync();
+        await Expect(status).ToBeFocusedAsync();
+        await TurniereSeite.WaehlenAsync(status, "Auslosung"); // Pfeiltasten ändern ein geschlossenes select headless nicht
+
+        await Expect(TurniereSeite.Gewaehlt(status)).ToHaveTextAsync("Auslosung");
+        await Expect(_sitzung.Seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
+        await Expect(status).ToBeEnabledAsync();
+        await Expect(status).ToBeFocusedAsync();
+    }
+
     [Fact]
     public async Task Seitenwechsel_BehaeltDasGewaehlteTurnier()
     {

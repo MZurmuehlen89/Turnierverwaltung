@@ -50,12 +50,19 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     // Abschnitte überlappen sich (Speichern → Liste → Turnierkopf), darum ein Zähler.
 
     public bool EingabeGesperrt => _sperren > 0;
+    public bool EingabeFrei => !EingabeGesperrt;
 
     /// <summary>Sperrt das Formular bis zum Dispose der Rückgabe. Vor dem ersten Warten aufrufen, sonst bleibt eine Lücke.</summary>
     public IDisposable EingabeSperren()
     {
-        if (++_sperren == 1) OnPropertyChanged(nameof(EingabeGesperrt));
+        if (++_sperren == 1) SperreMelden();
         return new Eingabesperre(this);
+    }
+
+    private void SperreMelden()
+    {
+        OnPropertyChanged(nameof(EingabeGesperrt));
+        OnPropertyChanged(nameof(EingabeFrei));
     }
 
     private sealed class Eingabesperre(TurnierkopfViewModel kopf) : IDisposable
@@ -66,7 +73,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         {
             if (_freigegeben) return;
             _freigegeben = true;
-            if (--kopf._sperren == 0) kopf.OnPropertyChanged(nameof(EingabeGesperrt));
+            if (--kopf._sperren == 0) kopf.SperreMelden();
         }
     }
 
@@ -484,8 +491,9 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private async Task Neu()
     {
         // Das laufende Neuladen überschriebe das leere Formular (#856). Kein CanExecute: Der Knopf flackerte sonst bei
-        // jedem Turnierwechsel.
-        if (EingabeGesperrt) await DbContextSchutz.LeerlaufAbwartenAsync();
+        // jedem Turnierwechsel. Gewartet wird auf alle Reiter, solange bleibt das Formular gesperrt.
+        using var sperre = EingabeGesperrt ? EingabeSperren() : null;
+        if (sperre is not null) await DbContextSchutz.LeerlaufAbwartenAsync();
 
         // Nur bei offenem Kopf: Offene Runden bleiben stehen und kommen erst beim Speichern des neuen Turniers zur
         // Sprache (#820)

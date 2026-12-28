@@ -6,7 +6,9 @@
 @using Fussballturnierverwaltung.Praesentation.ViewModels
 @using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
+@using Microsoft.JSInterop
 @using MudBlazor
+@inject IJSRuntime Js
 
 @* Reiter "Turnierkopf" der Turniere-Seite (#799, eigene Komponente seit #816). Die Logik liegt im TurnierkopfViewModel. *@
 @{
@@ -15,6 +17,7 @@
     var regelwerke = kopf.StandardRegelwerkOptionen;
     var teamfilter = kopf.Filter.TeamfilterOptionen;
     var logoFehler = FeldRahmen.FehlertextAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo));
+    SperreMerken(kopf.EingabeGesperrt);
 }
 <CascadingValue Value="_sprung" IsFixed="true">
     <MeldungsLeiste Kennung="Turnierkopf" Fehlermeldung="@kopf.Fehlermeldung" Fehler="kopf.FormularFehler" />
@@ -25,9 +28,11 @@
     }
     else if (kopf.FormularAktiv)
     {
-        var gesperrt = !kopf.DarfBearbeiten;
+        // Während Speichern und Neuladen (#856) ohne Ausgrauen: Die Sperre dauert nur einen Wimpernschlag
+        var gesperrt = !kopf.DarfBearbeiten || kopf.EingabeGesperrt;
+        var sperrKlasse = kopf.DarfBearbeiten ? "nur-rahmenlos kurz-gesperrt" : "nur-rahmenlos";
         @* Je ein Block: Die Klappbereiche darunter müssen auch beim Nur-Ansehen aufgehen (#659) *@
-        <fieldset class="nur-rahmenlos" disabled="@gesperrt">
+        <fieldset class="@sperrKlasse" disabled="@gesperrt">
         <h2 class="abschnitt">Basisdaten</h2>
         <FeldRahmen Id="@LOGO_ID" Bezeichnung="Logo" Fehlertext="@logoFehler"
                     Meldungen="FeldRahmen.MeldungenAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo))">
@@ -61,7 +66,8 @@
                       @bind-Wert="kopf.ZielMannschaftsanzahl"
                       Feld="@nameof(TurnierInstanz.ZielMannschaftsanzahl)" Fehler="kopf.FormularFehler" />
             <AuswahlFeld T="TurnierStatusOption" Bezeichnung="Status" Kennung="Turnierkopf.Status"
-                         Optionen="kopf.Status.Optionen" Text="o => o.Anzeige" @bind-Gewaehlt="kopf.Status.Auswahl" />
+                         Optionen="kopf.Status.Optionen" Text="o => o.Anzeige"
+                         Gewaehlt="kopf.Status.Auswahl" GewaehltChanged="StatusGewaehlt" />
         </div>
         <div class="feldreihe">
             <TextFeld Bezeichnung="Saison/Jahr" Kennung="Turnierkopf.Saison" @bind-Wert="kopf.SaisonOderJahr"
@@ -101,7 +107,7 @@
         var titel = kopf.TitelGastgeber;
         <Klappbereich Kennung="Turnierkopf.TitelGastgeber" Titel="@titel.Kopf.Titel"
                       Zusammenfassung="@titel.Kopf.Zusammenfassung" @bind-Offen="titel.Offen">
-            <fieldset class="nur-rahmenlos" disabled="@gesperrt">
+            <fieldset class="@sperrKlasse" disabled="@gesperrt">
             <div class="feldreihe">
                 <MannschaftsZeilen Bezeichnung="Titelverteidiger" Zeilen="titel.TitelverteidigerZeilen"
                                    Kandidaten="titel.TitelverteidigerKandidaten"
@@ -128,4 +134,33 @@
     private static readonly IReadOnlyList<TurnierKategorie> _kategorien = Enum.GetValues<TurnierKategorie>();
 
     private readonly SprungKontext _sprung = new();
+
+    private bool _statusGewaehlt;
+    private bool _sperreGezeichnet;
+    private bool _fokusFaellig;
+
+    private void StatusGewaehlt(TurnierStatusOption? option)
+    {
+        _statusGewaehlt = !ViewModel.IstNeuModus;
+        ViewModel.Status.Auswahl = option!;
+    }
+
+    // Ein gesperrtes fieldset verliert den Fokus: Nach dem Statuswechsel kommt er ins Statusfeld zurück, sofern ihn
+    // inzwischen nichts anderes hat (#856). Gemerkt wird beim Zeichnen: OnAfterRender läuft erst nach der Bestätigung des
+    // Browsers, die Sperre kann dann schon wieder aufgehoben sein.
+    private void SperreMerken(bool gesperrt)
+    {
+        if (gesperrt) { _sperreGezeichnet = true; return; }
+        if (!_sperreGezeichnet) return;
+        _sperreGezeichnet = false;
+        _fokusFaellig = _statusGewaehlt;
+        _statusGewaehlt = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_fokusFaellig) return;
+        _fokusFaellig = false;
+        await Js.InvokeVoidAsync("turnierverwaltung.fokussierenWennFrei", FeldRahmen.IdAus("Turnierkopf.Status"));
+    }
 }
