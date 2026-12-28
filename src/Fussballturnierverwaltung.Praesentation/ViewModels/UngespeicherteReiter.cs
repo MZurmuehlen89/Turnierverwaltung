@@ -28,15 +28,15 @@ public sealed class UngespeicherteReiter(
 
     public void KopfGespeichertMerken(TurnierInstanz? instanz) => ImKopfGespeichert = instanz;
 
-    /// <summary>Vor Turnierwechsel, Statuswechsel, „Aus Vorlage erstellen“ und Verlassen der Seite. <c>false</c> = der Nutzer
+    /// <summary>Vor Turnierwechsel, Speichern eines neuen Status, „Aus Vorlage erstellen“ und Verlassen der Seite. <c>false</c> = der Nutzer
     /// will bleiben, das Speichern ist gescheitert, oder es wird schon für einen anderen Anlass geklärt (ein zweiter Klick,
     /// während noch gespeichert wird).</summary>
     public async Task<bool> KlaerenAsync() => !KlaerungLaeuft && await EinmalFragenAsync(mitKopf: true);
 
-    /// <summary>Vor dem Speichern des Turnierkopfs: Die Runden bleiben dabei stehen. Nur ein neues Turnier löst das bisherige
-    /// ab – dann gingen dessen Runden verloren.</summary>
+    /// <summary>Vor dem Speichern des Turnierkopfs: Die anderen Reiter bleiben dabei stehen. Ein neues Turnier löst das
+    /// bisherige ab, ein neuer Status sperrt die Runden oder nimmt das Turnierteam weg (#859) – dann erst klären.</summary>
     public Task<bool> VorKopfSpeichernKlaerenAsync() =>
-        kopf.IstNeuModus ? EinmalFragenAsync(mitKopf: false) : VorbelegungKlaerenAsync();
+        kopf.IstNeuModus || kopf.StatusGeaendert ? EinmalFragenAsync(mitKopf: false) : VorbelegungKlaerenAsync();
 
     /// <summary>Vor dem Speichern der Runden geht nur eine begonnene Vorbelegung verloren.</summary>
     public Task<bool> VorbelegungKlaerenAsync() =>
@@ -67,13 +67,20 @@ public sealed class UngespeicherteReiter(
         };
     }
 
-    // Der Kopf zuerst: Eine K.-o.-Runde kann sein neues Standard-Regelwerk brauchen (#624).
-    private List<Reiter> Offene(bool mitKopf) => [.. new Reiter[]
+    // Der Kopf zuerst: Eine K.-o.-Runde kann sein neues Standard-Regelwerk brauchen (#624). Ein neuer Status dagegen sperrt
+    // die Runden (#859), dann kommt er zuletzt.
+    private List<Reiter> Offene(bool mitKopf)
     {
-        new(kopf, "Turnierkopf", () => mitKopf && kopf.HatUngespeicherteAenderungen, kopf.SpeichernCommand, kopf.AbbrechenCommand),
-        new(runden, "Runden", () => runden.HatUngespeicherteAenderungen, runden.SpeichernCommand, runden.AbbrechenCommand),
-        new(team, "Turnierteam", () => team.HatUngespeicherteAenderungen, team.SpeichernCommand, team.AbbrechenCommand),
-    }.Where(r => r.Offen())];
+        var kopfReiter = new Reiter(kopf, "Turnierkopf", () => mitKopf && kopf.HatUngespeicherteAenderungen,
+            kopf.SpeichernCommand, kopf.AbbrechenCommand);
+        List<Reiter> reiter =
+        [
+            new(runden, "Runden", () => runden.HatUngespeicherteAenderungen, runden.SpeichernCommand, runden.AbbrechenCommand),
+            new(team, "Turnierteam", () => team.HatUngespeicherteAenderungen, team.SpeichernCommand, team.AbbrechenCommand),
+        ];
+        reiter.Insert(kopf.StatusGeaendert ? reiter.Count : 0, kopfReiter);
+        return [.. reiter.Where(r => r.Offen())];
+    }
 
     private static string Bereich(List<Reiter> offene)
     {

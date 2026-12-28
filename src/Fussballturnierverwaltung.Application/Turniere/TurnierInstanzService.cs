@@ -126,6 +126,8 @@ public class TurnierInstanzService(
         var instanz = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
         VorlagenwechselVerlangen(instanz.Status, eingabe.Status);
+        if (eingabe.Status != instanz.Status)
+            await RegelwerkPflichtPruefenAsync(id, eingabe, ct);
         ValidationException.WerfenWennUngueltig(validator.BasisdatenValidieren(
             eingabe.Name, eingabe.SaisonOderJahr, eingabe.ZielMannschaftsanzahl,
             eingabe.Startdatum, eingabe.Enddatum, eingabe.Logo));
@@ -262,16 +264,13 @@ public class TurnierInstanzService(
         })]
     };
 
-    public async Task StatusAendernAsync(int id, TurnierStatus neuerStatus, CancellationToken ct = default)
+    /// <summary>Ab „Auslosung“ braucht jede Runde ein Regelwerk, eigenes oder den Standard.</summary>
+    private async Task RegelwerkPflichtPruefenAsync(int id, TurnierInstanzVollAktualisierenEingabe eingabe, CancellationToken ct)
     {
-        benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
-        var instanz = await repository.FindenNachIdMitRundenAsync(id, ct)
+        var mitRunden = await repository.FindenNachIdMitRundenAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
-        VorlagenwechselVerlangen(instanz.Status, neuerStatus);
-        ValidationException.WerfenWennUngueltig(validator.RegelwerkPflichtValidieren(instanz.Runden.ToList(), neuerStatus, instanz.StandardRegelwerkId));
-        await VorlagenEindeutigkeitPruefenAsync(instanz.Name, instanz.Variante, neuerStatus, id, ct);
-        instanz.Status = neuerStatus;
-        await repository.AktualisierenAsync(instanz, ct);
+        ValidationException.WerfenWennUngueltig(validator.RegelwerkPflichtValidieren(
+            mitRunden.Runden.ToList(), eingabe.Status, eingabe.StandardRegelwerkId));
     }
 
     /// <summary>Ein Turnier zur Vorlage machen oder umgekehrt ist technisch ein Statuswechsel, gehört aber zum Verwalten

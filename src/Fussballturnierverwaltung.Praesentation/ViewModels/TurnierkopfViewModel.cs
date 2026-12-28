@@ -21,7 +21,7 @@ using System.Windows.Input;
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>"Turnierkopf"-Tab von <see cref="TurnierlisteViewModel"/> (Issue #297) — Basisdaten,
-/// Standard-Regelwerk, Statuswechsel und die Befehle Neu/Speichern/Abbrechen/Löschen einer
+/// Standard-Regelwerk, Status und die Befehle Neu/Speichern/Abbrechen/Löschen einer
 /// <see cref="TurnierInstanz"/> (Vorlage- oder Turnier-Status identisch behandelt). Auslosungsfilter,
 /// Titelverteidiger/Gastgeber, Quoten und die Statusauswahl liegen in den Kind-ViewModels <see cref="Filter"/>,
 /// <see cref="TitelGastgeber"/>, <see cref="Quoten"/> (#434) und <see cref="Status"/> (#448); dieses ViewModel
@@ -159,33 +159,10 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     /// nach dem Speichern gar nicht auftaucht (#382).</summary>
     public TurnierStatus StatusFuerNeueInstanz { get; set; } = TurnierStatus.Geplant;
 
-    /// <summary>Von <see cref="Status"/> aufgerufen, wenn der Nutzer bei einem bestehenden Turnier einen anderen
-    /// Status wählt. <c>false</c>, wenn es beim bisherigen Status bleibt (abgelehnt oder gescheitert).</summary>
-    private async Task<bool> StatusWechselnAsync(TurnierStatus neuerStatus)
-    {
-        // Die Instanz vor dem Warten festhalten: bis der Schutz frei ist, kann ein Turnierwechsel
-        // AktuelleInstanz bereits umgesetzt haben.
-        if (AktuelleInstanz is not { } instanz) return false;
-        Fehlermeldung = null;
-        try
-        {
-            if (!await AenderungBestaetigtAsync()) return false;
+    /// <summary>Bei einem bestehenden Turnier: Weicht die Wahl vom gespeicherten Status ab (#859)?</summary>
+    public bool StatusGeaendert => !IstNeuModus && AktuelleInstanz is { } instanz && Status.Wert != instanz.Status;
 
-            using var sperre = EingabeSperren();
-            using var schutz = await DbContextSchutz.BetretenAsync();
-            using var vorgang = _logger.Vorgang($"Turnierkopf: Status ändern (Instanz {instanz.Id}, {neuerStatus})", "Status wird geändert …");
-            await _service.StatusAendernAsync(instanz.Id, neuerStatus);
-            InstanzGeaendert?.Invoke(instanz);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Fehlermeldung = ex.Message;
-            return false;
-        }
-    }
-
-    /// <summary>Vom Composite gesetzte Rückfrage vor Statuswechsel und "Aus Vorlage erstellen" — der folgende Reload
+    /// <summary>Vom Composite gesetzte Rückfrage vor "Neu" und "Aus Vorlage erstellen" — der folgende Reload
     /// aller Reiter verwirft eine begonnene Vorbelegung und ungespeicherte Änderungen in Kopf und Runden (#820), und
     /// nach der Aktion lässt sich das nicht mehr ablehnen. "Speichern" fragt über <see cref="VorSpeichernBestaetigen"/>.
     /// "Löschen" fragt nicht zusätzlich: seine eigene Rückfrage nennt bereits, dass alles zum Turnier Gehörende
@@ -198,7 +175,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
 
     private Task<bool> AenderungBestaetigtAsync() => VorAenderungBestaetigen?.Invoke() ?? Task.FromResult(true);
 
-    /// <summary>Reiht die Aktionen dieses Reiters (Speichern, Statuswechsel, Löschen, Abbrechen) hinter einen
+    /// <summary>Reiht die Aktionen dieses Reiters (Speichern, Löschen, Abbrechen) hinter einen
     /// Turnierwechsel ein und umgekehrt — über den vom <see cref="TurnierlisteViewModel"/> gesetzten gemeinsamen
     /// Schutz (#416). Nicht wiedereintrittsfähig: <see cref="InstanzSetzenAsync"/> läuft bereits unter dem
     /// Schutz, und <see cref="InstanzGeaendert"/> betritt ihn als Fire-and-Forget selbst — innerhalb einer
@@ -242,7 +219,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         nameof(DynamischeTeamstaerke), nameof(FuerAlleSichtbar)
     ];
 
-    /// <summary>Feuert nach erfolgreichem Speichern (mit der neuen/aktualisierten Instanz), Statuswechsel
+    /// <summary>Feuert nach erfolgreichem Speichern (mit der neuen/aktualisierten Instanz)
     /// oder Löschen (mit null) — der Composite lädt daraufhin die geteilte Instanzliste neu.</summary>
     public event Action<TurnierInstanz?>? InstanzGeaendert;
 
@@ -302,7 +279,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         TitelGastgeber = titelGastgeber;
         TitelGastgeber.Geaendert += AenderungMerken;
         _sperre = new(SperreMelden);
-        Status = new TurnierStatusViewModel(StatusWechselnAsync, vorlageAnbieten: DarfVerwalten);
+        Status = new TurnierStatusViewModel(vorlageAnbieten: DarfVerwalten);
         Status.EingabeGeaendert += AenderungMerken;
     }
 
@@ -407,7 +384,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         FuerAlleSichtbar = instanz.FuerAlleSichtbar;
         // Die Titelverteidiger kommen mit dem Detail (DetailLadenAsync); bis dahin keine des vorigen Turniers zeigen.
         TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, []);
-        Status.GespeichertenSetzen(instanz.Status);
+        Status.Zeigen(instanz.Status);
         LogoDaten = instanz.Logo;
         // Die Quoten lädt erst DetailLadenAsync; bis dahin keine Zeilen des vorigen Turniers prüfen (#595).
         Quoten.Leeren();
@@ -489,7 +466,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             FormularAktiv = true;
             IstNeuModus = true;
             FormularLeeren();
-            Status.AlsEingabeSetzen(StatusFuerNeueInstanz);
+            Status.Zeigen(StatusFuerNeueInstanz);
             Fehlermeldung = null;
             AufklappzustandSetzen();
         }
@@ -555,7 +532,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     {
         AktuelleInstanz = neu;
         IstNeuModus = false;
-        Status.GespeichertenSetzen(neu.Status);
+        Status.Zeigen(neu.Status);
     }
 
     // Quoten kommen erst nach dem ersten Speichern dazu — sie brauchen die Id des Turniers.
@@ -575,11 +552,10 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
 
         // Erst alles prüfen, dann speichern: ungültige Quoten lassen auch die Basisdaten ungespeichert.
         var quoten = Quoten.GepruefteEingaben();
-        // Der Status ändert sich nur über die Statusauswahl (StatusWechselnAsync), nicht über „Speichern“.
         var eingabe = new TurnierInstanzVollAktualisierenEingabe(
             Name: Name, Beschreibung: Beschreibung, SaisonOderJahr: SaisonOderJahr, Kategorie: Kategorie,
             ZielMannschaftsanzahl: ParseZielAnzahl(ZielMannschaftsanzahl), Startdatum: ParseJahr(Startdatum),
-            Enddatum: ParseJahr(Enddatum), Status: instanz.Status,
+            Enddatum: ParseJahr(Enddatum), Status: Status.Wert,
             VerbandId: Filter.VerbandId, LandId: Filter.LandId, MannschaftsartFilter: Filter.Mannschaftsart,
             StandardRegelwerkId: StandardRegelwerk.Wert?.Id, Logo: LogoDaten,
             TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,

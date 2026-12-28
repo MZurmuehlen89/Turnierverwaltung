@@ -91,6 +91,8 @@ public class TurnierkopfSperreTests
 
         _halt.Anhalten(LISTE);
         kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+        kopf.EingabeGesperrt.Should().BeFalse("die Wahl allein speichert nicht");
+        await kopf.SpeichernCommand.ExecuteAsync(null);
         await _halt.Erreicht;
         kopf.EingabeGesperrt.Should().BeTrue();
 

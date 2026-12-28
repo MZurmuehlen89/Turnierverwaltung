@@ -112,26 +112,26 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
             """, ("n", name))).Should().Equal("Frankreich");
     }
 
-    /// <summary>#856 K7: Die Sperre während des Neuladens nimmt dem Statusfeld den Fokus, er kommt danach zurück.</summary>
+    /// <summary>#859 K11: Die Statuswahl gilt erst mit „Speichern“, „Abbrechen“ nimmt sie zurück.</summary>
     [Fact]
-    public async Task Statuswechsel_PerTastatur_BehaeltDenFokusImStatusfeld()
+    public async Task Statuswahl_GiltErstMitSpeichern()
     {
         var name = TurniereSeite.EindeutigerName();
         await _seite.AnlegenAsync(name);
         await _seite.AuswaehlenAsync(name);
         var status = _seite.Feld("Status");
-
-        // Der Name steht schon, bevor die Sperre fällt: ein gesperrtes Feld nimmt keinen Fokus an
         await Expect(_sitzung.Seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
-        await Expect(status).ToBeEnabledAsync();
-        await status.FocusAsync();
-        await Expect(status).ToBeFocusedAsync();
-        await TurniereSeite.WaehlenAsync(status, "Auslosung"); // Pfeiltasten ändern ein geschlossenes select headless nicht
+
+        await TurniereSeite.WaehlenAsync(status, "Auslosung");
+        await _sitzung.Seite.GetByTestId("Befehlsleiste.Abbrechen").ClickAsync();
+        await Expect(TurniereSeite.Gewaehlt(status)).ToHaveTextAsync("Geplant");
+
+        await TurniereSeite.WaehlenAsync(status, "Auslosung");
+        await _seite.SpeichernAsync();
+        await _seite.ErneutOeffnenAsync();
+        await _seite.AuswaehlenAsync(name);
 
         await Expect(TurniereSeite.Gewaehlt(status)).ToHaveTextAsync("Auslosung");
-        await Expect(_sitzung.Seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
-        await Expect(status).ToBeEnabledAsync();
-        await Expect(status).ToBeFocusedAsync();
     }
 
     [Fact]

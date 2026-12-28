@@ -110,7 +110,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         TabKoordinator.AktivesTabZustandGeaendert += (_, _) => RibbonEigenschaftenGeaendertMelden();
 
         // Änderungen in Kopf und Runden und eine begonnene Vorbelegung überleben den Reiterwechsel (kein Reload), nicht
-        // aber Turnierwechsel, Statuswechsel und "Aus Vorlage erstellen" — davor nachfragen (#820). Speichern lässt die
+        // aber Turnierwechsel und "Aus Vorlage erstellen" — davor nachfragen (#820). Speichern lässt die
         // Änderungen des anderen Reiters stehen und verwirft nur die Vorbelegung.
         TabKoordinator.BeiLeererAuswahlHalten = () => _ungespeichert.TurnierHalten;
         TabKoordinator.InstanzVerlassenBestaetigen = TurnierwechselKlaerenAsync;
@@ -178,7 +178,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// <summary>Was ein Reiter speichert, laden die anderen neu; nur einmal, aus dem Konstruktor.</summary>
     private void NeuLadenNachAenderungenVerbinden()
     {
-        // Nach Speichern/Löschen/Statuswechsel im Turnierkopf-Tab die geteilte Instanzliste neu laden und die
+        // Nach Speichern/Löschen im Turnierkopf-Tab die geteilte Instanzliste neu laden und die
         // (ggf. neue) Instanz erneut auswählen — löst über AusgewaehlteInstanzGesetzt automatisch den Reload
         // der übrigen Tabs mit aus. Über denselben TabKoordinator-Lock wie die Weiterreichung selbst (#338)
         // — sonst könnte dieser direkte DB-Zugriff einen parallel laufenden, gesperrten Reload treffen

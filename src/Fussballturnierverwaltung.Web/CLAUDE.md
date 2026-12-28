@@ -72,7 +72,6 @@ Taste, langsames Netz). Ein Baustein, der von der aktuellen Wahl fortrechnet, f�
 `MarkierListe._fokus`), nie erst 체ber den zur체ckkommenden Parameter, sonst gehen Schritte verloren.
 
 **Kurze Eingabesperre (#856):** Solange der Turnierkopf speichert oder l채dt, ist das `fieldset` gesperrt (`EingabeGesperrt`).
-Ein gesperrtes Feld verliert den Fokus: wer ihn zur체ckgibt, merkt die Sperre beim Zeichnen, nicht in `OnAfterRender`.
 
 **Datum und Uhrzeit:** nur `DatumFeld`/`ZeitFeld` (MudBlazor-Auswahl mit `de-DE`), nie `type="date"`/`"time"`: Die zeigen
 das Format der Browsersprache. Die Auswahl bindet nur `Text`, nie `Date`/`Time`, sonst geht Unlesbares beim n채chsten

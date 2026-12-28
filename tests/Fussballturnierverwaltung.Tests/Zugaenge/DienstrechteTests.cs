@@ -116,20 +116,18 @@ public class DienstrechteTests
     // ── Vorlagen ───────────────────────────────────
 
     [Fact]
-    public async Task ZurVorlageMachen_DarfNurDerAppAdministrator_AufBeidenWegen()
+    public async Task ZurVorlageMachen_DarfNurDerAppAdministrator()
     {
         using var umgebung = await RechteUmgebung.ErstellenAsync();
         var service = umgebung.Dienste.Erzeugen<TurnierInstanzService>();
         umgebung.AnmeldenAls(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, TURNIER));
 
-        await FluentActions.Awaiting(() => service.StatusAendernAsync(TURNIER, TurnierStatus.Vorlage)).Should().ThrowAsync<KeinZugriffException>();
         await FluentActions.Awaiting(() => service.VollAktualisierenAsync(TURNIER, Dienstaufrufe.Turnierkopf(TurnierStatus.Vorlage)))
             .Should().ThrowAsync<KeinZugriffException>();
 
         umgebung.AnmeldenAls(Benutzer.Administrator);
-        await service.StatusAendernAsync(TURNIER, TurnierStatus.Vorlage);
+        await service.VollAktualisierenAsync(TURNIER, Dienstaufrufe.Turnierkopf(TurnierStatus.Vorlage));
         umgebung.AnmeldenAls(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, TURNIER));
-        await FluentActions.Awaiting(() => service.StatusAendernAsync(TURNIER, TurnierStatus.Geplant)).Should().ThrowAsync<KeinZugriffException>();
         await FluentActions.Awaiting(() => service.VollAktualisierenAsync(TURNIER, Dienstaufrufe.Turnierkopf(TurnierStatus.Geplant)))
             .Should().ThrowAsync<KeinZugriffException>();
     }

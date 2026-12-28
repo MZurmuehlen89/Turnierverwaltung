@@ -59,10 +59,6 @@
 
         // Knopfgruppe und Reiterleiste (KnopfGruppe.razor, Reiter.razor): Nach dem Umwählen mit der Pfeiltaste folgt der Fokus
         fokussieren: (id) => document.getElementById(id)?.focus(),
-        // Turnierkopf (#856): zurück ins Feld, aber niemandem den Fokus wegnehmen
-        fokussierenWennFrei: (id) => {
-            if (!document.activeElement || document.activeElement === document.body) document.getElementById(id)?.focus();
-        },
 
         // Kontextmenü (KontextMenue.razor, #803): an den Mauszeiger oder, ohne Maus, unter den Anker setzen, im Fenster
         // halten und den ersten Eintrag fokussieren. Fehlt auch der Anker (Zeile der langen Liste nicht gebaut): mittig.

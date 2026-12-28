@@ -24,6 +24,8 @@ public class TurnierlisteViewModelTests
         var kopf = turnierliste.TurnierkopfVm;
 
         kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+        runden.RundenBearbeitbar.Should().BeTrue("#859: die Wahl gilt erst mit „Speichern“");
+        await kopf.SpeichernCommand.ExecuteAsync(null);
         await HintergrundAbwartenAsync(turnierliste);
 
         runden.RundenBearbeitbar.Should().BeFalse();
@@ -211,31 +213,69 @@ public class TurnierlisteViewModelTests
         GespeicherteVariante(umgebung).Should().Be("geändert", "der Kopf ließ sich speichern");
     }
 
+    /// <summary>#859 K12: Der neue Status sperrt die Runden, deshalb erst sie klären.</summary>
     [Theory]
-    [InlineData(UngespeichertAntwort.Abbrechen, TurnierStatus.Geplant, 0)]
-    [InlineData(UngespeichertAntwort.Verwerfen, TurnierStatus.Auslosung, 0)]
-    [InlineData(UngespeichertAntwort.Speichern, TurnierStatus.Auslosung, 1)]
-    public async Task Statuswechsel_FragtNachKopfUndRunden(UngespeichertAntwort antwort, TurnierStatus danach, int gespeichert)
+    [InlineData(UngespeichertAntwort.Abbrechen, TurnierStatus.Geplant, 0, "")]
+    [InlineData(UngespeichertAntwort.Verwerfen, TurnierStatus.Auslosung, 0, "geändert")]
+    [InlineData(UngespeichertAntwort.Speichern, TurnierStatus.Auslosung, 1, "geändert")]
+    public async Task StatusSpeichern_FragtVorherNachDerRunde(
+        UngespeichertAntwort antwort, TurnierStatus danach, int gespeichert, string variante)
     {
         using var umgebung = new ViewModelUmgebung();
         var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
-        turnierliste.TurnierkopfVm.Variante = "geändert";
+        var kopf = turnierliste.TurnierkopfVm;
+        kopf.Variante = "geändert";
+        kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+        umgebung.Dialog.Rueckfragen.Should().Be(0, "die Wahl allein fragt nicht");
         umgebung.Dialog.UngespeichertAntwort = antwort;
-        var status = turnierliste.TurnierkopfVm.Status;
 
-        status.Auswahl = status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
-        // Speichern, Neuladen und Statuswechsel folgen aufeinander, ohne dass der Test einen Task dafür bekommt.
-        for (var versuch = 0; versuch < 200 && (status.Wert != danach || turnierliste.RundenVm.AktuelleInstanz!.Status != danach); versuch++)
-            await Task.Delay(10, TestContext.Current.CancellationToken);
+        await kopf.SpeichernCommand.ExecuteAsync(null);
         await HintergrundAbwartenAsync(turnierliste);
 
         umgebung.Dialog.Rueckfragen.Should().Be(1);
-        turnierliste.TurnierkopfVm.Fehlermeldung.Should().BeNull();
-        status.Wert.Should().Be(danach);
+        umgebung.Dialog.LetzterBereich.Should().Be("im Reiter „Runden“");
+        kopf.Fehlermeldung.Should().BeNull();
         turnierliste.RundenVm.AktuelleInstanz!.Status.Should().Be(danach);
-        turnierliste.HatUngespeicherteAenderungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen);
+        kopf.HatUngespeicherteAenderungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen);
         GespeicherteRunden(umgebung).Should().HaveCount(gespeichert);
-        GespeicherteVariante(umgebung).Should().Be(gespeichert == 1 ? "geändert" : "");
+        GespeicherteVariante(umgebung).Should().Be(variante);
+    }
+
+    /// <summary>#859 K11, K13: Die Wahl ändert noch nichts; beim Speichern gilt die Regelwerk-Pflicht.</summary>
+    [Fact]
+    public async Task Statuswahl_ErstMitSpeichern_UndNurMitRegelwerk()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ctx =>
+        {
+            var turnier = Turnier(ctx);
+            turnier.Runden.Add(new TurnierRunde
+            {
+                Name = "Gruppenphase", Reihenfolge = 1, Rundenart = Rundenart.Gruppenphase,
+                EingangsMannschaftsanzahl = 8, AusgangsMannschaftsanzahl = 4
+            });
+        });
+        var kopf = turnierliste.TurnierkopfVm;
+        kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Auslosung);
+
+        GespeicherterStatus(umgebung).Should().Be(TurnierStatus.Geplant);
+        kopf.SpeichernCommand.CanExecute(null).Should().BeTrue();
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        kopf.Fehlermeldung.Should().Contain("Regelwerk");
+        GespeicherterStatus(umgebung).Should().Be(TurnierStatus.Geplant);
+
+        await kopf.AbbrechenCommand.ExecuteAsync(null);
+        kopf.Status.Wert.Should().Be(TurnierStatus.Geplant);
+        kopf.HatUngespeicherteAenderungen.Should().BeFalse();
+    }
+
+    private static TurnierStatus GespeicherterStatus(ViewModelUmgebung umgebung)
+    {
+        var status = TurnierStatus.Geplant;
+        umgebung.Vorbereiten(ctx => status = ctx.TurnierInstanzen.First().Status);
+        return status;
     }
 
     /// <summary>#859 K9, K10.</summary>

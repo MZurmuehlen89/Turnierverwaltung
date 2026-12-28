@@ -72,8 +72,6 @@ internal static class Dienstaufrufe
             (s, z) => s.KlonenAsync(z.TurnierId, "Klon", "2028", TurnierStatus.Geplant)),
         Im<TurnierInstanzService>(nameof(TurnierInstanzService.VollAktualisierenAsync), Berechtigung.TurniereBearbeiten,
             (s, z) => s.VollAktualisierenAsync(z.TurnierId, Turnierkopf(TurnierStatus.Geplant))),
-        Im<TurnierInstanzService>(nameof(TurnierInstanzService.StatusAendernAsync), Berechtigung.TurniereBearbeiten,
-            (s, z) => s.StatusAendernAsync(z.TurnierId, TurnierStatus.Laufend)),
         Im<TurnierInstanzService>(nameof(TurnierInstanzService.RundenUndUebergaengeErsetzenAsync), Berechtigung.TurniereBearbeiten,
             (s, z) => s.RundenUndUebergaengeErsetzenAsync(z.TurnierId, [], [])),
         Im<LandesQuoteService>(nameof(LandesQuoteService.QuotenErsetzenAsync), Berechtigung.TurniereBearbeiten,
