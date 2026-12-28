@@ -37,12 +37,38 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private readonly IAktuellerBenutzer _benutzer;
     private readonly ILogger<TurnierkopfViewModel> _logger;
     private int _populiertGerade;
+    private int _sperren;
 
     private static readonly RegelwerkOption _keinStandardRegelwerk = new("— Kein Standard —", null);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoeschenCommand))]
     private TurnierInstanz? _aktuelleInstanz;
+
+    // ── Eingabesperre (#856) ──────────────────────────────────────────────────
+    // Zwischen Speichern und Neuladen überschriebe das Befüllen jede Eingabe, oder sie gälte nicht als Änderung. Die
+    // Abschnitte überlappen sich (Speichern → Liste → Turnierkopf), darum ein Zähler.
+
+    public bool EingabeGesperrt => _sperren > 0;
+
+    /// <summary>Sperrt das Formular bis zum Dispose der Rückgabe. Vor dem ersten Warten aufrufen, sonst bleibt eine Lücke.</summary>
+    public IDisposable EingabeSperren()
+    {
+        if (++_sperren == 1) OnPropertyChanged(nameof(EingabeGesperrt));
+        return new Eingabesperre(this);
+    }
+
+    private sealed class Eingabesperre(TurnierkopfViewModel kopf) : IDisposable
+    {
+        private bool _freigegeben;
+
+        public void Dispose()
+        {
+            if (_freigegeben) return;
+            _freigegeben = true;
+            if (--kopf._sperren == 0) kopf.OnPropertyChanged(nameof(EingabeGesperrt));
+        }
+    }
 
     // ── Formular-Zustand ──────────────────────────────────────────────────────
     [ObservableProperty]
@@ -156,6 +182,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         {
             if (!await AenderungBestaetigtAsync()) return false;
 
+            using var sperre = EingabeSperren();
             using var schutz = await DbContextSchutz.BetretenAsync();
             using var vorgang = _logger.Vorgang($"Turnierkopf: Status ändern (Instanz {instanz.Id}, {neuerStatus})", "Status wird geändert …");
             await _service.StatusAendernAsync(instanz.Id, neuerStatus);
@@ -307,6 +334,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     /// IsDirty setzen.</summary>
     public async Task InstanzSetzenAsync(TurnierInstanz? instanz)
     {
+        using var sperre = EingabeSperren();
         using var vorgang = _logger.Vorgang($"Turnierkopf: Turnier setzen (Instanz {instanz?.Id})");
         var instanzGewechselt = AktuelleInstanz?.Id != instanz?.Id || IstNeuModus || IstLadenGescheitert;
         AktuelleInstanz = instanz;
@@ -455,6 +483,10 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     [RelayCommand]
     private async Task Neu()
     {
+        // Das laufende Neuladen überschriebe das leere Formular (#856). Kein CanExecute: Der Knopf flackerte sonst bei
+        // jedem Turnierwechsel.
+        if (EingabeGesperrt) await DbContextSchutz.LeerlaufAbwartenAsync();
+
         // Nur bei offenem Kopf: Offene Runden bleiben stehen und kommen erst beim Speichern des neuen Turniers zur
         // Sprache (#820)
         if (HatUngespeicherteAenderungen && !await AenderungBestaetigtAsync()) return;
@@ -505,6 +537,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     {
         if (VorSpeichernBestaetigen is { } bestaetigen && !await bestaetigen()) return;
 
+        using var sperre = EingabeSperren();
         using var schutz = await DbContextSchutz.BetretenAsync();
         // Hat ein Turnierwechsel das Formular während des Wartens neu befüllt, gibt es nichts mehr zu speichern.
         if (!KannSpeichern()) return;
@@ -516,6 +549,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             var gespeichert = IstNeuModus ? await ErstellenAsync() : await AktualisierenAsync();
             if (gespeichert is null) return;
 
+            if (IstNeuModus) AlsGespeichertUebernehmen(gespeichert);
             IsDirty = false;
             InstanzGeaendert?.Invoke(gespeichert);
         }
@@ -523,6 +557,14 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         {
             Fehlermeldung = ex.Message;
         }
+    }
+
+    // Sofort, nicht erst mit dem Neuladen: Scheitert das, legte das nächste Speichern sonst ein zweites Turnier an (#856).
+    private void AlsGespeichertUebernehmen(TurnierInstanz neu)
+    {
+        AktuelleInstanz = neu;
+        IstNeuModus = false;
+        Status.GespeichertenSetzen(neu.Status);
     }
 
     // Quoten kommen erst nach dem ersten Speichern dazu — sie brauchen die Id des Turniers.
@@ -577,6 +619,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             $"Soll '{instanz.Name}' wirklich gelöscht werden?\n\nDabei werden alle Spiele, Auslosungen und Simulationsläufe mitgelöscht.");
         if (!bestaetigt) return;
 
+        using var sperre = EingabeSperren();
         using var schutz = await DbContextSchutz.BetretenAsync();
         Fehlermeldung = null;
         try

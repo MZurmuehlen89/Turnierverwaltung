@@ -395,7 +395,7 @@ public class TurnierlisteViewModelTests
 
     // ── Bausteine ─────────────────────────────────────────────────────────────
 
-    private static async Task<TurnierlisteViewModel> OeffnenAsync(
+    internal static async Task<TurnierlisteViewModel> OeffnenAsync(
         ViewModelUmgebung umgebung, Action<TurnierverwaltungDbContext> anlegen)
     {
         umgebung.Vorbereiten(anlegen);
@@ -407,7 +407,7 @@ public class TurnierlisteViewModelTests
     }
 
     // Wechsel, Neuladen der Liste und der Reiter reihen sich nacheinander hinter denselben Schutz ein.
-    private static async Task HintergrundAbwartenAsync(TurnierlisteViewModel turnierliste)
+    internal static async Task HintergrundAbwartenAsync(TurnierlisteViewModel turnierliste)
     {
         for (var durchlauf = 0; durchlauf < 5; durchlauf++)
             await turnierliste.TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);

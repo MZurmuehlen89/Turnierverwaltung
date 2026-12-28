@@ -142,17 +142,22 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         return geklaert;
     }
 
-    private Task ListeNeuLadenAsync(int? instanzId) => TabKoordinator.SequenziellMitDbContextSchutzAsync(
-        async () =>
-        {
-            using var vorgang = _logger.Vorgang($"Turniere: Turnierliste neu laden (Instanz {instanzId}, nach Änderung im Turnierkopf)", "Turnierliste wird aktualisiert …");
-            await TabKoordinator.InstanzenNeuLadenAsync(instanzId);
-        },
-        ex =>
-        {
-            _logger.LogError(ex, "Turnierliste neu laden fehlgeschlagen (Instanz {InstanzId}).", instanzId);
-            TurnierkopfVm.Fehlermeldung = ex.Message;
-        });
+    private async Task ListeNeuLadenAsync(int? instanzId)
+    {
+        // Vor dem Warten auf den Schutz, damit die Sperre lückenlos an die des Speicherns anschließt (#856).
+        using var sperre = TurnierkopfVm.EingabeSperren();
+        await TabKoordinator.SequenziellMitDbContextSchutzAsync(
+            async () =>
+            {
+                using var vorgang = _logger.Vorgang($"Turniere: Turnierliste neu laden (Instanz {instanzId}, nach Änderung im Turnierkopf)", "Turnierliste wird aktualisiert …");
+                await TabKoordinator.InstanzenNeuLadenAsync(instanzId);
+            },
+            ex =>
+            {
+                _logger.LogError(ex, "Turnierliste neu laden fehlgeschlagen (Instanz {InstanzId}).", instanzId);
+                TurnierkopfVm.Fehlermeldung = ex.Message;
+            });
+    }
 
     /// <summary>Offene Rundenänderungen am selben Turnier bleiben beim Neuladen stehen (#820).</summary>
     private async Task RundenSetzenAsync(TurnierInstanz? instanz)
@@ -196,12 +201,16 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             });
     }
 
-    private Task InstanzAnKindViewModelsWeiterreichenAsync(TurnierInstanz? instanz, string ausloeser) =>
-        TabKoordinator.SequenziellMitDbContextSchutzAsync(
+    private async Task InstanzAnKindViewModelsWeiterreichenAsync(TurnierInstanz? instanz, string ausloeser)
+    {
+        // Frei schon nach dem Turnierkopf, nicht erst nach den übrigen Reitern (#856).
+        using var sperre = TurnierkopfVm.EingabeSperren();
+        await TabKoordinator.SequenziellMitDbContextSchutzAsync(
             async () =>
             {
                 using var vorgang = _logger.Vorgang($"Turniere: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
                 await TurnierkopfVm.InstanzSetzenAsync(instanz);
+                sperre.Dispose();
                 await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);
                 await TeamVm.InstanzSetzenAsync(instanz);
@@ -218,6 +227,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                     case TurnierteamViewModel m: m.Liste.Fehlermeldung = ex.Message; break;
                 }
             });
+    }
 
     public override Task LaufendeArbeitAbwartenAsync() => TabKoordinator.DbContextSchutz.LeerlaufAbwartenAsync();
 
