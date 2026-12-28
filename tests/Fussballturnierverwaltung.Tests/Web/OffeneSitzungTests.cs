@@ -79,7 +79,8 @@ public sealed class OffeneSitzungTests : IAsyncLifetime
                 _ => v.CodeErneuernAsync(id)
             });
 
-        await wurzel.AbwartenAsync(() => Adresse().Should().Be($"/anmelden?grund={grund}"));
+        // Bei abgelaufener Frist hängt ihr Ende an (&bis=…)
+        await wurzel.AbwartenAsync(() => Adresse().Split('&')[0].Should().Be($"/anmelden?grund={grund}"));
         wurzel.FindAll(HAUPTFENSTER).Should().BeEmpty();
         FluentActions.Invoking(() => _kontext.Services.GetRequiredService<IAktuellerBenutzer>().Aktuell)
             .Should().Throw<NichtAngemeldetException>();

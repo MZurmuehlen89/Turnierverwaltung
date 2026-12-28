@@ -117,16 +117,35 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         await ranglisten.Neu.ClickAsync();
         var feld = ranglisten.Feld("Datum");
 
-        // Tag = Monat, weil die Reihenfolge der Segmente an der Sprache des Browsers hängt; die vier Jahresziffern meldet er einzeln
-        _verbindung.VerzoegerungMs = LangsameVerbindung.LANGSAM_MS;
-        await feld.FocusAsync();
-        await Seite.Keyboard.TypeAsync("11112027", new KeyboardTypeOptions { Delay = TASTENABSTAND_MS });
+        await TippenAsync(feld, "11.11.2027");
+        await Seite.Keyboard.PressAsync("Tab");
         await _verbindung.AbwartenAsync();
 
-        await Expect(feld).ToHaveValueAsync("2027-11-11");
+        await Expect(feld).ToHaveValueAsync("11.11.2027");
         var name = RanglistenSeite.EindeutigerName();
         await SpeichernOhneVerzoegerungAsync(ranglisten.Feld("Name"), name, ranglisten.Speichern);
         await Expect(ranglisten.Zeile(name)).ToContainTextAsync("11.11.2027");
+    }
+
+    [Fact]
+    public async Task ZeitFeld_BehaeltDasGetippte()
+    {
+        await Seite.GetByTestId("Navigation.Benutzer").ClickAsync();
+        await Seite.GetByTestId("Befehlsleiste.Neu").ClickAsync();
+        var name = "Zeit " + Guid.NewGuid().ToString("N")[..8];
+        await Seite.GetByTestId("Benutzer.Name").FillAsync(name);
+        await Seite.GetByTestId("Benutzer.FristDatum").FillAsync("11.11.2099");
+        await Seite.GetByTestId("Benutzer.FristDatum").PressAsync("Tab");
+        var feld = Seite.GetByTestId("Benutzer.FristZeit");
+
+        await TippenAsync(feld, "18:45");
+        await Seite.Keyboard.PressAsync("Tab");
+        await _verbindung.AbwartenAsync();
+
+        await Expect(feld).ToHaveValueAsync("18:45");
+        _verbindung.VerzoegerungMs = 0;
+        await Seite.GetByTestId("Befehlsleiste.Speichern").ClickAsync();
+        await Expect(Seite.GetByText("bis 11.11.2099 18:45")).ToBeVisibleAsync();
     }
 
     [Fact]

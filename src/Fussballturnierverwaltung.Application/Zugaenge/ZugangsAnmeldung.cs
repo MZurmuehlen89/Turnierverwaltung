@@ -5,8 +5,8 @@ namespace Fussballturnierverwaltung.Application.Zugaenge;
 /// <summary>Ein angemeldetes Gerät: Was das Cookie trägt.</summary>
 public sealed record AngemeldetesGeraet(Benutzer Benutzer, string Geraet);
 
-/// <summary>Entweder ein Gerät oder der Grund der Ablehnung.</summary>
-public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? Fehler)
+/// <summary>Entweder ein Gerät oder der Grund der Ablehnung, bei abgelaufener Frist mit deren Ende.</summary>
+public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? Fehler, DateTime? AbgelaufenUtc = null)
 {
     public static implicit operator AnmeldeErgebnis(ZugangsFehler fehler) => new(null, fehler);
     public static implicit operator AnmeldeErgebnis(AngemeldetesGeraet geraet) => new(geraet, null);
@@ -32,7 +32,7 @@ public sealed class ZugangsAnmeldung(
     public async Task<AnmeldeErgebnis> PruefenAsync(int kontoId, string geraet, CancellationToken ct = default)
     {
         var konto = await repository.FindenAsync(kontoId, ct);
-        if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return fehler;
+        if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return Abgelehnt(fehler, konto);
         // Mit einem neuen Code ist das alte Gerät abgemeldet
         if (konto!.GeraeteKennung != geraet) return ZugangsFehler.Unbekannt;
         return new AngemeldetesGeraet(await MitTurnierenAsync(Benutzer.Von(konto), ct), geraet);
@@ -56,7 +56,7 @@ public sealed class ZugangsAnmeldung(
         {
             // Noch einmal mit dem frischen Stand: Der Code kann in diesem Augenblick ersetzt worden sein
             if (!passt(konto)) return ZugangsFehler.Unbekannt;
-            if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return fehler;
+            if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return Abgelehnt(fehler, konto);
             if (konto.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
             konto.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
             konto.LetzteAnmeldung = Jetzt;
@@ -64,6 +64,9 @@ public sealed class ZugangsAnmeldung(
             return new AngemeldetesGeraet(Benutzer.Von(konto), konto.GeraeteKennung);
         }, ct) ?? ZugangsFehler.Unbekannt;
     }
+
+    private static AnmeldeErgebnis Abgelehnt(ZugangsFehler fehler, Benutzerkonto? konto) =>
+        new(null, fehler, fehler == ZugangsFehler.Abgelaufen ? konto!.GueltigBis : null);
 
     /// <summary>Der App-Administrator braucht keine Zuordnung, er darf überall alles.</summary>
     private async Task<Benutzer> MitTurnierenAsync(Benutzer benutzer, CancellationToken ct) =>

@@ -100,11 +100,14 @@ public class ZugangsAnmeldungTests
     {
         var (id, code) = await _umgebung.ZugangAnlegenAsync();
         var geraet = (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Geraet!;
+        var ende = _umgebung.Morgen;
 
-        _umgebung.Zeit.Jetzt = _umgebung.Morgen;
+        _umgebung.Zeit.Jetzt = ende;
 
-        (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Fehler.Should().Be(ZugangsFehler.Abgelaufen);
-        (await _umgebung.Anmeldung().MitPinAsync(code.Pin, null)).Fehler.Should().Be(ZugangsFehler.Abgelaufen);
+        var offen = await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet);
+        var neu = await _umgebung.Anmeldung().MitPinAsync(code.Pin, null);
+        (offen.Fehler, offen.AbgelaufenUtc).Should().Be((ZugangsFehler.Abgelaufen, ende));
+        (neu.Fehler, neu.AbgelaufenUtc).Should().Be((ZugangsFehler.Abgelaufen, ende));
     }
 
     [Fact]

@@ -140,7 +140,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.NeuCommand.ExecuteAsync(null);
         seite.Formular.Name = "Anna";
         seite.Formular.FristDatum = DateTimeOffset.Now.AddDays(3);
-        seite.Formular.FristZeit = "23:59";
+        seite.Formular.FristUhrzeit = new TimeSpan(23, 59, 0);
         await seite.SpeichernCommand.ExecuteAsync(null);
         await seite.CodeZeigenCommand.ExecuteAsync(null);
         string pin = seite.Code.Pin!;
@@ -162,10 +162,53 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.NeuCommand.ExecuteAsync(null);
         seite.Formular.Name = "Anna";
 
-        seite.Formular.FristZeit = "halb zehn";
+        seite.Formular.FristUhrzeit = new TimeSpan(21, 30, 0);
 
         seite.Formular.Fehler.Should().ContainSingle();
         seite.SpeichernCommand.CanExecute(null).Should().BeFalse();
+
+        seite.Formular.FristEntfernenCommand.Execute(null);
+
+        seite.Formular.Fehler.Should().BeEmpty();
+        seite.Formular.FristEntfernenCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UnlesbareFrist_SperrtSpeichern_BisSieEntferntIst()
+    {
+        var seite = await SeiteAsync();
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = "Anna";
+
+        seite.Formular.FristDatumUnlesbar = true;
+
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse();
+        int stand = seite.Formular.Stand;
+        seite.Formular.FristEntfernenCommand.Execute(null);
+        seite.SpeichernCommand.CanExecute(null).Should().BeTrue();
+        seite.Formular.Stand.Should().NotBe(stand, "das Web-Feld muss seinen Text verwerfen");
+    }
+
+    [Fact]
+    public async Task NeuerCode_ZeigtDieVerlaengerteFristImFormular()
+    {
+        var seite = await SeiteAsync();
+        await seite.NeuCommand.ExecuteAsync(null);
+        seite.Formular.Name = "Anna";
+        seite.Formular.FristDatum = DateTimeOffset.Now;
+        seite.Formular.FristUhrzeit = DateTime.Now.AddHours(1).TimeOfDay;
+        // Kurz vor Mitternacht liegt „in einer Stunde“ am nächsten Tag
+        seite.Formular.FristDatum = DateTimeOffset.Now.AddHours(1);
+        await seite.SpeichernCommand.ExecuteAsync(null);
+        var vorher = seite.Ausgewaehlt!.GueltigBis!.Value;
+
+        _umgebung.Dialog.BestaetigenAntwort = true;
+        await seite.NeuerCodeCommand.ExecuteAsync(null);
+
+        var nachher = seite.Ausgewaehlt!.GueltigBis!.Value;
+        nachher.Should().BeAfter(vorher.AddHours(20));
+        seite.Formular.FristDatum!.Value.Date.Should().Be(seite.Formular.Ortszeit(nachher).Date);
+        seite.Code.Hinweis.Should().NotContain("abgelaufen");
     }
 
     [Fact]

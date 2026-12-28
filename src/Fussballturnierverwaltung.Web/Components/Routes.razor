@@ -86,7 +86,7 @@
         Benutzer.Abmelden();
         await Js.InvokeVoidAsync("turnierverwaltung.verlassenSchuetzen", _ende.Token, false);
         // Mit geänderten Rechten ist der Benutzer noch angemeldet und bekommt nur eine neue Sitzung
-        Navigation.NavigateTo(ergebnis.Benutzer is null ? AnmeldeHinweis.Adresse(ergebnis.Fehler) : "/", forceLoad: true);
+        Navigation.NavigateTo(ergebnis.Benutzer is null ? AnmeldeHinweis.Adresse(ergebnis.Fehler, ergebnis.AbgelaufenUtc) : "/", forceLoad: true);
         return false;
     }
 

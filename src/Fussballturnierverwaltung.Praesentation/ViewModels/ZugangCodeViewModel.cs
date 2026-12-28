@@ -10,6 +10,8 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class ZugangCodeViewModel(BenutzerkontoService service, IServerAdresse server) : ObservableObject
 {
     private const int PIXEL_JE_MODUL = 8;
+    private const string FRIST_ABGELAUFEN =
+        "Die Frist ist abgelaufen, mit diesem Code kann sich niemand anmelden. Verlängere „Gültig bis“ oder erzeuge einen neuen Code.";
 
     /// <summary>Zählt jedes Verbergen: Kommt ein Code erst danach an, gehört er zu niemandem mehr.</summary>
     private int _stand;
@@ -25,7 +27,7 @@ public partial class ZugangCodeViewModel(BenutzerkontoService service, IServerAd
 
     public bool IstSichtbar => Pin is not null;
 
-    public async Task ZeigenAsync(int benutzerId)
+    public async Task ZeigenAsync(int benutzerId, bool istAbgelaufen = false)
     {
         Verbergen();
         int stand = _stand;
@@ -42,6 +44,7 @@ public partial class ZugangCodeViewModel(BenutzerkontoService service, IServerAd
             QrPng = QrBild(Zugangslink.Fuer(adresse, code));
         else
             Hinweis = "Den QR-Code gibt es, sobald der Web-Zugang eingeschaltet ist.";
+        if (istAbgelaufen) Hinweis = FRIST_ABGELAUFEN;
     }
 
     public void Verbergen()

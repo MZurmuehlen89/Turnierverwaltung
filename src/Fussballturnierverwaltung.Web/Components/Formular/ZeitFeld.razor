@@ -1,0 +1,52 @@
+@using System.Globalization
+@using Fussballturnierverwaltung.Application.Abstraktionen
+@using MudBlazor
+
+@* Uhrzeitfeld: hh:mm (24 Stunden) mit Auswahl auf dem Zifferblatt, unabhängig von der Sprache des Browsers. Gegenstück zum
+   TimePicker der WinUI. Unlesbares meldet das Feld wie das DatumFeld über UnlesbarChanged. *@
+<FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
+    <MudTimePicker InputId="@_id" Culture="_deutsch" TimeFormat="HH:mm" AmPm="false" Placeholder="hh:mm" Editable="true"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" AdornmentAriaLabel="Uhrzeit auswählen"
+                   Time="Wert" TextChanged="TextGeaendertAsync"
+                   aria-invalid="@(_fehlertext is null ? null : "true")"
+                   aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+                   data-testid="@Kennung" />
+</FeldRahmen>
+
+@code {
+    private static readonly CultureInfo _deutsch = CultureInfo.GetCultureInfo("de-DE");
+
+    [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public TimeSpan? Wert { get; set; }
+    [Parameter] public EventCallback<TimeSpan?> WertChanged { get; set; }
+    [Parameter] public EventCallback<bool> UnlesbarChanged { get; set; }
+    [Parameter] public string? Feld { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
+
+    private string _id = "";
+    private string? _fehlertext;
+    private bool _unlesbar;
+
+    protected override void OnParametersSet()
+    {
+        _id = FeldRahmen.IdAus(Kennung);
+        FehlertextSetzen();
+    }
+
+    private void FehlertextSetzen() =>
+        _fehlertext = _unlesbar ? "Uhrzeit als hh:mm angeben." : FeldRahmen.FehlertextAus(Fehler, Feld);
+
+    private async Task TextGeaendertAsync(string? text)
+    {
+        var uhrzeit = default(TimeOnly);
+        _unlesbar = !string.IsNullOrWhiteSpace(text)
+            && !TimeOnly.TryParseExact(text.Trim(), "H:mm", _deutsch, DateTimeStyles.None, out uhrzeit);
+        FehlertextSetzen();
+        await UnlesbarChanged.InvokeAsync(_unlesbar);
+        if (_unlesbar) return;
+        TimeSpan? neu = string.IsNullOrWhiteSpace(text) ? null : uhrzeit.ToTimeSpan();
+        // Der Text ändert sich auch, wenn die Seite den Wert setzt; das ist keine Eingabe
+        if (neu != Wert) await WertChanged.InvokeAsync(neu);
+    }
+}

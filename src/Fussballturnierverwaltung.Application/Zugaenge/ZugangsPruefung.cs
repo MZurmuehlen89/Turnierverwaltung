@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 
 namespace Fussballturnierverwaltung.Application.Zugaenge;
@@ -25,9 +26,12 @@ public static class ZugangsPruefung
 
     public static bool IstAbgelaufen(Benutzerkonto konto, DateTime jetztUtc) => konto.GueltigBis <= jetztUtc;
 
-    public static string Meldung(this ZugangsFehler fehler) => fehler switch
+    /// <param name="abgelaufenOrtszeit">Ende der Frist, nur für <see cref="ZugangsFehler.Abgelaufen"/>.</param>
+    public static string Meldung(this ZugangsFehler fehler, DateTime? abgelaufenOrtszeit = null) => fehler switch
     {
         ZugangsFehler.Deaktiviert => "Dieser Zugang ist deaktiviert. Bitte wende dich an die Turnierleitung.",
+        ZugangsFehler.Abgelaufen when abgelaufenOrtszeit is { } ende => string.Create(CultureInfo.InvariantCulture,
+            $"Dieser Zugang ist am {ende:dd.MM.yyyy} um {ende:HH:mm} Uhr abgelaufen. Bitte wende dich an die Turnierleitung."),
         ZugangsFehler.Abgelaufen => "Dieser Zugang ist abgelaufen. Bitte wende dich an die Turnierleitung.",
         ZugangsFehler.AnderesGeraet =>
             "Dieser Zugang ist schon auf einem anderen Gerät angemeldet. Die Turnierleitung kann dir einen neuen Code geben.",

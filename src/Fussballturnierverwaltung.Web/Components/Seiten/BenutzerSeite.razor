@@ -39,12 +39,16 @@
             <TextFeld Bezeichnung="Name" Kennung="Benutzer.Name" Platzhalter="z. B. Anna Becker"
                       MaxLaenge="Benutzerkonto.MAX_NAME" @bind-Wert="formular.Name"
                       Feld="@nameof(BenutzerkontoEingabe.Name)" Fehler="formular.Fehler" />
-            <div class="feldreihe">
+            <div class="feldreihe" @key="formular.Stand">
                 <DatumFeld Bezeichnung="Gültig bis (freiwillig)" Kennung="Benutzer.FristDatum" @bind-Wert="formular.FristDatum"
-                           Feld="@nameof(BenutzerkontoEingabe.GueltigBis)" Fehler="formular.Fehler" />
-                <TextFeld Bezeichnung="Uhrzeit" Kennung="Benutzer.FristZeit" Platzhalter="hh:mm"
-                          @bind-Wert="formular.FristZeit" />
+                           Feld="@nameof(BenutzerkontoEingabe.GueltigBis)" Fehler="formular.Fehler"
+                           UnlesbarChanged="u => formular.FristDatumUnlesbar = u" />
+                <ZeitFeld Bezeichnung="Uhrzeit" Kennung="Benutzer.FristZeit" @bind-Wert="formular.FristUhrzeit"
+                          UnlesbarChanged="u => formular.FristUhrzeitUnlesbar = u" />
             </div>
+            <MudButton Variant="Variant.Text" data-testid="Benutzer.FristEntfernen"
+                       Disabled="!formular.FristEntfernenCommand.CanExecute(null)"
+                       OnClick="() => formular.FristEntfernenCommand.Execute(null)">Frist entfernen</MudButton>
             <HakenFeld Bezeichnung="App-Administrator (darf überall alles)" Kennung="Benutzer.AppAdministrator"
                        Wert="formular.IstAppAdministrator" WertChanged="w => formular.IstAppAdministrator = w" />
 

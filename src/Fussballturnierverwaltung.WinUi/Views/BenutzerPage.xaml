@@ -67,15 +67,19 @@
                             <TextBlock Text="Gültig bis (freiwillig)" FontSize="12" Margin="0,0,0,3" />
                             <CalendarDatePicker AutomationProperties.AutomationId="Benutzer.FristDatum"
                                                 Date="{Binding Formular.FristDatum, Mode=TwoWay}" Width="180"
+                                                Language="de-DE" FirstDayOfWeek="Monday" PlaceholderText="TT.MM.JJJJ"
+                                                DateFormat="{}{day.integer(2)}.{month.integer(2)}.{year.full}"
                                                 views:Feldmarkierung.Meldungen="{Binding Formular.Fehler}"
                                                 views:Feldmarkierung.Feld="GueltigBis" />
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Uhrzeit" FontSize="12" Margin="0,0,0,3" />
-                            <TextBox AutomationProperties.AutomationId="Benutzer.FristZeit"
-                                     Text="{Binding Formular.FristZeit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     PlaceholderText="hh:mm" Width="90" />
+                            <TimePicker AutomationProperties.AutomationId="Benutzer.FristZeit"
+                                        SelectedTime="{Binding Formular.FristUhrzeit, Mode=TwoWay}"
+                                        ClockIdentifier="24HourClock" Language="de-DE" />
                         </StackPanel>
+                        <Button AutomationProperties.AutomationId="Benutzer.FristEntfernen" Content="Frist entfernen"
+                                Command="{Binding Formular.FristEntfernenCommand}" VerticalAlignment="Bottom" />
                     </StackPanel>
 
                     <CheckBox AutomationProperties.AutomationId="Benutzer.AppAdministrator"

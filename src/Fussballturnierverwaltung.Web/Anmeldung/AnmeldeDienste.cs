@@ -19,7 +19,7 @@ public static class AnmeldeDienste
     /// dem Zugang ab, stünde ein Helfer nach einer Verlängerung vor „anderes Gerät“.</summary>
     private static readonly TimeSpan _cookieDauer = TimeSpan.FromDays(400);
 
-    private const string FEHLER = "Anmeldung.Fehler";
+    private const string ZIEL = "Anmeldung.Ziel";
 
     public static IServiceCollection AddAnmeldung(this IServiceCollection services)
     {
@@ -48,7 +48,7 @@ public static class AnmeldeDienste
         var pruefung = kontext.HttpContext.RequestServices.GetRequiredService<AnmeldePruefung>();
         var ergebnis = await pruefung.PruefenAsync(kontext.Principal, kontext.HttpContext.RequestAborted);
         if (ergebnis.Benutzer is not null) return;
-        kontext.HttpContext.Items[FEHLER] = ergebnis.Fehler;
+        kontext.HttpContext.Items[ZIEL] = AnmeldeHinweis.Adresse(ergebnis.Fehler, ergebnis.AbgelaufenUtc);
         kontext.RejectPrincipal();
         await kontext.HttpContext.SignOutAsync();
     }
@@ -61,7 +61,7 @@ public static class AnmeldeDienste
         if (pfad.StartsWithSegments("/_blazor") || pfad.StartsWithSegments(BildEndpunkt.PFAD.TrimEnd('/')))
             kontext.Response.StatusCode = StatusCodes.Status401Unauthorized;
         else
-            kontext.Response.Redirect(AnmeldeHinweis.Adresse(kontext.HttpContext.Items[FEHLER] as ZugangsFehler?));
+            kontext.Response.Redirect(kontext.HttpContext.Items[ZIEL] as string ?? AnmeldeEndpunkte.ANMELDEN);
         return Task.CompletedTask;
     }
 }

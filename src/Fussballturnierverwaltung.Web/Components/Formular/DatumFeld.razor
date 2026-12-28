@@ -1,62 +1,57 @@
+@using System.Globalization
 @using Fussballturnierverwaltung.Application.Abstraktionen
+@using MudBlazor
 
-@* Datumsfeld mit Feldfehler (#798): ein <input type="date"> statt des CalendarDatePicker der WinUI. Wert und Rückgabe sind
-   DateTimeOffset? wie dort; ein geleertes Feld liefert null. Der Browser liefert und erwartet ISO-Text (jjjj-MM-tt),
-   unabhängig von der Anzeige-Kultur. Wie <c>ZahlFeld</c> hält das Feld den Text des Browsers selbst: Beim Tippen der
-   Jahreszahl meldet er jede Ziffer, ein Zurückschreiben träfe die nächste (#829). *@
+@* Datumsfeld mit Feldfehler (#798): TT.MM.JJJJ mit Kalender, unabhängig von der Sprache des Browsers (ein
+   <input type="date"> zeigt sein Format, z. B. MM/TT/JJJJ). Wert und Rückgabe sind DateTimeOffset? wie beim
+   CalendarDatePicker der WinUI; ein geleertes Feld liefert null. Unlesbares („31.02.“) meldet das Feld nicht als null,
+   sondern über UnlesbarChanged: Sonst speicherte die Seite still „ohne Datum“. Gelesen wird deshalb der Text, auch die
+   Wahl im Kalender landet dort. *@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
-    <input id="@_id" class="feld-eingabe" type="@ART"
-           aria-invalid="@(_fehlertext is null ? null : "true")"
-           aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
-           data-testid="@Kennung"
-           @bind:get="_text" @bind:set="GeaendertAsync" />
+    <MudDatePicker InputId="@_id" Culture="_deutsch" DateFormat="dd.MM.yyyy" Placeholder="TT.MM.JJJJ" Editable="true"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" AdornmentAriaLabel="Kalender öffnen"
+                   Date="Wert?.Date" TextChanged="TextGeaendertAsync"
+                   aria-invalid="@(_fehlertext is null ? null : "true")"
+                   aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
+                   data-testid="@Kennung" />
 </FeldRahmen>
 
 @code {
-    // Nicht fest im Markup: Zu type="date" bindet Razor nur DateTime, und zurück ginge dann nicht der Text des Browsers
-    private const string ART = "date";
-    private const string FORMAT = "yyyy-MM-dd";
+    private static readonly CultureInfo _deutsch = CultureInfo.GetCultureInfo("de-DE");
 
     [Parameter, EditorRequired] public string Bezeichnung { get; set; } = "";
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
     [Parameter] public DateTimeOffset? Wert { get; set; }
     [Parameter] public EventCallback<DateTimeOffset?> WertChanged { get; set; }
+    [Parameter] public EventCallback<bool> UnlesbarChanged { get; set; }
     [Parameter] public string? Feld { get; set; }
     [Parameter] public IReadOnlyList<Feldfehler> Fehler { get; set; } = [];
 
     private string _id = "";
     private string? _fehlertext;
-    private string _text = "";
-    private DateTimeOffset? _angezeigterWert;
-    private bool _angezeigt;
+    private bool _unlesbar;
 
     protected override void OnParametersSet()
     {
         _id = FeldRahmen.IdAus(Kennung);
-        _fehlertext = FeldRahmen.FehlertextAus(Fehler, Feld);
-        // Nur ein von außen geänderter Wert (andere Rangliste, „Neu“) ersetzt den getippten Text
-        if (_angezeigt && _angezeigterWert == Wert) return;
-        _text = Wert?.ToString(FORMAT, System.Globalization.CultureInfo.InvariantCulture) ?? "";
-        _angezeigterWert = Wert;
-        _angezeigt = true;
+        FehlertextSetzen();
     }
 
-    private Task GeaendertAsync(string? eingabe)
-    {
-        _text = eingabe ?? "";
-        if (!DateTime.TryParseExact(_text, FORMAT, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var datum))
-            return MeldenAsync(null);
+    private void FehlertextSetzen() =>
+        _fehlertext = _unlesbar ? "Datum als TT.MM.JJJJ angeben." : FeldRahmen.FehlertextAus(Fehler, Feld);
 
-        // Beim Tippen der Jahreszahl meldet der Browser Zwischenwerte wie 0001-01-01. Am Rand des Wertebereichs passt
-        // der Zeitzonenversatz nicht mehr in DateTimeOffset (Ausnahme, die Sitzung bräche ab). Nichts melden statt null:
-        // sonst leerte sich das Feld unter den Fingern.
-        return datum.Year is > 1 and < 9999 ? MeldenAsync(new DateTimeOffset(datum)) : Task.CompletedTask;
-    }
-
-    private Task MeldenAsync(DateTimeOffset? wert)
+    private async Task TextGeaendertAsync(string? text)
     {
-        _angezeigterWert = wert;
-        return WertChanged.InvokeAsync(wert);
+        var datum = default(DateTime);
+        // Am Rand des Wertebereichs passt der Zeitzonenversatz nicht mehr in DateTimeOffset (Ausnahme, die Sitzung bräche ab)
+        _unlesbar = !string.IsNullOrWhiteSpace(text)
+            && !(DateTime.TryParseExact(text.Trim(), "d.M.yyyy", _deutsch, DateTimeStyles.None, out datum)
+                 && datum.Year is > 1 and < 9999);
+        FehlertextSetzen();
+        await UnlesbarChanged.InvokeAsync(_unlesbar);
+        if (_unlesbar) return;
+        DateTimeOffset? neu = string.IsNullOrWhiteSpace(text) ? null : new DateTimeOffset(datum);
+        // Der Text ändert sich auch, wenn die Seite den Wert setzt; das ist keine Eingabe
+        if (neu != Wert) await WertChanged.InvokeAsync(neu);
     }
 }

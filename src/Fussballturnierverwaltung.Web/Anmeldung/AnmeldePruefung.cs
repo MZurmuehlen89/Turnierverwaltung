@@ -5,7 +5,7 @@ using Fussballturnierverwaltung.Web.Sitzung;
 namespace Fussballturnierverwaltung.Web.Anmeldung;
 
 /// <summary>Entweder der Benutzer oder der Grund, warum die Anmeldung nicht mehr gilt.</summary>
-public sealed record Pruefergebnis(Benutzer? Benutzer, ZugangsFehler? Fehler = null);
+public sealed record Pruefergebnis(Benutzer? Benutzer, ZugangsFehler? Fehler = null, DateTime? AbgelaufenUtc = null);
 
 /// <summary>Prüft, ob eine Anmeldung noch gilt (#658): bei jeder HTTP-Anfrage und laufend für offene Seiten. Einmal je
 /// Server: Die Anmeldung über einen Einmal-Link endet mit ihm, spätestens wenn er sich abmeldet.</summary>
@@ -31,6 +31,6 @@ public sealed class AnmeldePruefung(IServiceProvider dienste)
     {
         await using var scope = dienste.ServerScopeAnlegen();
         var ergebnis = await scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>().PruefenAsync(kontoId, geraet, ct);
-        return new(ergebnis.Geraet?.Benutzer, ergebnis.Fehler);
+        return new(ergebnis.Geraet?.Benutzer, ergebnis.Fehler, ergebnis.AbgelaufenUtc);
     }
 }

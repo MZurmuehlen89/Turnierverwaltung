@@ -184,6 +184,38 @@ public class BenutzerkontoServiceTests
             .Which.Should().Be(new BenutzerAnzeige(id, "Ben", frist, false, false, BenutzerZustand.Abgelaufen));
     }
 
+    /// <summary>Ein neuer Code gilt mindestens 24 Stunden; eine spätere Frist wird nicht verkürzt.</summary>
+    [Theory]
+    [InlineData(-48, 24)]
+    [InlineData(1, 24)]
+    [InlineData(72, 72)]
+    public async Task NeuerCode_VerlaengertEineKurzeFrist(int fristInStunden, int erwartetInStunden)
+    {
+        var (id, _) = await _umgebung.ZugangAnlegenAsync();
+        var jetzt = _umgebung.Zeit.Jetzt.UtcDateTime;
+        await _umgebung.Verwaltung().AktualisierenAsync(id, new("Anna", jetzt.AddHours(Math.Abs(fristInStunden))));
+        // Eine abgelaufene Frist entsteht nur durch Warten
+        if (fristInStunden < 0) _umgebung.Zeit.Weiter(TimeSpan.FromHours(-2 * fristInStunden));
+
+        await _umgebung.Verwaltung().CodeErneuernAsync(id);
+
+        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Single().GueltigBis.Should()
+            .Be(_umgebung.Zeit.Jetzt.UtcDateTime.AddHours(erwartetInStunden));
+        var pin = (await _umgebung.Verwaltung().CodeAbrufenAsync(id))!.Pin;
+        (await _umgebung.Anmeldung().MitPinAsync(pin, null)).Fehler.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task NeuerCode_LaesstUnbefristetUnbefristet()
+    {
+        var (id, _) = await _umgebung.ZugangAnlegenAsync();
+        await _umgebung.Verwaltung().AktualisierenAsync(id, new("Anna"));
+
+        await _umgebung.Verwaltung().CodeErneuernAsync(id);
+
+        (await _umgebung.Verwaltung().AlleAbrufenAsync()).Single().GueltigBis.Should().BeNull();
+    }
+
     [Fact]
     public async Task GeloeschterBenutzer_WirdBeimAendernGemeldet()
     {

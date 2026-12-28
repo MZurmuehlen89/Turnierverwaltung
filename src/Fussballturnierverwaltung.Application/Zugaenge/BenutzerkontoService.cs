@@ -26,6 +26,9 @@ public sealed class BenutzerkontoService(
     IAktuellerBenutzer benutzer,
     TimeProvider zeit)
 {
+    /// <summary>So lange gilt ein neu erzeugter Code mindestens.</summary>
+    public static readonly TimeSpan NEUER_CODE_GILT = TimeSpan.FromHours(24);
+
     public const string NOCH_ZUGEORDNET =
         "Dieser Benutzer ist noch einem Turnier zugeordnet. Entferne ihn dort, dann lässt er sich löschen.";
 
@@ -84,7 +87,9 @@ public sealed class BenutzerkontoService(
             if (deaktiviert) konto.GeraeteKennung = null;
         }, ct);
 
-    /// <summary>Neuer QR-Code und neue PIN; der alte Code und das angemeldete Gerät gelten nicht mehr.</summary>
+    /// <summary>Neuer QR-Code und neue PIN; der alte Code und das angemeldete Gerät gelten nicht mehr. Eine Frist, die früher
+    /// endet, wird bis <see cref="NEUER_CODE_GILT"/> ab jetzt verlängert, sonst liefe der neue Code ins Leere; eine spätere
+    /// Frist und „unbefristet“ bleiben.</summary>
     public async Task CodeErneuernAsync(int id, CancellationToken ct = default)
     {
         benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
@@ -93,6 +98,7 @@ public sealed class BenutzerkontoService(
         {
             geheimnisse.NeuVergeben(konto, alle);
             konto.GeraeteKennung = null;
+            if (konto.GueltigBis < Jetzt + NEUER_CODE_GILT) konto.GueltigBis = Jetzt + NEUER_CODE_GILT;
         }, ct);
     }
 

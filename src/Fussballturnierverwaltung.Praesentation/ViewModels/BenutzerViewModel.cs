@@ -300,7 +300,8 @@ public partial class BenutzerViewModel
     private async Task NeuerCode()
     {
         if (Ausgewaehlt is not { } zeile || !await _dialog.BestaetigenAsync("Neuen Code erzeugen",
-                $"Für „{zeile}“ gelten QR-Code und PIN dann nicht mehr. Ein angemeldetes Gerät wird abgemeldet.",
+                $"Für „{zeile}“ gelten QR-Code und PIN dann nicht mehr. Ein angemeldetes Gerät wird abgemeldet."
+                + (zeile.GueltigBis is null ? "" : " Endet die Frist früher, wird sie auf 24 Stunden ab jetzt verlängert."),
                 "Neuer Code"))
             return;
         using var vorgang = _logger.Vorgang($"Benutzer: neuer Code (#{zeile.Id})");
@@ -339,7 +340,7 @@ public partial class BenutzerViewModel
             using var schutz = await _schutz.BetretenAsync();
             // Während des Wartens kann ein anderer gewählt worden sein: Sein Name stünde über diesem Code
             if (Ausgewaehlt?.Id != zeile.Id) return;
-            await Code.ZeigenAsync(zeile.Id);
+            await Code.ZeigenAsync(zeile.Id, zeile.Zustand == BenutzerZustand.Abgelaufen);
         }
         catch (Exception ex)
         {

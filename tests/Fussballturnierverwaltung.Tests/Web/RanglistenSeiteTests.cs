@@ -78,7 +78,7 @@ public class RanglistenSeiteTests
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.Name']").GetAttribute("value")
             .Should().Be("UEFA-Klubkoeffizient"));
-        seite.Find("[data-testid='Ranglisten.Datum']").GetAttribute("value").Should().Be("2026-12-15");
+        seite.Find("[data-testid='Ranglisten.Datum']").GetAttribute("value").Should().Be("15.12.2026");
         seite.Find("[data-testid='Ranglisten.Quelle']").GetAttribute("value").Should().Be("uefa.com");
         seite.Find("[data-testid='Ranglisten.Art']").HasAttribute("disabled").Should().BeTrue();
     }

@@ -21,8 +21,12 @@ public static class AnmeldeEndpunkte
     public static IEndpointRouteBuilder MapAnmeldung(this IEndpointRouteBuilder app)
     {
         var offen = app.MapGroup("").AllowAnonymous().AddEndpointFilter(NichtSpeichernNichtEinbetten);
-        offen.MapGet(ANMELDEN, (HttpContext http, [FromQuery(Name = AnmeldeHinweis.PARAMETER)] string? grund) =>
-            new RazorComponentResult<Anmeldeseite>(new { Hinweis = AnmeldeHinweis.Text(grund), Dunkel = IstDunkel(http) }));
+        offen.MapGet(ANMELDEN, (HttpContext http, [FromQuery(Name = AnmeldeHinweis.PARAMETER)] string? grund,
+                [FromQuery(Name = AnmeldeHinweis.PARAMETER_ENDE)] string? bis, TimeProvider zeit) =>
+            new RazorComponentResult<Anmeldeseite>(new
+            {
+                Hinweis = AnmeldeHinweis.Text(grund, bis, zeit.LocalTimeZone), Dunkel = IstDunkel(http)
+            }));
         offen.MapPost(ANMELDEN, MitPinAsync);
         offen.MapGet(ZUGANG, Codeseite);
         offen.MapPost(ZUGANG, MitSchluesselAsync);
@@ -91,7 +95,7 @@ public static class AnmeldeEndpunkte
     }
 
     private static RedirectHttpResult Weiter(AnmeldeErgebnis ergebnis) =>
-        TypedResults.LocalRedirect(ergebnis.Fehler is { } fehler ? AnmeldeHinweis.Adresse(fehler) : "/");
+        TypedResults.LocalRedirect(ergebnis.Fehler is { } fehler ? AnmeldeHinweis.Adresse(fehler, ergebnis.AbgelaufenUtc) : "/");
 
     // ── Abmelden ───────────────────────────────────
 

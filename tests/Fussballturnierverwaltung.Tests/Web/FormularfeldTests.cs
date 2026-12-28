@@ -1,4 +1,5 @@
 using Bunit;
+using MudBlazor;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Web.Components.Formular;
@@ -371,19 +372,21 @@ public class AuswahlListeVirtualisierungTests
     }
 
     [Fact]
-    public async Task Datumfeld_ZeigtIsoDatum_UndMeldetDasGewaehlteOderNull()
+    public async Task Datumfeld_ZeigtDeutschesDatum_UndMeldetDasGewaehlteOderNull()
     {
-        await using var kontext = new BunitContext();
+        await using var kontext = MitAuswahlfenster();
         var gemeldet = new List<DateTimeOffset?>();
         var feld = kontext.Render<DatumFeld>(p => p
             .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Ranglisten.Datum")
-            .Add(f => f.Wert, (DateTimeOffset?)new DateTimeOffset(2026, 12, 15, 0, 0, 0, TimeSpan.Zero))
+            // Ortszeit wie die ViewModels: Das Feld meldet nur, was vom gesetzten Wert abweicht
+            .Add(f => f.Wert, (DateTimeOffset?)new DateTimeOffset(new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Unspecified)))
             .Add(f => f.WertChanged, (DateTimeOffset? neu) => gemeldet.Add(neu)));
         var eingabe = feld.Find("input");
-        eingabe.GetAttribute("type").Should().Be("date");
-        eingabe.GetAttribute("value").Should().Be("2026-12-15");
+        eingabe.GetAttribute("data-testid").Should().Be("Ranglisten.Datum");
+        eingabe.GetAttribute("id").Should().Be("Ranglisten-Datum");
+        eingabe.GetAttribute("value").Should().Be("15.12.2026");
 
-        await feld.AusloesenAsync("input", e => e.Change("2027-01-02"));
+        await feld.AusloesenAsync("input", e => e.Change("02.01.2027"));
         await feld.AusloesenAsync("input", e => e.Change(""));
 
         gemeldet.Should().HaveCount(2);
@@ -392,11 +395,11 @@ public class AuswahlListeVirtualisierungTests
     }
 
     [Theory]
-    [InlineData("0001-01-01")]
-    [InlineData("9999-12-31")]
+    [InlineData("01.01.0001")]
+    [InlineData("31.12.9999")]
     public async Task DatumFeld_WerteAmRandDesBereichs_WerdenNichtGemeldet(string eingabe)
     {
-        await using var kontext = new BunitContext();
+        await using var kontext = MitAuswahlfenster();
         var gemeldet = new List<DateTimeOffset?>();
         var feld = kontext.Render<DatumFeld>(p => p
             .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Ranglisten.Datum")
@@ -404,6 +407,54 @@ public class AuswahlListeVirtualisierungTests
 
         await feld.AusloesenAsync("input", e => e.Change(eingabe));
 
-        gemeldet.Should().BeEmpty("sonst bräche die Sitzung ab oder das Feld leerte sich beim Tippen");
+        gemeldet.Should().BeEmpty("sonst bräche die Sitzung ab");
+    }
+
+    /// <summary>„31.02.“ darf nicht als „ohne Datum“ gelten: Ein Benutzer wäre sonst still unbefristet.</summary>
+    [Theory]
+    [InlineData("31.02.2027", true)]
+    [InlineData("morgen", true)]
+    [InlineData("1.2.2027", false)]
+    public async Task DatumFeld_MeldetUnlesbares_StattEinesLeerenWerts(string eingabe, bool unlesbar)
+    {
+        await using var kontext = MitAuswahlfenster();
+        var gemeldet = new List<DateTimeOffset?>();
+        var meldungen = new List<bool>();
+        var feld = kontext.Render<DatumFeld>(p => p
+            .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Benutzer.FristDatum")
+            .Add(f => f.WertChanged, (DateTimeOffset? neu) => gemeldet.Add(neu))
+            .Add(f => f.UnlesbarChanged, (bool neu) => meldungen.Add(neu)));
+
+        await feld.AusloesenAsync("input", e => e.Change(eingabe));
+
+        meldungen.Should().Equal(unlesbar);
+        gemeldet.Should().HaveCount(unlesbar ? 0 : 1);
+        feld.FindAll(".feld-fehler").Should().HaveCount(unlesbar ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task ZeitFeld_Zeigt24Stunden_UndMeldetDieUhrzeit()
+    {
+        await using var kontext = MitAuswahlfenster();
+        var gemeldet = new List<TimeSpan?>();
+        var feld = kontext.Render<ZeitFeld>(p => p
+            .Add(f => f.Bezeichnung, "Uhrzeit").Add(f => f.Kennung, "Benutzer.FristZeit")
+            .Add(f => f.Wert, (TimeSpan?)new TimeSpan(23, 59, 0))
+            .Add(f => f.WertChanged, (TimeSpan? neu) => gemeldet.Add(neu)));
+        var eingabe = feld.Find("input");
+        eingabe.GetAttribute("data-testid").Should().Be("Benutzer.FristZeit");
+        eingabe.GetAttribute("value").Should().Be("23:59");
+
+        await feld.AusloesenAsync("input", e => e.Change("18:30"));
+
+        gemeldet.Should().Equal(new TimeSpan(18, 30, 0));
+    }
+
+    /// <summary>Die Auswahlfelder von MudBlazor brauchen den Träger für ihr Aufklappfenster.</summary>
+    private static BunitContext MitAuswahlfenster()
+    {
+        var kontext = KomponentenUmgebung.Erstellen();
+        kontext.Render<MudPopoverProvider>();
+        return kontext;
     }
 }
