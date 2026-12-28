@@ -90,6 +90,24 @@ public sealed class BenutzerViewModelTests : IDisposable
         await seite.SpeichernCommand.ExecuteAsync(null);
     }
 
+    private static async Task ZuordnenUndSpeichernAsync(BenutzerViewModel seite, params string[] turniere)
+    {
+        Anhaken(seite.Turniere, turniere);
+        seite.Turniere.HinzufuegenCommand.Execute(null);
+        await seite.SpeichernCommand.ExecuteAsync(null);
+        await seite.LaufendeArbeitAbwartenAsync();
+    }
+
+    /// <summary>Was in der Datenbank steht.</summary>
+    private List<(int BenutzerId, int TurnierId, Benutzergruppe Gruppe)> Zuordnungen()
+    {
+        List<(int, int, Benutzergruppe)> zuordnungen = [];
+        _umgebung.Vorbereiten(kontext => zuordnungen = [.. kontext.Turnierzuordnungen
+            .OrderBy(z => z.BenutzerkontoId).ThenBy(z => z.TurnierInstanzId).AsEnumerable()
+            .Select(z => (z.BenutzerkontoId, z.TurnierInstanzId, z.Gruppe))]);
+        return zuordnungen;
+    }
+
     private static void Anhaken(ZuordnungslisteViewModel liste, params string[] bezeichnungen)
     {
         foreach (var bezeichnung in bezeichnungen)
@@ -419,8 +437,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.LoeschenCommand.CanExecute(null).Should().BeTrue("noch keinem Turnier zugeordnet");
         seite.LoeschHinweis.Should().BeNull();
 
-        Anhaken(seite.Turniere, "Sommerturnier");
-        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
 
         seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
         seite.LoeschHinweis.Should().Be(hinweis);
@@ -432,7 +449,11 @@ public sealed class BenutzerViewModelTests : IDisposable
         seite.LoeschenCommand.CanExecute(null).Should().BeFalse();
         seite.LoeschHinweis.Should().Be(hinweis);
 
-        await seite.Turniere.EntfernenCommand.ExecuteAsync(seite.Turniere.Zugeordnete.Single());
+        seite.Turniere.EntfernenCommand.Execute(seite.Turniere.Zugeordnete.Single());
+        seite.LoeschenCommand.CanExecute(null).Should().BeFalse("entfernt ist erst die Anzeige");
+        seite.LoeschHinweis.Should().Be(hinweis);
+
+        await seite.SpeichernCommand.ExecuteAsync(null);
 
         seite.LoeschenCommand.CanExecute(null).Should().BeTrue();
         seite.LoeschHinweis.Should().BeNull();
@@ -481,9 +502,10 @@ public sealed class BenutzerViewModelTests : IDisposable
 
         Anhaken(turniere, "Sommerturnier", "Winterturnier");
         turniere.NeueRolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
-        await turniere.HinzufuegenCommand.ExecuteAsync(null);
+        turniere.HinzufuegenCommand.Execute(null);
+        await seite.SpeichernCommand.ExecuteAsync(null);
 
-        turniere.Fehlermeldung.Should().BeNull();
+        seite.Fehlermeldung.Should().BeNull();
         turniere.Zugeordnete.Select(z => (z.Bezeichnung, z.Rolle!.Wert)).Should().Equal(
             ("Sommerturnier 2027", Benutzergruppe.Turnierhelfer), ("Winterturnier 2027", Benutzergruppe.Turnierhelfer));
         turniere.Kandidaten.Should().BeEmpty("zur Auswahl stehen nur noch nicht zugeordnete");
@@ -496,45 +518,106 @@ public sealed class BenutzerViewModelTests : IDisposable
         mitglied.Rolle!.Wert.Should().Be(Benutzergruppe.Turnierhelfer);
     }
 
+    /// <summary>#859 K1, K3.</summary>
     [Fact]
-    public async Task RolleAendern_UndEntfernen_SpeichernSofort()
+    public async Task Turnieraenderungen_BleibenInDerListe_BisGespeichert_UndAbbrechenVerwirftSie()
     {
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
-        Anhaken(seite.Turniere, "Sommerturnier");
-        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
+        var vorher = Zuordnungen();
 
         seite.Turniere.Zugeordnete.Single().Rolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
+        Anhaken(seite.Turniere, "Winterturnier");
+        seite.Turniere.HinzufuegenCommand.Execute(null);
+        seite.Turniere.EntfernenCommand.Execute(seite.Turniere.Zugeordnete.First());
 
-        var team = _umgebung.Erzeugen<TurnierteamViewModel>();
-        await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
-        team.Liste.Zugeordnete.Single().Rolle!.Wert.Should().Be(Benutzergruppe.Turnierleitung);
+        seite.Turniere.Zugeordnete.Select(z => z.Bezeichnung).Should().Equal("Winterturnier 2027");
+        seite.Turniere.Kandidaten.Select(k => k.Bezeichnung).Should().Equal("Sommerturnier 2027");
+        Zuordnungen().Should().Equal(vorher);
+        seite.HatUngespeicherteAenderungen.Should().BeTrue();
+        seite.SpeichernCommand.CanExecute(null).Should().BeTrue();
+        seite.DeaktivierenUmschaltenCommand.CanExecute(null).Should().BeFalse("es lädt neu");
+        seite.NeuerCodeCommand.CanExecute(null).Should().BeFalse();
+        seite.AnonymisierenCommand.CanExecute(null).Should().BeFalse();
 
-        await seite.Turniere.EntfernenCommand.ExecuteAsync(seite.Turniere.Zugeordnete.Single());
+        seite.AbbrechenCommand.Execute(null);
+        await seite.LaufendeArbeitAbwartenAsync();
 
-        seite.Turniere.Zugeordnete.Should().BeEmpty();
-        seite.Turniere.Kandidaten.Should().HaveCount(2);
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+        seite.Turniere.Zugeordnete.Select(z => (z.Bezeichnung, z.Rolle!.Wert)).Should()
+            .Equal(("Sommerturnier 2027", Benutzergruppe.Zuschauer));
+        Zuordnungen().Should().Equal(vorher);
     }
 
-    /// <summary>Der zweite Wechsel wartet, während der erste die Liste neu lädt.</summary>
+    /// <summary>#859 K2.</summary>
     [Fact]
-    public async Task ZweiRollenKurzNacheinander_BleibenBeide()
+    public async Task Speichern_SchreibtFormularUndTurniereZusammen()
     {
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
-        Anhaken(seite.Turniere, "Sommerturnier", "Winterturnier");
-        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
-        var zeilen = seite.Turniere.Zugeordnete;
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
+        int id = seite.Ausgewaehlt!.Id;
 
-        var besetzt = await seite.Turniere.DbContextSchutz.BetretenAsync();
-        zeilen[0].Rolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
-        zeilen[1].Rolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
-        besetzt.Dispose();
-        // Stellt sich hinten an: Danach ist beides gespeichert
-        (await seite.Turniere.DbContextSchutz.BetretenAsync()).Dispose();
+        seite.Formular.Name = "Berta";
+        seite.Turniere.Zugeordnete.Single().Rolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
+        await seite.SpeichernCommand.ExecuteAsync(null);
 
-        seite.Turniere.Zugeordnete.Select(z => z.Rolle!.Wert).Should()
-            .Equal(Benutzergruppe.Turnierleitung, Benutzergruppe.Turnierhelfer);
+        seite.Fehlermeldung.Should().BeNull();
+        seite.Ausgewaehlt!.Name.Should().Be("Berta");
+        Zuordnungen().Should().Equal((id, 1, Benutzergruppe.Turnierhelfer));
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+        seite.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    /// <summary>#859 K4.</summary>
+    [Fact]
+    public async Task ZurueckgenommeneAenderung_GiltNichtAlsUngespeichert()
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
+        var zeile = seite.Turniere.Zugeordnete.Single();
+
+        zeile.Rolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
+        zeile.Rolle = RollenOption.Von(Benutzergruppe.Zuschauer);
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+
+        Anhaken(seite.Turniere, "Winterturnier");
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("angehakt ist noch nicht hinzugefügt");
+        seite.Turniere.HinzufuegenCommand.Execute(null);
+        seite.HatUngespeicherteAenderungen.Should().BeTrue();
+        seite.Turniere.EntfernenCommand.Execute(seite.Turniere.Zugeordnete.Last());
+        seite.HatUngespeicherteAenderungen.Should().BeFalse();
+
+        seite.Turniere.EntfernenCommand.Execute(seite.Turniere.Zugeordnete.Single());
+        Anhaken(seite.Turniere, "Sommerturnier");
+        seite.Turniere.HinzufuegenCommand.Execute(null);
+        seite.HatUngespeicherteAenderungen.Should().BeFalse("wieder wie gespeichert");
+    }
+
+    /// <summary>#859 K5.</summary>
+    [Theory]
+    [InlineData(UngespeichertAntwort.Speichern)]
+    [InlineData(UngespeichertAntwort.Verwerfen)]
+    [InlineData(UngespeichertAntwort.Abbrechen)]
+    public async Task OffeneTurnieraenderung_BeimWechsel_WirdErfragt(UngespeichertAntwort antwort)
+    {
+        var seite = await SeiteAsync();
+        await AnlegenAsync(seite, "Anna");
+        await AnlegenAsync(seite, "Berta");
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Anna");
+        await seite.LaufendeArbeitAbwartenAsync();
+        Anhaken(seite.Turniere, "Sommerturnier");
+        seite.Turniere.HinzufuegenCommand.Execute(null);
+        _umgebung.Dialog.UngespeichertAntwort = antwort;
+
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Berta");
+        await seite.LaufendeArbeitAbwartenAsync();
+
+        _umgebung.Dialog.Rueckfragen.Should().Be(1);
+        seite.Ausgewaehlt!.Name.Should().Be(antwort == UngespeichertAntwort.Abbrechen ? "Anna" : "Berta");
+        Zuordnungen().Should().HaveCount(antwort == UngespeichertAntwort.Speichern ? 1 : 0);
     }
 
     [Fact]
@@ -567,7 +650,8 @@ public sealed class BenutzerViewModelTests : IDisposable
 
         Anhaken(team.Liste, "Anna", "Berta");
         team.Liste.NeueRolle = RollenOption.Von(Benutzergruppe.Turnierleitung);
-        await team.Liste.HinzufuegenCommand.ExecuteAsync(null);
+        team.Liste.HinzufuegenCommand.Execute(null);
+        await team.Liste.AenderungenSpeichernAsync();
 
         team.Liste.Zugeordnete.Should().HaveCount(2);
         team.Liste.Kandidaten.Should().BeEmpty();
@@ -581,8 +665,7 @@ public sealed class BenutzerViewModelTests : IDisposable
     {
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
-        Anhaken(seite.Turniere, "Sommerturnier");
-        await seite.Turniere.HinzufuegenCommand.ExecuteAsync(null);
+        await ZuordnenUndSpeichernAsync(seite, "Sommerturnier");
         seite.Filter = BenutzerFilter.Alle;
         _umgebung.Dialog.BestaetigenAntwort = true;
 
@@ -598,9 +681,9 @@ public sealed class BenutzerViewModelTests : IDisposable
         team.Liste.Kandidaten.Should().BeEmpty("nur aktive lassen sich wählen");
     }
 
-    /// <summary>K13: scheitert das Speichern, ist niemand zugeordnet, und die Liste zeigt den gespeicherten Stand.</summary>
+    /// <summary>K13, #859 K7: scheitert das Speichern, ist niemand zugeordnet, und die Eingaben stehen noch.</summary>
     [Fact]
-    public async Task Hinzufuegen_ScheitertGanz_WennEinerInzwischenDeaktiviertWurde()
+    public async Task Speichern_ScheitertGanz_WennEinerInzwischenDeaktiviertWurde()
     {
         var seite = await SeiteAsync();
         await AnlegenAsync(seite, "Anna");
@@ -608,13 +691,15 @@ public sealed class BenutzerViewModelTests : IDisposable
         var team = _umgebung.Erzeugen<TurnierteamViewModel>();
         await team.InstanzSetzenAsync(new TurnierInstanz { Id = 1 });
         Anhaken(team.Liste, "Anna", "Berta");
+        team.Liste.HinzufuegenCommand.Execute(null);
         _umgebung.Vorbereiten(kontext => kontext.Benutzerkonten.Single(k => k.Name == "Berta").Deaktiviert = true);
 
-        await team.Liste.HinzufuegenCommand.ExecuteAsync(null);
+        await team.Liste.Invoking(l => l.AenderungenSpeichernAsync())
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*nur aktive*");
 
-        team.Liste.Fehlermeldung.Should().Contain("nur aktive");
-        team.Liste.Zugeordnete.Should().BeEmpty();
-        team.Liste.Kandidaten.Select(k => k.Bezeichnung).Should().ContainSingle().Which.Should().StartWith("Anna");
+        Zuordnungen().Should().BeEmpty();
+        team.Liste.Zugeordnete.Should().HaveCount(2);
+        team.Liste.HatAenderungen.Should().BeTrue();
     }
 
     [Theory]

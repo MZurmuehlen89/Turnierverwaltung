@@ -11,6 +11,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fussballturnierverwaltung.Tests.Zugaenge;
 
+/// <summary>Kurzformen für Tests; der Dienst selbst kennt nur Pakete von Änderungen.</summary>
+internal static class ZuordnungKurzformen
+{
+    public static Task ZuordnenAsync(this TurnierzuordnungService service, IReadOnlyCollection<int> benutzerIds,
+        IReadOnlyCollection<int> turnierIds, Benutzergruppe gruppe, CancellationToken ct = default)
+        => service.AendernAsync([.. from b in benutzerIds from t in turnierIds select new Zuordnungsaenderung(b, t, gruppe)], ct);
+
+    public static Task EntfernenAsync(this TurnierzuordnungService service, int benutzerId, int turnierId,
+        CancellationToken ct = default)
+        => service.AendernAsync([new(benutzerId, turnierId, null)], ct);
+}
+
 /// <summary>Eine Uhr, die nur der Test verstellt.</summary>
 internal sealed class StellbareZeit : TimeProvider
 {

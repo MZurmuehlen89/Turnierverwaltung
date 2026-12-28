@@ -57,8 +57,7 @@ public class RepositoryRuecknahmeTests
         new("Benutzer ändern", c => new BenutzerkontoRepository(c).AendernAsync(1, k => k.Deaktiviert = true)),
         new("Benutzer löschen", c => new BenutzerkontoRepository(c).LoeschenAsync(1, _ => { })),
         new("Benutzer ohne Turniere", c => new BenutzerkontoRepository(c).AendernOhneTurniereAsync(1, k => k.Name = "")),
-        // Zuordnen wiederholt einen gescheiterten Versuch: BenutzerkontoPostgresTests
-        new("Turnierzuordnung entfernen", c => new TurnierzuordnungRepository(c).EntfernenAsync(1, INSTANZ)),
+        // Zuordnungen wiederholen einen gescheiterten Versuch: BenutzerkontoPostgresTests
 
         new("Stärke-Seed sichern", c => new TurnierInstanzRepository(c).StaerkeSeedSichernAsync(INSTANZ, 99)),
         new("Gastgeber ersetzen", c => new TurnierInstanzRepository(c).GastgeberErsetzenAsync(INSTANZ, [2])),

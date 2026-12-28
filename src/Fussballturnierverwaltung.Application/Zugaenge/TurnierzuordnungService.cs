@@ -37,36 +37,36 @@ public sealed class TurnierzuordnungService(
 
     // ── Ändern ─────────────────────────────────────
 
-    /// <summary>Ordnet jeden der aktiven Benutzer jedem der Turniere mit derselben Gruppe zu: alle oder, bei einem Fehler,
-    /// keinen. Eine vorhandene Zuordnung bekommt die neue Gruppe.</summary>
-    public async Task ZuordnenAsync(IReadOnlyCollection<int> benutzerIds, IReadOnlyCollection<int> turnierIds,
-        Benutzergruppe gruppe, CancellationToken ct = default)
+    /// <summary>Setzt und entfernt Zuordnungen: alle oder, bei einem Fehler, keine. Setzen lassen sich nur aktive
+    /// Benutzer.</summary>
+    public async Task AendernAsync(IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct = default)
     {
-        foreach (int turnierId in turnierIds)
-            await AenderungVerlangenAsync(turnierId, benutzerIds, gruppe, ct);
-        var aktive = (await konten.AlleAsync(ct)).Where(k => !k.Deaktiviert).Select(k => k.Id).ToHashSet();
-        if (!aktive.IsSupersetOf(benutzerIds))
-            throw new InvalidOperationException("Zuordnen lassen sich nur aktive Benutzer.");
-        await repository.SetzenAsync(benutzerIds, turnierIds, gruppe, ct);
+        foreach (var amTurnier in aenderungen.GroupBy(a => a.TurnierId))
+            await AenderungVerlangenAsync(amTurnier.Key, [.. amTurnier], ct);
+        await AktiveVerlangenAsync(aenderungen, ct);
+        await repository.AendernAsync(aenderungen, ct);
     }
 
-    public async Task EntfernenAsync(int benutzerId, int turnierId, CancellationToken ct = default)
+    private async Task AktiveVerlangenAsync(IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct)
     {
-        await AenderungVerlangenAsync(turnierId, [benutzerId], neueGruppe: null, ct);
-        await repository.EntfernenAsync(benutzerId, turnierId, ct);
+        var gesetzte = aenderungen.Where(a => a.Gruppe is not null).Select(a => a.BenutzerId).ToList();
+        if (gesetzte.Count == 0) return;
+        var aktive = (await konten.AlleAsync(ct)).Where(k => !k.Deaktiviert).Select(k => k.Id).ToHashSet();
+        if (!aktive.IsSupersetOf(gesetzte))
+            throw new InvalidOperationException("Zuordnen lassen sich nur aktive Benutzer.");
     }
 
     /// <summary>Eine Turnierleitung vergeben oder einer die Gruppe nehmen darf nur der App-Administrator. Damit ändert auch
     /// keine Turnierleitung ihre eigene Gruppe.</summary>
     private async Task AenderungVerlangenAsync(
-        int turnierId, IReadOnlyCollection<int> benutzerIds, Benutzergruppe? neueGruppe, CancellationToken ct)
+        int turnierId, IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct)
     {
         benutzer.Verlangen(Berechtigung.HelferZuordnen, turnierId);
         if (benutzer.Aktuell.IstAdministrator) return;
 
-        bool betrifftTurnierleitung = neueGruppe == Benutzergruppe.Turnierleitung
-            || (await repository.TeamAsync(turnierId, ct))
-                .Any(m => m.Gruppe == Benutzergruppe.Turnierleitung && benutzerIds.Contains(m.BenutzerId));
+        bool betrifftTurnierleitung = aenderungen.Any(a => a.Gruppe == Benutzergruppe.Turnierleitung)
+            || (await repository.TeamAsync(turnierId, ct)).Any(m => m.Gruppe == Benutzergruppe.Turnierleitung
+                && aenderungen.Any(a => a.BenutzerId == m.BenutzerId));
         if (betrifftTurnierleitung) benutzer.Verlangen(Berechtigung.TurnierleitungZuordnen, turnierId);
     }
 }

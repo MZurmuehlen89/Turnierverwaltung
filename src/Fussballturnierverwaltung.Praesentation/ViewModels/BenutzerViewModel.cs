@@ -137,7 +137,7 @@ public partial class BenutzerViewModel
         },
     ];
 
-    public bool HatUngespeicherteAenderungen => Formular is { Aktiv: true, IsDirty: true };
+    public bool HatUngespeicherteAenderungen => Formular is { Aktiv: true, IsDirty: true } || Turniere.HatAenderungen;
 
     public override Task LaufendeArbeitAbwartenAsync() => _schutz.LeerlaufAbwartenAsync();
 
@@ -246,11 +246,15 @@ public partial class BenutzerViewModel
         using var vorgang = _logger.Vorgang("Benutzer: speichern", "Benutzer wird gespeichert …");
         await AendernAsync(async () =>
         {
+            // Erst die Turniere: Scheitert danach das Konto, liest „Abbrechen“ sie frisch. Andersherum bliebe die veraltete
+            // Zeile aus der Benutzerliste stehen
+            await Turniere.AenderungenSpeichernAsync();
             if (!Formular.IstNeu)
             {
                 var bisher = _wechsel.Gezeigt!;
-                await _service.AktualisierenAsync(bisher.Id, eingabe,
-                    new(bisher.Name, bisher.GueltigBis, bisher.IstAppAdministrator));
+                if (Formular.IsDirty)
+                    await _service.AktualisierenAsync(bisher.Id, eingabe,
+                        new(bisher.Name, bisher.GueltigBis, bisher.IstAppAdministrator));
                 return bisher.Id;
             }
             int id = await _service.AnlegenAsync(eingabe);
@@ -372,25 +376,30 @@ public partial class BenutzerViewModel
         }
     }
 
-    private bool KannSpeichern() => Formular.KannSpeichern;
+    // Auch nur geänderte Turniere verlangen ein fehlerfreies Formular: Speichern schreibt beides
+    private bool KannSpeichern() => Formular is { Aktiv: true, Fehler.Count: 0 } && HatUngespeicherteAenderungen;
     private bool KannAbbrechen() => HatUngespeicherteAenderungen;
     private bool KannLoeschen() => Ausgewaehlt is { IstLoeschbar: true };
     private bool KannCodeZeigen() => Ausgewaehlt is { IstAnonymisiert: false };
     // Deaktivieren, neuer Code und Anonymisieren laden neu: Ungespeicherte Eingaben gingen dabei verloren
-    private bool KannAendern() => Ausgewaehlt is { IstAnonymisiert: false } && !Formular.IsDirty;
+    private bool KannAendern() => Ausgewaehlt is { IstAnonymisiert: false } && !HatUngespeicherteAenderungen;
 
     private void AufTurniereGeaendert(object? sender, PropertyChangedEventArgs e)
     {
-        // Nur eine geladene Liste sagt etwas; beim Leeren bleibt der Stand aus der Benutzerliste
-        if (e.PropertyName != nameof(ZuordnungslisteViewModel.HatKeineZuordnung) || !Turniere.IstBelegt
+        if (e.PropertyName == nameof(ZuordnungslisteViewModel.HatAenderungen)) AenderungsstandMelden();
+        // Nur eine geladene Liste sagt etwas; beim Leeren bleibt der Stand aus der Benutzerliste. Was nur in der Liste
+        // entfernt ist, sperrt „Löschen“ weiter
+        if (e.PropertyName != nameof(ZuordnungslisteViewModel.HatGespeicherteZuordnung) || !Turniere.IstBelegt
             || _wechsel.Gezeigt is not { } zeile)
             return;
-        zeile.IstZugeordnet = !Turniere.HatKeineZuordnung;
+        zeile.IstZugeordnet = Turniere.HatGespeicherteZuordnung;
         LoeschenCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(LoeschHinweis));
     }
 
-    private void AufFormularGeaendert(object? sender, PropertyChangedEventArgs e)
+    private void AufFormularGeaendert(object? sender, PropertyChangedEventArgs e) => AenderungsstandMelden();
+
+    private void AenderungsstandMelden()
     {
         SpeichernCommand.NotifyCanExecuteChanged();
         AbbrechenCommand.NotifyCanExecuteChanged();

@@ -82,7 +82,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseNpgsql(datenbank.Verbindung).AddInterceptors(dazwischen).Options);
 
-        await new TurnierzuordnungRepository(context).SetzenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct);
+        await new TurnierzuordnungRepository(context).AendernAsync([new(id, turnier, Benutzergruppe.Turnierhelfer)], Ct);
 
         (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle()
             .Which.Gruppe.Should().Be(Benutzergruppe.Turnierhelfer);
@@ -161,7 +161,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         int turnier = await TurnierAsync();
         var (id, _) = await umgebung.ZugangAnlegenAsync();
         await using var seite = datenbank.NeuerContext();
-        await new TurnierzuordnungRepository(seite).SetzenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
+        await new TurnierzuordnungRepository(seite).AendernAsync([new(id, turnier, Benutzergruppe.Zuschauer)], Ct);
         await umgebung.Zuordnung().EntfernenAsync(id, turnier, Ct);
 
         await new BenutzerkontoRepository(seite).LoeschenAsync(id, _ => { }, Ct);

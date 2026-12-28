@@ -4,18 +4,26 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Die Liste „Turnier – Rolle“ beim Benutzer und „Benutzer – Rolle“ im Turnierteam (#847): dieselben Daten von zwei
-/// Seiten. Rolle ändern, entfernen und hinzufügen speichern sofort.
-/// <para><see cref="AmBenutzerAsync"/> und <see cref="AmTurnierAsync"/> laden ohne eigenen Schutz: Der Aufrufer hält
+/// Seiten. Rolle ändern, entfernen und hinzufügen ändern nur diese Arbeitskopie, erst
+/// <see cref="AenderungenSpeichernAsync"/> schreibt sie (#859).
+/// <para><see cref="AmBenutzerAsync"/>, <see cref="AmTurnierAsync"/>, <see cref="AenderungenSpeichernAsync"/> und
+/// <see cref="VerwerfenAsync"/> laufen ohne eigenen Schutz: Der Aufrufer hält
 /// <see cref="DbContextSchutz"/> schon (nicht wiedereintrittsfähig).</para></summary>
 public partial class ZuordnungslisteViewModel : ObservableObject
 {
     private readonly TurnierzuordnungService _service;
     private readonly IAktuellerBenutzer _benutzer;
+    private static readonly StringComparer _namen = StringComparer.Create(CultureInfo.GetCultureInfo("de-DE"), ignoreCase: false);
     private Quelle? _quelle;
+    // Stand der Datenbank beim letzten Laden: Ungespeichert ist, was davon abweicht
+    private Dictionary<int, Benutzergruppe> _gespeichert = [];
+    // Wer sich nach dem Entfernen wieder hinzufügen lässt
+    private HashSet<int> _aktive = [];
 
     [ObservableProperty] private ObservableCollection<ZuordnungZeile> _zugeordnete = [];
     [ObservableProperty] private ObservableCollection<ZuordnungsKandidat> _kandidaten = [];
@@ -53,6 +61,12 @@ public partial class ZuordnungslisteViewModel : ObservableObject
 
     public bool HatKeineZuordnung => _quelle is not null && Zugeordnete.Count == 0;
 
+    /// <summary>Weicht die Liste von dem ab, was gespeichert ist?</summary>
+    public bool HatAenderungen => _quelle is not null && Abweichungen().Any();
+
+    /// <summary>Steht in der Datenbank noch eine Zuordnung, auch wenn die Liste sie schon entfernt zeigt?</summary>
+    public bool HatGespeicherteZuordnung => _gespeichert.Count > 0;
+
     /// <summary>Deaktivierten lässt sich nichts hinzufügen.</summary>
     public bool ZeigtHinzufuegen => _quelle is { NimmtAuf: true };
 
@@ -65,9 +79,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
             ? [.. (await _service.WaehlbareTurniereAbrufenAsync(benutzerId)).Select(
                 t => (t.Id, Turniername(t.Name, t.SaisonOderJahr)))]
             : [],
-        (ids, rolle) => _service.ZuordnenAsync([benutzerId], ids, rolle),
-        (turnierId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
-        turnierId => _service.EntfernenAsync(benutzerId, turnierId),
+        (turnierId, gruppe) => new(benutzerId, turnierId, gruppe),
         aktiv,
         RollenOption.Alle));
 
@@ -75,9 +87,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         async () => [.. (await _service.TeamAbrufenAsync(turnierId)).Select(m => new Eintrag(
             m.BenutzerId, $"{m.Name} #{m.BenutzerId}{(m.Deaktiviert ? " (deaktiviert)" : "")}", m.Gruppe, !m.Deaktiviert))],
         async () => [.. (await _service.WaehlbareBenutzerAbrufenAsync(turnierId)).Select(b => (b.Id, $"{b.Name} #{b.Id}"))],
-        (ids, rolle) => _service.ZuordnenAsync(ids, [turnierId], rolle),
-        (benutzerId, rolle) => _service.ZuordnenAsync([benutzerId], [turnierId], rolle),
-        benutzerId => _service.EntfernenAsync(benutzerId, turnierId),
+        (benutzerId, gruppe) => new(benutzerId, turnierId, gruppe),
         NimmtAuf: true,
         _benutzer.Aktuell.Darf(Berechtigung.TurnierleitungZuordnen, turnierId)
             ? RollenOption.Alle
@@ -87,17 +97,52 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     {
         _quelle = null;
         Fehlermeldung = null;
-        Zugeordnete = [];
-        Kandidaten = [];
+        Vergessen();
         ZustandMelden();
+    }
+
+    /// <summary>Schreibt die Abweichungen in einem Zug und lädt neu. Scheitert das, fliegt die Ausnahme und die Liste
+    /// bleibt, wie sie ist.</summary>
+    public async Task AenderungenSpeichernAsync()
+    {
+        if (_quelle is not { } quelle || !HatAenderungen) return;
+        Fehlermeldung = null;
+        await _service.AendernAsync([.. Abweichungen().Select(a => quelle.Aenderung(a.Id, a.Gruppe))]);
+        await LadenAsync(quelle);
+    }
+
+    /// <summary>Zurück zum gespeicherten Stand, frisch gelesen.</summary>
+    public async Task VerwerfenAsync()
+    {
+        if (_quelle is not { } quelle) return;
+        Fehlermeldung = null;
+        Kandidaten = [];
+        await LadenAsync(quelle);
+    }
+
+    private IEnumerable<(int Id, Benutzergruppe? Gruppe)> Abweichungen()
+    {
+        var gezeigte = Zugeordnete.ToDictionary(z => z.Id, z => z.Rolle!.Wert);
+        var gesetzte = gezeigte
+            .Where(z => !_gespeichert.TryGetValue(z.Key, out var bisher) || bisher != z.Value)
+            .Select(z => (z.Key, (Benutzergruppe?)z.Value));
+        return gesetzte.Concat(_gespeichert.Keys.Where(id => !gezeigte.ContainsKey(id)).Select(id => (id, (Benutzergruppe?)null)));
     }
 
     private async Task ZeigenAsync(Quelle quelle)
     {
         _quelle = quelle;
         Fehlermeldung = null;
-        Kandidaten = [];
+        Vergessen();
         await LadenAsync(quelle);
+    }
+
+    private void Vergessen()
+    {
+        _gespeichert = [];
+        _aktive = [];
+        Zugeordnete = [];
+        Kandidaten = [];
     }
 
     private async Task LadenAsync(Quelle quelle)
@@ -108,6 +153,8 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         if (!ReferenceEquals(quelle, _quelle)) return;
 
         var angehakt = Kandidaten.Where(k => k.IstAngehakt).Select(k => k.Id).ToHashSet();
+        _gespeichert = eintraege.ToDictionary(e => e.Id, e => e.Gruppe);
+        _aktive = [.. eintraege.Where(e => e.IstAktiv).Select(e => e.Id)];
         Zugeordnete = new(eintraege.Select(e => Zeile(e, quelle.Rollen)));
         Kandidaten = new(waehlbare.Select(w => Kandidat(w.Id, w.Name, angehakt.Contains(w.Id))));
         ZustandMelden();
@@ -118,9 +165,9 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     {
         var rolle = RollenOption.Von(eintrag.Gruppe);
         bool vergibt = vergebbar.Contains(rolle);
-        bool aenderbar = vergibt && eintrag.IstAenderbar;
+        bool aenderbar = vergibt && eintrag.IstAktiv;
         var rechte = new ZeilenRechte(aenderbar ? vergebbar : RollenOption.Alle, aenderbar, IstEntfernbar: vergibt);
-        return new ZuordnungZeile(eintrag.Id, eintrag.Bezeichnung, rolle, rechte, zeile => _ = RolleSpeichernAsync(zeile));
+        return new ZuordnungZeile(eintrag.Id, eintrag.Bezeichnung, rolle, rechte, _ => OnPropertyChanged(nameof(HatAenderungen)));
     }
 
     private ZuordnungsKandidat Kandidat(int id, string bezeichnung, bool angehakt)
@@ -130,52 +177,39 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         return kandidat;
     }
 
-    private Task RolleSpeichernAsync(ZuordnungZeile zeile)
-    {
-        // Die Rolle gleich festhalten: Läuft noch ein Speichern, lädt es die Liste vorher neu
-        var rolle = zeile.Rolle!.Wert;
-        return AendernAsync(quelle => quelle.RolleSpeichern(zeile.Id, rolle));
-    }
-
     [RelayCommand(CanExecute = nameof(KannHinzufuegen))]
-    private Task Hinzufuegen()
+    private void Hinzufuegen()
     {
-        int[] ids = [.. Kandidaten.Where(k => k.IstAngehakt).Select(k => k.Id)];
-        var rolle = _neueRolle.Wert;
-        return AendernAsync(quelle => quelle.Zuordnen(ids, rolle));
+        if (_quelle is not { } quelle) return;
+        Fehlermeldung = null;
+        foreach (var kandidat in Kandidaten.Where(k => k.IstAngehakt).ToList())
+        {
+            Kandidaten.Remove(kandidat);
+            _aktive.Add(kandidat.Id);
+            var eintrag = new Eintrag(kandidat.Id, kandidat.Bezeichnung, _neueRolle.Wert, IstAktiv: true);
+            Einsortieren(Zugeordnete, Zeile(eintrag, quelle.Rollen), z => z.Bezeichnung);
+        }
+        ZustandMelden();
     }
 
     [RelayCommand]
-    private Task Entfernen(ZuordnungZeile? zeile) =>
-        zeile is null ? Task.CompletedTask : AendernAsync(quelle => quelle.Entfernen(zeile.Id));
+    private void Entfernen(ZuordnungZeile? zeile)
+    {
+        if (zeile is not { IstEntfernbar: true } || !Zugeordnete.Remove(zeile)) return;
+        Fehlermeldung = null;
+        if (ZeigtHinzufuegen && _aktive.Contains(zeile.Id))
+            Einsortieren(Kandidaten, Kandidat(zeile.Id, zeile.Bezeichnung, angehakt: false), k => k.Bezeichnung);
+        ZustandMelden();
+    }
+
+    private static void Einsortieren<T>(ObservableCollection<T> liste, T neu, Func<T, string> name)
+    {
+        int stelle = 0;
+        while (stelle < liste.Count && _namen.Compare(name(liste[stelle]), name(neu)) <= 0) stelle++;
+        liste.Insert(stelle, neu);
+    }
 
     private bool KannHinzufuegen() => Kandidaten.Any(k => k.IstAngehakt);
-
-    private async Task AendernAsync(Func<Quelle, Task> aendern)
-    {
-        if (_quelle is not { } quelle) return;
-        using var schutz = await DbContextSchutz.BetretenAsync();
-        if (!ReferenceEquals(quelle, _quelle)) return;
-        Fehlermeldung = null;
-        try
-        {
-            await aendern(quelle);
-        }
-        catch (Exception ex)
-        {
-            Fehlermeldung = ex.Message;
-        }
-
-        // Auch nach einem Fehler: Die Liste zeigt, was gespeichert ist
-        try
-        {
-            await LadenAsync(quelle);
-        }
-        catch (Exception ex)
-        {
-            Fehlermeldung = ex.Message;
-        }
-    }
 
     private void ZustandMelden()
     {
@@ -185,20 +219,20 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         OnPropertyChanged(nameof(HatKeineZuordnung));
         OnPropertyChanged(nameof(ZeigtHinzufuegen));
         OnPropertyChanged(nameof(HatKeineKandidaten));
+        OnPropertyChanged(nameof(HatGespeicherteZuordnung));
+        OnPropertyChanged(nameof(HatAenderungen));
         HinzufuegenCommand.NotifyCanExecuteChanged();
     }
 
     private static string Turniername(string name, string saisonOderJahr) => $"{name} {saisonOderJahr}".TrimEnd();
 
-    private sealed record Eintrag(int Id, string Bezeichnung, Benutzergruppe Gruppe, bool IstAenderbar);
+    private sealed record Eintrag(int Id, string Bezeichnung, Benutzergruppe Gruppe, bool IstAktiv);
 
     /// <summary>Woher die Liste kommt und wohin ihre Änderungen gehen.</summary>
     private sealed record Quelle(
         Func<Task<IReadOnlyList<Eintrag>>> Zugeordnete,
         Func<Task<IReadOnlyList<(int Id, string Name)>>> Waehlbare,
-        Func<IReadOnlyCollection<int>, Benutzergruppe, Task> Zuordnen,
-        Func<int, Benutzergruppe, Task> RolleSpeichern,
-        Func<int, Task> Entfernen,
+        Func<int, Benutzergruppe?, Zuordnungsaenderung> Aenderung,
         bool NimmtAuf,
         IReadOnlyList<RollenOption> Rollen);
 }

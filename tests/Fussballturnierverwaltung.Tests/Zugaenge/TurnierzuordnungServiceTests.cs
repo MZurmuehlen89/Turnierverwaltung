@@ -166,5 +166,6 @@ public class TurnierzuordnungServiceTests
     [Fact]
     public void AufrufListe_NenntJedeOeffentlicheMethode() =>
         typeof(TurnierzuordnungService).GetMethods().Count(m => m.DeclaringType == typeof(TurnierzuordnungService))
-            .Should().Be(_aufrufe.Count);
+            // Zuordnen und Entfernen gehen beide durch AendernAsync
+            .Should().Be(_aufrufe.Count - 1);
 }

@@ -48,19 +48,18 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
             .Select(t => new WaehlbaresTurnier(t.Id, t.Name, t.SaisonOderJahr))
             .ToListAsync(ct);
 
-    public async Task SetzenAsync(IReadOnlyCollection<int> benutzerIds, IReadOnlyCollection<int> turnierIds,
-        Benutzergruppe gruppe, CancellationToken ct = default)
+    public async Task AendernAsync(IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct = default)
     {
         try
         {
-            await SetzenVersuchenAsync(benutzerIds, turnierIds, gruppe, ct);
+            await AendernVersuchenAsync(aenderungen, ct);
         }
         catch (DbUpdateException)
         {
             // Ein anderer hat dieselbe Zuordnung gerade angelegt oder entfernt: mit dem neuen Stand noch einmal
             try
             {
-                await SetzenVersuchenAsync(benutzerIds, turnierIds, gruppe, ct);
+                await AendernVersuchenAsync(aenderungen, ct);
             }
             catch (DbUpdateException ex)
             {
@@ -70,34 +69,31 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
         }
     }
 
-    public async Task EntfernenAsync(int benutzerId, int turnierId, CancellationToken ct = default)
+    private async Task AendernVersuchenAsync(IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct)
     {
-        var zuordnungen = await Context.FrischeZuordnungenAsync(
-            z => z.BenutzerkontoId == benutzerId && z.TurnierInstanzId == turnierId, ct);
-        try
-        {
-            await SpeichernOderVerwerfenAsync(() => Context.RemoveRange(zuordnungen), ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Ein anderer hat sie im selben Augenblick entfernt, das Ziel ist erreicht
-        }
-    }
-
-    private async Task SetzenVersuchenAsync(IReadOnlyCollection<int> benutzerIds, IReadOnlyCollection<int> turnierIds,
-        Benutzergruppe gruppe, CancellationToken ct)
-    {
+        var benutzerIds = aenderungen.Select(a => a.BenutzerId).Distinct().ToList();
+        var turnierIds = aenderungen.Select(a => a.TurnierId).Distinct().ToList();
         var vorhandene = (await Context.FrischeZuordnungenAsync(
                 z => benutzerIds.Contains(z.BenutzerkontoId) && turnierIds.Contains(z.TurnierInstanzId), ct))
             .ToDictionary(z => (z.BenutzerkontoId, z.TurnierInstanzId));
         await SpeichernOderVerwerfenAsync(() =>
         {
-            foreach (var paar in benutzerIds.Distinct().SelectMany(b => turnierIds.Distinct().Select(t => (b, t))))
-            {
-                if (vorhandene.TryGetValue(paar, out var zuordnung)) zuordnung.Gruppe = gruppe;
-                else Context.Add(new Turnierzuordnung { BenutzerkontoId = paar.b, TurnierInstanzId = paar.t, Gruppe = gruppe });
-            }
+            foreach (var aenderung in aenderungen.GroupBy(a => (a.BenutzerId, a.TurnierId)).Select(g => g.Last()))
+                Anwenden(aenderung, vorhandene.GetValueOrDefault((aenderung.BenutzerId, aenderung.TurnierId)));
         }, ct);
+    }
+
+    private void Anwenden(Zuordnungsaenderung aenderung, Turnierzuordnung? vorhanden)
+    {
+        if (aenderung.Gruppe is not { } gruppe)
+        {
+            if (vorhanden is not null) Context.Remove(vorhanden);
+        }
+        else if (vorhanden is not null) vorhanden.Gruppe = gruppe;
+        else Context.Add(new Turnierzuordnung
+        {
+            BenutzerkontoId = aenderung.BenutzerId, TurnierInstanzId = aenderung.TurnierId, Gruppe = gruppe
+        });
     }
 }
 
