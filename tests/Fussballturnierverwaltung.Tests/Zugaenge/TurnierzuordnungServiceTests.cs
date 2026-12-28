@@ -136,6 +136,8 @@ public class TurnierzuordnungServiceTests
             () => alsAnna.ZuordnenAsync([dora, ben], [SOMMER], Benutzergruppe.Zuschauer),
             () => alsAnna.EntfernenAsync(anna, SOMMER),
             () => alsAnna.EntfernenAsync(ben, SOMMER),
+            // #859 K8: Auch im Paket mit Erlaubtem
+            () => alsAnna.AendernAsync([new(dora, SOMMER, Benutzergruppe.Zuschauer), new(ben, SOMMER, null)]),
         ];
 
         foreach (var aufruf in verboten) await aufruf.Should().ThrowAsync<KeinZugriffException>();

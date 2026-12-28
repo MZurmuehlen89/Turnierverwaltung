@@ -329,6 +329,29 @@ public class TurnierlisteViewModelTests
         zuordnungen.Should().Be(gespeichert);
     }
 
+    /// <summary>#859 K12: Eine Vorlage hat kein Turnierteam, deshalb wird es vorher gespeichert.</summary>
+    [Fact]
+    public async Task StatusVorlageSpeichern_SpeichertVorherDasTurnierteam()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await OeffnenAsync(umgebung, ctx => { MehrereTurniere(ctx); ctx.Add(new Benutzerkonto { Name = "Anna" }); });
+        var (kopf, team) = (turnierliste.TurnierkopfVm, turnierliste.TeamVm);
+        team.Liste.Kandidaten.Single().IstAngehakt = true;
+        team.Liste.HinzufuegenCommand.Execute(null);
+        kopf.Status.Auswahl = kopf.Status.Optionen.Single(o => o.Wert == TurnierStatus.Vorlage);
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Speichern;
+
+        await kopf.SpeichernCommand.ExecuteAsync(null);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        umgebung.Dialog.LetzterBereich.Should().Be("im Reiter „Turnierteam“");
+        kopf.Fehlermeldung.Should().BeNull();
+        team.Hinweis.Should().Be(TurnierteamViewModel.VORLAGE_HINWEIS);
+        var zuordnungen = 0;
+        umgebung.Vorbereiten(ctx => zuordnungen = ctx.Turnierzuordnungen.Count());
+        zuordnungen.Should().Be(1);
+    }
+
     [Fact]
     public async Task AusVorlage_Abgebrochen_BehaeltDieRunde()
     {
