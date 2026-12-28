@@ -61,7 +61,8 @@ Zuordnungsliste. Wer kein App-Administrator ist, sieht nur die Turniere, denen e
 Turnierkopf **Für alle Zuschauer sichtbar** gesetzt ist.
 
 Eine Anmeldung gilt für ein Gerät. Für ein anderes meldet sich der Benutzer erst ab, oder der Administrator erzeugt mit
-**Neuer Code** einen neuen.
+**Neuer Code** einen neuen. Eine Frist, die früher als in 24 Stunden endet, wird dabei bis 24 Stunden ab jetzt
+verlängert.
 
 - **Deaktivieren** sperrt den Benutzer, **Aktivieren** lässt denselben Code wieder gelten. Die Liste zeigt anfangs nur
   die Aktiven.

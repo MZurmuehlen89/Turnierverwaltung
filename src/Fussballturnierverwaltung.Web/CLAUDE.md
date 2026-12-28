@@ -66,6 +66,10 @@ Feldfehler kommen wie in WinUI über den Feld-Schlüssel des Validators (`Feld="
 den getippten Text selbst; zeichnete es den Wert des ViewModels, spränge ein geleertes Feld zurück. Listen mit Auswahl
 nach ARIA-Listbox-Muster (`AuswahlListe`: `aria-activedescendant`, Pfeiltasten, Pos1/Ende).
 
+**Datum und Uhrzeit:** nur `DatumFeld`/`ZeitFeld` (MudBlazor-Auswahl mit `de-DE`), nie `type="date"`/`"time"`: Die zeigen
+das Format der Browsersprache. Die Auswahl bindet nur `Text`, nie `Date`/`Time`, sonst geht Unlesbares beim nächsten
+Zeichnen verloren. Unlesbares meldet das Feld über `UnlesbarChanged`, nicht als leeren Wert.
+
 **Eingaben binden (#805):** Text während des Tippens nur mit `@bind:get` / `@bind:set` / `@bind:event="oninput"`, nie mit
 `value=` + `@oninput`: Antwortet der Server verzögert, überschreibt sonst der ältere Stand das Getippte (nachgestellt in
 `EingabeVerzoegertTests`, je Feldbaustein ein Fall: ein neuer Baustein bekommt dort seinen eigenen). `@bind` allein genügt nicht:
