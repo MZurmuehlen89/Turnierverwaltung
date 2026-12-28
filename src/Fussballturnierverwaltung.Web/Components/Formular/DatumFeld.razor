@@ -10,7 +10,7 @@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <MudDatePicker InputId="@_id" Culture="_deutsch" DateFormat="dd.MM.yyyy" Placeholder="TT.MM.JJJJ" Editable="true"
                    Variant="Variant.Outlined" Margin="Margin.Dense" AdornmentAriaLabel="Kalender öffnen"
-                   Date="Wert?.Date" TextChanged="TextGeaendertAsync"
+                   Text="@_text" TextChanged="TextGeaendertAsync"
                    aria-invalid="@(_fehlertext is null ? null : "true")"
                    aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
                    data-testid="@Kennung" />
@@ -31,8 +31,18 @@
     private string? _fehlertext;
     private bool _unlesbar;
 
+    // Gebunden ist nur der eigene Text (#805): Ein gebundenes Date der Auswahl ersetzte beim nächsten Zeichnen Unlesbares
+    // durch den bisherigen Wert.
+    private string? _text;
+    private DateTimeOffset? _uebernommen;
+
     protected override void OnParametersSet()
     {
+        if (Wert != _uebernommen)
+        {
+            _uebernommen = Wert;
+            _text = Wert?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+        }
         _id = FeldRahmen.IdAus(Kennung);
         FehlertextSetzen();
     }
@@ -42,6 +52,7 @@
 
     private async Task TextGeaendertAsync(string? text)
     {
+        _text = text;
         var datum = default(DateTime);
         // Am Rand des Wertebereichs passt der Zeitzonenversatz nicht mehr in DateTimeOffset (Ausnahme, die Sitzung bräche ab)
         _unlesbar = !string.IsNullOrWhiteSpace(text)
@@ -52,6 +63,8 @@
         if (_unlesbar) return;
         DateTimeOffset? neu = string.IsNullOrWhiteSpace(text) ? null : new DateTimeOffset(datum);
         // Der Text ändert sich auch, wenn die Seite den Wert setzt; das ist keine Eingabe
-        if (neu != Wert) await WertChanged.InvokeAsync(neu);
+        if (neu == Wert) return;
+        _uebernommen = neu;
+        await WertChanged.InvokeAsync(neu);
     }
 }

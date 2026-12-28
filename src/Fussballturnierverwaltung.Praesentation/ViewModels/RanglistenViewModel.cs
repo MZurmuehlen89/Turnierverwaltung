@@ -56,6 +56,14 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
     [NotifyPropertyChangedFor(nameof(ArtWaehlbar))]
     private bool _istNeuModus;
 
+    /// <summary>Im Browser getippt, aber kein Datum: Gespeichert würde sonst still das bisherige.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
+    private bool _datumUnlesbar;
+
+    /// <summary>Zählt jedes Neufüllen: Das Web-Datumsfeld behielte sonst Getipptes, wenn sich sein Wert nicht ändert.</summary>
+    public int FormularStand { get; private set; }
+
     [ObservableProperty] private bool _istLadend;
     [ObservableProperty] private string? _fehlermeldung;
 
@@ -180,6 +188,8 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         _populiertGerade++;
         try
         {
+            FormularStand++;
+            DatumUnlesbar = false;
             if (rangliste is null)
             {
                 FormularAktiv = false;
@@ -236,6 +246,8 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         _populiertGerade++;
         try
         {
+            FormularStand++;
+            DatumUnlesbar = false;
             FormularAktiv = true;
             IstNeuModus = true;
             Art = RanglistenArt.Mannschaften;
@@ -356,7 +368,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
             IsDirty = true;
     }
 
-    private bool KannSpeichern() => FormularAktiv && IsDirty && Ligapyramide.Fehler.Count == 0;
+    private bool KannSpeichern() => FormularAktiv && IsDirty && !DatumUnlesbar && Ligapyramide.Fehler.Count == 0;
     private bool KannAbbrechen() => FormularAktiv && IsDirty;
 
     public bool HatUngespeicherteAenderungen => FormularAktiv && IsDirty;

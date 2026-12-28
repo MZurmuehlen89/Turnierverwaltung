@@ -7,7 +7,7 @@
 <FeldRahmen Id="@_id" Bezeichnung="@Bezeichnung" Fehlertext="@_fehlertext" Meldungen="FeldRahmen.MeldungenAus(Fehler, Feld)">
     <MudTimePicker InputId="@_id" Culture="_deutsch" TimeFormat="HH:mm" AmPm="false" Placeholder="hh:mm" Editable="true"
                    Variant="Variant.Outlined" Margin="Margin.Dense" AdornmentAriaLabel="Uhrzeit auswählen"
-                   Time="Wert" TextChanged="TextGeaendertAsync"
+                   Text="@_text" TextChanged="TextGeaendertAsync"
                    aria-invalid="@(_fehlertext is null ? null : "true")"
                    aria-describedby="@(_fehlertext is null ? null : FeldRahmen.FehlerId(_id))"
                    data-testid="@Kennung" />
@@ -28,8 +28,17 @@
     private string? _fehlertext;
     private bool _unlesbar;
 
+    // Gebunden ist nur der eigene Text, wie im DatumFeld: sonst ginge Unlesbares beim nächsten Zeichnen verloren
+    private string? _text;
+    private TimeSpan? _uebernommen;
+
     protected override void OnParametersSet()
     {
+        if (Wert != _uebernommen)
+        {
+            _uebernommen = Wert;
+            _text = Wert?.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        }
         _id = FeldRahmen.IdAus(Kennung);
         FehlertextSetzen();
     }
@@ -39,6 +48,7 @@
 
     private async Task TextGeaendertAsync(string? text)
     {
+        _text = text;
         var uhrzeit = default(TimeOnly);
         _unlesbar = !string.IsNullOrWhiteSpace(text)
             && !TimeOnly.TryParseExact(text.Trim(), "H:mm", _deutsch, DateTimeStyles.None, out uhrzeit);
@@ -47,6 +57,8 @@
         if (_unlesbar) return;
         TimeSpan? neu = string.IsNullOrWhiteSpace(text) ? null : uhrzeit.ToTimeSpan();
         // Der Text ändert sich auch, wenn die Seite den Wert setzt; das ist keine Eingabe
-        if (neu != Wert) await WertChanged.InvokeAsync(neu);
+        if (neu == Wert) return;
+        _uebernommen = neu;
+        await WertChanged.InvokeAsync(neu);
     }
 }

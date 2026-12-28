@@ -80,7 +80,8 @@
                 <AuswahlFeld T="RanglistenArtOption" Bezeichnung="Art" Kennung="Ranglisten.Art" Optionen="_arten"
                              Text="a => a.Anzeige" Gesperrt="@(!ViewModel.ArtWaehlbar)"
                              @bind-Gewaehlt="ViewModel.ArtAuswahl" />
-                <DatumFeld Bezeichnung="Datum" Kennung="Ranglisten.Datum" @bind-Wert="ViewModel.Datum" />
+                <DatumFeld @key="ViewModel.FormularStand" Bezeichnung="Datum" Kennung="Ranglisten.Datum" @bind-Wert="ViewModel.Datum"
+                           UnlesbarChanged="u => ViewModel.DatumUnlesbar = u" />
             </div>
             <TextFeld Bezeichnung="Quelle" Kennung="Ranglisten.Quelle" @bind-Wert="ViewModel.Quelle" />
 

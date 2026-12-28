@@ -125,6 +125,23 @@ public class RanglistenSeiteTests
         vm.IsDirty.Should().BeTrue("das Formular bleibt ungespeichert");
     }
 
+    /// <summary>„31.02.“ ist kein Datum: Gespeichert würde sonst still das bisherige.</summary>
+    [Fact]
+    public async Task UnlesbaresDatum_SperrtSpeichern_BisZumAbbrechen()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext);
+        await WaehlenAsync(seite, "UEFA");
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Quelle']", e => e.Input("uefa.org"));
+
+        await seite.AusloesenAsync("[data-testid='Ranglisten.Datum']", e => e.Change("31.02.2027"));
+
+        seite.WaitForAssertion(() => vm.SpeichernCommand.CanExecute(null).Should().BeFalse());
+        await seite.InvokeAsync(() => vm.AbbrechenCommand.Execute(null));
+        seite.WaitForAssertion(() => seite.Find("[data-testid='Ranglisten.Datum']").GetAttribute("value")
+            .Should().Be("15.12.2026"));
+    }
+
     [Fact]
     public async Task Eingabe_MachtDasFormularUngespeichert()
     {

@@ -301,7 +301,8 @@ public partial class BenutzerViewModel
     {
         if (Ausgewaehlt is not { } zeile || !await _dialog.BestaetigenAsync("Neuen Code erzeugen",
                 $"Für „{zeile}“ gelten QR-Code und PIN dann nicht mehr. Ein angemeldetes Gerät wird abgemeldet."
-                + (zeile.GueltigBis is null ? "" : " Endet die Frist früher, wird sie auf 24 Stunden ab jetzt verlängert."),
+                + (zeile.GueltigBis is null ? ""
+                    : $" Endet die Frist früher, wird sie auf {BenutzerkontoService.NEUER_CODE_GILT.TotalHours} Stunden ab jetzt verlängert."),
                 "Neuer Code"))
             return;
         using var vorgang = _logger.Vorgang($"Benutzer: neuer Code (#{zeile.Id})");

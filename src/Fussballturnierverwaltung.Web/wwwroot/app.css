@@ -275,6 +275,8 @@ textarea.feld-eingabe { resize: vertical; }
 /* Fehler: Rahmen doppelt so breit und rot – nicht nur über die Farbe erkennbar */
 .feld-eingabe[aria-invalid="true"] { border: 2px solid var(--mud-palette-error); padding: 7px 9px; }
 .feld-fehler { font-size: 12px; color: var(--mud-palette-error); }
+/* Datums- und Zeitauswahl melden Unlesbares zusätzlich selbst, auf Englisch; die Meldung des Felds reicht */
+.feld .mud-input-control-helper-container { display: none; }
 
 .feldreihe { display: flex; flex-wrap: wrap; gap: 12px; }
 .feldreihe > .feld { flex: 1 1 120px; }

@@ -195,19 +195,21 @@ public sealed class BenutzerViewModelTests : IDisposable
         var seite = await SeiteAsync();
         await seite.NeuCommand.ExecuteAsync(null);
         seite.Formular.Name = "Anna";
-        seite.Formular.FristDatum = DateTimeOffset.Now;
-        seite.Formular.FristUhrzeit = DateTime.Now.AddHours(1).TimeOfDay;
-        // Kurz vor Mitternacht liegt „in einer Stunde“ am nächsten Tag
-        seite.Formular.FristDatum = DateTimeOffset.Now.AddHours(1);
         await seite.SpeichernCommand.ExecuteAsync(null);
-        var vorher = seite.Ausgewaehlt!.GueltigBis!.Value;
+        // Eine Frist in der Vergangenheit lässt sich nicht speichern: Sie ist erst nach dem Speichern verstrichen
+        _umgebung.Vorbereiten(kontext => kontext.Benutzerkonten.Single(k => k.Name == "Anna").GueltigBis = DateTime.UtcNow.AddDays(-1));
+        seite = await SeiteAsync();
+        seite.Ausgewaehlt = seite.Benutzer.Single(z => z.Name == "Anna");
+        await seite.CodeZeigenCommand.ExecuteAsync(null);
+        seite.Code.Hinweis.Should().Contain("abgelaufen");
 
         _umgebung.Dialog.BestaetigenAntwort = true;
         await seite.NeuerCodeCommand.ExecuteAsync(null);
 
-        var nachher = seite.Ausgewaehlt!.GueltigBis!.Value;
-        nachher.Should().BeAfter(vorher.AddHours(20));
-        seite.Formular.FristDatum!.Value.Date.Should().Be(seite.Formular.Ortszeit(nachher).Date);
+        var nachher = seite.Ausgewaehlt.GueltigBis;
+        nachher.Should().BeAfter(DateTime.UtcNow.AddHours(23));
+        seite.Formular.FristDatum.Should().NotBeNull();
+        seite.Formular.FristDatum.Value.Date.Should().Be(seite.Formular.Ortszeit(nachher.Value).Date);
         seite.Code.Hinweis.Should().NotContain("abgelaufen");
     }
 

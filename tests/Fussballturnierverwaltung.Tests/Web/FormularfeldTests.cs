@@ -432,6 +432,31 @@ public class AuswahlListeVirtualisierungTests
         feld.FindAll(".feld-fehler").Should().HaveCount(unlesbar ? 1 : 0);
     }
 
+    /// <summary>Auch mit bisherigem Wert bleibt das Getippte stehen, sonst spränge das Feld still zurück.</summary>
+    [Fact]
+    public async Task DatumUndZeitFeld_MitWert_BehaltenUnlesbares()
+    {
+        await using var kontext = MitAuswahlfenster();
+        var meldungen = new List<bool>();
+        var datum = kontext.Render<DatumFeld>(p => p
+            .Add(f => f.Bezeichnung, "Datum").Add(f => f.Kennung, "Benutzer.FristDatum")
+            .Add(f => f.Wert, (DateTimeOffset?)new DateTimeOffset(new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Unspecified)))
+            .Add(f => f.UnlesbarChanged, (bool neu) => meldungen.Add(neu)));
+        var zeit = kontext.Render<ZeitFeld>(p => p
+            .Add(f => f.Bezeichnung, "Uhrzeit").Add(f => f.Kennung, "Benutzer.FristZeit")
+            .Add(f => f.Wert, (TimeSpan?)new TimeSpan(18, 30, 0))
+            .Add(f => f.UnlesbarChanged, (bool neu) => meldungen.Add(neu)));
+
+        await datum.AusloesenAsync("input", e => e.Change("31.02.2027"));
+        await zeit.AusloesenAsync("input", e => e.Change("25:99"));
+        datum.Render();
+        zeit.Render();
+
+        meldungen.Should().Equal([true, true], "nichts davon darf als gelesen oder leer gelten");
+        datum.Find("input").GetAttribute("value").Should().Be("31.02.2027");
+        zeit.Find("input").GetAttribute("value").Should().Be("25:99");
+    }
+
     [Fact]
     public async Task ZeitFeld_Zeigt24Stunden_UndMeldetDieUhrzeit()
     {
