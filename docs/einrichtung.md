@@ -48,7 +48,8 @@ nur ein App-Administrator:
    gibt es nur, solange der Web-Zugang eingeschaltet ist.
 
 Zugeordnet wird beim Benutzer (Abschnitt **Turniere**) oder am Turnier (Reiter **Turnierteam**, bei Vorlagen gesperrt);
-beide zeigen dieselben Daten. Mehrere lassen sich auf einmal mit einer Rolle hinzufügen, je Turnier eine:
+beide zeigen dieselben Daten. Mehrere lassen sich auf einmal mit einer Rolle hinzufügen, je Turnier eine. Hinzufügen, Entfernen und eine geänderte Rolle
+gelten erst mit **Speichern** in der Befehlsleiste; **Abbrechen** verwirft sie.
 
 - **Zuschauer** sehen das Turnier und ändern nichts.
 - **Turnierhelfer** tragen außerdem Ergebnisse ein und ändern sie.

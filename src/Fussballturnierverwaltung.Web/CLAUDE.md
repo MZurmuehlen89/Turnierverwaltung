@@ -47,7 +47,8 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
   oder sperrt die Felder (`fieldset.nur-rahmenlos`). Eine Seite fragt nie selbst nach der Rolle.
 - **Benutzer** (`Benutzerkonto`) sind unabhängig vom Turnier; `Turnierzuordnung` gibt je Turnier eine `Benutzergruppe`.
   Seite „Benutzer“ und Reiter „Turnierteam“ teilen `ZuordnungslisteViewModel` und `Zuordnungsliste.razor` (WinUI:
-  `ZuordnungslisteAnsicht`), darunter die Tabelle `RechteUebersicht` aus `RechteUebersichtDaten`.
+  `ZuordnungslisteAnsicht`), darunter die Tabelle `RechteUebersicht` aus `RechteUebersichtDaten`. Die Liste ist eine
+  Arbeitskopie (#859): Erst „Speichern“ schreibt, alles in einem Speichervorgang (`TurnierzuordnungService.AendernAsync`).
 
 ## Neue Seite
 
