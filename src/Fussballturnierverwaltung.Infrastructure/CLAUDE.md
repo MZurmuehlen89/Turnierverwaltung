@@ -99,6 +99,8 @@ Tests: `GenericRepositoryRuecknahmeTests`, `RepositoryRuecknahmeTests` (eine neu
 
 Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` lädt, ruft davor `Context.SpieleAuffrischenAsync(…)` mit demselben Filter wie die Abfrage auf (#803: übernimmt auch Status und Mannschaften, sonst bleibt ein fremd eingetragenes Spiel „Geplant“); `SpielErgebnis`-Zeilen werden geändert, nie ersetzt. Ausnahme (#831): die Tabellenberechnung (`AlleNachRundeFuerTabelleAsync`) liest ohne Verfolgung und braucht deshalb keine Auffrischung; ihre `Ereignisse` sind nur die Karten. Tests: `GleichzeitigeEingabePostgresTests`, `TabellenLadenPostgresTests`.
 
+Kurze Abläufe aus Lesen und Schreiben, die kein Index absichern kann, laufen unter `Context.TurnierSperrenAsync` bzw. `IAblaufsperre` (#866: Finale, Quoten); alles, was der Ablauf entscheidet, wird erst **nach** dem Erhalt gelesen. Tests: `GleichzeitigesSpeichernPostgresTests`.
+
 ## Zusammengehörende Schritte (#740)
 
 **Zuerst ein einziger Speichervorgang:** EF speichert ihn in einer Transaktion, und die Rücknahme oben reicht. Neue Objekte, die aufeinander verweisen, über die Navigation verknüpfen statt erst die Id abzuwarten (Rückspiel → `Hinspiel`); Ergebnis, Ereignisse und zurückgesetzte Rückspiele speichert `ErgebnisSetzenAsync` zusammen.
