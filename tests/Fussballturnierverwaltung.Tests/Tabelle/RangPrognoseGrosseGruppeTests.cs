@@ -66,9 +66,11 @@ public class RangPrognoseGrosseGruppeTests
     private static List<Spiel> FavoritGewinnt(int teams, bool mitRueckspiel, int offen)
     {
         var plan = Spielplan(teams, mitRueckspiel);
-        return [.. plan.Select((s, i) => i >= plan.Count - offen ? s
-            : s.HeimMannschaftId < s.AuswaertsMannschaftId ? MitErgebnis(s, 1, 0) : MitErgebnis(s, 0, 1))];
+        return [.. plan.Select((s, i) => i >= plan.Count - offen ? s : FavoritSiegt(s))];
     }
+
+    private static Spiel FavoritSiegt(Spiel spiel) =>
+        spiel.HeimMannschaftId < spiel.AuswaertsMannschaftId ? MitErgebnis(spiel, 1, 0) : MitErgebnis(spiel, 0, 1);
 
     private static GruppenTabelle Gruppe(IReadOnlyList<Spiel> spiele, TabellenRegeln regeln) =>
         GruppenRechner.GruppenTabelleBerechnen(1, spiele, bisSpieltag: null, regeln);
@@ -217,5 +219,58 @@ public class RangPrognoseGrosseGruppeTests
     {
         // Entscheiden die Tore vor den Punkten, sagt der Punktevorsprung von Team 1 nichts über seinen Rang.
         NurSchranken(TeamEinsUneinholbar(), Regelset("ToreVorPunkten")).Should().Equal((1, 1, 4), (2, 1, 4), (3, 1, 4), (4, 1, 4));
+    }
+
+    [Fact]
+    public void GruppenRaengeSetzen_TeamNurGegenUnbenanntenOffenenPlatz_GiltNichtAlsSicher()
+    {
+        // Ohne Platzhaltername gilt die Gruppe nicht als unvollständig (GruppenRechner.OffenePlaetze), Team 3 kommt aber
+        // in keinem Spiel mit zwei bekannten Teams vor und fehlt in jeder durchgerechneten Tabelle.
+        var gegenUnbekannt = Offen(3, 3, 4);
+        gegenUnbekannt.AuswaertsMannschaftId = null;
+        gegenUnbekannt.AuswaertsMannschaft = null;
+        List<Spiel> spiele = [Offen(1, 1, 2), Offen(2, 2, 1), gegenUnbekannt];
+        var gruppe = Gruppe(spiele, _ohneRegelset);
+
+        RangPrognose.GruppenRaengeSetzen(gruppe, spiele, _ohneRegelset);
+
+        gruppe.Tabelle.Single(e => e.Mannschaft.Id == 3).SicherPositioniert.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(6, 2)]
+    [InlineData(5, 3)]
+    public void GruppenRaengeSetzen_GenauAnDerGrenze_RechnetNochVollstaendig(int hoechstensKombinationen, int schlechtesterRang)
+    {
+        // Team 1 ist mit 3 Punkten fertig, 2–3 ist offen (6 Kombinationen). Nur einer von beiden kann 3 Punkte erreichen;
+        // die Schranke betrachtet jeden für sich und zählt beide.
+        List<Spiel> spiele = [MitErgebnis(Offen(1, 1, 2), 1, 0), Offen(2, 2, 3)];
+        var gruppe = Gruppe(spiele, _ohneRegelset);
+
+        RangPrognose.GruppenRaengeSetzen(gruppe, spiele, _ohneRegelset, hoechstensKombinationen);
+
+        gruppe.Tabelle.Single(e => e.Mannschaft.Id == 1).SchlechtesterRang.Should().Be(schlechtesterRang);
+    }
+
+    [Fact]
+    public void GruppenRaengeSetzen_NurSchrankenMitPunktenFuerNiederlage_ZaehlenDieMindestpunkteDerRivalen()
+    {
+        // Regel 3/2/1: alle vier haben nach einem Remis 2 Punkte, 1 und 4 sind fertig. 2 und 3 bekommen im Rückspiel
+        // mindestens einen Punkt dazu und liegen damit sicher vor Team 1.
+        var regeln = new TabellenRegeln(new PunkteRegel { PunkteFuerSieg = 3, PunkteFuerUnentschieden = 2, PunkteFuerNiederlage = 1 }, []);
+        List<Spiel> spiele = [MitErgebnis(Offen(1, 1, 4), 0, 0), MitErgebnis(Offen(2, 2, 3), 0, 0), Offen(3, 3, 2)];
+
+        NurSchranken(spiele, regeln)[0].Should().Be((1, 3, 4));
+    }
+
+    [Fact]
+    public void GruppenRaengeSetzen_NurSchrankenMitPunktevortrag_RechnenMitDenPunkten()
+    {
+        // #355: Mit Punktevortrag entscheiden die Punkte vor allen Kriterien des Regelsets, ohne Einträge nicht.
+        var mitVortrag = Regelset("ToreVorPunkten") with { Vortraege = new Dictionary<int, Vortragswert> { [1] = Vortragswert.Keiner } };
+        var leer       = Regelset("ToreVorPunkten") with { Vortraege = new Dictionary<int, Vortragswert>() };
+
+        NurSchranken(TeamEinsUneinholbar(), mitVortrag)[0].Should().Be((1, 1, 1));
+        NurSchranken(TeamEinsUneinholbar(), leer)[0].Should().Be((1, 1, 4));
     }
 }

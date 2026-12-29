@@ -203,7 +203,8 @@ public static class RangPrognose
         for (int kombi = 0; kombi < suche.Kombinationen; kombi++)
         {
             var tabelle = TabellenRechner.TabelleBerechnen([.. entschieden, .. FremdeErgebnisse(fremde, kombi)], regeln);
-            int rang = tabelle.First(e => e.Mannschaft.Id == suche.TeamId).Rang;
+            // Fehlt das Team (nur Spiele gegen einen offenen Platz ohne Namen), bleibt sein Rang offen statt sicher.
+            int rang = tabelle.FirstOrDefault(e => e.Mannschaft.Id == suche.TeamId)?.Rang ?? int.MaxValue;
             extremRang = suche.Bestenfalls ? Math.Min(extremRang, rang) : Math.Max(extremRang, rang);
 
             // #427/#863: Über die Punkte-Schranke (spätestens Platz 1 bzw. der letzte Platz) hinaus geht es nicht – ist
