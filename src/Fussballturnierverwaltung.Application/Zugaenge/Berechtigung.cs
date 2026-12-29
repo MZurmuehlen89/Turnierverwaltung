@@ -31,5 +31,8 @@ public enum Berechtigung
 
     HelferZuordnen,
     TurnierleitungZuordnen,
-    BenutzerVerwalten
+    BenutzerVerwalten,
+
+    /// <summary>Das Anmeldeprotokoll (#846).</summary>
+    ProtokollAnsehen
 }

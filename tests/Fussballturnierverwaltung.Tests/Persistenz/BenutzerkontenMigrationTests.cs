@@ -57,8 +57,8 @@ public sealed class BenutzerkontenMigrationTests(PostgresDatenbank datenbank) : 
 
         // Das Cookie von früher trägt Id und Gerät, die PIN von früher meldet an
         (await umgebung.Anmeldung().PruefenAsync(11, "geraet-anna", Ct)).Fehler.Should().BeNull();
-        (await umgebung.Anmeldung().MitPinAsync(pins[2], null, Ct)).Geraet!.Benutzer.KontoId.Should().Be(15);
-        (await umgebung.Anmeldung().MitPinAsync(pins[1], null, Ct)).Fehler.Should().Be(ZugangsFehler.Deaktiviert);
+        (await umgebung.Anmeldung().MitPinAsync(pins[2], null, ct: Ct)).Geraet!.Benutzer.KontoId.Should().Be(15);
+        (await umgebung.Anmeldung().MitPinAsync(pins[1], null, ct: Ct)).Fehler.Should().Be(ZugangsFehler.Deaktiviert);
         (await umgebung.ZugangAnlegenAsync("Dora")).Id.Should().BeGreaterThan(15, "die Identity zählt weiter");
 
         // Zurück und wieder vor: Dora hat kein Turnier und entfällt, die übrigen bleiben

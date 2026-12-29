@@ -67,6 +67,9 @@ internal static class Dienstaufrufe
         OhneTurnier<MannschaftenCsvService>(nameof(MannschaftenCsvService.MannschaftenExportierenCsvAsync), Berechtigung.StammdatenVerwalten,
             s => s.MannschaftenExportierenCsvAsync(new MemoryStream())),
 
+        OhneTurnier<AnmeldeprotokollService>(nameof(AnmeldeprotokollService.SeiteAbrufenAsync), Berechtigung.ProtokollAnsehen,
+            s => s.SeiteAbrufenAsync()),
+
         // Turniere
         Im<TurnierInstanzService>(nameof(TurnierInstanzService.ErstellenAsync), Berechtigung.TurniereVerwalten,
             (s, _) => s.ErstellenAsync(new("Neu", "", "2027", TurnierKategorie.Weltmeisterschaft, null, null, null))),
@@ -226,9 +229,10 @@ internal static class Dienstaufrufe
         [typeof(TurnierBaumService)] = ["AbrufenAsync", "NachSpielplanAenderungAktualisierenAsync"],
     };
 
-    /// <summary>Dienste, deren eigene Tests jede Methode je Recht aufrufen, und die Anmeldung selbst.</summary>
+    /// <summary>Dienste, deren eigene Tests jede Methode je Recht aufrufen, die Anmeldung selbst und ihr Protokoll, das ohne
+    /// Recht schreibt (#846).</summary>
     public static IReadOnlyList<Type> EigeneTests { get; } =
-        [typeof(BenutzerkontoService), typeof(TurnierzuordnungService), typeof(ZugangsAnmeldung), typeof(Rechtepruefung)];
+        [typeof(BenutzerkontoService), typeof(TurnierzuordnungService), typeof(ZugangsAnmeldung), typeof(Rechtepruefung), typeof(AnmeldeProtokoll)];
 
     // ── Bausteine ──────────────────────────────────
 

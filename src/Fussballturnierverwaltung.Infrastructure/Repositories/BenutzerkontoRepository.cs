@@ -29,27 +29,42 @@ public class BenutzerkontoRepository(TurnierverwaltungDbContext context)
     public Task LoeschenAsync(int id, Action<bool> pruefen, CancellationToken ct = default)
     {
         bool zugeordnet = false;
+        List<Anmeldeeintrag> protokoll = [];
         return MitFrischemStandAsync(id, konto =>
         {
             pruefen(zugeordnet);
             Context.Benutzerkonten.Remove(konto);
+            protokoll.ForEach(e => e.Anonymisieren());
         },
             // Frisch geladen: Eine gemerkte, anderswo schon entfernte Zuordnung ließe das Löschen immer wieder scheitern
-            ct, async () => zugeordnet = (await Context.FrischeZuordnungenAsync(z => z.BenutzerkontoId == id, ct)).Count > 0);
+            ct, async () =>
+            {
+                zugeordnet = (await Context.FrischeZuordnungenAsync(z => z.BenutzerkontoId == id, ct)).Count > 0;
+                protokoll = await ProtokollAsync(id, ct);
+            });
     }
 
     public async Task<bool> AendernOhneTurniereAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct = default)
     {
         bool gefunden = false;
         List<Turnierzuordnung> zuordnungen = [];
+        List<Anmeldeeintrag> protokoll = [];
         await MitFrischemStandAsync(id, konto =>
         {
             gefunden = true;
             aendern(konto);
             Context.RemoveRange(zuordnungen);
-        }, ct, async () => zuordnungen = await Context.FrischeZuordnungenAsync(z => z.BenutzerkontoId == id, ct));
+            protokoll.ForEach(e => e.Anonymisieren());
+        }, ct, async () =>
+        {
+            zuordnungen = await Context.FrischeZuordnungenAsync(z => z.BenutzerkontoId == id, ct);
+            protokoll = await ProtokollAsync(id, ct);
+        });
         return gefunden;
     }
+
+    private Task<List<Anmeldeeintrag>> ProtokollAsync(int benutzerId, CancellationToken ct)
+        => Context.Anmeldeprotokoll.Where(e => e.BenutzerNummer == benutzerId).ToListAsync(ct);
 
     private async Task MitFrischemStandAsync(
         int id, Action<Benutzerkonto> aendern, CancellationToken ct, Func<Task>? vorbereiten = null)

@@ -138,6 +138,7 @@ public static class InfrastrukturErweiterungen
 
         // Zugänge der Helfer (#658)
         services.AddScoped<IBenutzerkontoRepository, BenutzerkontoRepository>();
+        services.AddScoped<IAnmeldeprotokollRepository, AnmeldeprotokollRepository>();
         services.AddScoped<ITurnierzuordnungRepository, TurnierzuordnungRepository>();
         services.AddScoped<ITurnierHerkunft, TurnierHerkunft>();
 

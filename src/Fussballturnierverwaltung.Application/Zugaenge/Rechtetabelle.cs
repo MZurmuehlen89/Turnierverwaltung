@@ -33,6 +33,7 @@ public static class Rechtetabelle
         new(Berechtigung.HelferZuordnen, "Turnierteam", "Helfer und Zuschauer zuordnen", Benutzergruppe.Turnierleitung),
         new(Berechtigung.TurnierleitungZuordnen, "Turnierteam", "Turnierleitung zuordnen", null),
         new(Berechtigung.BenutzerVerwalten, "Benutzer", "anlegen, ändern, deaktivieren", null),
+        new(Berechtigung.ProtokollAnsehen, "Anmeldeprotokoll", "einsehen", null),
     ];
 
     private static readonly Dictionary<Berechtigung, Recht> _jeBerechtigung = Alle.ToDictionary(r => r.Berechtigung);

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
@@ -62,9 +63,26 @@ internal sealed class ZugangsUmgebung
 
     public TurnierverwaltungDbContext NeuerContext() => _neuerContext();
 
+    /// <summary>Wie in der App eine Bremse für alle.</summary>
+    public AnmeldeProtokoll Protokoll(TurnierverwaltungDbContext? context = null) =>
+        new(new AnmeldeprotokollRepository(context ?? NeuerContext()), _bremse ??= new Protokollbremse(Zeit), Zeit);
+
+    /// <summary>Was im Anmeldeprotokoll steht, älteste zuerst.</summary>
+    public async Task<List<Anmeldeeintrag>> EintraegeAsync()
+    {
+        await using var context = NeuerContext();
+        return await context.Anmeldeprotokoll.OrderBy(e => e.Id).ToListAsync();
+    }
+
+    private Protokollbremse? _bremse;
+
     /// <summary>Verwaltung mit eigenem, langlebigem Kontext wie eine offene Seite.</summary>
-    public BenutzerkontoService Verwaltung(IAktuellerBenutzer? benutzer = null) =>
-        new(new BenutzerkontoRepository(NeuerContext()), Geheimnisse, new BenutzerkontoValidator(), benutzer ?? new HostBenutzer(), Zeit);
+    public BenutzerkontoService Verwaltung(IAktuellerBenutzer? benutzer = null)
+    {
+        var context = NeuerContext();
+        return new(new BenutzerkontoRepository(context), Geheimnisse, new BenutzerkontoValidator(), benutzer ?? new HostBenutzer(),
+            Protokoll(context), Zeit);
+    }
 
     public TurnierzuordnungService Zuordnung(IAktuellerBenutzer? benutzer = null)
     {
@@ -75,7 +93,7 @@ internal sealed class ZugangsUmgebung
     public ZugangsAnmeldung Anmeldung()
     {
         var context = NeuerContext();
-        return new(new BenutzerkontoRepository(context), new TurnierzuordnungRepository(context), Geheimnisse, Zeit);
+        return new(new BenutzerkontoRepository(context), new TurnierzuordnungRepository(context), Geheimnisse, Protokoll(context), Zeit);
     }
 
     public async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(string name = "Feld 1 – Anna", bool appAdministrator = false)

@@ -258,7 +258,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         int turnier = await TurnierAsync();
         var (id, code) = await umgebung.ZugangAnlegenAsync("Anna Beispiel", appAdministrator: true);
         await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct);
-        await umgebung.Anmeldung().MitPinAsync(code.Pin, null, Ct);
+        await umgebung.Anmeldung().MitPinAsync(code.Pin, null, ct: Ct);
 
         await umgebung.Verwaltung().AnonymisierenAsync(id, Ct);
 
@@ -279,7 +279,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         var (_, code) = await umgebung.ZugangAnlegenAsync();
 
         var ergebnisse = await Task.WhenAll(Enumerable.Range(0, 5)
-            .Select(_ => Task.Run(() => umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, null, Ct), Ct)));
+            .Select(_ => Task.Run(() => umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, null, ct: Ct), Ct)));
 
         ergebnisse.Count(e => e.Geraet is not null).Should().Be(1);
         ergebnisse.Where(e => e.Geraet is null).Should().OnlyContain(e => e.Fehler == ZugangsFehler.AnderesGeraet);

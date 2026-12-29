@@ -15,7 +15,7 @@ public class TurnierzugehoerigkeitTests
 {
     private static readonly Type[] _ohneTurnier =
     [
-        typeof(Verband), typeof(Land), typeof(Mannschaft), typeof(Benutzerkonto),
+        typeof(Verband), typeof(Land), typeof(Mannschaft), typeof(Benutzerkonto), typeof(Anmeldeeintrag),
         typeof(Regelwerk), typeof(PunkteRegel), typeof(EntscheidungsVerfahren),
         typeof(RankingRegel), typeof(RankingRegelSet), typeof(RankingRegelSetEintrag),
         typeof(Rangliste), typeof(RanglistenEintrag), typeof(LandRanglistenEintrag), typeof(RanglistenAbschnitt)

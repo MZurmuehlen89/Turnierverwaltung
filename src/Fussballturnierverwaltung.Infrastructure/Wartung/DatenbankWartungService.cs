@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -21,15 +22,18 @@ public class DatenbankWartungService
 {
     private readonly TurnierverwaltungDbContext _context;
     private readonly SeedDatenService _seed;
+    private readonly AnmeldeProtokoll _protokoll;
     private readonly ILogger<DatenbankWartungService> _logger;
 
     public DatenbankWartungService(
         TurnierverwaltungDbContext context,
         SeedDatenService seed,
+        AnmeldeProtokoll protokoll,
         ILogger<DatenbankWartungService> logger)
     {
         _context = context;
         _seed = seed;
+        _protokoll = protokoll;
         _logger = logger;
     }
 
@@ -62,8 +66,8 @@ public class DatenbankWartungService
         }
     }
 
-    /// <summary>Legt die Datenbank bei Bedarf an, spielt fehlende Migrationen ein und ergänzt danach fehlende
-    /// Stammdaten (Erst-Seed bei leerer Datenbank).</summary>
+    /// <summary>Legt die Datenbank bei Bedarf an, spielt fehlende Migrationen ein, ergänzt danach fehlende
+    /// Stammdaten (Erst-Seed bei leerer Datenbank) und löscht abgelaufene Protokolleinträge (#846).</summary>
     public async Task<DatenbankPruefErgebnis> PruefenUndErgaenzenAsync(CancellationToken ct = default)
     {
         // Migration und Seed zusammen unter der Sperre, damit zwei Prozesse (WinUI, Web-Server) sich nicht überholen (#795).
@@ -77,6 +81,7 @@ public class DatenbankWartungService
         }
 
         var ergaenzungen = await _seed.InitialisierenAsync(ct);
+        await _protokoll.AlteLoeschenAsync(ct);
         return new DatenbankPruefErgebnis(ausstehend, ergaenzungen);
     }
 }

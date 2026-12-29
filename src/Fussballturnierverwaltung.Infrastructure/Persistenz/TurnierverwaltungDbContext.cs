@@ -79,6 +79,7 @@ public class TurnierverwaltungDbContext : DbContext
     // Zugänge
     public DbSet<Benutzerkonto> Benutzerkonten => Set<Benutzerkonto>();
     public DbSet<Turnierzuordnung> Turnierzuordnungen => Set<Turnierzuordnung>();
+    public DbSet<Anmeldeeintrag> Anmeldeprotokoll => Set<Anmeldeeintrag>();
 
     // Deutsche Sortierung (ICU de-DE) für jede Textspalte (#49): Umlaute sortieren wie unter SQL Server („Österreich“
     // vor „Polen“), und zwar unabhängig davon, mit welcher Sortierung die Datenbank angelegt wurde – das

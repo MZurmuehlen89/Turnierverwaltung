@@ -9,6 +9,7 @@ using Fussballturnierverwaltung.Tests.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 
 namespace Fussballturnierverwaltung.Tests.Datenbankserver;
 
@@ -74,7 +75,7 @@ public sealed class EigenerServerTests(EingerichteterServer server) : IClassFixt
         await umgebung.Instanz(async ct =>
         {
             await using var context = Kontext(umgebung.Verbindung());
-            await new DatenbankWartungService(context, SeedTestDienst.Erzeugen(context),
+            await new DatenbankWartungService(context, SeedTestDienst.Erzeugen(context), new ZugangsUmgebung().Protokoll(context),
                 NullLogger<DatenbankWartungService>.Instance).PruefenUndErgaenzenAsync(ct);
         }).EinrichtenAsync(new Fortschritt(gemeldet.Add));
 

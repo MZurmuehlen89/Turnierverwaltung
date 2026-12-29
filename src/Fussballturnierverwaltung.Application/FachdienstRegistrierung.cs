@@ -120,6 +120,9 @@ public static class FachdienstRegistrierung
         services.AddScoped<ZugangsGeheimnisse>();
         services.AddScoped<ZugangsAnmeldung>();
         services.AddScoped<BenutzerkontoService>();
+        services.AddScoped<AnmeldeProtokoll>();
+        services.AddScoped<AnmeldeprotokollService>();
+        services.AddSingleton<Protokollbremse>();
         services.AddScoped<TurnierzuordnungService>();
         services.AddScoped<Rechtepruefung>();
         services.AddSingleton<AdministratorLink>();

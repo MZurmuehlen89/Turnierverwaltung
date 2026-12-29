@@ -68,23 +68,36 @@ public static class AnmeldeEndpunkte
     private static async Task<IResult> MitPinAsync(
         HttpContext http, [FromForm] string? code, Fehlversuchssperre sperre, IServiceProvider dienste)
     {
-        var quelle = http.Connection.RemoteIpAddress?.ToString() ?? "";
-        if (sperre.VersuchBeginnen(quelle) is not { } versuch) return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.WARTEN));
-        var ergebnis = await KontoAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitPinAsync(code ?? "", geraet, http.RequestAborted));
+        var quelle = Netzadresse(http);
+        if (sperre.VersuchBeginnen(quelle) is not { } versuch)
+        {
+            await ProtokollierenAsync(dienste, protokoll => protokoll.GesperrtAsync(quelle, http.RequestAborted));
+            return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.WARTEN));
+        }
+        var ergebnis = await KontoAnmeldenAsync(http, dienste,
+            (anmeldung, geraet) => anmeldung.MitPinAsync(code ?? "", geraet, quelle, http.RequestAborted));
         if (ergebnis.Fehler is null) sperre.Erfolg(versuch);
         return Weiter(ergebnis);
     }
 
     private static async Task<IResult> MitSchluesselAsync(HttpContext http, [FromForm] string? code, IServiceProvider dienste) =>
-        Weiter(await KontoAnmeldenAsync(http, dienste, (anmeldung, geraet) => anmeldung.MitSchluesselAsync(code ?? "", geraet, http.RequestAborted)));
+        Weiter(await KontoAnmeldenAsync(http, dienste, 
+            (anmeldung, geraet) => anmeldung.MitSchluesselAsync(code ?? "", geraet, Netzadresse(http), http.RequestAborted)));
 
     private static async Task<IResult> AlsAdministratorAsync(
         HttpContext http, [FromForm] string? code, AdministratorLink link, AnmeldePruefung pruefung, IServiceProvider dienste)
     {
-        if (!link.Einloesen(code ?? "")) return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.LINK));
+        if (!link.Einloesen(code ?? ""))
+        {
+            await ProtokollierenAsync(dienste, protokoll => protokoll.AbgelehntAsync(AnmeldeWeg.AdministratorLink, null,
+                "Link ungültig oder schon benutzt", Netzadresse(http), null, http.RequestAborted));
+            return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.LINK));
+        }
         await GeraetFreigebenAsync(http, dienste);
         // Ohne IsPersistent: endet mit dem Browser, spätestens mit dem Server
         await http.SignInAsync(pruefung.Administrator().AlsPrincipal());
+        await ProtokollierenAsync(dienste, protokoll => protokoll.AngemeldetAsync(AnmeldeWeg.AdministratorLink,
+            Benutzer.Administrator, Netzadresse(http), null, false, http.RequestAborted));
         return TypedResults.LocalRedirect("/");
     }
 
@@ -115,7 +128,12 @@ public static class AnmeldeEndpunkte
             return TypedResults.LocalRedirect("/");
         await GeraetFreigebenAsync(http, dienste);
         // Nur wer selbst über einen Einmal-Link kam: Ein Benutzerkonto beendet nur die eigene Anmeldung
-        if (Anmeldedaten.Aus(http.User) is { KontoId: null }) pruefung.AdministratorAbmelden();
+        if (Anmeldedaten.Aus(http.User) is { KontoId: null })
+        {
+            pruefung.AdministratorAbmelden();
+            await ProtokollierenAsync(dienste, protokoll =>
+                protokoll.AbgemeldetAsync(Benutzer.Administrator, Netzadresse(http), null, CancellationToken.None));
+        }
         await http.SignOutAsync();
         return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.ABGEMELDET));
     }
@@ -125,6 +143,14 @@ public static class AnmeldeEndpunkte
         if (Anmeldedaten.Aus(http.User) is not { KontoId: { } konto, Kennung: var geraet }) return;
         await using var scope = dienste.ServerScopeAnlegen();
         // Nicht abbrechbar: Auch wer den Tab gleich schließt, soll den Code freigeben
-        await scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>().AbmeldenAsync(konto, geraet, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<ZugangsAnmeldung>().AbmeldenAsync(konto, geraet, Netzadresse(http), CancellationToken.None);
+    }
+
+    private static string Netzadresse(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "";
+
+    private static async Task ProtokollierenAsync(IServiceProvider dienste, Func<AnmeldeProtokoll, Task> schreiben)
+    {
+        await using var scope = dienste.ServerScopeAnlegen();
+        await schreiben(scope.ServiceProvider.GetRequiredService<AnmeldeProtokoll>());
     }
 }

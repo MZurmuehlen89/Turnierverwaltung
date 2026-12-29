@@ -1357,6 +1357,62 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.ToTable("VerbandsQuoten", (string)null);
                 });
 
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Anmeldeeintrag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BenutzerNummer")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Ereignis")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Geraet")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .UseCollation("deutsch");
+
+                    b.Property<string>("Grund")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("deutsch");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("deutsch");
+
+                    b.Property<string>("Netzadresse")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("deutsch");
+
+                    b.Property<bool>("NeuesGeraet")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Weg")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ZeitUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BenutzerNummer");
+
+                    b.HasIndex("ZeitUtc");
+
+                    b.ToTable("Anmeldeprotokoll", (string)null);
+                });
+
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge.Benutzerkonto", b =>
                 {
                     b.Property<int>("Id")

@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
+using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Application.Zugaenge;
 
@@ -15,17 +16,22 @@ public sealed record AnmeldeErgebnis(AngemeldetesGeraet? Geraet, ZugangsFehler? 
 /// <summary>Anmeldung eines Benutzers mit QR-Schlüssel oder PIN und die laufende Prüfung (#658). Arbeitet vor der Anmeldung
 /// und läuft deshalb im Scope des Servers.</summary>
 public sealed class ZugangsAnmeldung(
-    IBenutzerkontoRepository repository, ITurnierzuordnungRepository zuordnungen, ZugangsGeheimnisse geheimnisse, TimeProvider zeit)
+    IBenutzerkontoRepository repository, ITurnierzuordnungRepository zuordnungen, ZugangsGeheimnisse geheimnisse,
+    AnmeldeProtokoll protokoll, TimeProvider zeit)
 {
     /// <param name="bisherigesGeraet">Kennung aus einem vorhandenen Cookie: Wer erneut scannt, bleibt angemeldet.</param>
-    public Task<AnmeldeErgebnis> MitSchluesselAsync(string schluessel, string? bisherigesGeraet, CancellationToken ct = default)
-        => AnmeldenAsync(z => geheimnisse.SchluesselPasst(z, schluessel), bisherigesGeraet, ct);
+    /// <param name="netzadresse">Für das Anmeldeprotokoll (#846).</param>
+    public Task<AnmeldeErgebnis> MitSchluesselAsync(
+        string schluessel, string? bisherigesGeraet, string netzadresse = "", CancellationToken ct = default)
+        => AnmeldenAsync(z => geheimnisse.SchluesselPasst(z, schluessel),
+            new(AnmeldeWeg.QrCode, bisherigesGeraet, netzadresse), ct);
 
-    public Task<AnmeldeErgebnis> MitPinAsync(string pin, string? bisherigesGeraet, CancellationToken ct = default)
+    public Task<AnmeldeErgebnis> MitPinAsync(
+        string pin, string? bisherigesGeraet, string netzadresse = "", CancellationToken ct = default)
     {
         // Vom Bildschirm abgelesen, oft in Gruppen getippt: „1234 5678“
         var ziffern = string.Concat(pin.Where(char.IsAsciiDigit));
-        return AnmeldenAsync(z => geheimnisse.PinPasst(z, ziffern), bisherigesGeraet, ct);
+        return AnmeldenAsync(z => geheimnisse.PinPasst(z, ziffern), new(AnmeldeWeg.Pin, bisherigesGeraet, netzadresse), ct);
     }
 
     /// <summary>Gilt die Anmeldung dieses Geräts noch? Liefert Name und Rechte von jetzt mit.</summary>
@@ -39,31 +45,61 @@ public sealed class ZugangsAnmeldung(
     }
 
     /// <summary>Gibt den Code für ein anderes Gerät frei.</summary>
-    public Task AbmeldenAsync(int kontoId, string geraet, CancellationToken ct = default)
-        => repository.AendernAsync(kontoId, konto =>
+    public async Task AbmeldenAsync(int kontoId, string geraet, string netzadresse = "", CancellationToken ct = default)
+    {
+        var abgemeldet = await repository.AendernAsync(kontoId, konto =>
         {
-            if (konto.GeraeteKennung == geraet) konto.GeraeteKennung = null;
-            return true;
+            if (konto.GeraeteKennung != geraet) return null;
+            konto.GeraeteKennung = null;
+            return Benutzer.Von(konto);
         }, ct);
+        if (abgemeldet is not null) await protokoll.AbgemeldetAsync(abgemeldet, netzadresse, geraet, ct);
+    }
 
-    private async Task<AnmeldeErgebnis> AnmeldenAsync(
-        Func<Benutzerkonto, bool> passt, string? bisherigesGeraet, CancellationToken ct)
+    private sealed record Versuch(AnmeldeWeg Weg, string? BisherigesGeraet, string Netzadresse);
+
+    private async Task<AnmeldeErgebnis> AnmeldenAsync(Func<Benutzerkonto, bool> passt, Versuch versuch, CancellationToken ct)
     {
         var treffer = (await repository.AlleAsync(ct)).FirstOrDefault(passt);
-        if (treffer is null) return ZugangsFehler.Unbekannt;
+        var neuesGeraet = false;
+        var ergebnis = treffer is null
+            ? ZugangsFehler.Unbekannt
+            : await repository.AendernAsync<AnmeldeErgebnis>(treffer.Id, konto =>
+            {
+                neuesGeraet = konto.GeraeteKennung is null;
+                return Binden(konto, passt, versuch.BisherigesGeraet);
+            }, ct) ?? ZugangsFehler.Unbekannt;
 
-        return await repository.AendernAsync<AnmeldeErgebnis>(treffer.Id, konto =>
-        {
-            // Noch einmal mit dem frischen Stand: Der Code kann in diesem Augenblick ersetzt worden sein
-            if (!passt(konto)) return ZugangsFehler.Unbekannt;
-            if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return Abgelehnt(fehler, konto);
-            if (konto.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
-            konto.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
-            konto.LetzteAnmeldung = Jetzt;
-            // Noch ohne Turniere: Die Seite entsteht erst nach PruefenAsync
-            return new AngemeldetesGeraet(Benutzer.Von(konto), konto.GeraeteKennung);
-        }, ct) ?? ZugangsFehler.Unbekannt;
+        await ProtokollierenAsync(ergebnis, treffer, neuesGeraet, versuch, ct);
+        return ergebnis;
     }
+
+    private AnmeldeErgebnis Binden(Benutzerkonto konto, Func<Benutzerkonto, bool> passt, string? bisherigesGeraet)
+    {
+        // Noch einmal mit dem frischen Stand: Der Code kann in diesem Augenblick ersetzt worden sein
+        if (!passt(konto)) return ZugangsFehler.Unbekannt;
+        if (ZugangsPruefung.Fehler(konto, Jetzt) is { } fehler) return Abgelehnt(fehler, konto);
+        if (konto.GeraeteKennung is { } geraet && geraet != bisherigesGeraet) return ZugangsFehler.AnderesGeraet;
+        konto.GeraeteKennung ??= ZugangsGeheimnisse.NeuerZufallstext();
+        konto.LetzteAnmeldung = Jetzt;
+        // Noch ohne Turniere: Die Seite entsteht erst nach PruefenAsync
+        return new AngemeldetesGeraet(Benutzer.Von(konto), konto.GeraeteKennung);
+    }
+
+    private Task ProtokollierenAsync(
+        AnmeldeErgebnis ergebnis, Benutzerkonto? konto, bool neuesGeraet, Versuch versuch, CancellationToken ct)
+        => ergebnis.Geraet is { } geraet
+            ? protokoll.AngemeldetAsync(versuch.Weg, geraet.Benutzer, versuch.Netzadresse, geraet.Geraet, neuesGeraet, ct)
+            : protokoll.AbgelehntAsync(versuch.Weg, konto, Grund(ergebnis.Fehler!.Value), versuch.Netzadresse,
+                versuch.BisherigesGeraet, ct);
+
+    private static string Grund(ZugangsFehler fehler) => fehler switch
+    {
+        ZugangsFehler.Deaktiviert => "Zugang deaktiviert",
+        ZugangsFehler.Abgelaufen => "Zugang abgelaufen",
+        ZugangsFehler.AnderesGeraet => "Schon auf einem anderen Gerät angemeldet",
+        _ => "Code unbekannt"
+    };
 
     private static AnmeldeErgebnis Abgelehnt(ZugangsFehler fehler, Benutzerkonto? konto) =>
         new(null, fehler, fehler == ZugangsFehler.Abgelaufen ? konto!.GueltigBis : null);

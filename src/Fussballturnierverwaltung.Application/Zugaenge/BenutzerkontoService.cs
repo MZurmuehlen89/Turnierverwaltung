@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
+using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Application.Zugaenge;
 
@@ -12,19 +13,23 @@ public enum BenutzerZustand { NichtAngemeldet, Angemeldet, Abgelaufen, Deaktivie
 /// <param name="GueltigBis">UTC; null = unbefristet.</param>
 /// <param name="IstZugeordnet">Gehört zu mindestens einem Turnier.</param>
 public sealed record BenutzerAnzeige(
-    int Id, string Name, DateTime? GueltigBis, bool IstAppAdministrator, bool IstZugeordnet, BenutzerZustand Zustand)
+    int Id, string Name, DateTime? GueltigBis, bool IstAppAdministrator, bool IstZugeordnet, BenutzerZustand Zustand,
+    DateTime? LetzteAnmeldung = null)
 {
     public bool IstLoeschbar => !IstZugeordnet;
 }
 
 /// <summary>Verwaltung der Benutzer (#847), nur für den App-Administrator. Meldungen nennen nie einen Code. Turniere ordnet
 /// <see cref="TurnierzuordnungService"/> zu.</summary>
+#pragma warning disable S107 // Verwaltung, Code, Prüfung, Recht, Protokoll und Uhr: eine Aufgabe, je Abhängigkeit ein Teil davon
 public sealed class BenutzerkontoService(
     IBenutzerkontoRepository repository,
     ZugangsGeheimnisse geheimnisse,
     BenutzerkontoValidator validator,
     IAktuellerBenutzer benutzer,
+    AnmeldeProtokoll protokoll,
     TimeProvider zeit)
+#pragma warning restore S107
 {
     /// <summary>So lange gilt ein neu erzeugter Code mindestens.</summary>
     public static readonly TimeSpan NEUER_CODE_GILT = TimeSpan.FromHours(24);
@@ -37,7 +42,7 @@ public sealed class BenutzerkontoService(
         benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         var zugeordnet = await repository.ZugeordneteAsync(ct);
         return [.. (await repository.AlleAsync(ct)).Select(k => new BenutzerAnzeige(
-            k.Id, k.Name, k.GueltigBis, k.IstAppAdministrator, zugeordnet.Contains(k.Id), Zustand(k)))];
+            k.Id, k.Name, k.GueltigBis, k.IstAppAdministrator, zugeordnet.Contains(k.Id), Zustand(k), k.LetzteAnmeldung))];
     }
 
     public async Task<int> AnlegenAsync(BenutzerkontoEingabe eingabe, CancellationToken ct = default)
@@ -80,12 +85,17 @@ public sealed class BenutzerkontoService(
             eingabe.IstAppAdministrator == bisher.IstAppAdministrator ? konto.IstAppAdministrator : eingabe.IstAppAdministrator);
 
     /// <summary>Deaktivieren wirkt sofort und meldet das Gerät ab; nach dem Aktivieren gilt derselbe Code wieder.</summary>
-    public Task DeaktiviertSetzenAsync(int id, bool deaktiviert, CancellationToken ct = default)
-        => AendernAsync(id, konto =>
+    public async Task DeaktiviertSetzenAsync(int id, bool deaktiviert, CancellationToken ct = default)
+    {
+        var name = "";
+        await AendernAsync(id, konto =>
         {
             konto.Deaktiviert = deaktiviert;
             if (deaktiviert) konto.GeraeteKennung = null;
+            name = konto.Name;
         }, ct);
+        if (deaktiviert) await protokoll.ZugangGeaendertAsync(AnmeldeEreignis.Deaktiviert, id, name, ct);
+    }
 
     /// <summary>Neuer QR-Code und neue PIN; der alte Code und das angemeldete Gerät gelten nicht mehr. Eine Frist, die früher
     /// endet, wird bis <see cref="NEUER_CODE_GILT"/> ab jetzt verlängert, sonst liefe der neue Code ins Leere; eine spätere
@@ -94,12 +104,15 @@ public sealed class BenutzerkontoService(
     {
         benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         var alle = await repository.AlleAsync(ct);
+        var name = "";
         await AendernAsync(id, konto =>
         {
+            name = konto.Name;
             geheimnisse.NeuVergeben(konto, alle);
             konto.GeraeteKennung = null;
             if (konto.GueltigBis < Jetzt + NEUER_CODE_GILT) konto.GueltigBis = Jetzt + NEUER_CODE_GILT;
         }, ct);
+        await protokoll.ZugangGeaendertAsync(AnmeldeEreignis.NeuerCode, id, name, ct);
     }
 
     /// <summary>null, wenn der Code auf diesem Rechner nicht lesbar ist; dann einen neuen erzeugen.</summary>
@@ -132,6 +145,7 @@ public sealed class BenutzerkontoService(
             konto.SchluesselGeschuetzt = konto.PinGeschuetzt = konto.GeraeteKennung = null;
         }, ct);
         if (!gefunden) throw NichtGefunden();
+        await protokoll.ZugangGeaendertAsync(AnmeldeEreignis.Anonymisiert, id, Anmeldeeintrag.AnonymerName(id), ct);
     }
 
     private async Task AendernAsync(int id, Action<Benutzerkonto> aendern, CancellationToken ct)

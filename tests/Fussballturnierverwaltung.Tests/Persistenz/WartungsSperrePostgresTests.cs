@@ -5,6 +5,7 @@ using Fussballturnierverwaltung.Tests.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Fussballturnierverwaltung.Tests.Zugaenge;
 
 namespace Fussballturnierverwaltung.Tests.Persistenz;
 
@@ -146,7 +147,7 @@ public sealed class WartungsSperrePostgresTests(PostgresDatenbank postgres) : IC
         {
             await using var context = NeuerContext(datenbank);
             var wartung = new DatenbankWartungService(
-                context, SeedTestDienst.Erzeugen(context), NullLogger<DatenbankWartungService>.Instance);
+                context, SeedTestDienst.Erzeugen(context), new ZugangsUmgebung().Protokoll(context), NullLogger<DatenbankWartungService>.Instance);
             await start.Task;
             await wartung.PruefenUndErgaenzenAsync();
         }
@@ -176,7 +177,7 @@ public sealed class WartungsSperrePostgresTests(PostgresDatenbank postgres) : IC
         {
             await using (var einzeln = NeuerContext(referenz))
             {
-                await new DatenbankWartungService(einzeln, SeedTestDienst.Erzeugen(einzeln),
+                await new DatenbankWartungService(einzeln, SeedTestDienst.Erzeugen(einzeln), new ZugangsUmgebung().Protokoll(einzeln),
                     NullLogger<DatenbankWartungService>.Instance).PruefenUndErgaenzenAsync();
             }
             (await ZaehlenAsync(datenbank)).Should().Equal(await ZaehlenAsync(referenz));

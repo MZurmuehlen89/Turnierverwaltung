@@ -42,7 +42,8 @@ public sealed class BenutzerViewModelTests : IDisposable
         var zugang = new Benutzerkonto { Name = "Feld 1" };
         geheimnisse.NeuVergeben(zugang, []);
         var ablage = new WartendeAblage();
-        var service = new BenutzerkontoService(ablage, geheimnisse, new BenutzerkontoValidator(), new HostBenutzer(), TimeProvider.System);
+        var service = new BenutzerkontoService(ablage, geheimnisse, new BenutzerkontoValidator(), new HostBenutzer(),
+            new ZugangsUmgebung().Protokoll(), TimeProvider.System);
         var code = new ZugangCodeViewModel(service, new ServerAdresseAttrappe());
 
         var zeigen = code.ZeigenAsync(1);
