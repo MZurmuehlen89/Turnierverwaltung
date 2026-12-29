@@ -17,7 +17,7 @@
         <AuslosungsartHinweise Hinweis="@ViewModel.AuslosungsartHinweis" Warnung="@ViewModel.AuslosungsartWarnung" />
     </div>
     <LostopfAnzahlFeld Bezeichnung="Anzahl Lostöpfe" Kennung="Auslosung.AnzahlLostoepfe"
-                       Bearbeitbar="ViewModel.AnzahlLostoepfeBearbeitbar" Wert="ViewModel.AnzahlLostoepfe"
+                       Bearbeitbar="ViewModel.AnzahlLostoepfeBearbeitbar" Wert="ViewModel.AnzahlLostoepfe" Meldungen="ViewModel.LostoepfeMeldungen"
                        WertChanged="w => ViewModel.AnzahlLostoepfe = w" />
 </div>
 @if (ViewModel.RundenHinweis is { } hinweis)

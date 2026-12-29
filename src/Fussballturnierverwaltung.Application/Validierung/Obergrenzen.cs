@@ -26,4 +26,7 @@ public static class Obergrenzen
 
     /// <summary>Meldung zu <see cref="TORE"/> – dieselbe im Validator und in den Formularen.</summary>
     public static string ToreMeldung => $"Höchstens {TORE} Tore je Mannschaft sind möglich.";
+
+    /// <summary>Meldung zu <see cref="LOSTOEPFE"/> – dieselbe im Dienst und in den Formularen.</summary>
+    public static string LostoepfeMeldung => $"Höchstens {LOSTOEPFE} Lostöpfe sind möglich.";
 }

@@ -1,6 +1,7 @@
 ﻿using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -228,6 +229,8 @@ public class AuslosungService(
         await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
         if (anzahl < 1)
             throw new InvalidOperationException("Mindestens 1 Lostopf ist erforderlich.");
+        if (anzahl > Obergrenzen.LOSTOEPFE)
+            throw new InvalidOperationException(Obergrenzen.LostoepfeMeldung);
 
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
 

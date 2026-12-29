@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Ranglisten;
@@ -163,7 +164,13 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public GruppenpositionAuswahl DetailGruppenposition { get; } = new();
 
     [ObservableProperty] private string _detailName = "";
-    [ObservableProperty] private int _detailAnzahlLostoepfe = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DetailLostoepfeMeldungen))]
+    [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
+    private int _detailAnzahlLostoepfe = 1;
+
+    /// <summary>#862: Meldung am Feld, solange die Anzahl über der Obergrenze liegt.</summary>
+    public IReadOnlyList<Feldfehler> DetailLostoepfeMeldungen => LostopfAnzahl.Pruefen(DetailAnzahlLostoepfe);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SpeichernCommand))]
@@ -454,7 +461,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private void BeiNeuFormularAenderung(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(NeueAuslosungViewModel.Runde) or nameof(NeueAuslosungViewModel.Name))
+        if (e.PropertyName is nameof(NeueAuslosungViewModel.Runde) or nameof(NeueAuslosungViewModel.Name)
+            or nameof(NeueAuslosungViewModel.AnzahlLostoepfe))
             SpeichernCommand.NotifyCanExecuteChanged();
     }
 
@@ -1090,8 +1098,10 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private bool KannNeu()       => DarfDurchfuehren && !NeuFormAktiv
                                  && _instanz is not null && _instanz.Status != TurnierStatus.Vorlage;
-    private bool KannSpeichern() => (NeuFormAktiv && NeuFormular.Runde is not null)
-                                 || (IstDetailDirty && IstBearbeitbar);
+    // #862: Zu viele Lostöpfe sperren schon hier – der Dienst wiese sie erst nach dem Anlegen der Auslosung ab.
+    private bool KannSpeichern() => NeuFormAktiv
+        ? NeuFormular.Runde is not null && NeuFormular.LostoepfeMeldungen.Count == 0
+        : IstDetailDirty && IstBearbeitbar && DetailLostoepfeMeldungen.Count == 0;
     private bool KannAbbrechen() => NeuFormAktiv || IstDetailDirty;
 
     public bool HatUngespeicherteAenderungen => NeuFormAktiv || IstDetailDirty;

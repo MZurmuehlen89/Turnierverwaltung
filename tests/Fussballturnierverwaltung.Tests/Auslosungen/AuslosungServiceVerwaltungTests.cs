@@ -137,4 +137,18 @@ public class AuslosungServiceVerwaltungTests
 
         await synchronisieren.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Mindestens 1 Lostopf*");
     }
+
+    // ── Obergrenze (#862) ─────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task LostoepfeSynchronisieren_Obergrenze_IstErlaubtEinsMehrNicht()
+    {
+        var auslosung = Gespeichert(AuslosungsStatus.Vorbereitung);
+
+        await _service.LostoepfeSynchronisierenAsync(auslosung.Id, 32);
+        var zuViele = () => _service.LostoepfeSynchronisierenAsync(auslosung.Id, 33);
+
+        await zuViele.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Höchstens 32 Lostöpfe*");
+        auslosung.Lostoepfe.Should().HaveCount(32);
+    }
 }

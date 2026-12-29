@@ -69,6 +69,43 @@ public class AuslosungViewModelTests
         bereich.VerfuegbareTeilnehmer.Should().Contain(t => t.MannschaftId == team.MannschaftId);
     }
 
+    // ── Obergrenze der Lostöpfe (#862) ──────────────────────────────────────────
+
+    [Fact]
+    public async Task ZuVieleLostoepfe_ImNeuFormular_SperrenDasSpeichern()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
+        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
+        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
+        viewModel.NeuCommand.Execute(null);
+        await AuslosungTestaufbau.AbwartenAsync(viewModel);
+        viewModel.NeuFormular.Runde = turnier.Runden.First(); // die belegte Runde genügt für die Sperre
+        viewModel.NeuFormular.Auslosungsart = Auslosungsart.NachToepfen;
+
+        viewModel.NeuFormular.AnzahlLostoepfe = 33;
+
+        viewModel.NeuFormular.LostoepfeMeldungen.Should().ContainSingle();
+        viewModel.SpeichernCommand.CanExecute(null).Should().BeFalse("sonst bliebe eine Auslosung ohne Töpfe zurück");
+        viewModel.NeuFormular.AnzahlLostoepfe = 32;
+        viewModel.NeuFormular.LostoepfeMeldungen.Should().BeEmpty();
+        viewModel.SpeichernCommand.CanExecute(null).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ZuVieleLostoepfe_InDenKopfdaten_SperrenDasSpeichern()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
+        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
+        await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
+
+        viewModel.DetailAnzahlLostoepfe = 33;
+
+        viewModel.DetailLostoepfeMeldungen.Should().ContainSingle();
+        viewModel.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
     // ── K6: Freilos ─────────────────────────────────────────────────────────────
 
     [Fact]

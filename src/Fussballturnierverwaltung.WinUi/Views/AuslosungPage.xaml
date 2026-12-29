@@ -344,6 +344,7 @@
                     <TextBlock Text="Anzahl Lostöpfe" FontSize="12" Margin="0,0,0,3" />
                     <NumberBox Value="{Binding NeuFormular.AnzahlLostoepfe, Mode=TwoWay}"
                                IsEnabled="{Binding NeuFormular.AnzahlLostoepfeBearbeitbar}"
+                               local:Feldmarkierung.Meldungen="{Binding NeuFormular.LostoepfeMeldungen}" local:Feldmarkierung.Feld="AnzahlLostoepfe"
                                Minimum="1" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" Margin="0,0,0,16" />
 
                     <Border Visibility="{Binding Fehlermeldung, Converter={StaticResource NullToCollapsed}}"
@@ -701,6 +702,7 @@
                             <TextBlock Text="Töpfe" Style="{StaticResource KopfLabel}" />
                             <NumberBox Value="{Binding DetailAnzahlLostoepfe, Mode=TwoWay}"
                                        IsEnabled="{Binding DetailAnzahlLostoepfeBearbeitbar}"
+                                       local:Feldmarkierung.Meldungen="{Binding DetailLostoepfeMeldungen}" local:Feldmarkierung.Feld="AnzahlLostoepfe"
                                        Minimum="1" SpinButtonPlacementMode="Inline" Width="110" />
                         </StackPanel>
                         <!-- Position in der Gruppe (#475); der Wrapper trägt die Sichtbarkeit wegen des eigenen DataContext -->

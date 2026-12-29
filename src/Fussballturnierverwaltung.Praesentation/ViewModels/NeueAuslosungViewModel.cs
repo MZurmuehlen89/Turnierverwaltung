@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -65,7 +67,12 @@ public partial class NeueAuslosungViewModel : ObservableObject
 
     private string _autoName = "";
 
-    [ObservableProperty] private int _anzahlLostoepfe = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LostoepfeMeldungen))]
+    private int _anzahlLostoepfe = 1;
+
+    /// <summary>#862: Meldung am Feld, solange die Anzahl über der Obergrenze liegt.</summary>
+    public IReadOnlyList<Feldfehler> LostoepfeMeldungen => LostopfAnzahl.Pruefen(AnzahlLostoepfe);
 
     public string AuslosungsartHinweis  => AuslosungAnzeigeTexte.AuslosungsartHinweisText(Auslosungsart);
     public string? AuslosungsartWarnung => AuslosungAnzeigeTexte.AuslosungsartWarnungText(Auslosungsart, Runde?.Rundenart);

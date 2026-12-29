@@ -1,8 +1,10 @@
+@using Fussballturnierverwaltung.Application.Abstraktionen
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Anzahl der Lostöpfe mit dem Grund, wenn sie gesperrt ist (#801, K3); in Neu-Formular und Kopfdaten *@
 <div>
-    <ZahlFeld Bezeichnung="@Bezeichnung" Kennung="@Kennung" Minimum="1" Gesperrt="!Bearbeitbar" Wert="Wert" WertChanged="WertChanged" />
+    <ZahlFeld Bezeichnung="@Bezeichnung" Kennung="@Kennung" Minimum="1" Gesperrt="!Bearbeitbar" Wert="Wert" WertChanged="WertChanged"
+              Feld="AnzahlLostoepfe" Fehler="Meldungen" />
     @if (!Bearbeitbar)
     {
         <p class="nebentext">Bei „Zufällig“ gibt es nur einen Lostopf.</p>
@@ -15,4 +17,5 @@
     [Parameter, EditorRequired] public bool Bearbeitbar { get; set; }
     [Parameter, EditorRequired] public int Wert { get; set; }
     [Parameter] public EventCallback<int> WertChanged { get; set; }
+    [Parameter] public IReadOnlyList<Feldfehler> Meldungen { get; set; } = [];
 }
