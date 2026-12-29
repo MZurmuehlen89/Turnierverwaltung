@@ -991,7 +991,10 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.HasIndex("LandId");
 
-                    b.HasIndex("TurnierInstanzId");
+                    b.HasIndex("TurnierInstanzId", "LandId", "Spielklasse", "AbPlatz", "Pokalsieger")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TurnierInstanzId", "LandId", "Spielklasse", "AbPlatz", "Pokalsieger"), false);
 
                     b.ToTable("LandesQuoten", (string)null);
                 });
@@ -1346,9 +1349,10 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TurnierInstanzId");
-
                     b.HasIndex("VerbandId");
+
+                    b.HasIndex("TurnierInstanzId", "VerbandId")
+                        .IsUnique();
 
                     b.ToTable("VerbandsQuoten", (string)null);
                 });
@@ -1416,6 +1420,7 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("integer");
 
                     b.Property<int>("Gruppe")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TurnierInstanzId")

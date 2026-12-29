@@ -1,5 +1,8 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Infrastructure.Persistenz;
+using Fussballturnierverwaltung.Infrastructure.Repositories;
 using Fussballturnierverwaltung.Tests.Spielplan;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -52,6 +55,90 @@ public sealed class GleichzeitigesSpeichernPostgresTests(PostgresDatenbank daten
             """, Ct);
         return (halbfinale, finale);
     }
+
+    // ── Quoten ─────────────────────────────────────
+
+    [Fact]
+    public async Task Landesquoten_zugleich_gespeichert_sind_der_Satz_eines_Geraets_ohne_Doppelte()
+    {
+        await QuotenStammdatenAsync();
+        LandesQuote[] erster = [Land(1, 2), Land(2, 2)], zweiter = [Land(1, 3), Land(3, 1)];
+        await using var a = datenbank.NeuerContext();
+        await using var b = datenbank.NeuerContext();
+
+        await GleichzeitigAsync("LandesQuoten",
+            () => new LandesQuoteRepository(a).QuotenErsetzenAsync(TURNIER, erster, Ct),
+            () => new LandesQuoteRepository(b).QuotenErsetzenAsync(TURNIER, zweiter, Ct));
+
+        string.Join(" ", await LandesQuotenAsync()).Should().BeOneOf("(1, 2) (2, 2)", "(1, 3) (3, 1)");
+    }
+
+    [Fact]
+    public async Task Verbandsquoten_zugleich_gespeichert_sind_der_Satz_eines_Geraets_ohne_Doppelte()
+    {
+        await QuotenStammdatenAsync();
+        VerbandsQuote[] erster = [Verband(1, 2), Verband(2, 2)], zweiter = [Verband(1, 3), Verband(3, 1)];
+        await using var a = datenbank.NeuerContext();
+        await using var b = datenbank.NeuerContext();
+
+        await GleichzeitigAsync("VerbandsQuoten",
+            () => new VerbandsQuoteRepository(a).QuotenErsetzenAsync(TURNIER, erster, Ct),
+            () => new VerbandsQuoteRepository(b).QuotenErsetzenAsync(TURNIER, zweiter, Ct));
+
+        await using var neu = datenbank.NeuerContext();
+        var gespeichert = (await neu.VerbandsQuoten.OrderBy(q => q.VerbandId).ToListAsync(Ct)).Select(q => (q.VerbandId, q.Anzahl));
+        string.Join(" ", gespeichert).Should().BeOneOf("(1, 2) (2, 2)", "(1, 3) (3, 1)");
+    }
+
+    [Fact]
+    public async Task Landesquote_mit_altem_Stand_gespeichert_setzt_die_eigene_Anzahl_durch()
+    {
+        await QuotenStammdatenAsync();
+        await using var seite = datenbank.NeuerContext();
+        var repository = new LandesQuoteRepository(seite);
+        await repository.QuotenErsetzenAsync(TURNIER, [Land(1, 2)], Ct);
+        await using (var anderes = datenbank.NeuerContext())
+            await new LandesQuoteRepository(anderes).QuotenErsetzenAsync(TURNIER, [Land(1, 5)], Ct);
+
+        await repository.QuotenErsetzenAsync(TURNIER, [Land(1, 2)], Ct);
+
+        (await LandesQuotenAsync()).Should().Equal((1, 2));
+    }
+
+    [Fact]
+    public async Task Verbandsquote_mit_altem_Stand_gespeichert_setzt_die_eigene_Anzahl_durch()
+    {
+        await QuotenStammdatenAsync();
+        await using var seite = datenbank.NeuerContext();
+        var repository = new VerbandsQuoteRepository(seite);
+        await repository.QuotenErsetzenAsync(TURNIER, [Verband(1, 2)], Ct);
+        await using (var anderes = datenbank.NeuerContext())
+            await new VerbandsQuoteRepository(anderes).QuotenErsetzenAsync(TURNIER, [Verband(1, 5)], Ct);
+
+        await repository.QuotenErsetzenAsync(TURNIER, [Verband(1, 2)], Ct);
+
+        await using var neu = datenbank.NeuerContext();
+        (await neu.VerbandsQuoten.SingleAsync(Ct)).Anzahl.Should().Be(2);
+    }
+
+    private async Task QuotenStammdatenAsync()
+    {
+        await LeerenAsync();
+        await using var context = datenbank.NeuerContext();
+        QuotenStammdaten.Anlegen(context, TURNIER);
+        await context.SaveChangesAsync(Ct);
+    }
+
+    private async Task<(int LandId, int Anzahl)[]> LandesQuotenAsync()
+    {
+        await using var context = datenbank.NeuerContext();
+        var quoten = await context.LandesQuoten.OrderBy(q => q.LandId).ToListAsync(Ct);
+        return [.. quoten.Select(q => (q.LandId, q.Anzahl))];
+    }
+
+    private static LandesQuote Land(int land, int anzahl) => new() { TurnierInstanzId = TURNIER, LandId = land, Anzahl = anzahl };
+
+    private static VerbandsQuote Verband(int verband, int anzahl) => new() { TurnierInstanzId = TURNIER, VerbandId = verband, Anzahl = anzahl };
 
     // ── Hilfen ─────────────────────────────────────
 

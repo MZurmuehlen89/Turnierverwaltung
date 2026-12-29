@@ -21,6 +21,8 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
     /// TurnierInstanz, Anzahl ist das einzige veränderliche Feld.</summary>
     public async Task<IReadOnlyList<VerbandsQuote>> QuotenErsetzenAsync(int turnierInstanzId, IReadOnlyList<VerbandsQuote> neueQuoten, CancellationToken ct = default)
     {
+        // Lesen und Schreiben ohne ein zweites Gerät dazwischen: Der Letzte gewinnt vollständig (#866)
+        await using var sperre = await Context.TurnierSperrenAsync(turnierInstanzId, ct);
         var alte = await Context.VerbandsQuoten.Where(q => q.TurnierInstanzId == turnierInstanzId).ToListAsync(ct);
         var alteNachVerband = alte.ToDictionary(q => q.VerbandId);
 
@@ -34,7 +36,7 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
                 neueVerbandIds.Add(neu.VerbandId);
                 if (alteNachVerband.TryGetValue(neu.VerbandId, out var bestehend))
                 {
-                    bestehend.Anzahl = neu.Anzahl;
+                    AnzahlSetzen(bestehend, neu.Anzahl);
                     ergebnis.Add(bestehend);
                 }
                 else
@@ -47,5 +49,12 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
             Context.VerbandsQuoten.RemoveRange(alte.Where(q => !neueVerbandIds.Contains(q.VerbandId)));
         }, ct);
         return ergebnis;
+    }
+
+    /// <summary>Ausdrücklich als geändert, siehe <see cref="LandesQuoteRepository"/> (#866).</summary>
+    private void AnzahlSetzen(VerbandsQuote quote, int anzahl)
+    {
+        quote.Anzahl = anzahl;
+        Context.Entry(quote).Property(q => q.Anzahl).IsModified = true;
     }
 }

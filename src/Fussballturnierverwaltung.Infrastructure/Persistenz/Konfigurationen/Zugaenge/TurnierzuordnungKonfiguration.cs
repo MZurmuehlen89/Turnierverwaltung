@@ -10,6 +10,8 @@ public class TurnierzuordnungKonfiguration : IEntityTypeConfiguration<Turnierzuo
     {
         builder.ToTable("Turnierzuordnungen");
         builder.HasKey(z => z.Id);
+        // Wer zwischen Lesen und Schreiben die Rolle ändert, gewinnt nicht unbemerkt (#866)
+        builder.Property(z => z.Gruppe).IsConcurrencyToken();
         builder.HasIndex(z => new { z.BenutzerkontoId, z.TurnierInstanzId }).IsUnique();
 
         // Ohne Sammlung am Turnier: Klon und Export sollen das Team gar nicht erst zu sehen bekommen (#847 K8).

@@ -11,6 +11,8 @@ public class VerbandsQuoteKonfiguration : IEntityTypeConfiguration<VerbandsQuote
         builder.ToTable("VerbandsQuoten");
         builder.HasKey(q => q.Id);
         builder.Property(q => q.Anzahl).IsRequired();
+        // Je Verband eine Zeile (#866)
+        builder.HasIndex(q => new { q.TurnierInstanzId, q.VerbandId }).IsUnique();
 
         builder.HasOne(q => q.TurnierInstanz)
             .WithMany(t => t.VerbandsQuoten)

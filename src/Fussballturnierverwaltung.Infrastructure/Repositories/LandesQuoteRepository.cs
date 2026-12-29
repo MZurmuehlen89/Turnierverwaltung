@@ -24,6 +24,8 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
     /// (#572, #583).</summary>
     public async Task<IReadOnlyList<LandesQuote>> QuotenErsetzenAsync(int turnierInstanzId, IReadOnlyList<LandesQuote> neueQuoten, CancellationToken ct = default)
     {
+        // Lesen und Schreiben ohne ein zweites Gerät dazwischen: Der Letzte gewinnt vollständig (#866)
+        await using var sperre = await Context.TurnierSperrenAsync(turnierInstanzId, ct);
         var alte = await Context.LandesQuoten.Where(q => q.TurnierInstanzId == turnierInstanzId).ToListAsync(ct);
         var alteNachSchluessel = alte.ToDictionary(Schluessel);
 
@@ -37,7 +39,7 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
                 neueSchluessel.Add(Schluessel(neu));
                 if (alteNachSchluessel.TryGetValue(Schluessel(neu), out var bestehend))
                 {
-                    bestehend.Anzahl = neu.Anzahl;
+                    AnzahlSetzen(bestehend, neu.Anzahl);
                     ergebnis.Add(bestehend);
                 }
                 else
@@ -50,6 +52,14 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
             Context.LandesQuoten.RemoveRange(alte.Where(q => !neueSchluessel.Contains(Schluessel(q))));
         }, ct);
         return ergebnis;
+    }
+
+    /// <summary>Ausdrücklich als geändert: Die Abfrage liefert für verfolgte Zeilen die alten Werte, und EF schriebe eine
+    /// inzwischen fremd geänderte Anzahl sonst nicht zurück (#866).</summary>
+    private void AnzahlSetzen(LandesQuote quote, int anzahl)
+    {
+        quote.Anzahl = anzahl;
+        Context.Entry(quote).Property(q => q.Anzahl).IsModified = true;
     }
 
     private static (int, int?, int?, bool) Schluessel(LandesQuote quote) =>

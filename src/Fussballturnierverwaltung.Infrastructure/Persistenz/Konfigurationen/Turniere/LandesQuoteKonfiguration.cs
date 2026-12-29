@@ -11,6 +11,10 @@ public class LandesQuoteKonfiguration : IEntityTypeConfiguration<LandesQuote>
         builder.ToTable("LandesQuoten");
         builder.HasKey(q => q.Id);
         builder.Property(q => q.Anzahl).IsRequired();
+        // Je Kontingent eine Zeile (#866). NULL zählt mit, sonst gälten zwei Quoten für das ganze Land nicht als doppelt.
+        builder.HasIndex(q => new { q.TurnierInstanzId, q.LandId, q.Spielklasse, q.AbPlatz, q.Pokalsieger })
+            .IsUnique()
+            .AreNullsDistinct(false);
 
         builder.HasOne(q => q.TurnierInstanz)
             .WithMany(t => t.LandesQuoten)
