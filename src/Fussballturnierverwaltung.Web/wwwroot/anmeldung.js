@@ -3,11 +3,23 @@
     const formular = document.getElementById("code-formular");
     const rueckfrage = document.getElementById("code-rueckfrage");
     const senden = () => {
-        if (rueckfrage) rueckfrage.hidden = true;
         document.getElementById("code-laeuft").hidden = false;
         formular.submit();
     };
-    document.getElementById("code-bestaetigen")?.addEventListener("click", senden);
+    // Der Token im Formular gehört zur Anmeldung beim Seitenaufruf. Während die Rückfrage offen steht, kann sie enden
+    // (Abmelden in einem zweiten Tab, abgelaufener Zugang): Dann gälte er nicht mehr, deshalb vorher einen neuen holen.
+    const bestaetigen = async () => {
+        rueckfrage.hidden = true;
+        try {
+            const seite = await (await fetch(location.pathname)).text();
+            const token = "__RequestVerificationToken";
+            formular.elements[token].value =
+                new DOMParser().parseFromString(seite, "text/html").querySelector(`[name=${token}]`).value;
+        } finally {
+            senden();
+        }
+    };
+    document.getElementById("code-bestaetigen")?.addEventListener("click", bestaetigen);
     const absenden = () => {
         const code = location.hash.slice(1);
         // Aus Adresszeile und Verlauf entfernen, bevor irgendetwas anderes geschieht

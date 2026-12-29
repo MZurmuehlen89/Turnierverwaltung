@@ -339,12 +339,12 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
     {
         var (_, code) = await ZugangAnlegenAsync();
         using var geraet = new Geraet(_adresse);
-        (await geraet.Client.GetStringAsync(seite, Ct)).Should().NotContain("data-rueckfrage", "niemand ist angemeldet");
+        (await geraet.Client.GetStringAsync(seite, Ct)).Should().NotContain("id=\"code-rueckfrage\"", "niemand ist angemeldet");
         await geraet.SendenAsync("/anmelden", code.Pin);
 
         var html = WebUtility.HtmlDecode(await geraet.Client.GetStringAsync(seite, Ct));
 
-        html.Should().Contain("data-rueckfrage").And.Contain("Feld 1 – Anna");
+        html.Should().Contain("id=\"code-rueckfrage\"").And.Contain("Feld 1 – Anna");
     }
 
     /// <summary>Der Einmal-Link wechselt beim angemeldeten Administrator kein Konto, ein Helfer-Code schon.</summary>
@@ -358,7 +358,7 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 
         var html = await geraet.Client.GetStringAsync(seite, Ct);
 
-        html.Contains("data-rueckfrage").Should().Be(rueckfrage);
+        html.Contains("id=\"code-rueckfrage\"").Should().Be(rueckfrage);
     }
 
     // ── Geheimnisse (K11) ──────────────────────────

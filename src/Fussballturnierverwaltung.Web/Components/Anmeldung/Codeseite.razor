@@ -1,7 +1,7 @@
 @* Ziel des QR-Codes und des Einmal-Links: anmeldung.js liest den Code hinter # und sendet ihn sofort ab, bei bestehender Anmeldung erst nach Rückfrage (#864) *@
 <AnmeldeRahmen Dunkel="Dunkel">
     <h1>Anmelden</h1>
-    <form method="post" action="@Ziel" id="code-formular" data-rueckfrage="@(Angemeldet is not null)">
+    <form method="post" action="@Ziel" id="code-formular">
         <AntiforgeryToken />
         <input type="hidden" name="code" />
     </form>
