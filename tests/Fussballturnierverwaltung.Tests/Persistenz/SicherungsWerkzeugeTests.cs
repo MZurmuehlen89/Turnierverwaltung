@@ -87,7 +87,6 @@ public sealed class SicherungsWerkzeugeTests : IDisposable
     }
 
     [Theory]
-    [InlineData("", "prefer")]
     [InlineData(";SSL Mode=Disable", "disable")]
     [InlineData(";SSL Mode=Require", "require")]
     [InlineData(";SSL Mode=VerifyCA", "verify-ca")]
@@ -99,6 +98,15 @@ public sealed class SicherungsWerkzeugeTests : IDisposable
         var start = WerkzeugAufruf.Erstellen("pg_dump", ziel, []);
 
         start.Environment[WerkzeugAufruf.SSL_MODUS_VARIABLE].Should().Be(erwartet);
+    }
+
+    [Fact]
+    public void Aufruf_OhneSslModus_LaesstDieVorgabeDesRechnersGelten()
+    {
+        var start = WerkzeugAufruf.Erstellen("pg_dump", new NpgsqlConnectionStringBuilder("Host=server;Username=nutzer"), []);
+
+        start.Environment.TryGetValue(WerkzeugAufruf.SSL_MODUS_VARIABLE, out var wert);
+        wert.Should().Be(Environment.GetEnvironmentVariable(WerkzeugAufruf.SSL_MODUS_VARIABLE), "nur der geerbte Wert, kein eigener");
     }
 
     [Fact]

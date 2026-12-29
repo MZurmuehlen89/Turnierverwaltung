@@ -37,14 +37,18 @@ public static class WerkzeugAufruf
     }
 
     // Wie die App verbinden (#865): Ohne Angabe nähme das Werkzeug "prefer" und damit notfalls unverschlüsselt.
+    // "prefer" ist bei beiden der Vorgabewert und wird nicht gesetzt: Es lockerte sonst ein strengeres PGSSLMODE des
+    // Rechners. Den Zertifikatsspeicher von Windows liest das Werkzeug anders als Npgsql nicht; ohne Stammzertifikat
+    // bricht es bei den Verify-Modi mit einer Meldung ab, statt ungeprüft zu verbinden.
     private static void SslVorgabeSetzen(ProcessStartInfo start, NpgsqlConnectionStringBuilder ziel)
     {
-        start.Environment[SSL_MODUS_VARIABLE] = ziel.SslMode switch
-        {
-            SslMode.VerifyCA => "verify-ca",
-            SslMode.VerifyFull => "verify-full",
-            var modus => modus.ToString().ToLowerInvariant(),
-        };
+        if (ziel.SslMode != SslMode.Prefer)
+            start.Environment[SSL_MODUS_VARIABLE] = ziel.SslMode switch
+            {
+                SslMode.VerifyCA => "verify-ca",
+                SslMode.VerifyFull => "verify-full",
+                var modus => modus.ToString().ToLowerInvariant(),
+            };
         if (!string.IsNullOrEmpty(ziel.RootCertificate))
             start.Environment[SSL_STAMMZERTIFIKAT_VARIABLE] = ziel.RootCertificate;
     }
