@@ -9,7 +9,8 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
     : GenericRepository<LandesQuote>(context), ILandesQuoteRepository
 {
     public async Task<IReadOnlyList<LandesQuote>> AlleNachTurnierInstanzIdAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.LandesQuoten
+    {
+        var quoten = await Context.LandesQuoten
             .Include(q => q.Land)
             .Where(q => q.TurnierInstanzId == turnierInstanzId)
             // Feste Reihenfolge (#749): ohne die Schlüssel nach dem Landesnamen liefert PostgreSQL gleiche Länder in
@@ -18,6 +19,9 @@ public class LandesQuoteRepository(TurnierverwaltungDbContext context)
             .OrderBy(q => q.Land.Name).ThenBy(q => q.LandId)
             .ThenBy(q => q.Pokalsieger).ThenBy(q => q.Spielklasse).ThenBy(q => q.AbPlatz).ThenBy(q => q.Id)
             .ToListAsync(ct);
+        await Context.QuotenAuffrischenAsync(quoten, q => q.TurnierInstanzId == turnierInstanzId, ct);
+        return quoten;
+    }
 
     /// <summary>Synchronisiert per Schlüssel-Diff statt Löschen+Neuanlegen, siehe VerbandsQuoteRepository.QuotenErsetzenAsync.
     /// Schlüssel ist das Kontingent (Land, Spielklasse, ab Platz, Pokalsieger), da ein Land mehrere Quoten haben kann

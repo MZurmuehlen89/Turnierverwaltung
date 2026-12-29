@@ -121,6 +121,28 @@ public sealed class GleichzeitigesSpeichernPostgresTests(PostgresDatenbank daten
         (await neu.VerbandsQuoten.SingleAsync(Ct)).Anzahl.Should().Be(2);
     }
 
+    /// <summary>Sonst zeigt die Seite den alten Wert und schreibt ihn beim nächsten Speichern des Turniers zurück.</summary>
+    [Fact]
+    public async Task Neu_geladene_Quoten_zeigen_die_fremd_geaenderte_Anzahl()
+    {
+        await QuotenStammdatenAsync();
+        await using var seite = datenbank.NeuerContext();
+        var laender = new LandesQuoteRepository(seite);
+        var verbaende = new VerbandsQuoteRepository(seite);
+        await laender.QuotenErsetzenAsync(TURNIER, [Land(1, 2)], Ct);
+        await verbaende.QuotenErsetzenAsync(TURNIER, [Verband(1, 2)], Ct);
+        await laender.AlleNachTurnierInstanzIdAsync(TURNIER, Ct);
+        await verbaende.AlleNachTurnierInstanzIdAsync(TURNIER, Ct);
+        await using (var anderes = datenbank.NeuerContext())
+        {
+            await new LandesQuoteRepository(anderes).QuotenErsetzenAsync(TURNIER, [Land(1, 5)], Ct);
+            await new VerbandsQuoteRepository(anderes).QuotenErsetzenAsync(TURNIER, [Verband(1, 5)], Ct);
+        }
+
+        (await laender.AlleNachTurnierInstanzIdAsync(TURNIER, Ct)).Single().Anzahl.Should().Be(5);
+        (await verbaende.AlleNachTurnierInstanzIdAsync(TURNIER, Ct)).Single().Anzahl.Should().Be(5);
+    }
+
     private async Task QuotenStammdatenAsync()
     {
         await LeerenAsync();

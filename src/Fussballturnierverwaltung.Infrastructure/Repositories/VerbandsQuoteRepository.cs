@@ -9,11 +9,15 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
     : GenericRepository<VerbandsQuote>(context), IVerbandsQuoteRepository
 {
     public async Task<IReadOnlyList<VerbandsQuote>> AlleNachTurnierInstanzIdAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.VerbandsQuoten
+    {
+        var quoten = await Context.VerbandsQuoten
             .Include(q => q.Verband)
             .Where(q => q.TurnierInstanzId == turnierInstanzId)
             .OrderBy(q => q.Verband.Name)
             .ToListAsync(ct);
+        await Context.QuotenAuffrischenAsync(quoten, q => q.TurnierInstanzId == turnierInstanzId, ct);
+        return quoten;
+    }
 
     /// <summary>Synchronisiert per Schlüssel-Diff statt Löschen+Neuanlegen (Nutzer-Vorgabe: grundsätzlich
     /// Insert/Update statt Löschen+Neuanlegen, Delete nur für tatsächlich weggefallene Zeilen — analog
