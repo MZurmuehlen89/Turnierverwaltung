@@ -82,12 +82,34 @@ public class SchweizerSystemGenerator : ISpielplanGenerator
     private static List<(Mannschaft, Mannschaft)> Paaren(List<Mannschaft> teams, HashSet<(int, int)> verboten)
     {
         int schritte = 0;
+        if (HatUngeradesLager(teams, verboten)) return SchweizerPaaren(teams, [], ref schritte)!;
+
         var paarungen = SchweizerPaaren(teams, verboten, ref schritte);
         if (paarungen is null && schritte > MAX_SUCHSCHRITTE) paarungen = OhneRangnachbarnPaaren(teams, verboten);
 
         // Ohne Verbote geht jeder erste Versuch auf – die Grenze wird hier nie erreicht.
         int ohneVerbote = 0;
         return paarungen ?? SchweizerPaaren(teams, [], ref ohneVerbote)!;
+    }
+
+    /// <summary>Zerfallen die Teams in Lager, deren Mitglieder nur noch untereinander spielen dürfen, und ist eines
+    /// ungerade, gibt es keine Paarung ohne Wiederholung. Das vorab zu erkennen erspart die Suche bis zur Grenze.</summary>
+    private static bool HatUngeradesLager(List<Mannschaft> teams, HashSet<(int, int)> verboten)
+    {
+        var offen = teams.ToList();
+        while (offen.Count > 0)
+        {
+            var lager = new List<Mannschaft> { offen[^1] };
+            offen.RemoveAt(offen.Count - 1);
+            for (int i = 0; i < lager.Count; i++)
+            {
+                var mitglied = lager[i];
+                lager.AddRange(offen.Where(t => !verboten.Contains(Schluessel(mitglied, t))));
+                offen.RemoveAll(t => !verboten.Contains(Schluessel(mitglied, t)));
+            }
+            if (lager.Count % 2 != 0) return true;
+        }
+        return false;
     }
 
     private static List<(Mannschaft, Mannschaft)>? OhneRangnachbarnPaaren(

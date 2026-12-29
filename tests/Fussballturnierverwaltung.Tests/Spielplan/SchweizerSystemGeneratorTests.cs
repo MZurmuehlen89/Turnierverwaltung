@@ -236,6 +236,17 @@ public class SchweizerSystemGeneratorTests
             && (s.HeimMannschaftId == 1 || s.AuswaertsMannschaftId == 1));
     }
 
+    /// <summary>Zwei Lager mit je ungerader Teamzahl, die alle schon gegeneinander gespielt haben.</summary>
+    [Fact(Timeout = 1_000)]
+    public async Task ZweiUngeradeLager_WerdenSofortMitWiederholungGepaart()
+    {
+        var gespielt = (from a in Enumerable.Range(1, 49) from b in Enumerable.Range(50, 49) select (a, b)).ToList();
+
+        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(98), gespielt, spieltag: 2)));
+
+        ergebnis.Spiele.Should().HaveCount(49);
+    }
+
     [Fact(Timeout = 20_000)]
     public async Task UnloesbarerSpieltag_WirdTrotzdemVollstaendigGepaart()
     {
