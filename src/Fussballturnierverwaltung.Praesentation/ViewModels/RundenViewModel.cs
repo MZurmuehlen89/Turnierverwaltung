@@ -143,18 +143,25 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     private bool FolgtAufGruppenphase(RundeZeile? zeile) =>
         zeile is not null && Runden.TakeWhile(z => z != zeile).Any(z => z.Rundenart == Rundenart.Gruppenphase);
 
-    /// <summary>Der Nutzer hat Runden oder Übergangsregeln geändert.</summary>
+    /// <summary>Der Nutzer hat Runden oder Übergangsregeln geändert. Ohne das Recht dazu zählt das nicht und nichts wird
+    /// berechnet – die Web-Seite sperrt nur im Browser (#862).</summary>
     private void AenderungMerken()
     {
+        if (!DarfBearbeiten) return;
         IsDirty = true;
         PruefenUndMelden();
     }
 
     /// <summary>Während Zurücksetzen und Laden ist eine Blockänderung keine Nutzeränderung – auch nicht die eines alten,
-    /// schon geleerten Blocks, in den ein noch offenes Regelformular zurückschreibt (#297).</summary>
+    /// schon geleerten Blocks, in den ein noch offenes Regelformular zurückschreibt (#297). Geprüft wird beim Laden auch
+    /// ohne Recht, sonst fehlten Marken und Hinweise.</summary>
     private void UebergaengeVeraendert()
     {
-        if (_populiertGerade == 0) IsDirty = true;
+        if (_populiertGerade == 0)
+        {
+            AenderungMerken();
+            return;
+        }
         PruefenUndMelden();
     }
 
