@@ -45,23 +45,25 @@ public static class UebergangsVorschlaege
         IReadOnlyList<VorlagenMuster>? vorlagen = null)
     {
         var ergebnis = new List<UebergangsVorschlag>();
-        if (UeberDerGrenze(runden, vorhandeneRegeln)) return ergebnis;
+        if (AusserhalbDerGrenzen(runden, vorhandeneRegeln)) return ergebnis;
         for (int i = 1; i < runden.Count; i++)
             if (VorschlagFuer(runden, i, vorhandeneRegeln, vorlagen ?? []) is { } vorschlag)
                 ergebnis.Add(vorschlag);
         return ergebnis;
     }
 
-    /// <summary>#862: Jeder Platz wird einzeln aufgezählt – bei Werten über den Grenzen (das Formular meldet sie) wird
-    /// nichts vorgeschlagen.</summary>
-    private static bool UeberDerGrenze(
+    /// <summary>#862: Jeder Platz wird einzeln aufgezählt – bei Werten außerhalb der Grenzen (das Formular meldet sie)
+    /// wird nichts vorgeschlagen. Auch nach unten: Die Breite „von–bis“ bestimmt die Zahl der Plätze.</summary>
+    private static bool AusserhalbDerGrenzen(
         IReadOnlyList<TurnierRunde> runden, IReadOnlyList<UebergangsregelPositionsEingabe> regeln) =>
         runden.Count > Obergrenzen.RUNDEN
         || regeln.Count > Obergrenzen.UEBERGANGSREGELN
-        || runden.Any(r => r.EingangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN
-                           || r.AusgangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN
+        || runden.Any(r => r.EingangsMannschaftsanzahl is < 0 or > Obergrenzen.MANNSCHAFTEN
+                           || r.AusgangsMannschaftsanzahl is < 0 or > Obergrenzen.MANNSCHAFTEN
                            || r.GruppenAnzahl > Obergrenzen.GRUPPEN)
-        || regeln.Any(r => r.PlatzierungBis > Obergrenzen.MANNSCHAFTEN || r.AnzahlBeste > Obergrenzen.MANNSCHAFTEN);
+        || regeln.Any(r => r.PlatzierungVon < 1 || r.PlatzierungBis < r.PlatzierungVon
+                           || r.PlatzierungBis > Obergrenzen.MANNSCHAFTEN
+                           || r.AnzahlBeste is < 1 or > Obergrenzen.MANNSCHAFTEN);
 
     private static UebergangsVorschlag? VorschlagFuer(
         IReadOnlyList<TurnierRunde> runden, int zielIndex, IReadOnlyList<UebergangsregelPositionsEingabe> vorhandeneRegeln,

@@ -297,4 +297,19 @@ public class UebergangsVorschlaegeTests
 
         UebergangsVorschlaege.Berechnen(runden, [Regel(1, 2, null, 1, 5_000_000)]).Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData(-2_000_000_000, 1, null)]
+    [InlineData(5, 2, null)]
+    [InlineData(1, 1, -3)]
+    public void Regelplaetze_UnterDerGrenze_KeineBerechnung(int von, int bis, int? beste)
+    {
+        var runden = new[]
+        {
+            Runde("Liga", Rundenart.Liga, 8, 8),
+            Runde("Halbfinale", Rundenart.KoRunde, 4, 2),
+        };
+
+        UebergangsVorschlaege.Berechnen(runden, [Regel(1, 2, null, von, bis, beste)]).Should().BeEmpty();
+    }
 }
