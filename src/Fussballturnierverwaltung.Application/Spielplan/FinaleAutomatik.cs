@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -22,6 +23,7 @@ public class FinaleAutomatik(
     PlatzhalterAufloesung aufloesung,
     SpielplanService spielplanService,
     IAktuellerBenutzer benutzer,
+    IAblaufsperre ablaufsperre,
     ILogger<FinaleAutomatik> logger)
 #pragma warning restore S107
 {
@@ -41,6 +43,8 @@ public class FinaleAutomatik(
     public async Task AbgleichenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         benutzer.Verlangen(Berechtigung.ErgebnisseEintragen, turnierInstanzId);
+        // Sonst legen zwei Geräte, die zugleich die Halbfinals speichern, das Finale doppelt an (#866)
+        await using var sperre = await ablaufsperre.HaltenAsync(turnierInstanzId, ct);
         using var vorgang = logger.Vorgang($"Finale-Generierung prüfen (Instanz {turnierInstanzId})");
 
         var alleRunden = await rundeRepository.AlleNachInstanzAsync(turnierInstanzId, ct);

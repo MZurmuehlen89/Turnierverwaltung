@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Application.Ranglisten;
@@ -139,6 +140,8 @@ public static class InfrastrukturErweiterungen
         services.AddScoped<IBenutzerkontoRepository, BenutzerkontoRepository>();
         services.AddScoped<ITurnierzuordnungRepository, TurnierzuordnungRepository>();
         services.AddScoped<ITurnierHerkunft, TurnierHerkunft>();
+
+        services.AddScoped<IAblaufsperre, Ablaufsperre>();
 
         return services;
     }

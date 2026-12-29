@@ -39,7 +39,7 @@ internal sealed class SpielplanDienste
         Schweizer = new SchweizerRundenfolge(auslosungRepo, tabellen, Spielplan, TestRechte.Host());
         Finale = new FinaleAutomatik(
             rundeRepo, uebergangsregelRepo, auslosungRepo, spielRepo, Aufloesung, Spielplan,
-            new HostBenutzer(), NullLogger<FinaleAutomatik>.Instance);
+            new HostBenutzer(), new Ablaufsperre(ctx), NullLogger<FinaleAutomatik>.Instance);
         Kaskade = new PlatzhalterKaskadeService(
             rundeRepo, spielRepo, auslosungRepo, zwischenspeicher, Aufloesung, Spielplan, Finale,
             TestRechte.Host(), NullLogger<PlatzhalterKaskadeService>.Instance);
