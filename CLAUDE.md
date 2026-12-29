@@ -31,7 +31,7 @@ Earlier UIs (Console, WPF, Avalonia spike) are removed; archive and reasons: Iss
 `Verbindungseinstellung` (#49: caches the connection string for the whole run; the start window switches it via
 `GespeicherteUebernehmen`), which are `Singleton` – both registered in `AddInfrastruktur`. Also `Singleton`, because they live as long as the program
 (#52): `IDatenbankEinrichtung`, `IWebServer`, `WebZugang` and WinUi's `BeendenRueckfrage`; (#658): `TimeProvider`,
-`AdministratorLink`, `Fehlversuchssperre`, `IGeheimnisSchutz` and `NurLesenSperre`.
+`AdministratorLink`, `Fehlversuchssperre`, `Protokollbremse`, `IGeheimnisSchutz` and `NurLesenSperre`.
 
 **Anmeldung und Rechte (#658, #659):** every UI registers `IAktuellerBenutzer` – without it no DbContext. Services check
 the right (`Rechtetabelle`); a new public service method goes into `Dienstaufrufe` (tests). Details: `src/Fussballturnierverwaltung.Web/CLAUDE.md`.

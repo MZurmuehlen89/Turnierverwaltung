@@ -40,6 +40,9 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 - **Rückfrage (#864):** Ein Code ersetzt eine bestehende Anmeldung nur nach Bestätigung (`Codeseite`, `anmeldung.js`).
 - **Geheimnisse:** QR-Schlüssel und Einmal-Link stehen hinter `#` der Adresse, PIN nur im Formular. Nie loggen, auch
   nicht in Testmeldungen; in der Datenbank nur geschützt (`IGeheimnisSchutz`, Schlüsselring im Datenordner).
+- **Anmeldeprotokoll (#846):** `AnmeldeProtokoll` schreibt ohne Rechteprüfung, nimmt nie einen Code entgegen und lässt
+  einen Vorgang nie am Schreiben scheitern; Fehlversuche begrenzt `Protokollbremse`. Ein neuer Weg, der an- oder
+  abmeldet oder einen Zugang sperrt, ruft es auf.
 - **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Deaktivieren wirkt ohne Neuladen. Ändert
   sich „App-Administrator“, lädt die Seite neu (`Routes.razor`): Menü und Verbindung hielten sonst die alten Rechte.
 - **Rechte (#659):** Wer was darf, steht nur in `Rechtetabelle` (Application/Zugaenge). Die Dienste prüfen (`Verlangen`),
