@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -130,8 +131,9 @@ public sealed class TurnierBaumPlan
     private static List<PlanKnoten> EbeneAnlegen(TurnierRunde runde, int rundenNummer, List<Spiel> knotenSpiele) =>
         knotenSpiele.Count > 0
             ? knotenSpiele.Select(s => new PlanKnoten(rundenNummer, s.Id)).ToList()
-            // Platzhalter-Knoten für Runden ohne Spiele
-            : Enumerable.Range(0, runde.EingangsMannschaftsanzahl / 2).Select(_ => new PlanKnoten(rundenNummer, null)).ToList();
+            // Platzhalter-Knoten für Runden ohne Spiele – begrenzt, der Bestand kann über der Grenze liegen (#862)
+            : Enumerable.Range(0, Math.Min(runde.EingangsMannschaftsanzahl, Obergrenzen.MANNSCHAFTEN) / 2)
+                .Select(_ => new PlanKnoten(rundenNummer, null)).ToList();
 
     private static Dictionary<int, PlanKnoten> KnotenJeSpielId(List<PlanKnoten> ebene, IReadOnlyList<Spiel> spiele)
     {

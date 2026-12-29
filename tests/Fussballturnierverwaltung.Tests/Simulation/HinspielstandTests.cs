@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Simulation;
+using Fussballturnierverwaltung.Application.Spiele;
 
 namespace Fussballturnierverwaltung.Tests.Simulation;
 
@@ -54,5 +55,33 @@ public class HinspielstandTests
     public void OhneHinspiel_VorsprungIstSpielstand(int heimTore, int gastTore, int erwartet)
     {
         default(Hinspielstand).VorsprungDesHeimteams(heimTore, gastTore).Should().Be(erwartet);
+    }
+
+    // ── #862: Suche beginnt bei der Tordifferenz ──────────────────────────
+
+    /// <summary>Gleiches Ergebnis wie das Hochzählen ab einem Tor, für alle Stände bis 8.</summary>
+    [Fact]
+    public void Auswaertstorregel_VorsprungWieBeimZaehlenAbEinemTor()
+    {
+        foreach (var (hinHeim, hinGast) in Staende())
+        {
+            var stand = Hinspielstand.AusHinspiel(hinHeim, hinGast, auswaertstorRegelAktiv: true);
+            foreach (var (heim, gast) in Staende())
+                stand.VorsprungDesHeimteams(heim, gast).Should().Be(Gezaehlt(hinHeim, hinGast, heim, gast),
+                    "Hinspiel {0}:{1}, Rückspiel {2}:{3}", hinHeim, hinGast, heim, gast);
+        }
+    }
+
+    private static IEnumerable<(int Heim, int Gast)> Staende() =>
+        from heim in Enumerable.Range(0, 9) from gast in Enumerable.Range(0, 9) select (heim, gast);
+
+    private static int Gezaehlt(int hinHeim, int hinGast, int heim, int gast)
+    {
+        int Wertung(int h, int g) => HinRueckspielWertung.Gesamtwertung(hinHeim, hinGast, h, g, auswaertstorRegelAktiv: true);
+        int wertung = Wertung(heim, gast);
+        int tore = 0;
+        while (wertung != 0 && Math.Sign(Wertung(wertung < 0 ? heim + tore : heim, wertung > 0 ? gast + tore : gast)) == wertung)
+            tore++;
+        return wertung * tore;
     }
 }

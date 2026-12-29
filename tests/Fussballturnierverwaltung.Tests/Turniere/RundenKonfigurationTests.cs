@@ -54,4 +54,14 @@ public class RundenKonfigurationTests
     [Fact]
     public void GruppenAnzahlVorschlaege_BeiPrimzahl_IstLeer() =>
         RundenKonfiguration.GruppenAnzahlVorschlaege(7).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(256, true)]
+    [InlineData(258, false)]
+    public void GruppenAnzahlVorschlaege_NurBisZurObergrenze(int eingang, bool mitVorschlaegen) => // #862
+        RundenKonfiguration.GruppenAnzahlVorschlaege(eingang).Any().Should().Be(mitVorschlaegen);
+
+    [Fact]
+    public void GruppenAnzahlVorschlaege_BietenNichtMehrGruppenAnAlsErlaubt() => // #862
+        RundenKonfiguration.GruppenAnzahlVorschlaege(256).Max(v => v.GruppenAnzahl).Should().Be(64);
 }

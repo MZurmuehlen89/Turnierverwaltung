@@ -28,12 +28,14 @@ public readonly record struct Hinspielstand(int ToreHeim, int ToreGast, bool Aus
         if (!AuswaertstorRegelAktiv)
             return heimTore + ToreHeim - gastTore - ToreGast;
 
+        // #862: Solange weniger Tore fallen als der Gesamtstand auseinanderliegt, kann die Lage nicht kippen.
+        int abstand = Math.Abs(heimTore + ToreHeim - gastTore - ToreGast);
         var stand = this; // Lambdas in einer Struktur dürfen this nicht fassen
         int wertung = stand.Wertung(heimTore, gastTore);
         if (wertung > 0)
-            return ToreBisZurWende(k => stand.Wertung(heimTore, gastTore + k) > 0);
+            return ToreBisZurWende(abstand, k => stand.Wertung(heimTore, gastTore + k) > 0);
         if (wertung < 0)
-            return -ToreBisZurWende(k => stand.Wertung(heimTore + k, gastTore) < 0);
+            return -ToreBisZurWende(abstand, k => stand.Wertung(heimTore + k, gastTore) < 0);
         return 0;
     }
 
@@ -42,9 +44,9 @@ public readonly record struct Hinspielstand(int ToreHeim, int ToreGast, bool Aus
 
     /// <summary>Kleinste Torzahl, ab der die Lage nicht mehr gilt. Endet immer: Mit jedem Tor kippt irgendwann
     /// der Gesamtstand.</summary>
-    private static int ToreBisZurWende(Func<int, bool> giltNoch)
+    private static int ToreBisZurWende(int abstand, Func<int, bool> giltNoch)
     {
-        int tore = 1;
+        int tore = Math.Max(1, abstand);
         while (giltNoch(tore))
             tore++;
         return tore;

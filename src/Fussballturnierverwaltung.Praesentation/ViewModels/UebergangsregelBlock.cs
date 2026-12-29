@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Enums;
 using System.Collections.ObjectModel;
 
@@ -81,6 +82,8 @@ public partial class UebergangsregelBlock : ObservableObject
     {
         var quelle = QuellRunde;
         if (quelle is null) return;
+        // #862: je Gruppe bzw. Spiel entsteht eine Zeile – über den Grenzen (das Formular meldet sie) keine.
+        if (quelle.GruppenAnzahl > Obergrenzen.GRUPPEN || quelle.EingangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN) return;
 
         void ZeileHinzufuegen(int? gruppeIndex, int von, int bis)
         {

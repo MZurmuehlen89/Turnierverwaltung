@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -15,6 +16,9 @@ namespace Fussballturnierverwaltung.Application.Spielplan;
 /// </summary>
 public class SchweizerSystemGenerator : ISpielplanGenerator
 {
+    // Wie in PaarungsSuche: Ohne Grenze sucht das Backtracking bei manchen Spielständen praktisch endlos (#862).
+    private const int MAX_SUCHSCHRITTE = 200_000;
+
     public IReadOnlyList<Rundenart> UnterstützteRundenarten => [Rundenart.SchweizerSystem];
 
     public SpielplanErgebnis Generieren(SpielplanKontext kontext)
@@ -43,9 +47,7 @@ public class SchweizerSystemGenerator : ISpielplanGenerator
             teams = teams.Where(t => t.Id != freilosTeam.Id).ToList();
         }
 
-        // Try strict Swiss pairing (no rematch), fall back to best-effort if all opponents met
-        var paarungen = SchweizerPaaren(teams, verboten)
-                     ?? SchweizerPaaren(teams, [])!;
+        var paarungen = Paaren(teams, verboten);
 
         var heimBilanz = kontext.HeimBilanz ?? new Dictionary<int, int>();
 
@@ -75,28 +77,62 @@ public class SchweizerSystemGenerator : ISpielplanGenerator
         return new SpielplanErgebnis { Runde = kontext.Runde, Spiele = spiele };
     }
 
+    /// <summary>Paarungen ohne Wiederholung nach Rangnachbarn; erreicht diese Suche die Grenze, sucht
+    /// <see cref="PaarungsSuche"/> weiter. Gibt es keine, wird mit Wiederholungen gepaart.</summary>
+    private static List<(Mannschaft, Mannschaft)> Paaren(List<Mannschaft> teams, HashSet<(int, int)> verboten)
+    {
+        int schritte = 0;
+        var paarungen = SchweizerPaaren(teams, verboten, ref schritte);
+        if (paarungen is null && schritte > MAX_SUCHSCHRITTE) paarungen = OhneRangnachbarnPaaren(teams, verboten);
+
+        // Ohne Verbote geht jeder erste Versuch auf – die Grenze wird hier nie erreicht.
+        int ohneVerbote = 0;
+        return paarungen ?? SchweizerPaaren(teams, [], ref ohneVerbote)!;
+    }
+
+    private static List<(Mannschaft, Mannschaft)>? OhneRangnachbarnPaaren(
+        List<Mannschaft> teams, HashSet<(int, int)> verboten)
+    {
+        var ergebnis = PaarungsSuche.Finden(
+            [.. Enumerable.Range(0, teams.Count)],
+            (a, b) => !verboten.Contains(Schluessel(teams[a], teams[b])),
+            freilose: 0, darfFreilos: _ => false);
+
+        // Ranghöheres Team zuerst, Paare nach Rang – wie bei der Suche nach Rangnachbarn.
+        return ergebnis.Loesbar == true
+            ? [.. ergebnis.Paare
+                .Select(p => (Oben: Math.Min(p.Team, p.Gegner), Unten: Math.Max(p.Team, p.Gegner)))
+                .OrderBy(p => p.Oben)
+                .Select(p => (teams[p.Oben], teams[p.Unten]))]
+            : null;
+    }
+
+    private static (int, int) Schluessel(Mannschaft a, Mannschaft b) => (Math.Min(a.Id, b.Id), Math.Max(a.Id, b.Id));
+
     /// <summary>
     /// Rekursives Backtracking: paart teams[0] mit dem erstbesten Partner ohne Rematch,
-    /// löst das Restproblem rekursiv. Gibt null zurück wenn keine zulässige Paarung existiert.
+    /// löst das Restproblem rekursiv. Gibt null zurück, wenn keine zulässige Paarung existiert oder
+    /// <paramref name="schritte"/> die Grenze überschreitet.
     /// </summary>
     private static List<(Mannschaft, Mannschaft)>? SchweizerPaaren(
         List<Mannschaft> teams,
-        HashSet<(int, int)> verboten)
+        HashSet<(int, int)> verboten,
+        ref int schritte)
     {
         if (teams.Count == 0) return [];
+        if (++schritte > MAX_SUCHSCHRITTE) return null;
 
         var erster     = teams[0];
         var kandidaten = teams.Skip(1).ToList();
 
-        for (int j = 0; j < kandidaten.Count; j++)
+        for (int j = 0; j < kandidaten.Count && schritte <= MAX_SUCHSCHRITTE; j++)
         {
             var zweiter = kandidaten[j];
-            var key     = (Math.Min(erster.Id, zweiter.Id), Math.Max(erster.Id, zweiter.Id));
 
-            if (verboten.Contains(key)) continue;
+            if (verboten.Contains(Schluessel(erster, zweiter))) continue;
 
             var restTeams     = kandidaten.Where((_, i) => i != j).ToList();
-            var restPaarungen = SchweizerPaaren(restTeams, verboten);
+            var restPaarungen = SchweizerPaaren(restTeams, verboten, ref schritte);
 
             if (restPaarungen is not null)
             {

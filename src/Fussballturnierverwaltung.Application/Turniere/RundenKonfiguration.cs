@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fussballturnierverwaltung.Application.Validierung;
 
 namespace Fussballturnierverwaltung.Application.Turniere;
 
@@ -40,7 +41,8 @@ public record RundenKonfiguration(int? AnzahlSpieltage = null)
     public static IReadOnlyList<(int GruppenAnzahl, int Gruppengroesse)> GruppenAnzahlVorschlaege(int eingangsMannschaftsanzahl)
     {
         var ergebnis = new List<(int, int)>();
-        for (var gruppenAnzahl = 2; gruppenAnzahl <= eingangsMannschaftsanzahl / 2; gruppenAnzahl++)
+        if (eingangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN) return ergebnis; // #862
+        for (var gruppenAnzahl = 2; gruppenAnzahl <= Math.Min(eingangsMannschaftsanzahl / 2, Obergrenzen.GRUPPEN); gruppenAnzahl++)
         {
             if (eingangsMannschaftsanzahl % gruppenAnzahl != 0) continue;
             ergebnis.Add((gruppenAnzahl, eingangsMannschaftsanzahl / gruppenAnzahl));

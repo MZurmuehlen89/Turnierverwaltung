@@ -269,4 +269,32 @@ public class UebergangsVorschlaegeTests
 
         option.Herkuenfte.Should().Equal("Rechenregel");
     }
+
+    // ── Obergrenzen (#862) ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(257, 128)]
+    [InlineData(256, 257)]
+    public void Mannschaftsanzahl_UeberDerGrenze_KeineBerechnung(int eingang, int ausgang)
+    {
+        var runden = new[]
+        {
+            Runde("Liga", Rundenart.Liga, eingang, ausgang),
+            Runde("Halbfinale", Rundenart.KoRunde, 4, 2),
+        };
+
+        UebergangsVorschlaege.Berechnen(runden, []).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Regelplaetze_UeberDerGrenze_KeineBerechnung()
+    {
+        var runden = new[]
+        {
+            Runde("Liga", Rundenart.Liga, 8, 8),
+            Runde("Halbfinale", Rundenart.KoRunde, 4, 2),
+        };
+
+        UebergangsVorschlaege.Berechnen(runden, [Regel(1, 2, null, 1, 5_000_000)]).Should().BeEmpty();
+    }
 }

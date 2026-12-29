@@ -140,4 +140,15 @@ public class TurnierBaumPlanTests
 
         plan.Entspricht(TurnierBaumPlan.AusBestand(bestand)).Should().BeFalse();
     }
+
+    // ── Obergrenzen (#862) ──────────────────────────────────────────────────
+
+    [Fact]
+    public void Erstellen_BegrenztDiePlatzhalterKnoten()
+    {
+        var runde = new TurnierRunde
+            { Id = 3, Name = "Riesenrunde", Reihenfolge = 1, Rundenart = Rundenart.KoRunde, EingangsMannschaftsanzahl = 100_000 };
+
+        TurnierBaumPlan.Erstellen([runde], [[]]).Ebenen.Single().Should().HaveCount(128);
+    }
 }

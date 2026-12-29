@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -44,11 +45,23 @@ public static class UebergangsVorschlaege
         IReadOnlyList<VorlagenMuster>? vorlagen = null)
     {
         var ergebnis = new List<UebergangsVorschlag>();
+        if (UeberDerGrenze(runden, vorhandeneRegeln)) return ergebnis;
         for (int i = 1; i < runden.Count; i++)
             if (VorschlagFuer(runden, i, vorhandeneRegeln, vorlagen ?? []) is { } vorschlag)
                 ergebnis.Add(vorschlag);
         return ergebnis;
     }
+
+    /// <summary>#862: Jeder Platz wird einzeln aufgezählt – bei Werten über den Grenzen (das Formular meldet sie) wird
+    /// nichts vorgeschlagen.</summary>
+    private static bool UeberDerGrenze(
+        IReadOnlyList<TurnierRunde> runden, IReadOnlyList<UebergangsregelPositionsEingabe> regeln) =>
+        runden.Count > Obergrenzen.RUNDEN
+        || regeln.Count > Obergrenzen.UEBERGANGSREGELN
+        || runden.Any(r => r.EingangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN
+                           || r.AusgangsMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN
+                           || r.GruppenAnzahl > Obergrenzen.GRUPPEN)
+        || regeln.Any(r => r.PlatzierungBis > Obergrenzen.MANNSCHAFTEN || r.AnzahlBeste > Obergrenzen.MANNSCHAFTEN);
 
     private static UebergangsVorschlag? VorschlagFuer(
         IReadOnlyList<TurnierRunde> runden, int zielIndex, IReadOnlyList<UebergangsregelPositionsEingabe> vorhandeneRegeln,
