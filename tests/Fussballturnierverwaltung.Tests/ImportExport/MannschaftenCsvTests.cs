@@ -109,6 +109,27 @@ public sealed class MannschaftenCsvTests : IDisposable
         (await _ctx.Mannschaften.CountAsync()).Should().Be(2);
     }
 
+    // ── Formelzeichen (#865, K2) ──────────────────────────────────────────
+
+    [Theory]
+    [InlineData("=1+1")]
+    [InlineData("+Elf")]
+    [InlineData("-Elf; \"die\" Zweite")]
+    [InlineData("@Elf")]
+    public async Task NameMitFormelzeichen_WirdAlsTextExportiertUndUnveraendertImportiert(string name)
+    {
+        var team = TeamAnlegen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal);
+        team.Name = name;
+        _ctx.SaveChanges();
+        await Service().MannschaftenExportierenCsvAsync(_datei);
+        Datenstrom.Text(_datei).ReplaceLineEndings("\n").Split('\n')[1].Should().StartWith("\"\t" + name[0]);
+
+        var ergebnis = await Importieren();
+
+        (ergebnis.Neu, ergebnis.Aktualisiert, ergebnis.Fehler).Should().Be((0, 1, 0));
+        (await Neugeladen(team.Id)).Name.Should().Be(name);
+    }
+
     // ── Kondition (#677, K9) ──────────────────────────────────────────────
 
     [Fact]

@@ -100,10 +100,18 @@ internal static class CsvFormat
 
     private static string CsvFeld(string wert)
     {
+        if (IstFormel(wert))
+            return InAnfuehrung('\t' + wert);
         if (wert.Contains(Trennzeichen) || wert.Contains('"') || wert.Contains('\n') || wert.Contains('\r'))
-            return $"\"{wert.Replace("\"", "\"\"")}\"";
+            return InAnfuehrung(wert);
         return wert;
     }
+
+    /// <summary>Tabellenprogramme rechnen ein Feld mit diesem Anfang aus, statt es anzuzeigen (#865). Mit vorangestelltem
+    /// Tabulator bleibt es Text; der Import entfernt ihn wieder, weil er jeden Wert beschneidet.</summary>
+    private static bool IstFormel(string wert) => wert is ['=' or '+' or '-' or '@', ..];
+
+    private static string InAnfuehrung(string wert) => $"\"{wert.Replace("\"", "\"\"")}\"";
 
     /// <summary>Schreibt den Text als UTF-8 mit BOM (daran erkennt Excel die Umlaute); der Strom bleibt offen.</summary>
     internal static async Task SchreibenAsync(Stream ziel, string text, CancellationToken ct)
