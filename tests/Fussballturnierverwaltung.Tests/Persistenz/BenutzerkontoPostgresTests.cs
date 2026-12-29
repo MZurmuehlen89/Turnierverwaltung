@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
-using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -47,8 +46,8 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct);
         await seite.ZuordnenAsync([id], [b], Benutzergruppe.Turnierhelfer, Ct);
         // Eine zweite Oberfläche ändert, danach dieselbe Seite zurück auf den Wert, den ihr Kontext noch kennt
-        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct, Benutzergruppe.Turnierleitung);
-        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer);
+        await umgebung.Zuordnung().UmstellenAsync(id, a, (Benutzergruppe.Turnierleitung, Benutzergruppe.Zuschauer), Ct);
+        await seite.UmstellenAsync(id, a, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierleitung), Ct);
 
         (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
             .BeEquivalentTo([(a, Benutzergruppe.Turnierleitung), (b, Benutzergruppe.Turnierhelfer)]);
@@ -100,7 +99,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         int turnier = await TurnierAsync();
         var (id, _) = await umgebung.ZugangAnlegenAsync();
 
-        await SpeichernMitDazwischenAsync(umgebung,
+        await SpeichernMitDazwischenAsync(
             () => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct),
             new(id, turnier, Benutzergruppe.Turnierhelfer, null));
 
@@ -118,8 +117,8 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         var (id, _) = await umgebung.ZugangAnlegenAsync();
         await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
 
-        await SpeichernMitDazwischenAsync(umgebung,
-            () => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer),
+        await SpeichernMitDazwischenAsync(
+            () => umgebung.Zuordnung().UmstellenAsync(id, turnier, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierleitung), Ct),
             new(id, turnier, gewuenscht, Benutzergruppe.Zuschauer));
 
         await TeamSollSeinAsync(umgebung, turnier, Benutzergruppe.Turnierleitung);
@@ -133,7 +132,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         var (id, _) = await umgebung.ZugangAnlegenAsync();
         var seite = umgebung.Zuordnung();
         await seite.ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
-        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer);
+        await umgebung.Zuordnung().UmstellenAsync(id, a, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierleitung), Ct);
 
         await seite.Invoking(s => s.AendernAsync(
                 [new(id, b, Benutzergruppe.Turnierhelfer, null), new(id, a, null, Benutzergruppe.Zuschauer)], Ct))
@@ -152,14 +151,14 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         var (id, _) = await umgebung.ZugangAnlegenAsync();
         var seite = umgebung.Zuordnung();
         await seite.ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
-        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct, Benutzergruppe.Zuschauer);
+        await umgebung.Zuordnung().UmstellenAsync(id, turnier, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierhelfer), Ct);
 
-        await seite.ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct, Benutzergruppe.Zuschauer);
+        await seite.UmstellenAsync(id, turnier, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierhelfer), Ct);
 
         await TeamSollSeinAsync(umgebung, turnier, Benutzergruppe.Turnierhelfer);
     }
 
-    private async Task SpeichernMitDazwischenAsync(ZugangsUmgebung umgebung, Func<Task> anderer, Zuordnungsaenderung eigene)
+    private async Task SpeichernMitDazwischenAsync(Func<Task> anderer, Zuordnungsaenderung eigene)
     {
         await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseNpgsql(datenbank.Verbindung).AddInterceptors(new Dazwischen(anderer)).Options);

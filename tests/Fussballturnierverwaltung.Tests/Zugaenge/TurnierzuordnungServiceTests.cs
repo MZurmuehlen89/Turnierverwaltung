@@ -23,7 +23,7 @@ public class TurnierzuordnungServiceTests
 
         await zuordnung.ZuordnenAsync([anna], [SOMMER], Benutzergruppe.Turnierleitung);
         await zuordnung.ZuordnenAsync([anna], [WINTER], Benutzergruppe.Zuschauer);
-        await zuordnung.ZuordnenAsync([anna], [WINTER], Benutzergruppe.Turnierhelfer, bisher: Benutzergruppe.Zuschauer);
+        await zuordnung.UmstellenAsync(anna, WINTER, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierhelfer));
 
         (await _umgebung.Zuordnung().TurniereAbrufenAsync(anna)).Should().Equal(
             new BenutzerTurnier(SOMMER, "Sommerturnier", "2027", Benutzergruppe.Turnierleitung),
@@ -119,7 +119,7 @@ public class TurnierzuordnungServiceTests
 
         (await alsAnna.WaehlbareBenutzerAbrufenAsync(SOMMER)).Should().Equal(new WaehlbarerBenutzer(dora, "Dora"));
         await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Turnierhelfer);
-        await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Zuschauer, bisher: Benutzergruppe.Turnierhelfer);
+        await alsAnna.UmstellenAsync(dora, SOMMER, (Benutzergruppe.Turnierhelfer, Benutzergruppe.Zuschauer));
         await alsAnna.EntfernenAsync(cem, SOMMER, Benutzergruppe.Turnierhelfer);
 
         (await alsAnna.TeamAbrufenAsync(SOMMER)).Select(m => (m.BenutzerId, m.Gruppe)).Should().Equal(

@@ -21,7 +21,7 @@ public class ZuordnungslisteViewModelTests
         await _umgebung.Zuordnung().ZuordnenAsync([id], [TURNIER], Benutzergruppe.Zuschauer);
         var liste = new ZuordnungslisteViewModel(_umgebung.Zuordnung(), new HostBenutzer());
         await liste.AmTurnierAsync(TURNIER);
-        await _umgebung.Zuordnung().ZuordnenAsync([id], [TURNIER], Benutzergruppe.Turnierleitung, bisher: Benutzergruppe.Zuschauer);
+        await _umgebung.Zuordnung().UmstellenAsync(id, TURNIER, (Benutzergruppe.Zuschauer, Benutzergruppe.Turnierleitung));
         liste.Zugeordnete.Single().Rolle = RollenOption.Von(Benutzergruppe.Turnierhelfer);
 
         await liste.Invoking(l => l.AenderungenSpeichernAsync())
