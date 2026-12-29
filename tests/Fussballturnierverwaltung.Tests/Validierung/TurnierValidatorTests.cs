@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -568,4 +569,51 @@ public class TurnierValidatorTests
             nameof(TurnierInstanz.Name), nameof(TurnierInstanz.SaisonOderJahr),
             nameof(TurnierInstanz.ZielMannschaftsanzahl), nameof(TurnierInstanz.Enddatum));
     }
+
+    // ── Obergrenzen (#862) ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(256, 128, true)]
+    [InlineData(258, 129, false)]
+    [InlineData(256, 257, false)]
+    public void Mannschaftsanzahl_HatEineObergrenze(int eingang, int ausgang, bool gueltig) =>
+        _validator.RundenValidieren([Runde("Liga", Rundenart.Liga, eingang, ausgang)]).IstGueltig.Should().Be(gueltig);
+
+    [Theory]
+    [InlineData(64, true)]
+    [InlineData(65, false)]
+    public void Gruppenanzahl_HatEineObergrenze(int gruppen, bool gueltig) =>
+        _validator.RundenValidieren([Runde("Gruppen", Rundenart.Gruppenphase, 256, 128, gruppenAnzahl: gruppen)])
+            .Meldungen.Where(m => m.Feld == "GruppenAnzahl").Should().HaveCount(gueltig ? 0 : 1);
+
+    [Theory]
+    [InlineData(50, true)]
+    [InlineData(51, false)]
+    public void Spieltage_HabenEineObergrenze(int spieltage, bool gueltig)
+    {
+        var runde = Runde("Ligaphase", Rundenart.SchweizerSystem, 36, 24) with
+        {
+            KonfigurationJson = new RundenKonfiguration(spieltage).ZuJson()
+        };
+
+        _validator.RundenValidieren([runde]).Meldungen.Where(m => m.Feld == "AnzahlSpieltage")
+            .Should().HaveCount(gueltig ? 0 : 1);
+    }
+
+    [Theory]
+    [InlineData(32, true)]
+    [InlineData(33, false)]
+    public void Rundenanzahl_HatEineObergrenze(int anzahl, bool gueltig)
+    {
+        var runden = Enumerable.Range(1, anzahl)
+            .Select(i => Runde($"Runde {i}", Rundenart.Liga, 8, 8)).ToList();
+
+        _validator.RundenValidieren(runden).IstGueltig.Should().Be(gueltig);
+    }
+
+    [Theory]
+    [InlineData(256, true)]
+    [InlineData(257, false)]
+    public void Zielanzahl_HatEineObergrenze(int anzahl, bool gueltig) =>
+        _validator.BasisdatenValidieren("WM", "2026", anzahl, null, null).IstGueltig.Should().Be(gueltig);
 }

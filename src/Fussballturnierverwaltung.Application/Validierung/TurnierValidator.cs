@@ -18,6 +18,9 @@ public class TurnierValidator
     {
         if (runden.Count == 0)
             return ValidationErgebnis.MitFehlern("Ein Turnier muss mindestens eine Runde haben.");
+        if (runden.Count > Obergrenzen.RUNDEN)
+            return ValidationErgebnis.MitFehlern(
+                $"Ein Turnier darf höchstens {Obergrenzen.RUNDEN} Runden haben (war: {runden.Count}).");
 
         // Die Gruppenbezeichnung hängt von den übrigen Gruppenphasen ab (#710) – nach Listenposition, Meldungen nennen sie so.
         var arten = runden.Select(r => r.Rundenart).ToList();
@@ -36,6 +39,7 @@ public class TurnierValidator
     private static IEnumerable<Feldfehler> RundeValidieren(TurnierRundeEingabe r, int index, Gruppenbezeichnung bezeichnung) =>
         [
             .. AnzahlenPruefen(r, index),
+            .. ObergrenzenPruefen(r, index),
             .. KoAnzahlenPruefen(r, index),
             .. ZusatzfelderPruefen(r, index, bezeichnung),
             .. TabellenBereicheValidieren(r, index),
@@ -61,6 +65,23 @@ public class TurnierValidator
             yield return new($"Runde '{r.Name}': Ausgangsteams ({r.AusgangsMannschaftsanzahl}) " +
                              $"müssen kleiner als Eingangsteams ({r.EingangsMannschaftsanzahl}) sein.",
                 nameof(r.AusgangsMannschaftsanzahl), index);
+    }
+
+    /// <summary>#862: Anzahlen, von denen Rechenzeit und Speicher abhängen.</summary>
+    private static IEnumerable<Feldfehler> ObergrenzenPruefen(TurnierRundeEingabe r, int index)
+    {
+        (int? Wert, int Grenze, string Feld, string Bezeichnung)[] anzahlen =
+        [
+            (r.EingangsMannschaftsanzahl, Obergrenzen.MANNSCHAFTEN, nameof(r.EingangsMannschaftsanzahl), "Eingangsmannschaftsanzahl"),
+            (r.AusgangsMannschaftsanzahl, Obergrenzen.MANNSCHAFTEN, nameof(r.AusgangsMannschaftsanzahl), "Ausgangsmannschaftsanzahl"),
+            (r.Rundenart == Rundenart.Gruppenphase ? r.GruppenAnzahl : null, Obergrenzen.GRUPPEN,
+                nameof(r.GruppenAnzahl), "Gruppenanzahl"),
+            (r.Rundenart == Rundenart.SchweizerSystem ? RundenKonfiguration.AusJson(r.KonfigurationJson).AnzahlSpieltage : null,
+                Obergrenzen.SPIELTAGE, nameof(RundenKonfiguration.AnzahlSpieltage), "Anzahl der Spieltage"),
+        ];
+
+        return anzahlen.Where(a => a.Wert > a.Grenze).Select(a => new Feldfehler(
+            $"Runde '{r.Name}': {a.Bezeichnung} darf höchstens {a.Grenze} betragen (war: {a.Wert}).", a.Feld, index));
     }
 
     /// <summary>KoRundeGenerator verlangt zwingend eine gerade Eingangszahl und bildet strikt n/2-Paarungen — jedes
@@ -230,6 +251,9 @@ public class TurnierValidator
 
         if (zielMannschaftsanzahl is not null && zielMannschaftsanzahl < 2)
             fehler.Add(new($"Mannschaftsanzahl muss mindestens 2 betragen (war: {zielMannschaftsanzahl}).",
+                nameof(TurnierInstanz.ZielMannschaftsanzahl)));
+        else if (zielMannschaftsanzahl > Obergrenzen.MANNSCHAFTEN)
+            fehler.Add(new($"Mannschaftsanzahl darf höchstens {Obergrenzen.MANNSCHAFTEN} betragen (war: {zielMannschaftsanzahl}).",
                 nameof(TurnierInstanz.ZielMannschaftsanzahl)));
 
         // Markiert wird nur das Endjahr – das Feld, das man in der Regel korrigiert (#595).

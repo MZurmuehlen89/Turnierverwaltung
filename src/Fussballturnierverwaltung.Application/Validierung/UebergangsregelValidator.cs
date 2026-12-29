@@ -101,6 +101,10 @@ public class UebergangsregelValidator
     /// <see cref="Feldfehler.Unterzeile"/> = Index der Regel in <paramref name="regeln"/>.</summary>
     public ValidationErgebnis Validieren(IReadOnlyList<TurnierRunde> runden, IReadOnlyList<UebergangsregelPositionsEingabe> regeln)
     {
+        // #862: Über der Grenze laufen die Prüfungen nicht – der Zyklustest steigt je Runde eine Ebene ab.
+        if (MengenFehler(runden.Count, regeln.Count) is { } zuViele)
+            return ValidationErgebnis.Aus([new Feldfehler(zuViele)]);
+
         // Gültige Referenzen vorausgesetzt für alle Prüfungen nach den Regelfeldern (sonst dort schon gemeldet).
         var gueltigeRegeln = regeln.Where(r => ReferenziertVorhandeneRunden(r, runden.Count)).ToList();
 
@@ -115,6 +119,15 @@ public class UebergangsregelValidator
         ];
 
         return ValidationErgebnis.Aus(fehler);
+    }
+
+    private static string? MengenFehler(int rundenAnzahl, int regelAnzahl)
+    {
+        if (rundenAnzahl > Obergrenzen.RUNDEN)
+            return $"Übergangsregeln sind für höchstens {Obergrenzen.RUNDEN} Runden möglich (war: {rundenAnzahl}).";
+        return regelAnzahl > Obergrenzen.UEBERGANGSREGELN
+            ? $"Ein Turnier darf höchstens {Obergrenzen.UEBERGANGSREGELN} Übergangsregeln haben (war: {regelAnzahl})."
+            : null;
     }
 
     // ── Ganzgraph: Prüfschritte ─────────────────────────────────────────────

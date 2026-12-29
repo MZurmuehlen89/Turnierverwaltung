@@ -11,6 +11,7 @@ public class SpielErgebnisValidator
         string[] fehler =
         [
             .. RegulaereTorePruefen(eingabe),
+            .. TorObergrenzePruefen(eingabe),
             .. HalbzeitstandPruefen(eingabe),
             .. VerlaengerungPruefen(eingabe),
             .. ElfmeterschiessenPruefen(eingabe),
@@ -29,6 +30,26 @@ public class SpielErgebnisValidator
     {
         if (eingabe.HeimToreRegulaer < 0 || eingabe.AuswaertsToreRegulaer < 0)
             yield return "Tore der regulären Spielzeit dürfen nicht negativ sein.";
+    }
+
+    /// <summary>#862: Geprüft wird der Stand, wie er im Formular steht – nach Verlängerung also einschließlich der
+    /// regulären Tore. Gerechnet in <c>long</c>, damit die Summe nicht überläuft.</summary>
+    private static IEnumerable<string> TorObergrenzePruefen(SpielErgebnisEingabe eingabe)
+    {
+        var w = eingabe.Wiederholung;
+        long[] staende =
+        [
+            eingabe.HeimToreRegulaer, eingabe.AuswaertsToreRegulaer,
+            (long)eingabe.HeimToreRegulaer + (eingabe.HeimToreVerlaengerung ?? 0),
+            (long)eingabe.AuswaertsToreRegulaer + (eingabe.AuswaertsToreVerlaengerung ?? 0),
+            eingabe.HeimElfmetertore ?? 0, eingabe.AuswaertsElfmetertore ?? 0,
+            w?.HeimTore ?? 0, w?.AuswaertsTore ?? 0,
+            (long)(w?.HeimTore ?? 0) + (w?.HeimToreVerlaengerung ?? 0),
+            (long)(w?.AuswaertsTore ?? 0) + (w?.AuswaertsToreVerlaengerung ?? 0),
+        ];
+
+        if (staende.Any(t => t > Obergrenzen.TORE))
+            yield return Obergrenzen.ToreMeldung;
     }
 
     /// <summary>Der Halbzeitstand ist optional (Issue #104), wenn angegeben aber nur für beide Seiten zusammen und

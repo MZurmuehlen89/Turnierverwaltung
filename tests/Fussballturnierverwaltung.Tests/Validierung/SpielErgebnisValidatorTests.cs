@@ -287,4 +287,37 @@ public class SpielErgebnisValidatorTests
     public void WiederholungsToreBeiRegulaererSpielzeit_IstUngueltig() =>
         _validator.Validieren(MitWiederholung(EntscheidungArt.RegulaereSpielzeit, new(1, 0, null, null), 1))
             .IstUngueltig.Should().BeTrue();
+
+    // ── Obergrenzen (#862) ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(199, true)]
+    [InlineData(200, false)]
+    public void RegulaereTore_HabenEineObergrenze(int tore, bool gueltig) =>
+        _validator.Validieren(GueltigeEingabe(heim: tore, auswaerts: 1)).IstGueltig.Should().Be(gueltig);
+
+    [Theory]
+    [InlineData(198, 1, true)]
+    [InlineData(199, 1, false)]
+    [InlineData(1, int.MaxValue, false)]
+    public void StandNachVerlaengerung_HatEineObergrenze(int regulaer, int verlaengerung, bool gueltig)
+    {
+        var eingabe = GueltigeEingabe(heim: regulaer, auswaerts: regulaer) with
+        {
+            EntscheidungArt = EntscheidungArt.Verlaengerung, HeimToreVerlaengerung = verlaengerung, AuswaertsToreVerlaengerung = 0
+        };
+
+        _validator.Validieren(eingabe).Fehler.Contains(Obergrenzen.ToreMeldung).Should().Be(!gueltig);
+    }
+
+    [Fact]
+    public void Elfmetertore_HabenEineObergrenze()
+    {
+        var eingabe = GueltigeEingabe(heim: 1, auswaerts: 1) with
+        {
+            EntscheidungArt = EntscheidungArt.Elfmeterschiessen, HeimElfmetertore = 200, AuswaertsElfmetertore = 4
+        };
+
+        _validator.Validieren(eingabe).Fehler.Should().Contain(Obergrenzen.ToreMeldung);
+    }
 }

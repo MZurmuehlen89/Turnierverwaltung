@@ -801,4 +801,26 @@ public class UebergangsregelValidatorTests
             "Eine gruppenübergreifende Rangfolge-Regel darf keinen Gruppenindex angeben.",
             "Eine gruppenübergreifende Rangfolge-Regel gilt für genau eine Platzierung (PlatzierungVon muss PlatzierungBis entsprechen).",
             "AnzahlBeste (3) übersteigt die Gruppenanzahl (0) der Quellrunde 'Liga-Phase'.");
+
+    // ── Obergrenzen (#862) ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1000, false)]
+    [InlineData(1001, true)]
+    public void Regelanzahl_HatEineObergrenze(int anzahl, bool zuViele)
+    {
+        var regeln = Enumerable.Repeat(new UebergangsregelPositionsEingabe(1, 2, 1, 1, 1), anzahl).ToList();
+
+        var ergebnis = _validator.Validieren([Gruppenphase(), Ziel()], regeln);
+
+        ergebnis.Fehler.Any(f => f.Contains("höchstens 1000 Übergangsregeln")).Should().Be(zuViele);
+    }
+
+    [Fact]
+    public void ZuVieleRunden_WerdenOhneWeiterePruefungAbgewiesen()
+    {
+        var runden = Enumerable.Range(1, 33).Select(i => Ziel(i)).ToList();
+
+        _validator.Validieren(runden, []).Fehler.Should().ContainSingle().Which.Should().Contain("höchstens 32 Runden");
+    }
 }
