@@ -79,6 +79,7 @@ button {
     cursor: pointer;
 }
 
+#code-rueckfrage button { width: 100%; }
 input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--primaer); outline-offset: 2px; }
 a { color: var(--primaer); }
 .hinweis { padding: 10px 12px; border-left: 4px solid var(--fehler); color: var(--fehler); }

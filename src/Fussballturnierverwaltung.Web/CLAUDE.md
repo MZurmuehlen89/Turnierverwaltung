@@ -37,6 +37,7 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 
 - **Alles verlangt eine Anmeldung.** Offen sind nur die Wege in `WebZugriffTests`; ein neuer offener Endpunkt macht den
   Test rot. Angemeldet wird über HTTP (`Anmeldung/AnmeldeEndpunkte`), ein Circuit kann kein Cookie setzen.
+- **Rückfrage (#864):** Ein Code ersetzt eine bestehende Anmeldung nur nach Bestätigung (`Codeseite`, `anmeldung.js`).
 - **Geheimnisse:** QR-Schlüssel und Einmal-Link stehen hinter `#` der Adresse, PIN nur im Formular. Nie loggen, auch
   nicht in Testmeldungen; in der Datenbank nur geschützt (`IGeheimnisSchutz`, Schlüsselring im Datenordner).
 - **Offene Seiten** prüfen ihren Zugang regelmäßig (`SitzungsPruefabstand`): Deaktivieren wirkt ohne Neuladen. Ändert

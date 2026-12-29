@@ -113,6 +113,37 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(loeschen).ToBeEnabledAsync();
     }
 
+    /// <summary>#864 K2–K4: Ein Code ersetzt eine bestehende Anmeldung nur nach Rückfrage.</summary>
+    [Fact]
+    public async Task AngemeldeterHelfer_WechseltDasKontoNurNachRueckfrage()
+    {
+        var turnier = TurniereSeite.EindeutigerName();
+        var turniere = new TurniereSeite(_admin.Seite);
+        await turniere.OeffnenAsync();
+        await turniere.AnlegenAsync(turnier);
+        var name = $"Feld 4 {Guid.NewGuid().ToString("N")[..6]}";
+        var pin = await new BenutzerSeite(_admin.Seite).AnlegenAsync(turnier, name);
+        await BenutzerSeite.AnmeldenAsync(_helfer.Seite, pin);
+        var seite = _helfer.Seite;
+        await Expect(seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync(name);
+        var link = (await server.AdministratorLinkAsync()).AbsoluteUri;
+
+        await seite.GotoAsync(link);
+        await Expect(seite.GetByTestId("Anmeldung.Rueckfrage")).ToContainTextAsync(name);
+        seite.Url.Should().NotContain("#", "der Code steht auch während der Rückfrage nicht in der Adresse");
+        await seite.GetByRole(AriaRole.Link, new() { Name = "Angemeldet bleiben" }).ClickAsync();
+        await Expect(seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync(name);
+
+        await seite.GotoAsync(link);
+        await seite.GetByRole(AriaRole.Button, new() { Name = "Neu anmelden" }).ClickAsync();
+        // Gelingt nur, wenn der Einmal-Link durch das Ablehnen nicht verbraucht war
+        await Expect(seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync("Administrator");
+
+        // K4: kein Kontowechsel, also keine Rückfrage
+        await seite.GotoAsync((await server.AdministratorLinkAsync()).AbsoluteUri);
+        await Expect(seite.GetByTestId("Hauptfenster.Benutzer")).ToHaveTextAsync("Administrator");
+    }
+
     private static async Task TurnierteamOeffnenAsync(IPage seite, string turnier)
     {
         var turniere = new TurniereSeite(seite);

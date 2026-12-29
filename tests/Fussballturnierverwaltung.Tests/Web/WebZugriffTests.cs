@@ -330,6 +330,37 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await host.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
     }
 
+    // ── Rückfrage bei bestehender Anmeldung (#864) ─
+
+    [Theory]
+    [InlineData("/zugang")]
+    [InlineData("/administrator")]
+    public async Task Codeseite_FragtAngemeldeteHelferMitNamenNach(string seite)
+    {
+        var (_, code) = await ZugangAnlegenAsync();
+        using var geraet = new Geraet(_adresse);
+        (await geraet.Client.GetStringAsync(seite, Ct)).Should().NotContain("data-rueckfrage", "niemand ist angemeldet");
+        await geraet.SendenAsync("/anmelden", code.Pin);
+
+        var html = WebUtility.HtmlDecode(await geraet.Client.GetStringAsync(seite, Ct));
+
+        html.Should().Contain("data-rueckfrage").And.Contain("Feld 1 – Anna");
+    }
+
+    /// <summary>Der Einmal-Link wechselt beim angemeldeten Administrator kein Konto, ein Helfer-Code schon.</summary>
+    [Theory]
+    [InlineData("/zugang", true)]
+    [InlineData("/administrator", false)]
+    public async Task Codeseite_FragtDenAdministratorNurBeiEinemKontowechsel(string seite, bool rueckfrage)
+    {
+        using var geraet = new Geraet(_adresse);
+        await geraet.SendenAsync("/administrator", _app.Services.GetRequiredService<AdministratorLink>().Ausstellen(_adresse).Fragment[1..]);
+
+        var html = await geraet.Client.GetStringAsync(seite, Ct);
+
+        html.Contains("data-rueckfrage").Should().Be(rueckfrage);
+    }
+
     // ── Geheimnisse (K11) ──────────────────────────
 
     [Fact]

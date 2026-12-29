@@ -38,8 +38,17 @@ public static class AnmeldeEndpunkte
 
     // ── Seiten ─────────────────────────────────────
 
-    private static RazorComponentResult<Codeseite> Codeseite(HttpContext http) =>
-        new(new { Ziel = http.Request.Path.Value, Dunkel = IstDunkel(http) });
+    private static async Task<RazorComponentResult<Codeseite>> Codeseite(HttpContext http, AnmeldePruefung pruefung) =>
+        new(new { Ziel = http.Request.Path.Value, Angemeldet = await WuerdeErsetztAsync(http, pruefung), Dunkel = IstDunkel(http) });
+
+    /// <summary>Name der Anmeldung, die der Code ersetzen würde (#864). Die Seite kennt den Code nicht und fragt deshalb bei
+    /// jeder Anmeldung nach. Ausnahme: Der Einmal-Link wechselt beim Administrator kein Konto.</summary>
+    private static async Task<string?> WuerdeErsetztAsync(HttpContext http, AnmeldePruefung pruefung)
+    {
+        if (Anmeldedaten.Aus(http.User) is not { } bisher) return null;
+        if (bisher.KontoId is null && http.Request.Path == ADMINISTRATOR) return null;
+        return (await pruefung.PruefenAsync(http.User, http.RequestAborted)).Benutzer?.Anzeigename;
+    }
 
     private static bool IstDunkel(HttpContext http) =>
         BrowserThemeSpeicher.AusCookie(http.Request.Cookies[BrowserThemeSpeicher.COOKIE]) == ThemeModus.Dunkel;
