@@ -9,6 +9,7 @@ using Fussballturnierverwaltung.Infrastructure.Zugaenge;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Zugaenge;
 
@@ -65,7 +66,8 @@ internal sealed class ZugangsUmgebung
 
     /// <summary>Wie in der App eine Bremse für alle.</summary>
     public AnmeldeProtokoll Protokoll(TurnierverwaltungDbContext? context = null) =>
-        new(new AnmeldeprotokollRepository(context ?? NeuerContext()), _bremse ??= new Protokollbremse(Zeit), Zeit);
+        new(new AnmeldeprotokollRepository(context ?? NeuerContext()), _bremse ??= new Protokollbremse(Zeit), Zeit,
+            NullLogger<AnmeldeProtokoll>.Instance);
 
     /// <summary>Was im Anmeldeprotokoll steht, älteste zuerst.</summary>
     public async Task<List<Anmeldeeintrag>> EintraegeAsync()

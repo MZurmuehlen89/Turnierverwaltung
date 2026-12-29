@@ -11,7 +11,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 
 | Bereich | Funktion (WinUI) | Im Web | Test |
 |---|---|---|---|
-| Rahmen | Menü (Stammdaten, Turniere, Einzelspiel, Import/Export, Administration) | gleich, unter „Administration“ nur „Benutzer“ | `StartUndMenueTests` |
+| Rahmen | Menü (Stammdaten, Turniere, Einzelspiel, Import/Export, Administration) | gleich, unter „Administration“ nur „Benutzer“ und „Anmeldeprotokoll“ | `StartUndMenueTests` |
 | Rahmen | Befehlsleiste (Neu, Speichern, Abbrechen, Löschen, Zusatzbefehle) | gleich | `RegelwerkeTests`, bUnit `BefehlsMenueTests` |
 | Rahmen | Hintergrundbild je Bereich (#269), Spielfeld-Zeichnung im Menü, App-Symbol | gleich, das App-Symbol steht im Browser-Tab | `StartUndMenueTests` |
 | Rahmen | Dunkles Design | Knopf „Dunkel“/„Hell“ im Menü, je Browser gemerkt | bUnit `BrowserThemeSpeicherTests` |
@@ -22,6 +22,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Stammdaten | Regelwerke | gleich | `RegelwerkeTests` |
 | Stammdaten | Ranglisten: anlegen, umsortieren (auch Ziehen), Punkte, Suche mit Eingabetaste, Länder, löschen | gleich | `RanglistenTests` |
 | Administration | Benutzer: Filter, anlegen, Frist, App-Administrator, Code zeigen, deaktivieren, neuer Code, anonymisieren, löschen, Turniere zuordnen (#847) | gleich, nur für den App-Administrator | `HelferTests`, bUnit `BenutzerSeiteTests` |
+| Administration | Anmeldeprotokoll: neueste zuerst, ältere nachladen (#846) | gleich, nur für den App-Administrator | `AnmeldeprotokollTests`, bUnit `AnmeldeprotokollSeiteTests` |
 | Turniere | Reiter „Turnierteam“: mehrere Benutzer mit einer Rolle hinzufügen, Rolle ändern, entfernen (#847) | gleich; im Browser vergibt auch die Turnierleitung Zuschauer und Turnierhelfer (#659) | `HelferTests`, `RechteTests` |
 | Turniere | Turnierliste und Turnierkopf, Titelverteidiger, Gastgeber, Quoten | gleich | `TurnierkopfTests`, `KontingenteTests` |
 | Turniere | „Aus Vorlage erstellen“ | gleich | `AusVorlageTests` |

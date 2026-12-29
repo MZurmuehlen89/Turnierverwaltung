@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fussballturnierverwaltung.Tests.Zugaenge;
 
@@ -101,6 +102,46 @@ public class AnmeldeProtokollTests
 
         (await _umgebung.EintraegeAsync()).Skip(Protokollbremse.MAX_GESAMT).Select(e => (e.Weg, e.Ereignis)).Should()
             .Equal((AnmeldeWeg.Pin, AnmeldeEreignis.Abgelehnt), (AnmeldeWeg.Pin, AnmeldeEreignis.Gesperrt));
+    }
+
+    [Fact]
+    public async Task SinnloseQrAnfragen_VerdraengenKeineAblehnungEinesEchtenBenutzers()
+    {
+        var (id, code) = await _umgebung.ZugangAnlegenAsync();
+        await _umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, null, ADRESSE, Ct);
+        for (int i = 0; i < Protokollbremse.MAX_JE_QUELLE; i++)
+            await _umgebung.Anmeldung().MitSchluesselAsync("falsch", null, ADRESSE, Ct);
+
+        await _umgebung.Anmeldung().MitSchluesselAsync(code.Schluessel, null, ADRESSE, Ct);
+
+        (await _umgebung.EintraegeAsync()).Should()
+            .ContainSingle(e => e.Ereignis == AnmeldeEreignis.Abgelehnt && e.BenutzerNummer == id);
+    }
+
+    [Fact]
+    public async Task Anmeldung_GiltAuchWennDasProtokollNichtSchreibt()
+    {
+        var (_, code) = await _umgebung.ZugangAnlegenAsync();
+        var protokoll = new AnmeldeProtokoll(new KaputtesProtokoll(), new Protokollbremse(_umgebung.Zeit), _umgebung.Zeit,
+            NullLogger<AnmeldeProtokoll>.Instance);
+        var context = _umgebung.NeuerContext();
+        var anmeldung = new ZugangsAnmeldung(new BenutzerkontoRepository(context), new TurnierzuordnungRepository(context),
+            _umgebung.Geheimnisse, protokoll, _umgebung.Zeit);
+
+        var ergebnis = await anmeldung.MitPinAsync(code.Pin, null, ADRESSE, Ct);
+
+        ergebnis.Geraet.Should().NotBeNull();
+    }
+
+    private sealed class KaputtesProtokoll : IAnmeldeprotokollRepository
+    {
+        public Task HinzufuegenAsync(Anmeldeeintrag eintrag, CancellationToken ct = default)
+            => Task.FromException(new InvalidOperationException("Datenbank weg"));
+
+        public Task<IReadOnlyList<Anmeldeeintrag>> NeuesteAsync(int? vorId, int anzahl, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<Anmeldeeintrag>>([]);
+
+        public Task AelterLoeschenAsync(DateTime grenzeUtc, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     [Fact]

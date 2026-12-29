@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Zugaenge;
 
@@ -8,7 +9,8 @@ public sealed record Herkunft(string Netzadresse, string? Geraet = null);
 
 /// <summary>Schreibt das Anmeldeprotokoll (#846). Verlangt kein Recht: Geschrieben wird auch für jemanden, der noch nicht
 /// angemeldet ist. Lesen geht nur über <see cref="AnmeldeprotokollService"/>. Keine Methode nimmt einen Code entgegen.</summary>
-public sealed class AnmeldeProtokoll(IAnmeldeprotokollRepository repository, Protokollbremse bremse, TimeProvider zeit)
+public sealed class AnmeldeProtokoll(
+    IAnmeldeprotokollRepository repository, Protokollbremse bremse, TimeProvider zeit, ILogger<AnmeldeProtokoll> logger)
 {
     /// <summary>So lange bleiben Einträge.</summary>
     public const int AUFBEWAHRUNG_JAHRE = 1;
@@ -29,7 +31,8 @@ public sealed class AnmeldeProtokoll(IAnmeldeprotokollRepository repository, Pro
     /// <param name="konto">null, wenn der Code zu keinem Benutzer passt.</param>
     public Task AbgelehntAsync(
         AnmeldeWeg weg, Benutzerkonto? konto, string grund, Herkunft herkunft, CancellationToken ct = default)
-        => !bremse.Zulassen(weg.ToString(), herkunft.Netzadresse) ? Task.CompletedTask : SchreibenAsync(new()
+        // Eigenes Kontingent für echte Benutzer: Sinnlose Codes verdrängten sonst deren Ablehnungen
+        => !bremse.Zulassen(konto is null ? weg.ToString() : $"{weg} bekannt", herkunft.Netzadresse) ? Task.CompletedTask : SchreibenAsync(new()
         {
             Ereignis = AnmeldeEreignis.Abgelehnt,
             Weg = weg,
@@ -67,12 +70,21 @@ public sealed class AnmeldeProtokoll(IAnmeldeprotokollRepository repository, Pro
     public Task AlteLoeschenAsync(CancellationToken ct = default)
         => repository.AelterLoeschenAsync(Jetzt.AddYears(-AUFBEWAHRUNG_JAHRE), ct);
 
-    private Task SchreibenAsync(Anmeldeeintrag eintrag, CancellationToken ct)
+    /// <summary>Scheitert das Schreiben, gilt der Vorgang trotzdem: Er ist schon gespeichert. Ein Abbruch hier ließe das Gerät
+    /// gebunden zurück, ohne dass es seine Kennung je bekäme.</summary>
+    private async Task SchreibenAsync(Anmeldeeintrag eintrag, CancellationToken ct)
     {
         eintrag.ZeitUtc = Jetzt;
         eintrag.Netzadresse = Gekuerzt(eintrag.Netzadresse, Anmeldeeintrag.MAX_NETZADRESSE);
         eintrag.Geraet = Gekuerzt(eintrag.Geraet, Anmeldeeintrag.GERAET_ZEICHEN);
-        return repository.HinzufuegenAsync(eintrag, ct);
+        try
+        {
+            await repository.HinzufuegenAsync(eintrag, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Anmeldeprotokoll: Eintrag {Ereignis} nicht geschrieben", eintrag.Ereignis);
+        }
     }
 
     private static string Gekuerzt(string text, int laenge) => text.Length <= laenge ? text : text[..laenge];
