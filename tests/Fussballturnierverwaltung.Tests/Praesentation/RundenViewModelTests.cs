@@ -252,6 +252,19 @@ public class RundenViewModelTests
 
     // ── Gesperrtes Turnier (#816, K3) ─────────────────────────────────────────
 
+    [Fact]
+    public async Task EingangUeberDerGrenze_MeldetAmFeld_UndSperrtSpeichern() // #862
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var runden = await RundenOeffnenAsync(umgebung);
+
+        var liga = RundeAnlegen(runden, "Liga", Rundenart.Liga, 257, 8);
+
+        liga.Meldungen.Should().ContainSingle(m => m.Feld == nameof(RundeZeile.EingangsMannschaftsanzahl))
+            .Which.Text.Should().Contain("höchstens 256");
+        runden.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
     /// <summary>Die Sperre stand nur im XAML: Befehlsleiste und Web-Seite erreichen die Befehle trotzdem, die Auswahl
     /// bleibt beim Neuladen erhalten.</summary>
     [Fact]

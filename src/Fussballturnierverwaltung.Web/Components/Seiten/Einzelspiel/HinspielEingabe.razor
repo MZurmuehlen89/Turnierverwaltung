@@ -12,6 +12,10 @@
                   Minimum="0" Wert="ViewModel.HinspielAuswaertsToreEingabe"
                   WertChanged="t => ViewModel.HinspielAuswaertsToreEingabe = t" />
     </div>
+    @if (ViewModel.HinspielToreFehler is { } fehler)
+    {
+        <p class="ergebnis-fehler" role="alert" data-testid="Einzelspiel.HinspielFehler">@fehler</p>
+    }
     <MudButton Variant="Variant.Outlined" data-testid="Einzelspiel.HinspielUebernehmen"
                Disabled="!ViewModel.HinspielUebernehmenBefehl.CanExecute(null)"
                OnClick="() => ViewModel.HinspielUebernehmenBefehl.Execute(null)">Übernehmen</MudButton>

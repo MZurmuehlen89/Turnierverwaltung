@@ -41,7 +41,8 @@
         @if (f.IstSchweizerSystem)
         {
             <OptionalesZahlFeld Bezeichnung="Anzahl Spieltage" Kennung="Runden.AnzahlSpieltage" Wert="f.AnzahlSpieltage"
-                                WertChanged="w => f.AnzahlSpieltage = w" Platzhalter="@f.AnzahlSpieltagePlatzhalter" />
+                                WertChanged="w => f.AnzahlSpieltage = w" Platzhalter="@f.AnzahlSpieltagePlatzhalter"
+                                Feld="AnzahlSpieltage" Fehler="meldungen" />
         }
     </div>
 

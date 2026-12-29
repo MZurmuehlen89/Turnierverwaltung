@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -84,7 +85,23 @@ public partial class ErgebnisFormularViewModel : ObservableObject
 
     /// <summary>Was an der eingegebenen Verlängerung nicht stimmen kann (#391), sonst <c>null</c>.</summary>
     public string? EingabeFehler =>
+        ToreUeberDerGrenze() ? Obergrenzen.ToreMeldung :
         ErgebnisEntscheidung.VerlaengerungFehler(_rahmen, Tore) ?? ErgebnisEntscheidung.WiederholungFehler(_rahmen, Tore);
+
+    /// <summary>#862: Nur sichtbare Abschnitte zählen – was nicht gespeichert wird, soll auch nicht sperren.</summary>
+    private bool ToreUeberDerGrenze()
+    {
+        string[] felder =
+        [
+            HeimToreRegulaer, AuswaertsToreRegulaer,
+            .. VerlaengerungAktiv ? [HeimToreVerlaengerung, AuswaertsToreVerlaengerung] : (string[])[],
+            .. ElfmeterAktiv ? [HeimElfmetertore, AuswaertsElfmetertore] : (string[])[],
+            .. WiederholungAktiv ? [HeimToreWiederholung, AuswaertsToreWiederholung] : (string[])[],
+            .. WiederholungVerlaengerungAktiv
+                ? [HeimToreWiederholungVerlaengerung, AuswaertsToreWiederholungVerlaengerung] : (string[])[],
+        ];
+        return felder.Any(f => ParseInt(f) > Obergrenzen.TORE);
+    }
 
     /// <summary>Speichern geht nur mit stimmiger Eingabe, vollständigem Wiederholungsspiel (falls fällig) und
     /// — falls fällig — gewähltem Losgewinner.</summary>

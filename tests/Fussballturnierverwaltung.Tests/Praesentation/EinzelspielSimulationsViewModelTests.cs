@@ -287,6 +287,23 @@ public class EinzelspielSimulationsViewModelTests
         seite.HeimVerbandFilter.Should().BeSameAs(alle);
     }
 
+    // ── Obergrenze der Hinspiel-Tore (#862) ──────────────────────────────────────
+
+    [Fact]
+    public async Task ZuVieleHinspieltore_SperrenUebernehmen()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var seite = await SeiteAsync(umgebung, mitRueckspiel: true);
+
+        seite.HinspielHeimToreEingabe = 200;
+
+        seite.HinspielToreFehler.Should().Contain("199");
+        seite.HinspielUebernehmenBefehl.CanExecute(null).Should().BeFalse();
+        seite.HinspielHeimToreEingabe = 199;
+        seite.HinspielToreFehler.Should().BeNull();
+        seite.HinspielUebernehmenBefehl.CanExecute(null).Should().BeTrue();
+    }
+
     private static async Task<EinzelspielSimulationsViewModel> SeiteAsync(ViewModelUmgebung umgebung, bool mitRueckspiel)
     {
         umgebung.Vorbereiten(ctx =>

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Zugaenge;
@@ -149,6 +150,20 @@ public class TurnierkopfViewModelTests
     }
 
     // ── Bausteine ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ZielanzahlUeberDerGrenze_MeldetAmFeld_UndSperrtSpeichern() // #862
+    {
+        using var umgebung = new ViewModelUmgebung();
+        umgebung.Vorbereiten(ctx => Turnier(ctx));
+        var kopf = await KopfOeffnenAsync(umgebung);
+        await kopf.InstanzSetzenAsync(umgebung.Kontext.TurnierInstanzen.Single());
+
+        kopf.ZielMannschaftsanzahl = "257";
+
+        kopf.FormularFehler.Should().ContainSingle(f => f.Feld == nameof(TurnierInstanz.ZielMannschaftsanzahl));
+        kopf.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
 
     private static async Task<TurnierkopfViewModel> KopfOeffnenAsync(ViewModelUmgebung umgebung)
     {

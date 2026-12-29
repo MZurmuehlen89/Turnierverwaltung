@@ -64,6 +64,33 @@ public class ErgebnisFormularViewModelTests
         formular.KannSpeichern.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("199", true)]
+    [InlineData("200", false)]
+    public void Tore_HabenEineObergrenze(string tore, bool erlaubt) // #862
+    {
+        var formular = KoSpiel(VerfahrenArt.Elfmeterschiessen);
+
+        formular.HeimToreRegulaer = tore;
+        formular.AuswaertsToreRegulaer = "1";
+
+        formular.KannSpeichern.Should().Be(erlaubt);
+        (formular.EingabeFehler is null).Should().Be(erlaubt);
+    }
+
+    [Fact]
+    public void Elfmetertore_UeberDerGrenze_SperrenDasSpeichern() // #862
+    {
+        var formular = KoSpiel(VerfahrenArt.Elfmeterschiessen);
+        formular.HeimToreRegulaer = "1";
+        formular.AuswaertsToreRegulaer = "1";
+
+        formular.HeimElfmetertore = "200";
+
+        formular.KannSpeichern.Should().BeFalse();
+        formular.EingabeFehler.Should().Contain("199");
+    }
+
     [Fact]
     public void Platzhalterspiel_KannNichtGespeichertWerden()
     {

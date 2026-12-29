@@ -231,6 +231,7 @@
                                 <TextBox Text="{Binding Formular.AnzahlSpieltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullableIntZuText}}"
                                          PlaceholderText="{Binding Formular.AnzahlSpieltagePlatzhalter}"
                                          AutomationProperties.AutomationId="Runden.AnzahlSpieltage"
+                                         views:Feldmarkierung.Meldungen="{Binding AusgewaehlteRunde.Meldungen}" views:Feldmarkierung.Feld="AnzahlSpieltage"
                                          HorizontalAlignment="Stretch" />
                             </StackPanel>
                         </Grid>

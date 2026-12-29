@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Zufall;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -210,8 +211,21 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
     // Manuelle Eingabe: dauerhaft sichtbar (auch nach Simulation), vorausgefüllt mit dem jeweils
     // aktuellen Hinspiel-Ergebnis — sonst gäbe es nach dem ersten Simulieren keine Möglichkeit mehr,
     // das Hinspiel manuell zu korrigieren (Nutzer-Fund bei der Mockup-Abstimmung zu #248).
-    [ObservableProperty] private int _hinspielHeimToreEingabe;
-    [ObservableProperty] private int _hinspielAuswaertsToreEingabe;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HinspielToreFehler))]
+    private int _hinspielHeimToreEingabe;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HinspielToreFehler))]
+    private int _hinspielAuswaertsToreEingabe;
+
+    /// <summary>#862: Meldung unter den Feldern, solange eine Eingabe über der Obergrenze liegt; sie sperrt „Übernehmen“.</summary>
+    public string? HinspielToreFehler =>
+        Math.Max(HinspielHeimToreEingabe, HinspielAuswaertsToreEingabe) > Obergrenzen.TORE ? Obergrenzen.ToreMeldung : null;
+
+    partial void OnHinspielHeimToreEingabeChanged(int value) => HinspielUebernehmenMelden();
+    partial void OnHinspielAuswaertsToreEingabeChanged(int value) => HinspielUebernehmenMelden();
+    private void HinspielUebernehmenMelden() => ((RelayCommand)HinspielUebernehmenBefehl).NotifyCanExecuteChanged();
 
     [ObservableProperty] private SpielBeinAnsicht? _hinspielAnsicht;
     [ObservableProperty] private SpielBeinAnsicht? _rueckspielAnsicht;
@@ -315,7 +329,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         EinzelspielFreiBefehl      = new AsyncRelayCommand(EinzelspielFreiSimulierenAsync, () => EinzelspielKannSimuliert && !EinzelspielMitRueckspiel);
         HinspielSimulierenBefehl   = new AsyncRelayCommand(HinspielSimulierenAsync, () => EinzelspielKannSimuliert);
         RueckspielSimulierenBefehl = new AsyncRelayCommand(RueckspielSimulierenAsync, () => RueckspielSimulierenKann && !IstLadend);
-        HinspielUebernehmenBefehl  = new RelayCommand(HinspielUebernehmen, () => EinzelspielKannSimuliert);
+        HinspielUebernehmenBefehl  = new RelayCommand(HinspielUebernehmen, () => EinzelspielKannSimuliert && HinspielToreFehler is null);
         WiederholungsspielSimulierenBefehl = new AsyncRelayCommand(WiederholungsspielSimulierenAsync, () => ZeigeWiederholungAusstehend && !IstLadend);
         HeimAuswahl.WahlAngefordert       = option => MannschaftGewaehlt(option, m => EinzelspielHeim = m);
         AuswaertsAuswahl.WahlAngefordert  = option => MannschaftGewaehlt(option, m => EinzelspielAuswaerts = m);
