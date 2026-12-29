@@ -86,6 +86,31 @@ public sealed class SicherungsWerkzeugeTests : IDisposable
         wert.Should().Be(Environment.GetEnvironmentVariable(WerkzeugAufruf.KENNWORT_VARIABLE), "nur der geerbte Wert, kein eigener");
     }
 
+    [Theory]
+    [InlineData("", "prefer")]
+    [InlineData(";SSL Mode=Disable", "disable")]
+    [InlineData(";SSL Mode=Require", "require")]
+    [InlineData(";SSL Mode=VerifyCA", "verify-ca")]
+    [InlineData(";SSL Mode=VerifyFull", "verify-full")]
+    public void Aufruf_SslModusDerApp_GiltAuchFuerDasWerkzeug(string angabe, string erwartet)
+    {
+        var ziel = new NpgsqlConnectionStringBuilder("Host=server;Username=nutzer" + angabe);
+
+        var start = WerkzeugAufruf.Erstellen("pg_dump", ziel, []);
+
+        start.Environment[WerkzeugAufruf.SSL_MODUS_VARIABLE].Should().Be(erwartet);
+    }
+
+    [Fact]
+    public void Aufruf_StammzertifikatDerApp_GehtAnDasWerkzeug()
+    {
+        var ziel = new NpgsqlConnectionStringBuilder("Host=server;Username=nutzer;Root Certificate=C:\\zert\\root.crt");
+
+        var start = WerkzeugAufruf.Erstellen("pg_restore", ziel, []);
+
+        start.Environment[WerkzeugAufruf.SSL_STAMMZERTIFIKAT_VARIABLE].Should().Be(@"C:\zert\root.crt");
+    }
+
     // ── Dateiname und Liste (AK1, AK12) ────────────────
 
     [Fact]

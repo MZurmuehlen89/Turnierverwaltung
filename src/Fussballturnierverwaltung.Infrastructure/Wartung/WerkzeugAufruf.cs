@@ -9,6 +9,8 @@ namespace Fussballturnierverwaltung.Infrastructure.Wartung;
 public static class WerkzeugAufruf
 {
     public const string KENNWORT_VARIABLE = "PGPASSWORD";
+    public const string SSL_MODUS_VARIABLE = "PGSSLMODE";
+    public const string SSL_STAMMZERTIFIKAT_VARIABLE = "PGSSLROOTCERT";
 
     /// <summary>Verbindungsangaben als Argumente, nie eine Kennwortabfrage (<c>-w</c>): Ohne Kennwort in der App liest
     /// das Werkzeug wie Npgsql die Kennwortdatei (pgpass.conf). Ein Kennwort aus der App geht per Umgebungsvariable an
@@ -30,7 +32,21 @@ public static class WerkzeugAufruf
             start.ArgumentList.Add(argument);
         if (!string.IsNullOrEmpty(ziel.Password))
             start.Environment[KENNWORT_VARIABLE] = ziel.Password;
+        SslVorgabeSetzen(start, ziel);
         return start;
+    }
+
+    // Wie die App verbinden (#865): Ohne Angabe nähme das Werkzeug "prefer" und damit notfalls unverschlüsselt.
+    private static void SslVorgabeSetzen(ProcessStartInfo start, NpgsqlConnectionStringBuilder ziel)
+    {
+        start.Environment[SSL_MODUS_VARIABLE] = ziel.SslMode switch
+        {
+            SslMode.VerifyCA => "verify-ca",
+            SslMode.VerifyFull => "verify-full",
+            var modus => modus.ToString().ToLowerInvariant(),
+        };
+        if (!string.IsNullOrEmpty(ziel.RootCertificate))
+            start.Environment[SSL_STAMMZERTIFIKAT_VARIABLE] = ziel.RootCertificate;
     }
 
     /// <summary>Unter Windows schreiben die Werkzeuge ihre (übersetzten) Meldungen in der ANSI-Codepage – belegt:
