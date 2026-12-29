@@ -228,9 +228,11 @@ public class SchweizerSystemGeneratorTests
         const int TEAMS = 30;
         var gespielt = Enumerable.Range(2, TEAMS - 2).Select(i => (i, TEAMS)).ToList();
 
-        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(TEAMS), gespielt, spieltag: 2)));
+        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(TEAMS), gespielt, spieltag: 2)), TestContext.Current.CancellationToken);
 
         ergebnis.Spiele.Should().HaveCount(TEAMS / 2);
+        ergebnis.Spiele.Select(s => Math.Min(s.HeimMannschaftId!.Value, s.AuswaertsMannschaftId!.Value))
+            .Should().BeInAscendingOrder("die Paare stehen auch ohne Rangnachbarn nach Rang");
         ergebnis.Spiele.Should().ContainSingle(s =>
             s.HeimMannschaftId + s.AuswaertsMannschaftId == 1 + TEAMS
             && (s.HeimMannschaftId == 1 || s.AuswaertsMannschaftId == 1));
@@ -242,7 +244,7 @@ public class SchweizerSystemGeneratorTests
     {
         var gespielt = (from a in Enumerable.Range(1, 49) from b in Enumerable.Range(50, 49) select (a, b)).ToList();
 
-        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(98), gespielt, spieltag: 2)));
+        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(98), gespielt, spieltag: 2)), TestContext.Current.CancellationToken);
 
         ergebnis.Spiele.Should().HaveCount(49);
     }
@@ -253,7 +255,7 @@ public class SchweizerSystemGeneratorTests
         const int TEAMS = 30;
         var gespielt = Enumerable.Range(1, TEAMS - 1).Select(i => (i, TEAMS)).ToList();
 
-        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(TEAMS), gespielt, spieltag: 2)));
+        var ergebnis = await Task.Run(() => _generator.Generieren(Kontext(Teams(TEAMS), gespielt, spieltag: 2)), TestContext.Current.CancellationToken);
 
         ergebnis.Spiele.SelectMany(s => new[] { s.HeimMannschaftId, s.AuswaertsMannschaftId })
             .Should().HaveCount(TEAMS).And.OnlyHaveUniqueItems();

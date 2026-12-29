@@ -1,3 +1,4 @@
+﻿using Fussballturnierverwaltung.Application.Validierung;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -118,4 +119,12 @@ public class AuslosungsartVorgabeTests
     public void LostoepfeNachWechsel_MehrereGewaehlteToepfe_BleibenStehen() =>
         AuslosungsartVorgabe.LostoepfeNachWechsel(Auslosungsart.GruppensiegerGegenGruppenzweite, bisher: 4, Runde(Rundenart.KoRunde))
             .Should().Be(4);
+
+    [Fact]
+    public void LostoepfeNachWechsel_GrosseGruppen_BleibtInDerObergrenze() // #862
+    {
+        var runde = new TurnierRunde { Rundenart = Rundenart.Gruppenphase, GruppenAnzahl = 2, EingangsMannschaftsanzahl = 72 };
+
+        AuslosungsartVorgabe.LostoepfeNachWechsel(Auslosungsart.NachToepfen, 1, runde).Should().Be(Obergrenzen.LOSTOEPFE);
+    }
 }

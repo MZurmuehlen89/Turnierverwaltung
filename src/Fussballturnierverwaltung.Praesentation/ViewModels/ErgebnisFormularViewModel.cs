@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Globalization;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
@@ -100,7 +101,9 @@ public partial class ErgebnisFormularViewModel : ObservableObject
             .. WiederholungVerlaengerungAktiv
                 ? [HeimToreWiederholungVerlaengerung, AuswaertsToreWiederholungVerlaengerung] : (string[])[],
         ];
-        return felder.Any(f => ParseInt(f) > Obergrenzen.TORE);
+        // double statt ParseInt: Was nicht in int passt, würde sonst als 0 gelten und gespeichert.
+        return felder.Any(f => double.TryParse(f, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t)
+                               && t > Obergrenzen.TORE);
     }
 
     /// <summary>Speichern geht nur mit stimmiger Eingabe, vollständigem Wiederholungsspiel (falls fällig) und
@@ -220,7 +223,12 @@ public partial class ErgebnisFormularViewModel : ObservableObject
         }
 
         if (_formFelder.Contains(e.PropertyName))
+        {
             IsDirty = true;
+            // Elfmetertore leiten nichts neu ab, können aber über der Obergrenze liegen (#862).
+            OnPropertyChanged(nameof(EingabeFehler));
+            OnPropertyChanged(nameof(KannSpeichern));
+        }
     }
 
     private void ToreUebernehmen(SpielErgebnis? e, int? heimId)

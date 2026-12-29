@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -46,7 +47,8 @@ public static class AuslosungsartVorgabe
             (Auslosungsart.TopfZuordnung, _) => runde?.GegnerJeTopf == 1 ? 6 : 4,
             (Auslosungsart.NachToepfen or Auslosungsart.NachSetzliste,
                 { Rundenart: Rundenart.Gruppenphase, GruppenAnzahl: > 0 and var gruppen })
-                when runde.EingangsMannschaftsanzahl >= 2 * gruppen => runde.EingangsMannschaftsanzahl / gruppen,
+                when runde.EingangsMannschaftsanzahl >= 2 * gruppen
+                => Math.Min(runde.EingangsMannschaftsanzahl / gruppen, Obergrenzen.LOSTOEPFE), // #862
             (Auslosungsart.NachToepfen or Auslosungsart.NachSetzliste or Auslosungsart.GruppensiegerGegenGruppenzweite,
                 // Bewusst nur KoRunde, nicht IstKoRunde() (#571): Finale und Spiel um Platz 3 haben genau eine Paarung,
                 // zwei Töpfe ergeben nur bei mehrteiligen K.-o.-Runden Sinn.

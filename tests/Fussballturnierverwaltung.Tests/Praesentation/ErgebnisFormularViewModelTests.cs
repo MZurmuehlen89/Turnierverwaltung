@@ -67,6 +67,7 @@ public class ErgebnisFormularViewModelTests
     [Theory]
     [InlineData("199", true)]
     [InlineData("200", false)]
+    [InlineData("3000000000", false)] // passt nicht in int und würde sonst als 0 gespeichert
     public void Tore_HabenEineObergrenze(string tore, bool erlaubt) // #862
     {
         var formular = KoSpiel(VerfahrenArt.Elfmeterschiessen);
@@ -85,8 +86,12 @@ public class ErgebnisFormularViewModelTests
         formular.HeimToreRegulaer = "1";
         formular.AuswaertsToreRegulaer = "1";
 
+        var gemeldet = new List<string?>();
+        formular.PropertyChanged += (_, e) => gemeldet.Add(e.PropertyName);
+
         formular.HeimElfmetertore = "200";
 
+        gemeldet.Should().Contain([nameof(formular.EingabeFehler), nameof(formular.KannSpeichern)]);
         formular.KannSpeichern.Should().BeFalse();
         formular.EingabeFehler.Should().Contain("199");
     }
