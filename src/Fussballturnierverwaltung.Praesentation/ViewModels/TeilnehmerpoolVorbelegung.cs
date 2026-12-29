@@ -33,14 +33,8 @@ public class TeilnehmerpoolVorbelegung(
     }
 
     /// <summary>Platz je Mannschaft in der Rangliste der Automatik; ohne Rangliste leer.</summary>
-    public async Task<IReadOnlyDictionary<int, int>> RangAsync(int? ranglisteId)
-    {
-        if (ranglisteId is not int id || await ranglisteService.FindenNachIdAsync(id) is not { } rangliste)
-            return new Dictionary<int, int>();
-        return rangliste.Eintraege
-            .GroupBy(e => e.MannschaftId)
-            .ToDictionary(g => g.Key, g => g.Min(e => e.Rang));
-    }
+    public async Task<IReadOnlyDictionary<int, int>> RangAsync(int? ranglisteId) =>
+        ranglisteId is int id ? await ranglisteService.PlaetzeAbrufenAsync(id) : new Dictionary<int, int>();
 
     /// <summary>Nur echte Mannschaften mit Land — eine erste Runde hat keine Platzhalter, und ohne Land zählt ein Team auf
     /// keine Quote.</summary>

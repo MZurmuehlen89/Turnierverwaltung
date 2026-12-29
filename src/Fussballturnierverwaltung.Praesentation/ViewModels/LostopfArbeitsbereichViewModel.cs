@@ -167,8 +167,9 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
     /// <summary>Einmalig beim Aktivieren der Seite und vor der Befüllung nach Standard-Rangliste (#349).</summary>
     public async Task RanglistenLadenAsync()
     {
-        var ranglisten = await _ranglisteService.MannschaftsRanglistenAbrufenAsync();
-        AlleRanglisten = new ObservableCollection<Rangliste>(ranglisten);
+        // Die Auswahl zeigt nur Namen; die Einträge lädt erst die Befüllung (#865)
+        var ranglisten = await _ranglisteService.MannschaftsRanglistenOhneEintraegeAbrufenAsync();
+        AlleRanglisten = new ObservableCollection<Rangliste>(ranglisten.OrderByDescending(r => r.Datum));
     }
 
     /// <summary>Ob die Töpfe der offenen Auslosung verändert werden dürfen (Detail offen, weder abgeschlossen noch

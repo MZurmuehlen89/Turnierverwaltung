@@ -58,6 +58,10 @@ internal static class Dienstaufrufe
             s => s.ErstellenAsync(new RanglisteErstellenEingabe("Neu", new(2027, 1, 1), "", [])),
             s => s.AktualisierenAsync(1, new("Neu", new(2027, 1, 1), "", [])),
             s => s.LoeschenAsync(1)),
+        OhneTurnier<RanglisteService>(nameof(RanglisteService.AlleAbrufenAsync), Berechtigung.StammdatenVerwalten,
+            s => s.AlleAbrufenAsync()),
+        OhneTurnier<RanglisteService>(nameof(RanglisteService.FindenNachIdAsync), Berechtigung.AuslosungDurchfuehren,
+            s => s.FindenNachIdAsync(1)),
         OhneTurnier<MannschaftenCsvService>(nameof(MannschaftenCsvService.MannschaftenImportierenAsync), Berechtigung.StammdatenVerwalten,
             s => s.MannschaftenImportierenAsync(new MemoryStream())),
         OhneTurnier<MannschaftenCsvService>(nameof(MannschaftenCsvService.MannschaftenExportierenCsvAsync), Berechtigung.StammdatenVerwalten,
@@ -177,8 +181,8 @@ internal static class Dienstaufrufe
         [typeof(RegelwerkService)] = ["AlleAbrufenAsync", "FindenNachIdAsync", "AlleRankingRegelSetsAbrufenAsync"],
         [typeof(RanglisteService)] =
         [
-            "AlleAbrufenAsync", "MannschaftsRanglistenOhneEintraegeAbrufenAsync", "LaenderRanglistenOhneEintraegeAbrufenAsync",
-            "MannschaftsRanglistenAbrufenAsync", "LigazugehoerigkeitAbrufenAsync", "MeisterJeLandAbrufenAsync", "FindenNachIdAsync"
+            "MannschaftsRanglistenOhneEintraegeAbrufenAsync", "LaenderRanglistenOhneEintraegeAbrufenAsync",
+            "LigazugehoerigkeitAbrufenAsync", "MeisterJeLandAbrufenAsync", "PlaetzeAbrufenAsync"
         ],
         [typeof(KoRegelwerkPruefung)] =
         [

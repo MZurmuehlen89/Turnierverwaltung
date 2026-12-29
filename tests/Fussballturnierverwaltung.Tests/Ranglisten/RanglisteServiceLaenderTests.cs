@@ -99,7 +99,6 @@ public class RanglisteServiceLaenderTests
 
         (await Service().MannschaftsRanglistenOhneEintraegeAbrufenAsync()).Select(r => r.Id)
             .Should().Equal(mannschaften.Id);
-        (await Service().MannschaftsRanglistenAbrufenAsync()).Select(r => r.Id).Should().Equal(mannschaften.Id);
         (await Service().AlleAbrufenAsync()).Should().HaveCount(2);
     }
 }

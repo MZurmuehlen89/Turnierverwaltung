@@ -13,21 +13,24 @@ public class RanglisteService(
     IAktuellerBenutzer benutzer,
     ILogger<RanglisteService> logger)
 {
-    public Task<IReadOnlyList<Rangliste>> AlleAbrufenAsync(CancellationToken ct = default)
-        => repository.AlleFindenMitEintraegenAsync(ct);
+    // Ganze Ranglisten bekommt nur, wer sie verwaltet oder danach auslost (#865). Alles andere hier ist ohne Recht
+    // lesbar, weil es auch Ansichten ohne Bearbeitung brauchen – und liefert nur Namen, Plätze oder Abgeleitetes.
+
+    /// <summary>Alle Ranglisten mit Einträgen — für die Ranglistenpflege.</summary>
+    public async Task<IReadOnlyList<Rangliste>> AlleAbrufenAsync(CancellationToken ct = default)
+    {
+        benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
+        return await repository.AlleFindenMitEintraegenAsync(ct);
+    }
 
     /// <summary>Nur die Mannschafts-Ranglisten, ohne Einträge — für Auswahllisten (Standard-Rangliste einer Runde,
-    /// #393; Land- und Verband-Editor). Länder-Ranglisten sind dort nicht wählbar (#729).</summary>
+    /// #393; Land- und Verband-Editor; Lostöpfe, #729). Länder-Ranglisten sind dort nicht wählbar (#729).</summary>
     public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenOhneEintraegeAbrufenAsync(CancellationToken ct = default)
         => (await repository.AlleFindenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
 
     /// <summary>Nur die Länder-Ranglisten, ohne Einträge — für die Topfregel „Meister der Top-Länder“ einer Runde (#577).</summary>
     public async Task<IReadOnlyList<Rangliste>> LaenderRanglistenOhneEintraegeAbrufenAsync(CancellationToken ct = default)
         => (await repository.AlleFindenAsync(ct)).Where(r => r.Art == RanglistenArt.Laender).ToList();
-
-    /// <summary>Nur die Mannschafts-Ranglisten mit Einträgen — für Lostöpfe (#729).</summary>
-    public async Task<IReadOnlyList<Rangliste>> MannschaftsRanglistenAbrufenAsync(CancellationToken ct = default)
-        => (await repository.AlleFindenMitEintraegenAsync(ct)).Where(r => r.Art == RanglistenArt.Mannschaften).ToList();
 
     /// <summary>Liga je Verein aus den Ligapyramiden — Untertitel im Spielkopf bei nationalen Vereinsduellen (#384).</summary>
     public async Task<Ligazugehoerigkeit> LigazugehoerigkeitAbrufenAsync(CancellationToken ct = default)
@@ -37,8 +40,16 @@ public class RanglisteService(
     public Task<IReadOnlyList<int?>> MeisterJeLandAbrufenAsync(int laenderRanglisteId, CancellationToken ct = default)
         => repository.MeisterJeLandAsync(laenderRanglisteId, ct);
 
-    public Task<Rangliste?> FindenNachIdAsync(int id, CancellationToken ct = default)
-        => repository.FindenNachIdMitEintraegenAsync(id, ct);
+    /// <summary>Platz je Mannschaft — für den Vorschlag des Teilnehmerpools, den auch Zuschauer sehen (#865).</summary>
+    public Task<IReadOnlyDictionary<int, int>> PlaetzeAbrufenAsync(int id, CancellationToken ct = default)
+        => repository.PlaetzeAsync(id, ct);
+
+    /// <summary>Eine Rangliste mit Einträgen — zum Befüllen der Lostöpfe.</summary>
+    public async Task<Rangliste?> FindenNachIdAsync(int id, CancellationToken ct = default)
+    {
+        benutzer.Verlangen(Berechtigung.AuslosungDurchfuehren);
+        return await repository.FindenNachIdMitEintraegenAsync(id, ct);
+    }
 
     public async Task<Rangliste> ErstellenAsync(RanglisteErstellenEingabe eingabe, CancellationToken ct = default)
     {
