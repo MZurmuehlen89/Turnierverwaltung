@@ -14,8 +14,9 @@ public sealed record WaehlbarerBenutzer(int Id, string Name);
 /// <summary>Ein Turnier, das sich einem Benutzer zuordnen lässt.</summary>
 public sealed record WaehlbaresTurnier(int Id, string Name, string SaisonOderJahr);
 
-/// <summary>Eine Zuordnung setzen oder, ohne <paramref name="Gruppe"/>, entfernen.</summary>
-public sealed record Zuordnungsaenderung(int BenutzerId, int TurnierId, Benutzergruppe? Gruppe);
+/// <summary>Eine Zuordnung setzen oder, ohne <paramref name="Gruppe"/>, entfernen. <paramref name="Bisher"/> ist der Stand, den
+/// der Nutzer beim Ändern gesehen hat (null = nicht zugeordnet).</summary>
+public sealed record Zuordnungsaenderung(int BenutzerId, int TurnierId, Benutzergruppe? Gruppe, Benutzergruppe? Bisher);
 
 /// <summary>Wer in welchem Turnier welche Gruppe hat (#847). Dieselben Daten von zwei Seiten: am Turnier und am Benutzer.</summary>
 public interface ITurnierzuordnungRepository
@@ -34,7 +35,8 @@ public interface ITurnierzuordnungRepository
     Task<IReadOnlyList<WaehlbaresTurnier>> WaehlbareTurniereAsync(int benutzerId, CancellationToken ct = default);
 
     /// <summary>Setzt und entfernt in einem Speichervorgang: alles oder nichts. Eine vorhandene Zuordnung bekommt die neue
-    /// Gruppe; was schon entfernt ist, ist kein Fehler.</summary>
-    /// <exception cref="InvalidOperationException">Ein Benutzer oder Turnier ist inzwischen gelöscht.</exception>
+    /// Gruppe; was schon den gewünschten Stand hat, ist kein Fehler.</summary>
+    /// <exception cref="InvalidOperationException">Ein Benutzer oder Turnier ist inzwischen gelöscht, oder eine Zuordnung
+    /// steht weder wie gewünscht noch wie <see cref="Zuordnungsaenderung.Bisher"/> da (#866).</exception>
     Task AendernAsync(IReadOnlyCollection<Zuordnungsaenderung> aenderungen, CancellationToken ct = default);
 }

@@ -23,7 +23,7 @@ public class TurnierzuordnungServiceTests
 
         await zuordnung.ZuordnenAsync([anna], [SOMMER], Benutzergruppe.Turnierleitung);
         await zuordnung.ZuordnenAsync([anna], [WINTER], Benutzergruppe.Zuschauer);
-        await zuordnung.ZuordnenAsync([anna], [WINTER], Benutzergruppe.Turnierhelfer);
+        await zuordnung.ZuordnenAsync([anna], [WINTER], Benutzergruppe.Turnierhelfer, bisher: Benutzergruppe.Zuschauer);
 
         (await _umgebung.Zuordnung().TurniereAbrufenAsync(anna)).Should().Equal(
             new BenutzerTurnier(SOMMER, "Sommerturnier", "2027", Benutzergruppe.Turnierleitung),
@@ -42,8 +42,9 @@ public class TurnierzuordnungServiceTests
         (await amTurnier.TeamAbrufenAsync(SOMMER)).Should().Equal(
             new Teammitglied(anna, "Anna", false, Benutzergruppe.Turnierhelfer), new Teammitglied(ben, "Ben", false, Benutzergruppe.Turnierhelfer));
 
-        await amBenutzer.EntfernenAsync(anna, SOMMER);
-        await amBenutzer.EntfernenAsync(anna, SOMMER);
+        await amBenutzer.EntfernenAsync(anna, SOMMER, Benutzergruppe.Turnierhelfer);
+        // Schon entfernt ist kein Fehler (#866 K3b)
+        await amBenutzer.EntfernenAsync(anna, SOMMER, Benutzergruppe.Turnierhelfer);
         (await amTurnier.TeamAbrufenAsync(SOMMER)).Select(m => m.BenutzerId).Should().Equal(ben);
     }
 
@@ -81,7 +82,7 @@ public class TurnierzuordnungServiceTests
         ["Wählbare Benutzer"] = (s, _) => s.WaehlbareBenutzerAbrufenAsync(SOMMER),
         ["Wählbare Turniere"] = (s, id) => s.WaehlbareTurniereAbrufenAsync(id),
         ["Zuordnen"] = (s, id) => s.ZuordnenAsync([id], [SOMMER], Benutzergruppe.Zuschauer),
-        ["Entfernen"] = (s, id) => s.EntfernenAsync(id, SOMMER),
+        ["Entfernen"] = (s, id) => s.EntfernenAsync(id, SOMMER, Benutzergruppe.Zuschauer),
     };
 
     public static TheoryData<string> Aufrufe() => [.. _aufrufe.Keys];
@@ -118,8 +119,8 @@ public class TurnierzuordnungServiceTests
 
         (await alsAnna.WaehlbareBenutzerAbrufenAsync(SOMMER)).Should().Equal(new WaehlbarerBenutzer(dora, "Dora"));
         await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Turnierhelfer);
-        await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Zuschauer);
-        await alsAnna.EntfernenAsync(cem, SOMMER);
+        await alsAnna.ZuordnenAsync([dora], [SOMMER], Benutzergruppe.Zuschauer, bisher: Benutzergruppe.Turnierhelfer);
+        await alsAnna.EntfernenAsync(cem, SOMMER, Benutzergruppe.Turnierhelfer);
 
         (await alsAnna.TeamAbrufenAsync(SOMMER)).Select(m => (m.BenutzerId, m.Gruppe)).Should().Equal(
             (anna, Benutzergruppe.Turnierleitung), (ben, Benutzergruppe.Turnierleitung), (dora, Benutzergruppe.Zuschauer));
@@ -134,10 +135,10 @@ public class TurnierzuordnungServiceTests
             () => alsAnna.ZuordnenAsync([cem], [SOMMER], Benutzergruppe.Turnierleitung),
             () => alsAnna.ZuordnenAsync([anna], [SOMMER], Benutzergruppe.Turnierhelfer),
             () => alsAnna.ZuordnenAsync([dora, ben], [SOMMER], Benutzergruppe.Zuschauer),
-            () => alsAnna.EntfernenAsync(anna, SOMMER),
-            () => alsAnna.EntfernenAsync(ben, SOMMER),
+            () => alsAnna.EntfernenAsync(anna, SOMMER, Benutzergruppe.Turnierleitung),
+            () => alsAnna.EntfernenAsync(ben, SOMMER, Benutzergruppe.Turnierleitung),
             // #859 K8: Auch im Paket mit Erlaubtem
-            () => alsAnna.AendernAsync([new(dora, SOMMER, Benutzergruppe.Zuschauer), new(ben, SOMMER, null)]),
+            () => alsAnna.AendernAsync([new(dora, SOMMER, Benutzergruppe.Zuschauer, null), new(ben, SOMMER, null, Benutzergruppe.Turnierleitung)]),
         ];
 
         foreach (var aufruf in verboten) await aufruf.Should().ThrowAsync<KeinZugriffException>();
@@ -155,7 +156,7 @@ public class TurnierzuordnungServiceTests
             () => alsAnna.TeamAbrufenAsync(WINTER),
             () => alsAnna.WaehlbareBenutzerAbrufenAsync(WINTER),
             () => alsAnna.ZuordnenAsync([dora], [SOMMER, WINTER], Benutzergruppe.Zuschauer),
-            () => alsAnna.EntfernenAsync(cem, WINTER),
+            () => alsAnna.EntfernenAsync(cem, WINTER, Benutzergruppe.Turnierhelfer),
             () => alsAnna.TurniereAbrufenAsync(cem),
             () => alsAnna.WaehlbareTurniereAbrufenAsync(cem),
         ];

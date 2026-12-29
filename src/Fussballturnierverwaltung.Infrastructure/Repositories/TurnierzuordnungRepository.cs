@@ -83,12 +83,16 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
         }, ct);
     }
 
+    /// <summary>Steht die Zuordnung schon wie gewünscht da, ist nichts zu tun. Überschrieben wird nur der Stand, den der
+    /// Nutzer gesehen hat (#866).</summary>
     private void Anwenden(Zuordnungsaenderung aenderung, Turnierzuordnung? vorhanden)
     {
-        if (aenderung.Gruppe is not { } gruppe)
-        {
-            if (vorhanden is not null) Context.Remove(vorhanden);
-        }
+        if (vorhanden?.Gruppe == aenderung.Gruppe) return;
+        if (vorhanden?.Gruppe != aenderung.Bisher)
+            throw new InvalidOperationException(
+                "Die Zuordnung wurde inzwischen an anderer Stelle geändert. „Abbrechen“ lädt den aktuellen Stand.");
+
+        if (aenderung.Gruppe is not { } gruppe) Context.Remove(vorhanden!);
         else if (vorhanden is not null) vorhanden.Gruppe = gruppe;
         else Context.Add(new Turnierzuordnung
         {

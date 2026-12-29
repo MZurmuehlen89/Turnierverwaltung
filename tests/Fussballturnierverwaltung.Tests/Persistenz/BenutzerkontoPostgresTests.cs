@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -46,8 +47,8 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct);
         await seite.ZuordnenAsync([id], [b], Benutzergruppe.Turnierhelfer, Ct);
         // Eine zweite Oberfläche ändert, danach dieselbe Seite zurück auf den Wert, den ihr Kontext noch kennt
-        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
-        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct);
+        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct, Benutzergruppe.Turnierleitung);
+        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer);
 
         (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
             .BeEquivalentTo([(a, Benutzergruppe.Turnierleitung), (b, Benutzergruppe.Turnierhelfer)]);
@@ -82,29 +83,92 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await seite.ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
 
         await seite.Invoking(s => s.AendernAsync(
-                [new(id, a, null), new(id, b, Benutzergruppe.Turnierhelfer), new(id, int.MaxValue, Benutzergruppe.Zuschauer)], Ct))
+                [new(id, a, null, Benutzergruppe.Zuschauer), new(id, b, Benutzergruppe.Turnierhelfer, null),
+                    new(id, int.MaxValue, Benutzergruppe.Zuschauer, null)], Ct))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("Die Zuordnung*");
 
         (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
             .Equal((a, Benutzergruppe.Zuschauer));
     }
 
-    /// <summary>Eine zweite Oberfläche ordnet zwischen Lesen und Speichern zu: Der zweite Anlauf sieht deren Zuordnung.</summary>
+    /// <summary>Eine zweite Oberfläche ordnet zwischen Lesen und Speichern zu: Der zweite Anlauf sieht deren Zuordnung und
+    /// überschreibt sie nicht (#866 K3a).</summary>
     [Fact]
-    public async Task GleichzeitigZugeordnet_BleibtEineZuordnung_OhneFehler()
+    public async Task GleichzeitigZugeordnet_BehaeltDenFremdenStand()
     {
         var umgebung = Umgebung();
         int turnier = await TurnierAsync();
         var (id, _) = await umgebung.ZugangAnlegenAsync();
-        var dazwischen = new Dazwischen(() => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct));
-        await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
-            .UseNpgsql(datenbank.Verbindung).AddInterceptors(dazwischen).Options);
 
-        await new TurnierzuordnungRepository(context).AendernAsync([new(id, turnier, Benutzergruppe.Turnierhelfer)], Ct);
+        await SpeichernMitDazwischenAsync(umgebung,
+            () => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct),
+            new(id, turnier, Benutzergruppe.Turnierhelfer, null));
 
-        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle()
-            .Which.Gruppe.Should().Be(Benutzergruppe.Turnierhelfer);
+        await TeamSollSeinAsync(umgebung, turnier, Benutzergruppe.Zuschauer);
     }
+
+    /// <summary>Ändert ein anderer die Rolle zwischen Lesen und Schreiben, fällt das am Concurrency-Token auf.</summary>
+    [Theory]
+    [InlineData(Benutzergruppe.Turnierhelfer)]
+    [InlineData(null)]
+    public async Task GleichzeitigGeaendert_BehaeltDenFremdenStand(Benutzergruppe? gewuenscht)
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
+
+        await SpeichernMitDazwischenAsync(umgebung,
+            () => umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer),
+            new(id, turnier, gewuenscht, Benutzergruppe.Zuschauer));
+
+        await TeamSollSeinAsync(umgebung, turnier, Benutzergruppe.Turnierleitung);
+    }
+
+    [Fact]
+    public async Task InzwischenGeaendert_WeistDasGanzePaketAb()
+    {
+        var umgebung = Umgebung();
+        int a = await TurnierAsync(), b = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        var seite = umgebung.Zuordnung();
+        await seite.ZuordnenAsync([id], [a], Benutzergruppe.Zuschauer, Ct);
+        await umgebung.Zuordnung().ZuordnenAsync([id], [a], Benutzergruppe.Turnierleitung, Ct, Benutzergruppe.Zuschauer);
+
+        await seite.Invoking(s => s.AendernAsync(
+                [new(id, b, Benutzergruppe.Turnierhelfer, null), new(id, a, null, Benutzergruppe.Zuschauer)], Ct))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*an anderer Stelle geändert*Abbrechen*");
+
+        (await umgebung.Zuordnung().TurniereAbrufenAsync(id, Ct)).Select(t => (t.TurnierId, t.Gruppe)).Should()
+            .Equal((a, Benutzergruppe.Turnierleitung));
+    }
+
+    /// <summary>#866 K3b: Hat ein anderer schon dasselbe getan, gelingt das Speichern.</summary>
+    [Fact]
+    public async Task SchonWieGewuenscht_IstKeinFehler()
+    {
+        var umgebung = Umgebung();
+        int turnier = await TurnierAsync();
+        var (id, _) = await umgebung.ZugangAnlegenAsync();
+        var seite = umgebung.Zuordnung();
+        await seite.ZuordnenAsync([id], [turnier], Benutzergruppe.Zuschauer, Ct);
+        await umgebung.Zuordnung().ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct, Benutzergruppe.Zuschauer);
+
+        await seite.ZuordnenAsync([id], [turnier], Benutzergruppe.Turnierhelfer, Ct, Benutzergruppe.Zuschauer);
+
+        await TeamSollSeinAsync(umgebung, turnier, Benutzergruppe.Turnierhelfer);
+    }
+
+    private async Task SpeichernMitDazwischenAsync(ZugangsUmgebung umgebung, Func<Task> anderer, Zuordnungsaenderung eigene)
+    {
+        await using var context = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
+            .UseNpgsql(datenbank.Verbindung).AddInterceptors(new Dazwischen(anderer)).Options);
+        await FluentActions.Awaiting(() => new TurnierzuordnungRepository(context).AendernAsync([eigene], Ct))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*an anderer Stelle geändert*");
+    }
+
+    private static async Task TeamSollSeinAsync(ZugangsUmgebung umgebung, int turnier, Benutzergruppe gruppe) =>
+        (await umgebung.Zuordnung().TeamAbrufenAsync(turnier, Ct)).Should().ContainSingle().Which.Gruppe.Should().Be(gruppe);
 
     /// <summary>Führt vor dem ersten Speichern einmal etwas anderes aus.</summary>
     private sealed class Dazwischen(Func<Task> vorgang) : SaveChangesInterceptor
@@ -162,7 +226,7 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         await umgebung.Zuordnung().ZuordnenAsync([alt], [turnier], Benutzergruppe.Zuschauer, Ct);
         await FluentActions.Awaiting(() => umgebung.Verwaltung().LoeschenAsync(alt, Ct)).Should()
             .ThrowAsync<InvalidOperationException>().WithMessage("*noch einem Turnier zugeordnet*");
-        await umgebung.Zuordnung().EntfernenAsync(alt, turnier, Ct);
+        await umgebung.Zuordnung().EntfernenAsync(alt, turnier, Benutzergruppe.Zuschauer, Ct);
 
         await umgebung.Verwaltung().LoeschenAsync(alt, Ct);
 
@@ -179,8 +243,8 @@ public sealed class BenutzerkontoPostgresTests(PostgresDatenbank datenbank) : IC
         int turnier = await TurnierAsync();
         var (id, _) = await umgebung.ZugangAnlegenAsync();
         await using var seite = datenbank.NeuerContext();
-        await new TurnierzuordnungRepository(seite).AendernAsync([new(id, turnier, Benutzergruppe.Zuschauer)], Ct);
-        await umgebung.Zuordnung().EntfernenAsync(id, turnier, Ct);
+        await new TurnierzuordnungRepository(seite).AendernAsync([new(id, turnier, Benutzergruppe.Zuschauer, null)], Ct);
+        await umgebung.Zuordnung().EntfernenAsync(id, turnier, Benutzergruppe.Zuschauer, Ct);
 
         await new BenutzerkontoRepository(seite).LoeschenAsync(id, _ => { }, Ct);
 

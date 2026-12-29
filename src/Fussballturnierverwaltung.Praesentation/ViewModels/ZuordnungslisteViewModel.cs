@@ -79,7 +79,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
             ? [.. (await _service.WaehlbareTurniereAbrufenAsync(benutzerId)).Select(
                 t => (t.Id, Turniername(t.Name, t.SaisonOderJahr)))]
             : [],
-        (turnierId, gruppe) => new(benutzerId, turnierId, gruppe),
+        (turnierId, gruppe, bisher) => new(benutzerId, turnierId, gruppe, bisher),
         aktiv,
         RollenOption.Alle));
 
@@ -87,7 +87,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
         async () => [.. (await _service.TeamAbrufenAsync(turnierId)).Select(m => new Eintrag(
             m.BenutzerId, $"{m.Name} #{m.BenutzerId}{(m.Deaktiviert ? " (deaktiviert)" : "")}", m.Gruppe, !m.Deaktiviert))],
         async () => [.. (await _service.WaehlbareBenutzerAbrufenAsync(turnierId)).Select(b => (b.Id, $"{b.Name} #{b.Id}"))],
-        (benutzerId, gruppe) => new(benutzerId, turnierId, gruppe),
+        (benutzerId, gruppe, bisher) => new(benutzerId, turnierId, gruppe, bisher),
         NimmtAuf: true,
         _benutzer.Aktuell.Darf(Berechtigung.TurnierleitungZuordnen, turnierId)
             ? RollenOption.Alle
@@ -107,7 +107,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     {
         if (_quelle is not { } quelle || !HatAenderungen) return;
         Fehlermeldung = null;
-        await _service.AendernAsync([.. Abweichungen().Select(a => quelle.Aenderung(a.Id, a.Gruppe))]);
+        await _service.AendernAsync([.. Abweichungen().Select(a => quelle.Aenderung(a.Id, a.Gruppe, Gespeichert(a.Id)))]);
         await LadenAsync(quelle);
     }
 
@@ -128,6 +128,8 @@ public partial class ZuordnungslisteViewModel : ObservableObject
             .Select(z => (z.Key, (Benutzergruppe?)z.Value));
         return gesetzte.Concat(_gespeichert.Keys.Where(id => !gezeigte.ContainsKey(id)).Select(id => (id, (Benutzergruppe?)null)));
     }
+
+    private Benutzergruppe? Gespeichert(int id) => _gespeichert.TryGetValue(id, out var gruppe) ? gruppe : null;
 
     private async Task ZeigenAsync(Quelle quelle)
     {
@@ -232,7 +234,7 @@ public partial class ZuordnungslisteViewModel : ObservableObject
     private sealed record Quelle(
         Func<Task<IReadOnlyList<Eintrag>>> Zugeordnete,
         Func<Task<IReadOnlyList<(int Id, string Name)>>> Waehlbare,
-        Func<int, Benutzergruppe?, Zuordnungsaenderung> Aenderung,
+        Func<int, Benutzergruppe?, Benutzergruppe?, Zuordnungsaenderung> Aenderung,
         bool NimmtAuf,
         IReadOnlyList<RollenOption> Rollen);
 }

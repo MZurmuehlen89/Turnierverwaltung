@@ -207,7 +207,7 @@ public class ZugangsAnmeldungTests
         async Task<Benutzer> JetztAsync() => (await _umgebung.Anmeldung().PruefenAsync(id, geraet.Geraet)).Geraet!.Benutzer;
 
         (await JetztAsync()).Turniere.Should().Be(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierleitung, ZugangsUmgebung.TURNIER).Turniere);
-        await _umgebung.Zuordnung().EntfernenAsync(id, ZugangsUmgebung.TURNIER);
+        await _umgebung.Zuordnung().EntfernenAsync(id, ZugangsUmgebung.TURNIER, Benutzergruppe.Turnierleitung);
         (await JetztAsync()).Turniere.Should().Be(Turnierzugang.Keiner);
     }
 

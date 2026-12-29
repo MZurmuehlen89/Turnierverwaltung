@@ -131,7 +131,7 @@ public class BenutzerkontoServiceTests
         await FluentActions.Awaiting(() => _umgebung.Verwaltung().LoeschenAsync(zugeordnet)).Should()
             .ThrowAsync<InvalidOperationException>().WithMessage("*noch einem Turnier zugeordnet*");
 
-        await _umgebung.Zuordnung().EntfernenAsync(zugeordnet, ZugangsUmgebung.TURNIER);
+        await _umgebung.Zuordnung().EntfernenAsync(zugeordnet, ZugangsUmgebung.TURNIER, Benutzergruppe.Zuschauer);
         await _umgebung.Verwaltung().LoeschenAsync(zugeordnet);
 
         (await _umgebung.Verwaltung().AlleAbrufenAsync()).Should().BeEmpty();

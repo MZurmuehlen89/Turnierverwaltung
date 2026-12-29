@@ -193,7 +193,7 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
         {
             var zuordnung = sitzung.ServiceProvider.GetRequiredService<TurnierzuordnungService>();
             await zuordnung.ZuordnenAsync([KONTO], [EIGENES], Benutzergruppe.Turnierhelfer, Ct);
-            await zuordnung.EntfernenAsync(KONTO, EIGENES, Ct);
+            await zuordnung.EntfernenAsync(KONTO, EIGENES, Benutzergruppe.Turnierhelfer, Ct);
         }
 
         await using var administrator = _umgebung.SitzungOeffnen();
