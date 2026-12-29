@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Fussballturnierverwaltung.WinUi.Views.AnmeldeprotokollPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Issue #846: neueste Einträge zuerst, ältere auf Wunsch. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Row="0" AutomationProperties.AutomationId="Anmeldeprotokoll.Leer" Text="Noch keine Einträge."
+                   FontSize="14" Opacity="0.7" Margin="28,20"
+                   Visibility="{Binding IstLeer, Converter={StaticResource BoolToVisibility}}" />
+
+        <ListView Grid.Row="1" AutomationProperties.AutomationId="Anmeldeprotokoll.Liste"
+                  ItemsSource="{Binding Eintraege}" SelectionMode="None" Padding="16,8">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Padding="0,4">
+                        <TextBlock AutomationProperties.AutomationId="Anmeldeprotokoll.ListeTitel"
+                                   Text="{Binding Titel}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                        <TextBlock AutomationProperties.AutomationId="Anmeldeprotokoll.ListeDetail"
+                                   Text="{Binding Untertitel}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Button Grid.Row="2" AutomationProperties.AutomationId="Anmeldeprotokoll.MehrLaden" Content="Ältere laden"
+                Command="{Binding MehrLadenCommand}" Margin="28,8,28,16"
+                Visibility="{Binding HatMehr, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
+</UserControl>

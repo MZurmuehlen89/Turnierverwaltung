@@ -24,6 +24,7 @@ public class NavigationsMenue : INavigationsMenue
             NavigationsEintrag.Erstellen<ImportExportViewModel>(navigation, "Import / Export", "ImportExport", Berechtigung.TurniereExportieren)),
         Gruppe("Administration",
             NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", Berechtigung.BenutzerVerwalten),
+            NavigationsEintrag.Erstellen<AnmeldeprotokollViewModel>(navigation, "Anmeldeprotokoll", "Anmeldeprotokoll", Berechtigung.ProtokollAnsehen),
             NavigationsEintrag.Erstellen<DatenbankwartungViewModel>(navigation, "Datenbankwartung", "Datenbankwartung", Berechtigung.BenutzerVerwalten),
             NavigationsEintrag.Erstellen<WebZugangViewModel>(navigation, "Web-Zugang", "WebZugang", Berechtigung.BenutzerVerwalten)),
     ];

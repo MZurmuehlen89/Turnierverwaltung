@@ -1,0 +1,24 @@
+@inherits VmKomponente<AnmeldeprotokollViewModel>
+@using MudBlazor
+
+@* Anmeldeprotokoll (#846): neueste zuerst, ältere auf Wunsch. Testkennungen wie die AutomationIds der WinUI. *@
+<section class="karte" aria-label="Anmeldeprotokoll">
+    @if (ViewModel.IstLeer)
+    {
+        <p class="hinweis" data-testid="Anmeldeprotokoll.Leer">Noch keine Einträge.</p>
+    }
+    <ul class="protokoll" data-testid="Anmeldeprotokoll.Liste">
+        @foreach (var eintrag in ViewModel.Eintraege)
+        {
+            <li @key="eintrag.Id">
+                <div data-testid="Anmeldeprotokoll.ListeTitel">@eintrag.Titel</div>
+                <div class="nebentext" data-testid="Anmeldeprotokoll.ListeDetail">@eintrag.Untertitel</div>
+            </li>
+        }
+    </ul>
+    @if (ViewModel.HatMehr)
+    {
+        <MudButton Variant="Variant.Outlined" data-testid="Anmeldeprotokoll.MehrLaden"
+                   OnClick="() => AusfuehrenAsync(ViewModel.MehrLadenCommand)">Ältere laden</MudButton>
+    }
+</section>

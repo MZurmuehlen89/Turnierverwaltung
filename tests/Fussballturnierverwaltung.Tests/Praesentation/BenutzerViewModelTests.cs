@@ -840,7 +840,7 @@ public sealed class BenutzerViewModelTests : IDisposable
         eintraege.Any(e => e.ZielTyp == typeof(BenutzerViewModel)).Should().Be(erwartet);
         // Ohne sichtbaren Eintrag entfällt auch die Überschrift
         menue.NavigationsGruppen.Where(g => g.Titel == "Administration").SelectMany(g => g.Eintraege)
-            .Select(e => e.ZielTyp).Should().Equal(erwartet ? [typeof(BenutzerViewModel)] : []);
+            .Select(e => e.ZielTyp).Should().Equal(erwartet ? [typeof(BenutzerViewModel), typeof(AnmeldeprotokollViewModel)] : []);
         eintraege.Should().Contain(e => e.ZielTyp == typeof(TurnierlisteViewModel));
     }
 

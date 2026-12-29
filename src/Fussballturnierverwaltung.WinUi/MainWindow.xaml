@@ -54,6 +54,9 @@
             <DataTemplate x:Key="BenutzerTemplate" x:DataType="vm:BenutzerViewModel">
                 <views:BenutzerPage />
             </DataTemplate>
+            <DataTemplate x:Key="AnmeldeprotokollTemplate" x:DataType="vm:AnmeldeprotokollViewModel">
+                <views:AnmeldeprotokollPage />
+            </DataTemplate>
             <local:ViewModelTemplateSelector x:Key="ViewLocator"
                                               xmlns:local="using:Fussballturnierverwaltung.WinUi"
                                               PlatzhalterTemplate="{StaticResource PlatzhalterTemplate}"
@@ -67,7 +70,8 @@
                                               ImportExportTemplate="{StaticResource ImportExportTemplate}"
                                               DatenbankwartungTemplate="{StaticResource DatenbankwartungTemplate}"
                                               WebZugangTemplate="{StaticResource WebZugangTemplate}"
-                                              BenutzerTemplate="{StaticResource BenutzerTemplate}" />
+                                              BenutzerTemplate="{StaticResource BenutzerTemplate}"
+                                              AnmeldeprotokollTemplate="{StaticResource AnmeldeprotokollTemplate}" />
         </Grid.Resources>
 
         <Grid.RowDefinitions>

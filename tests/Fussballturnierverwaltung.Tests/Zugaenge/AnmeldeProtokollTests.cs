@@ -91,6 +91,19 @@ public class AnmeldeProtokollTests
     }
 
     [Fact]
+    public async Task SinnloseQrAnfragen_VerdraengenWederPinFehlerNochSperre()
+    {
+        for (int quelle = 0; quelle < Protokollbremse.MAX_GESAMT + 5; quelle++)
+            await _umgebung.Anmeldung().MitSchluesselAsync("unsinn", null, $"quelle-{quelle}", Ct);
+
+        await _umgebung.Anmeldung().MitPinAsync("00000000", null, ADRESSE, Ct);
+        await _umgebung.Protokoll().GesperrtAsync(ADRESSE, Ct);
+
+        (await _umgebung.EintraegeAsync()).Skip(Protokollbremse.MAX_GESAMT).Select(e => (e.Weg, e.Ereignis)).Should()
+            .Equal((AnmeldeWeg.Pin, AnmeldeEreignis.Abgelehnt), (AnmeldeWeg.Pin, AnmeldeEreignis.Gesperrt));
+    }
+
+    [Fact]
     public async Task Sperre_StehtJeZeitraumEinmalImProtokoll()
     {
         var protokoll = _umgebung.Protokoll();

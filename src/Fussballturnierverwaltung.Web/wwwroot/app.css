@@ -1250,3 +1250,15 @@ g:hover > .verlauf-grau { stroke: var(--mud-palette-text-primary); }
     .zuordnung-kopf { display: none; }
 }
 .abschnitt-abgesetzt { margin-top: 16px; }
+
+/* Anmeldeprotokoll (#846) */
+.protokoll {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.protokoll li {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}

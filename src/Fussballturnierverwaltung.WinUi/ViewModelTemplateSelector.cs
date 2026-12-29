@@ -24,6 +24,7 @@ public class ViewModelTemplateSelector : DataTemplateSelector
     public DataTemplate? DatenbankwartungTemplate { get; set; }
     public DataTemplate? WebZugangTemplate { get; set; }
     public DataTemplate? BenutzerTemplate { get; set; }
+    public DataTemplate? AnmeldeprotokollTemplate { get; set; }
 
     protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container)
         => item switch
@@ -39,6 +40,7 @@ public class ViewModelTemplateSelector : DataTemplateSelector
             DatenbankwartungViewModel => DatenbankwartungTemplate,
             WebZugangViewModel => WebZugangTemplate,
             BenutzerViewModel => BenutzerTemplate,
+            AnmeldeprotokollViewModel => AnmeldeprotokollTemplate,
             PlatzhalterViewModel => PlatzhalterTemplate,
             _ => null,
         };

@@ -68,6 +68,7 @@
             {
                 <h2 class="abschnitt abschnitt-abgesetzt">Anmeldung am Gerät</h2>
                 <p class="nebentext">@zeile.Kennung · @zeile.ZustandText</p>
+                <p class="nebentext" data-testid="Benutzer.ZuletztAngemeldet">@zeile.ZuletztAngemeldet</p>
                 @if (ViewModel.Code.IstSichtbar)
                 {
                     <MudButton Variant="Variant.Outlined" data-testid="Benutzer.CodeVerbergen"

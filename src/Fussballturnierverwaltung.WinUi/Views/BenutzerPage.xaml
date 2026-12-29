@@ -102,6 +102,8 @@
                     <StackPanel Spacing="8"
                                 Visibility="{Binding Ausgewaehlt, Converter={StaticResource NullToCollapsed}}">
                         <TextBlock Text="ANMELDUNG AM GERÄT" FontWeight="SemiBold" FontSize="11" Opacity="0.6" />
+                        <TextBlock AutomationProperties.AutomationId="Benutzer.ZuletztAngemeldet"
+                                   Text="{Binding Ausgewaehlt.ZuletztAngemeldet}" FontSize="12" Opacity="0.7" />
 
                         <Button AutomationProperties.AutomationId="Benutzer.CodeZeigen"
                                 Content="QR-Code und PIN zeigen" Command="{Binding CodeZeigenCommand}"

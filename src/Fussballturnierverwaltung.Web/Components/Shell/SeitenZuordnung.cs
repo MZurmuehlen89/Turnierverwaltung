@@ -20,6 +20,7 @@ public static class SeitenZuordnung
         [typeof(EinzelspielSimulationsViewModel)] = typeof(EinzelspielSeite),
         [typeof(ImportExportViewModel)] = typeof(ImportExportSeite),
         [typeof(BenutzerViewModel)] = typeof(BenutzerSeite),
+        [typeof(AnmeldeprotokollViewModel)] = typeof(AnmeldeprotokollSeite),
     };
 
     public static Type? Komponente(Type viewModelTyp) => _seiten.GetValueOrDefault(viewModelTyp);

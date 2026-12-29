@@ -53,7 +53,7 @@ public sealed class ZugangsAnmeldung(
             konto.GeraeteKennung = null;
             return Benutzer.Von(konto);
         }, ct);
-        if (abgemeldet is not null) await protokoll.AbgemeldetAsync(abgemeldet, netzadresse, geraet, ct);
+        if (abgemeldet is not null) await protokoll.AbgemeldetAsync(abgemeldet, new(netzadresse, geraet), ct);
     }
 
     private sealed record Versuch(AnmeldeWeg Weg, string? BisherigesGeraet, string Netzadresse);
@@ -89,9 +89,9 @@ public sealed class ZugangsAnmeldung(
     private Task ProtokollierenAsync(
         AnmeldeErgebnis ergebnis, Benutzerkonto? konto, bool neuesGeraet, Versuch versuch, CancellationToken ct)
         => ergebnis.Geraet is { } geraet
-            ? protokoll.AngemeldetAsync(versuch.Weg, geraet.Benutzer, versuch.Netzadresse, geraet.Geraet, neuesGeraet, ct)
-            : protokoll.AbgelehntAsync(versuch.Weg, konto, Grund(ergebnis.Fehler!.Value), versuch.Netzadresse,
-                versuch.BisherigesGeraet, ct);
+            ? protokoll.AngemeldetAsync(versuch.Weg, geraet.Benutzer, new(versuch.Netzadresse, geraet.Geraet), neuesGeraet, ct)
+            : protokoll.AbgelehntAsync(versuch.Weg, konto, Grund(ergebnis.Fehler!.Value),
+                new(versuch.Netzadresse, versuch.BisherigesGeraet), ct);
 
     private static string Grund(ZugangsFehler fehler) => fehler switch
     {

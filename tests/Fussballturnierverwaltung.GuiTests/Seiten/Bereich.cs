@@ -14,12 +14,13 @@ public sealed record Bereich(string Ziel, string Titel)
     public static readonly Bereich ImportExport = new("ImportExport", "Import / Export");
     public static readonly Bereich Datenbankwartung = new("Datenbankwartung", "Datenbankwartung");
     public static readonly Bereich Benutzer = new("Benutzer", "Benutzer");
+    public static readonly Bereich Anmeldeprotokoll = new("Anmeldeprotokoll", "Anmeldeprotokoll");
     public static readonly Bereich WebZugang = new("WebZugang", "Web-Zugang");
 
     public static IReadOnlyList<Bereich> Alle { get; } =
     [
         Mannschaften, LaenderUndVerbaende, Regelwerke, Ranglisten, Turniere, Turnierdurchfuehrung,
-        Benutzer, EinzelspielSimulation, ImportExport, Datenbankwartung, WebZugang,
+        Benutzer, Anmeldeprotokoll, EinzelspielSimulation, ImportExport, Datenbankwartung, WebZugang,
     ];
 
     public string AutomationId => $"Navigation.{Ziel}";

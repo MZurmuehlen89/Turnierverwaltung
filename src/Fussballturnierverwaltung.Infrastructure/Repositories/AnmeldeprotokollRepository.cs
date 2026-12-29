@@ -8,9 +8,6 @@ namespace Fussballturnierverwaltung.Infrastructure.Repositories;
 public class AnmeldeprotokollRepository(TurnierverwaltungDbContext context)
     : GenericRepository<Anmeldeeintrag>(context), IAnmeldeprotokollRepository
 {
-    public Task HinzufuegenAsync(Anmeldeeintrag eintrag, CancellationToken ct = default)
-        => SpeichernOderVerwerfenAsync(() => Context.Anmeldeprotokoll.Add(eintrag), ct);
-
     public async Task<IReadOnlyList<Anmeldeeintrag>> NeuesteAsync(int? vorId, int anzahl, CancellationToken ct = default)
         => await Context.Anmeldeprotokoll.AsNoTracking()
             .Where(e => vorId == null || e.Id < vorId)

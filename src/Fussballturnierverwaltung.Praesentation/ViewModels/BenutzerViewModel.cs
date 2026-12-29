@@ -190,6 +190,8 @@ public partial class BenutzerViewModel
         IstAppAdministrator = konto.IstAppAdministrator,
         IstZugeordnet = konto.IstZugeordnet,
         Zustand = konto.Zustand,
+        ZuletztAngemeldet = "Zuletzt angemeldet: "
+            + (konto.LetzteAnmeldung is { } zuletzt ? $"{Formular.Ortszeit(zuletzt):dd.MM.yyyy HH:mm}" : "noch nie"),
     };
 
     partial void OnAusgewaehltChanged(BenutzerZeile? value)

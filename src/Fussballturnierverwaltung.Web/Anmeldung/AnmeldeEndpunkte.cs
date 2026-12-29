@@ -90,14 +90,14 @@ public static class AnmeldeEndpunkte
         if (!link.Einloesen(code ?? ""))
         {
             await ProtokollierenAsync(dienste, protokoll => protokoll.AbgelehntAsync(AnmeldeWeg.AdministratorLink, null,
-                "Link ungültig oder schon benutzt", Netzadresse(http), null, http.RequestAborted));
+                "Link ungültig oder schon benutzt", new(Netzadresse(http)), http.RequestAborted));
             return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.LINK));
         }
         await GeraetFreigebenAsync(http, dienste);
         // Ohne IsPersistent: endet mit dem Browser, spätestens mit dem Server
         await http.SignInAsync(pruefung.Administrator().AlsPrincipal());
         await ProtokollierenAsync(dienste, protokoll => protokoll.AngemeldetAsync(AnmeldeWeg.AdministratorLink,
-            Benutzer.Administrator, Netzadresse(http), null, false, http.RequestAborted));
+            Benutzer.Administrator, new(Netzadresse(http)), false, http.RequestAborted));
         return TypedResults.LocalRedirect("/");
     }
 
@@ -132,7 +132,7 @@ public static class AnmeldeEndpunkte
         {
             pruefung.AdministratorAbmelden();
             await ProtokollierenAsync(dienste, protokoll =>
-                protokoll.AbgemeldetAsync(Benutzer.Administrator, Netzadresse(http), null, CancellationToken.None));
+                protokoll.AbgemeldetAsync(Benutzer.Administrator, new(Netzadresse(http)), CancellationToken.None));
         }
         await http.SignOutAsync();
         return TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(AnmeldeHinweis.ABGEMELDET));

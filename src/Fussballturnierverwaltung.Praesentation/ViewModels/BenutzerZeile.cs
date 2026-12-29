@@ -18,6 +18,9 @@ public sealed class BenutzerZeile : BasisEntitaet
 
     public required BenutzerZustand Zustand { get; init; }
 
+    /// <summary>„Zuletzt angemeldet: …“ in Ortszeit (#846).</summary>
+    public required string ZuletztAngemeldet { get; init; }
+
     public required bool IstAppAdministrator { get; init; }
 
     /// <summary>Gehört zu mindestens einem Turnier. Die Seite zieht das nach, sobald sich die Liste im Formular ändert.</summary>

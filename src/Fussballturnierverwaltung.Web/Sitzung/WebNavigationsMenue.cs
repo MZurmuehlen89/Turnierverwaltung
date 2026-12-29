@@ -42,6 +42,7 @@ public sealed class WebNavigationsMenue : INavigationsMenue
             Eintraege =
             [
                 NavigationsEintrag.Erstellen<BenutzerViewModel>(navigation, "Benutzer", "Benutzer", Berechtigung.BenutzerVerwalten),
+                NavigationsEintrag.Erstellen<AnmeldeprotokollViewModel>(navigation, "Anmeldeprotokoll", "Anmeldeprotokoll", Berechtigung.ProtokollAnsehen),
             ],
         },
     ];

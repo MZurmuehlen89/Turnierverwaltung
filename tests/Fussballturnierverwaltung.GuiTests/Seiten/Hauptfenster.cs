@@ -134,6 +134,13 @@ public sealed class Hauptfenster(Window fenster)
         return fenster;
     }
 
+    /// <summary>Öffnet die Seite und liefert die Titel der Einträge, neueste zuerst.</summary>
+    public IReadOnlyList<string> AnmeldeprotokollTitel()
+    {
+        Oeffnen(Bereich.Anmeldeprotokoll);
+        return [.. fenster.FindAllById("Anmeldeprotokoll.ListeTitel").Select(e => e.NameOrEmpty())];
+    }
+
     public EinzelspielSeite EinzelspielSimulationOeffnen()
     {
         Oeffnen(Bereich.EinzelspielSimulation);
