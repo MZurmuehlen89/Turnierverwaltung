@@ -27,10 +27,14 @@ internal sealed class FirewallAttrappe : IFirewall
 
     public int Gelesen { get; private set; }
 
-    public Task<bool> LaesstDurchAsync(int port)
+    /// <summary>Bis dieser Task fertig ist, „liest“ die Firewall noch.</summary>
+    public Task Antwort { get; set; } = Task.CompletedTask;
+
+    public async Task<bool> LaesstDurchAsync(int port)
     {
         Gelesen++;
-        return Task.FromResult(Offen);
+        await Antwort;
+        return Offen;
     }
 
     public Task<bool> FreigebenAsync(int port)

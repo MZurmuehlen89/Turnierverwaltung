@@ -25,7 +25,8 @@ public sealed class Zertifikatablage(EinstellungenService einstellungen, string 
             using var geladen = X509CertificateLoader.LoadCertificateFromFile(zertifikat);
             return geladen.NotAfter;
         }
-        catch (CryptographicException)
+        // Auch gerade gesperrt, etwa mitten in einer Erneuerung
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
         {
             return null;
         }

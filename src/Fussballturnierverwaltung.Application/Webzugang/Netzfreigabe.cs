@@ -23,6 +23,7 @@ public sealed class Netzfreigabe : IDisposable
     private ITimer? _wache;
     private DateTimeOffset? _unklarSeit;
     private Netzverbindung? _freigegeben;
+    private object? _einschalten; // das laufende Einschalten; Ausschalten nimmt es zurück
 
     public Netzfreigabe(WebZugang zugang, INetzwerk netzwerk, Freigabevoraussetzungen voraussetzungen,
         TimeProvider zeit, Freigabesperre sperre)
@@ -36,6 +37,9 @@ public sealed class Netzfreigabe : IDisposable
 
     public bool IstGesperrt => _sperre.Aktiv;
     public bool IstFreigegeben => _freigegeben is not null;
+
+    /// <summary>Die Stellung des Schalters: freigegeben oder gerade dabei.</summary>
+    public bool IstEingeschaltet => IstFreigegeben || _einschalten is not null;
     public Zertifikatsstand Zertifikat => _voraussetzungen.Zertifikat;
     public Netzverbindung? Verbindung { get; private set; }
 
@@ -66,18 +70,31 @@ public sealed class Netzfreigabe : IDisposable
         Melden();
     }
 
-    /// <summary>Gibt frei, wenn der Web-Zugang läuft und nichts fehlt.</summary>
+    /// <summary>Gibt frei, wenn der Web-Zugang läuft und nichts fehlt. Wer während der Prüfung ausschaltet, bekommt keine
+    /// Freigabe.</summary>
     public async Task EinschaltenAsync()
     {
-        if (IstGesperrt || IstFreigegeben || !_zugang.IstEingeschaltet) return;
-        await PruefenAsync();
-        if (Hindernisse.Count > 0 || Verbindung is not { } verbindung) return;
-        Meldung = null;
-        await StartenAsync(verbindung);
+        if (IstGesperrt || IstEingeschaltet || !_zugang.IstEingeschaltet) return;
+        var wunsch = _einschalten = new object();
+        try
+        {
+            Melden();
+            await PruefenAsync();
+            if (_einschalten != wunsch || !_zugang.IstEingeschaltet) return;
+            if (Hindernisse.Count > 0 || Verbindung is not { } verbindung) return;
+            Meldung = null;
+            await StartenAsync(verbindung);
+        }
+        finally
+        {
+            if (_einschalten == wunsch) _einschalten = null;
+            Melden();
+        }
     }
 
     public Task AusschaltenAsync()
     {
+        _einschalten = null;
         Meldung = null;
         return BeendenAsync();
     }

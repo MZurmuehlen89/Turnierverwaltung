@@ -49,7 +49,7 @@
         }
 
         if (!await Uebertragung.AusfuehrenAsync(() => UebertragenAsync(datei)))
-            _meldung = "Es läuft schon eine Übertragung. Bitte warte, bis sie fertig ist.";
+            _meldung = DateiUebertragung.LAEUFT_SCHON;
     }
 
     private async Task UebertragenAsync(IBrowserFile datei)

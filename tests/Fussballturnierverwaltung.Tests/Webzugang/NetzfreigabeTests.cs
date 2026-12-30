@@ -146,6 +146,28 @@ public sealed class NetzfreigabeTests : IDisposable
         Server.Starts.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AusschaltenWaehrendDerPruefung_GibtNichtFrei(bool ueberDenWebZugang)
+    {
+        await Zugang.EinschaltenAsync();
+        var antwort = new TaskCompletionSource();
+        _firewall.Antwort = antwort.Task;
+        var einschalten = _freigabe.EinschaltenAsync();
+        _freigabe.IstEingeschaltet.Should().BeTrue("der Schalter bleibt auf Ein");
+
+        if (ueberDenWebZugang) await Zugang.AusschaltenAsync();
+        else await _freigabe.AusschaltenAsync();
+        antwort.SetResult();
+        await einschalten;
+
+        _freigabe.IstEingeschaltet.Should().BeFalse();
+        Server.Netz.Should().BeNull();
+        await Zugang.EinschaltenAsync();
+        Server.Netz.Should().BeNull();
+    }
+
     [Fact]
     public async Task Ausschalten_LaesstDenWebZugangFuerDiesenPcLaufen()
     {

@@ -15,7 +15,7 @@ public sealed partial class WebZugangPage : UserControl
     public WebZugangPage()
     {
         InitializeComponent();
-        _wache.Tick += (_, _) => Pruefen();
+        _wache.Tick += Pruefen;
         Loaded += Geladen;
         Unloaded += Entladen;
     }
@@ -35,10 +35,10 @@ public sealed partial class WebZugangPage : UserControl
 
     private void FensterAktiviert(object sender, WindowActivatedEventArgs args)
     {
-        if (args.WindowActivationState != WindowActivationState.Deactivated) Pruefen();
+        if (args.WindowActivationState != WindowActivationState.Deactivated) Pruefen(sender, args);
     }
 
-    private async void Pruefen()
+    private async void Pruefen(object? sender, object e)
     {
         if ((DataContext as WebZugangViewModel)?.Netzwerk is { } netzwerk) await netzwerk.PruefenAsync();
     }

@@ -26,6 +26,17 @@ public sealed partial class WebZugriffTests
     }
 
     [Fact]
+    public void Freigabe_NichtNebenEingetragenenKestrelEndpunkten()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["Kestrel:Endpoints:Web:Url"] = "http://localhost:5080";
+        foreach (var (name, wert) in new Netzzugang(NETZNAME, Netzadresse, 0, "ordner").Umgebung())
+            builder.Configuration[name.Replace("__", ":")] = wert;
+
+        Netzbetrieb.Einrichten(builder, _zeit).Should().Contain("Kestrel:Endpoints");
+    }
+
+    [Fact]
     public async Task Freigabe_LauschtLokalUndMitHttpsAnGenauEinerAdresse()
     {
         await using var server = await FreigabeStartenAsync();

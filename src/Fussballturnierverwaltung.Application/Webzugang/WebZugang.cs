@@ -79,7 +79,11 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
     {
         Netz = netz;
         await AnhaltenAsync();
-        if (!IstEingeschaltet) return null;
+        if (!IstEingeschaltet)
+        {
+            Netz = null; // Inzwischen ausgeschaltet: Beim nächsten Einschalten läuft er nur für diesen PC
+            return null;
+        }
         await StartenAsync();
         if (netz is null || Fehlermeldung is not { } ursache) return null;
         IstEingeschaltet = true;

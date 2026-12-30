@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Einstellungen;
 using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Infrastructure.Webzugang;
 
@@ -88,6 +89,21 @@ public sealed class NetzzugangTests : IDisposable
         TestZertifikat.Schreiben(_ordner, NAME);
         File.WriteAllText(Path.Combine(_ordner, NAME + ".crt"), "kein Zertifikat");
 
+        Meldung(DateTimeOffset.UtcNow).Should().Contain("nicht lesen");
+    }
+
+    [Fact]
+    public void Zertifikat_GeradeGesperrt()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Nur Windows sperrt geöffnete Dateien.");
+        TestZertifikat.Schreiben(_ordner, NAME);
+        using var sperre = new FileStream(Path.Combine(_ordner, NAME + ".crt"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var einstellungen = new EinstellungenService(Path.Combine(_ordner, "einstellungen.json"));
+        var alle = einstellungen.Laden();
+        alle.NetzName = NAME;
+        einstellungen.Speichern(alle);
+
+        new Zertifikatablage(einstellungen, _ordner).Lesen().GueltigBis.Should().BeNull();
         Meldung(DateTimeOffset.UtcNow).Should().Contain("nicht lesen");
     }
 

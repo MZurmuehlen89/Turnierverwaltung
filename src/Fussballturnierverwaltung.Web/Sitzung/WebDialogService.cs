@@ -85,11 +85,16 @@ public sealed class WebDialogService(
     public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
         => Task.FromResult<DateiZiel?>(new DateiZiel(vorschlagsname, inhalt => HerunterladenAsync(vorschlagsname, inhalt)));
 
-    private Task HerunterladenAsync(string name, Stream inhalt) => uebertragung.AusfuehrenAsync(async () =>
+    private async Task HerunterladenAsync(string name, Stream inhalt)
     {
-        using var referenz = new DotNetStreamReference(inhalt, leaveOpen: true);
-        await js.InvokeVoidAsync("turnierverwaltung.dateiHerunterladen", name, referenz);
-    });
+        var heruntergeladen = await uebertragung.AusfuehrenAsync(async () =>
+        {
+            using var referenz = new DotNetStreamReference(inhalt, leaveOpen: true);
+            await js.InvokeVoidAsync("turnierverwaltung.dateiHerunterladen", name, referenz);
+        });
+        // Nicht stumm: Sonst gälte der Export als gelungen
+        if (!heruntergeladen) throw new IOException(DateiUebertragung.LAEUFT_SCHON);
+    }
 
     public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)
     {

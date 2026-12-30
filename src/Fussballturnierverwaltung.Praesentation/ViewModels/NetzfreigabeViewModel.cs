@@ -17,6 +17,7 @@ public sealed class NetzfreigabeViewModel : ViewModelBase, IDisposable
     private bool _geprueft;
     private Uri? _qrAdresse;
     private byte[]? _qrPng;
+    private object? _angezeigt;
 
     public NetzfreigabeViewModel(Netzfreigabe freigabe, WebZugang zugang)
     {
@@ -34,18 +35,18 @@ public sealed class NetzfreigabeViewModel : ViewModelBase, IDisposable
 
     public bool Freigegeben
     {
-        get => _freigabe.IstFreigegeben;
+        get => _freigabe.IstEingeschaltet;
         set
         {
             // Der Schalter meldet auch die Stellung zurück, die er gerade erst bekommen hat
-            if (value != _freigabe.IstFreigegeben)
+            if (value != _freigabe.IstEingeschaltet)
                 _ = value ? _freigabe.EinschaltenAsync() : _freigabe.AusschaltenAsync();
         }
     }
 
     public bool Bedienbar => Freigegeben || (ZeigtStand && Hindernisse.Count == 0);
 
-    public bool HatHindernisse => ZeigtStand && !Freigegeben && Hindernisse.Count > 0;
+    public bool HatHindernisse => ZeigtStand && !_freigabe.IstFreigegeben && Hindernisse.Count > 0;
     public bool NameFehlt => Fehlt(Hindernis.NameUndZertifikatFehlen);
     public bool ZertifikatAbgelaufen => Fehlt(Hindernis.ZertifikatAbgelaufen);
     public bool KeinNetz => Fehlt(Hindernis.KeinNetz);
@@ -82,7 +83,7 @@ public sealed class NetzfreigabeViewModel : ViewModelBase, IDisposable
     {
         await _freigabe.PruefenAsync();
         _geprueft = true;
-        OnPropertyChanged(string.Empty);
+        MeldenWennGeaendert();
     }
 
     public void Dispose() => _freigabe.Geaendert -= AllesMelden;
@@ -94,13 +95,20 @@ public sealed class NetzfreigabeViewModel : ViewModelBase, IDisposable
 
     private bool Fehlt(Hindernis hindernis) => HatHindernisse && Hindernisse.Contains(hindernis);
 
-    private void AllesMelden(object? sender, EventArgs e)
+    private void AllesMelden(object? sender, EventArgs e) => MeldenWennGeaendert();
+
+    // Die Prüfungen laufen alle paar Sekunden: Jede Meldung baute den QR-Code neu, er flackerte
+    private void MeldenWennGeaendert()
     {
         QrErneuern();
+        var anzeige = (Freigegeben, Bedienbar, HatHindernisse, string.Join(' ', Hindernisse), ZertifikatText,
+            NetzartText, Netz, Meldung, Adresse);
+        if (anzeige.Equals(_angezeigt)) return;
+        _angezeigt = anzeige;
         OnPropertyChanged(string.Empty);
     }
 
-    // Nur bei neuer Adresse: Sonst flackerte das Bild bei jeder Prüfung
+    // Nur bei neuer Adresse ein neues Bild
     private void QrErneuern()
     {
         if (_freigabe.Adresse == _qrAdresse) return;

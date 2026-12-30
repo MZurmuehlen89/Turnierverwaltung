@@ -43,7 +43,7 @@ public sealed record Serverzertifikat(X509Certificate2 Zertifikat, X509Certifica
             // Windows braucht den Schlüssel im eigenen Speicher, einer nur aus der PEM-Datei reicht für TLS nicht
             return new Serverzertifikat(X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx), null), kette);
         }
-        catch (CryptographicException)
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
         {
             throw new WebServerException($"Das Zertifikat für {netz.Name} lässt sich nicht lesen.");
         }

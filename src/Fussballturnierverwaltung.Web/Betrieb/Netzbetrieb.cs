@@ -18,6 +18,9 @@ public static class Netzbetrieb
         if (Netzzugang.Lesen(schluessel => builder.Configuration[schluessel]) is not { } netz)
             return "Die Freigabe im Netz ist unvollständig eingetragen: Sie braucht einen Rechnernamen, genau eine "
                 + "IPv4-Adresse, einen Port und den Ordner mit dem Zertifikat.";
+        // Sie verdrängten die Adresse der Freigabe, der Server lauschte dann unbemerkt nicht im Netz
+        if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
+            return "Mit der Freigabe im Netz dürfen keine „Kestrel:Endpoints“ eingetragen sein.";
         try
         {
             MitHttps(builder, netz, Serverzertifikat.Laden(netz, zeit.GetUtcNow()));

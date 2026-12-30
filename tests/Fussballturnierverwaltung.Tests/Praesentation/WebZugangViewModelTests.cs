@@ -234,6 +234,21 @@ public sealed class WebZugangViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task PruefungOhneAenderung_MeldetNichts()
+    {
+        var seite = Seite();
+        seite.Eingeschaltet = true;
+        await seite.AktivierenAsync();
+        seite.Netzwerk.Freigegeben = true;
+        var gemeldet = 0;
+        seite.Netzwerk.PropertyChanged += (_, _) => gemeldet++;
+
+        await seite.Netzwerk.PruefenAsync();
+
+        gemeldet.Should().Be(0, "sonst flackert der QR-Code alle paar Sekunden");
+    }
+
+    [Fact]
     public void Verworfen_MeldetNichtMehr()
     {
         var seite = Seite();

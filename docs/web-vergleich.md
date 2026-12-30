@@ -63,4 +63,4 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 |---|---|
 | Datenbankwartung (Prüfen, Migrationen, Sicherung, Wiederherstellung) | #610 E1: gehört nicht in den Browser |
 | Startfenster mit Verbindungsformular, Auswahl und Einrichtung des eigenen Datenbankservers (#52) | #795: der Web-Server liest die Verbindung aus der Konfiguration |
-| Seite „Web-Zugang“ und Rückfrage beim Beenden (#52) | die App startet den Web-Server und beendet ihn mit sich; im Browser gibt es nichts zu schalten |
+| Seite „Web-Zugang“ und Rückfrage beim Beenden (#52), samt Freigabe im Netz (#843) | die App startet den Web-Server und beendet ihn mit sich; im Browser gibt es nichts zu schalten. Die QR-Codes im Web nennen mit Freigabe den Netznamen |

@@ -246,6 +246,23 @@ public class WebDialogServiceTests
             .Which.Arguments[0].Should().Be("Spielplan_Über_2026.csv");
     }
 
+    [Fact]
+    public async Task DateiSpeichernUnter_WaehrendEinerUebertragung_ScheitertMitMeldung()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var dienst = kontext.Services.GetRequiredService<WebDialogService>();
+        var ziel = await dienst.DateiSpeichernUnterAsync("Spielplan.csv", "csv", "CSV-Datei");
+        var laufend = new TaskCompletionSource();
+        var erste = kontext.Services.GetRequiredService<DateiUebertragung>().AusfuehrenAsync(() => laufend.Task);
+
+        await ziel!.Invoking(z => z.SchreibenAsync(new MemoryStream([1])))
+            .Should().ThrowAsync<IOException>().WithMessage(DateiUebertragung.LAEUFT_SCHON);
+
+        kontext.JSInterop.Invocations["turnierverwaltung.dateiHerunterladen"].Should().BeEmpty();
+        laufend.SetResult();
+        await erste;
+    }
+
     private static async Task<Task<DateiQuelle?>> CsvWahlOeffnen(BunitContext kontext, IRenderedComponent<MudDialogProvider> anbieter)
     {
         var dienst = kontext.Services.GetRequiredService<WebDialogService>();

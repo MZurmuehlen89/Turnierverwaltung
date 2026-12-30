@@ -5,6 +5,8 @@ namespace Fussballturnierverwaltung.Web.Sitzung;
 /// Sitzung, die nur einen Thread zugleich kennt.</summary>
 public sealed class DateiUebertragung
 {
+    public const string LAEUFT_SCHON = "Es läuft schon eine Übertragung. Bitte warte, bis sie fertig ist.";
+
     private bool _laeuft;
 
     /// <returns>false, solange schon eine läuft: Dann findet die weitere nicht statt.</returns>
