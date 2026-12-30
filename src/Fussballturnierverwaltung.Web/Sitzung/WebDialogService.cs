@@ -14,7 +14,8 @@ namespace Fussballturnierverwaltung.Web.Sitzung;
 /// <para>Endet die Sitzung mit offenem Dialog (<see cref="SitzungsAblauf.Beendet"/>), gilt er als abgebrochen: Er
 /// verschwindet mit dem Browser-Tab, sein Ergebnis käme nie, und der wartende Befehl bliebe für immer offen.</para>
 /// <para>Bewusst nicht <c>IDisposable</c>, siehe <see cref="SitzungsDienste"/>.</para></summary>
-public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblauf sitzung, IJSRuntime js) : IDialogService
+public sealed class WebDialogService(
+    IMudDialogService mudDialoge, SitzungsAblauf sitzung, IJSRuntime js, DateiUebertragung uebertragung) : IDialogService
 {
     public async Task<UngespeichertAntwort> UngespeicherteAenderungenAbfragenAsync(string? bereich = null) =>
         await FragenAsync("Ungespeicherte Änderungen", IDialogService.UngespeichertText(bereich),
@@ -84,11 +85,11 @@ public sealed class WebDialogService(IMudDialogService mudDialoge, SitzungsAblau
     public Task<DateiZiel?> DateiSpeichernUnterAsync(string vorschlagsname, string erweiterungOhnePunkt, string dateiTypAnzeige)
         => Task.FromResult<DateiZiel?>(new DateiZiel(vorschlagsname, inhalt => HerunterladenAsync(vorschlagsname, inhalt)));
 
-    private async Task HerunterladenAsync(string name, Stream inhalt)
+    private Task HerunterladenAsync(string name, Stream inhalt) => uebertragung.AusfuehrenAsync(async () =>
     {
         using var referenz = new DotNetStreamReference(inhalt, leaveOpen: true);
         await js.InvokeVoidAsync("turnierverwaltung.dateiHerunterladen", name, referenz);
-    }
+    });
 
     public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)
     {

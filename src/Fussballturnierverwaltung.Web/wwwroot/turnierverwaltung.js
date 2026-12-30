@@ -12,6 +12,9 @@
     const diagramme = new Map();
 
     window.turnierverwaltung = {
+        // Das Formular steht in App.razor; submit() lädt die ganze Seite neu, an Blazor vorbei
+        abmelden: (formularId) => document.getElementById(formularId).submit(),
+
         // Ein Jahr gültig, nur für diese Anwendung (Theme je Browser, K9)
         cookieSetzen: (name, wert) => {
             document.cookie = `${name}=${encodeURIComponent(wert)}; path=/; max-age=31536000; samesite=lax`;

@@ -33,7 +33,8 @@ public sealed class Befehlsausfuehrung(ILogger logger)
         catch (Exception fehler)
         {
             logger.LogError(fehler, "Befehl fehlgeschlagen: {Bedienung}", bedienung);
-            MeldungSetzen(new Fehlermeldung($"„{bedienung}“ ist fehlgeschlagen: {fehler.Message}",
+            // Ohne Ausnahmetext (#843 K10): Er nennt Technisches, und am anderen Ende kann ein fremdes Handy sein
+            MeldungSetzen(new Fehlermeldung($"„{bedienung}“ ist fehlgeschlagen. Einzelheiten stehen im Log.",
                 wiederholbar ? () => AusfuehrenAsync(befehl, bedienung, wiederholbar) : null));
         }
     }

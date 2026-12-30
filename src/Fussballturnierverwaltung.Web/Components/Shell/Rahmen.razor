@@ -4,7 +4,6 @@
 @using MudBlazor
 @inject SitzungsAblauf Sitzung
 @inject SitzungsBenutzer Benutzer
-@inject NavigationManager Navigation
 @inject Fussballturnierverwaltung.Praesentation.Dialoge.IDialogService Dialoge
 @inject IJSRuntime Js
 @inject ILogger<Rahmen> Logger
@@ -89,8 +88,10 @@
                             <p class="hinweis">Diese Seite gibt es im Browser noch nicht.</p>
                         }
                     </ChildContent>
-                    <ErrorContent Context="fehler">
-                        <Fehleranzeige Text="@($"Die Seite konnte nicht angezeigt werden: {fehler.Message}")" Wiederholen="() => _grenze?.Recover()" />
+                    <ErrorContent>
+                        @* Ohne Ausnahmetext (#843 K10); die ErrorBoundary schreibt ihn selbst ins Log *@
+                        <Fehleranzeige Text="Die Seite konnte nicht angezeigt werden. Einzelheiten stehen im Log."
+                                       Wiederholen="() => _grenze?.Recover()" />
                     </ErrorContent>
                 </ErrorBoundary>
                 </div>
@@ -130,7 +131,7 @@
         if (!Benutzer.Aktuell.IstAdministrator && !await Dialoge.BestaetigenAsync("Abmelden?",
                 "Zum Anmelden brauchst du danach wieder den QR-Code oder die PIN.", "Abmelden"))
             return;
-        Navigation.NavigateTo(AnmeldeEndpunkte.ABMELDEN, forceLoad: true);
+        await Js.InvokeVoidAsync("turnierverwaltung.abmelden", AnmeldeEndpunkte.ABMELDE_FORMULAR);
     }
 
     /// <summary>Neuladen und Schließen des Tabs fragen nach, genau solange die Seite ungespeicherte Änderungen oder

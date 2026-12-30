@@ -1,4 +1,5 @@
 @using Fussballturnierverwaltung.Domain.Enums
+@using Fussballturnierverwaltung.Web.Anmeldung
 @using Fussballturnierverwaltung.Web.Components.Shell
 @using Fussballturnierverwaltung.Web.Sitzung
 <!DOCTYPE html>
@@ -17,6 +18,10 @@
 
 <body>
     <Routes @rendermode="_ohnePrerendering" Theme="_theme" />
+    @* Abmelden nur als POST aus der eigenen Seite (#843 K4); der Token entsteht mit der Seite *@
+    <form id="@AnmeldeEndpunkte.ABMELDE_FORMULAR" method="post" action="@AnmeldeEndpunkte.ABMELDEN" hidden>
+        <AntiforgeryToken />
+    </form>
     <Verbindungsanzeige />
     <div id="blazor-error-ui" role="alert" data-nosnippet>
         Ein unerwarteter Fehler ist aufgetreten. <a href="" class="reload">Neu laden</a>

@@ -138,7 +138,9 @@ public sealed class HelferTests(WebServer server, ChromiumBrowser browser) : IAs
         await Expect(seite.GetByTestId("Anmeldung.Rueckfrage")).ToBeVisibleAsync();
         // Während die Rückfrage offen steht, endet die Anmeldung in einem zweiten Tab: Der Wechsel muss trotzdem gehen
         var zweiterTab = await _helfer.Kontext.NewPageAsync();
-        await zweiterTab.GotoAsync("/abmelden");
+        await zweiterTab.GotoAsync("/");
+        await zweiterTab.GetByTestId("Hauptfenster.Abmelden").ClickAsync();
+        await zweiterTab.GetByTestId("Dialog.Primaer").ClickAsync();
         await Expect(zweiterTab.GetByTestId("Anmeldung.Hinweis")).ToBeVisibleAsync();
         await seite.GetByRole(AriaRole.Button, new() { Name = "Neu anmelden" }).ClickAsync();
         // Gelingt nur, wenn der Einmal-Link durch das Ablehnen nicht verbraucht war

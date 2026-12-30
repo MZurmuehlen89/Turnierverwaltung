@@ -6,7 +6,9 @@ namespace Fussballturnierverwaltung.Application.Zugaenge;
 public sealed class Fehlversuchssperre(TimeProvider zeit)
 {
     public const int MAX_JE_QUELLE = 5;
-    public const int MAX_GESAMT = 50;
+    /// <summary>Weit über <see cref="MAX_JE_QUELLE"/>, damit einzelne Geräte die PIN nicht für alle sperren (#843
+    /// K5); bei 8 Stellen bleibt das Raten auch so aussichtslos.</summary>
+    public const int MAX_GESAMT = 200;
     public static readonly TimeSpan ZEITRAUM = TimeSpan.FromMinutes(5);
 
     private readonly List<Versuch> _versuche = [];

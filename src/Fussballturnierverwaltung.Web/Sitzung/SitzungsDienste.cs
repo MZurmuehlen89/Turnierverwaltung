@@ -28,6 +28,8 @@ public static class SitzungsDienste
     public static IServiceCollection AddSitzungsdienste(this IServiceCollection services)
     {
         services.AddScoped<SitzungsKontext>();
+        // Nur von Bauteilen verwendet, die im Circuit-Scope liegen
+        services.AddScoped<DateiUebertragung>();
         services.AddScoped<SitzungsScopeFabrik>();
         services.AddScoped<SitzungsAblauf>();
         services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<SitzungsAblauf>());
@@ -38,7 +40,7 @@ public static class SitzungsDienste
         Sitzungsdienst<INavigationService>(services, sp => new SitzungsNavigation(sp.GetRequiredService<NavigationService>()));
 
         Sitzungsdienst(services, sp => new WebDialogService(sp.GetRequiredService<MudBlazor.IDialogService>(), sp.GetRequiredService<SitzungsAblauf>(),
-            sp.GetRequiredService<IJSRuntime>()));
+            sp.GetRequiredService<IJSRuntime>(), sp.GetRequiredService<DateiUebertragung>()));
         Sitzungsdienst<IDialogService>(services, sp => sp.GetRequiredService<WebDialogService>());
         Sitzungsdienst(services, _ => new SitzungsBenutzer());
         Sitzungsdienst<IAktuellerBenutzer>(services, sp => sp.GetRequiredService<SitzungsBenutzer>());

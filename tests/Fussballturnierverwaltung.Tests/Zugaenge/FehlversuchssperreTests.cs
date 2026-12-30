@@ -37,7 +37,18 @@ public class FehlversuchssperreTests
     [Fact]
     public void VieleQuellenZusammen_KommenNichtUeberDieGesamtgrenze()
     {
-        Enumerable.Range(0, 100).Sum(i => Erlaubt($"q{i}", 1)).Should().Be(Fehlversuchssperre.MAX_GESAMT);
+        Enumerable.Range(0, Fehlversuchssperre.MAX_GESAMT + 100).Sum(i => Erlaubt($"q{i}", 1))
+            .Should().Be(Fehlversuchssperre.MAX_GESAMT);
+    }
+
+    /// <summary>#843 K5: Selbst alle Geräte eines vollen Turniers, jedes bis zu seiner Grenze, sperren die PIN nicht für
+    /// das nächste.</summary>
+    [Fact]
+    public void DreissigGesperrteGeraete_SperrenDiePinNichtFuerAndere()
+    {
+        for (int i = 0; i < 30; i++) Erlaubt($"q{i}", 20);
+
+        Erlaubt("weiteres", 1).Should().Be(1);
     }
 
     [Fact]

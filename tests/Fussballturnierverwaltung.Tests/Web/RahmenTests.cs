@@ -1,9 +1,8 @@
-using Bunit;
+﻿using Bunit;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fussballturnierverwaltung.Tests.Web;
@@ -122,16 +121,15 @@ public class RahmenTests
     {
         await using var kontext = AlsHelfer();
         var (rahmen, _) = Rendern(kontext);
-        var navigation = kontext.Services.GetRequiredService<NavigationManager>();
 
         await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
         await rahmen.AusloesenAsync("[data-testid='Dialog.Schliessen']", e => e.Click());
         rahmen.WaitForAssertion(() => rahmen.FindAll("[data-testid='Dialog']").Should().BeEmpty());
-        navigation.Uri.Should().NotContain("abmelden");
+        Abmeldungen(kontext).Should().BeEmpty();
 
         await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
         await rahmen.AusloesenAsync("[data-testid='Dialog.Primaer']", e => e.Click());
-        await rahmen.AbwartenAsync(() => navigation.Uri.Should().EndWith("/abmelden"));
+        await rahmen.AbwartenAsync(() => Abmeldungen(kontext).Should().ContainSingle());
     }
 
     [Fact]
@@ -142,8 +140,12 @@ public class RahmenTests
 
         await rahmen.AusloesenAsync("[data-testid='Hauptfenster.Abmelden']", e => e.Click());
 
-        await rahmen.AbwartenAsync(() => kontext.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/abmelden"));
+        await rahmen.AbwartenAsync(() => Abmeldungen(kontext).Should().ContainSingle());
     }
+
+    /// <summary>Abgeschickt wird das Formular aus <c>App.razor</c> (#843 K4).</summary>
+    private static IEnumerable<object> Abmeldungen(BunitContext kontext) =>
+        kontext.JSInterop.Invocations.Where(a => a.Identifier == "turnierverwaltung.abmelden").Cast<object>();
 
     private static BunitContext AlsHelfer() =>
         KomponentenUmgebung.Erstellen(d => d.AddTestmenue().AddBenutzer(Benutzer.Helfer(1, "Feld 1 – Anna")));

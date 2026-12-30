@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Web.Anmeldung;
+using Fussballturnierverwaltung.Web.Betrieb;
 using Fussballturnierverwaltung.Web.Bilder;
 using Fussballturnierverwaltung.Web.Sitzung;
 using MudBlazor.Services;
@@ -26,6 +27,7 @@ public static class WebDienste
         services.AddMudServices();
         services.AddSitzungsdienste();
         services.AddAnmeldung();
+        services.AddAnfrageBegrenzung();
         return services;
     }
 }

@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Web.Components.Anmeldung;
 using Fussballturnierverwaltung.Web.Sitzung;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -18,9 +19,18 @@ public static class AnmeldeEndpunkte
     public const string ADMINISTRATOR = "/" + AdministratorLink.PFAD;
     public const string ABMELDEN = "/abmelden";
 
+    /// <summary>Formular zum Abmelden in <c>App.razor</c>; abgeschickt von <c>turnierverwaltung.js</c>.</summary>
+    public const string ABMELDE_FORMULAR = "abmelde-formular";
+
+    /// <summary>Länger ist kein Code (#843 K5): Den längsten, den Einmal-Link, trennen Welten davon.</summary>
+    public const int CODE_HOECHSTLAENGE = 512;
+    private const int ANFRAGE_HOECHSTGROESSE = 8 * 1024;
+
     public static IEndpointRouteBuilder MapAnmeldung(this IEndpointRouteBuilder app)
     {
-        var offen = app.MapGroup("").AllowAnonymous().AddEndpointFilter(NichtSpeichernNichtEinbetten);
+        var offen = app.MapGroup("").AllowAnonymous().AddEndpointFilter(NichtSpeichernNichtEinbetten)
+            .AddEndpointFilter(ZuLangeCodesAbweisen)
+            .WithMetadata(new RequestSizeLimitAttribute(ANFRAGE_HOECHSTGROESSE));
         offen.MapGet(ANMELDEN, (HttpContext http, [FromQuery(Name = AnmeldeHinweis.PARAMETER)] string? grund,
                 [FromQuery(Name = AnmeldeHinweis.PARAMETER_ENDE)] string? bis, TimeProvider zeit) =>
             new RazorComponentResult<Anmeldeseite>(new
@@ -32,7 +42,7 @@ public static class AnmeldeEndpunkte
         offen.MapPost(ZUGANG, MitSchluesselAsync);
         offen.MapGet(ADMINISTRATOR, Codeseite);
         offen.MapPost(ADMINISTRATOR, AlsAdministratorAsync);
-        app.MapGet(ABMELDEN, AbmeldenAsync);
+        app.MapPost(ABMELDEN, AbmeldenAsync);
         return app;
     }
 
@@ -61,6 +71,15 @@ public static class AnmeldeEndpunkte
         kopf["Referrer-Policy"] = "no-referrer";
         kopf.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
         return await weiter(kontext);
+    }
+
+    /// <summary>Vor jeder Prüfung (#843 K5): ohne Datenbank, ohne Fehlversuch, ohne Eintrag im Protokoll.</summary>
+    private static ValueTask<object?> ZuLangeCodesAbweisen(EndpointFilterInvocationContext kontext, EndpointFilterDelegate weiter)
+    {
+        var anfrage = kontext.HttpContext.Request;
+        return anfrage.HasFormContentType && anfrage.Form["code"].ToString().Length > CODE_HOECHSTLAENGE
+            ? ValueTask.FromResult<object?>(TypedResults.LocalRedirect(AnmeldeHinweis.Adresse(ZugangsFehler.Unbekannt)))
+            : weiter(kontext);
     }
 
     // ── Anmelden ───────────────────────────────────
@@ -121,11 +140,12 @@ public static class AnmeldeEndpunkte
 
     // ── Abmelden ───────────────────────────────────
 
-    private static async Task<IResult> AbmeldenAsync(HttpContext http, AnmeldePruefung pruefung, IServiceProvider dienste)
+    private static async Task<IResult> AbmeldenAsync(
+        HttpContext http, IAntiforgery faelschungsschutz, AnmeldePruefung pruefung, IServiceProvider dienste)
     {
-        // Eine fremde Seite soll niemanden über einen Link abmelden können
-        if (http.Request.Headers["Sec-Fetch-Site"].ToString() is not ("" or "same-origin" or "none"))
-            return TypedResults.LocalRedirect("/");
+        // Nur aus der eigenen Seite (#843 K4). Passt der Token nicht mehr (in einem zweiten Tab neu angemeldet), lädt die
+        // Startseite mit einem neuen
+        if (!await faelschungsschutz.IsRequestValidAsync(http)) return TypedResults.LocalRedirect("/");
         await GeraetFreigebenAsync(http, dienste);
         // Nur wer selbst über einen Einmal-Link kam: Ein Benutzerkonto beendet nur die eigene Anmeldung
         if (Anmeldedaten.Aus(http.User) is { KontoId: null })

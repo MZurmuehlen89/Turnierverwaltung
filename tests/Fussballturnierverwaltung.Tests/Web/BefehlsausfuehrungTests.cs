@@ -19,7 +19,8 @@ public class BefehlsausfuehrungTests
 
         await _ausfuehrung.AusfuehrenAsync(new AsyncRelayCommand(() => throw new InvalidOperationException("Datenbank weg")), "Regelwerke");
 
-        _ausfuehrung.Meldung!.Text.Should().Be("„Regelwerke“ ist fehlgeschlagen: Datenbank weg");
+        _ausfuehrung.Meldung!.Text.Should().StartWith("„Regelwerke“ ist fehlgeschlagen.")
+            .And.NotContain("Datenbank weg", "Technisches bleibt im Log (#843 K10)");
         _ausfuehrung.Meldung.Wiederholen.Should().BeNull();
         gemeldet.Should().Be(1);
     }

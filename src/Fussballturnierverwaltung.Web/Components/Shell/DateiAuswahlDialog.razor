@@ -1,5 +1,7 @@
+@using Fussballturnierverwaltung.Web.Sitzung
 @using Microsoft.AspNetCore.Components.Forms
 @using MudBlazor
+@inject DateiUebertragung Uebertragung
 
 @* Datei wählen (#797 Bild, #807 CSV), gezeigt vom WebDialogService: Der Browser öffnet über das Eingabefeld seinen
    Dateidialog, die Bytes gehen als Ergebnis zurück. Die fachliche Größenprüfung (Bild: 2 MB) gehört allein dem Validator
@@ -46,6 +48,12 @@
             return;
         }
 
+        if (!await Uebertragung.AusfuehrenAsync(() => UebertragenAsync(datei)))
+            _meldung = "Es läuft schon eine Übertragung. Bitte warte, bis sie fertig ist.";
+    }
+
+    private async Task UebertragenAsync(IBrowserFile datei)
+    {
 #pragma warning disable S5693 // Die Grenze ist TRANSPORTGRENZE: OpenReadStream bricht darüber mit einer Ausnahme ab, Size wurde oben geprüft
         using var strom = datei.OpenReadStream(TRANSPORTGRENZE);
 #pragma warning restore S5693

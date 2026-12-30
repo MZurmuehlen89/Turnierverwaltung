@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -48,7 +49,7 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
     }
 
     /// <summary>Ein Serverlauf. Datenbank und Schlüsselring überdauern ihn, wie im Betrieb.</summary>
-    private async Task<WebApplication> ServerStartenAsync()
+    private async Task<WebApplication> ServerStartenAsync(Anfragegrenzen? grenzen = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -57,7 +58,8 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         builder.Services.AddSingleton<TimeProvider>(_zeit);
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         WebUmgebung.Registrieren(builder.Services);
-        // Danach, damit diese Angabe gilt
+        // Danach, damit diese Angaben gelten
+        if (grenzen is not null) builder.Services.AddSingleton(grenzen);
         builder.Services.AddDbContext<TurnierverwaltungDbContext>(o => o.UseInMemoryDatabase(_datenbank, _speicher));
         GeheimnisSchutz.Registrieren(builder.Services, _schluesselOrdner);
         var app = builder.Build();
@@ -93,8 +95,10 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         var bild = _app.Services.GetRequiredService<BildAblage>().Anmelden([0x89, 0x50, 0x4E, 0x47]);
 
         (await geraet.HolenAsync("/bild/" + bild)).Status.Should().Be(HttpStatusCode.Unauthorized);
-        (await geraet.HolenAsync("/_blazor/initializers")).Status.Should().Be(HttpStatusCode.Unauthorized);
-        using var verbinden = await geraet.Client.PostAsync("/_blazor/negotiate?negotiateVersion=1", null, Ct);
+        (await geraet.HolenAsync("/_blazor/initializers", EigeneSeite)).Status.Should().Be(HttpStatusCode.Unauthorized);
+        using var anfrage = new HttpRequestMessage(HttpMethod.Post, "/_blazor/negotiate?negotiateVersion=1");
+        anfrage.Headers.Add("Origin", _adresse.GetLeftPart(UriPartial.Authority));
+        using var verbinden = await geraet.Client.SendAsync(anfrage, Ct);
         verbinden.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await verbinden.Content.ReadAsStringAsync(Ct)).Should().BeEmpty();
     }
@@ -138,7 +142,7 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await geraet.SendenAsync(seite, seite == "/zugang" ? code.Schluessel : code.Pin)).Should().Be("/");
 
         (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
-        (await geraet.HolenAsync("/_blazor/initializers")).Status.Should().Be(HttpStatusCode.OK);
+        (await geraet.HolenAsync("/_blazor/initializers", EigeneSeite)).Status.Should().Be(HttpStatusCode.OK);
         geraet.CookieLaeuftAb().Should().BeAfter(DateTime.Now.AddDays(100), "das Cookie übersteht das Schließen des Browsers");
         await MitDiensten(async d => (await d.GetRequiredService<BenutzerkontoService>().AlleAbrufenAsync(Ct))
             .Single(z => z.Id == id).Zustand.Should().Be(BenutzerZustand.Angemeldet), Benutzer.Administrator);
@@ -172,18 +176,22 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await geraet.HolenAsync("/")).Should().Be((HttpStatusCode.Redirect, "/anmelden"), "das Cookie ist gelöscht");
     }
 
+    /// <summary>#843 K4: Abmelden nur per POST mit dem Token der eigenen Seite.</summary>
     [Fact]
-    public async Task Abmelden_GibtDenCodeFrei_AberNichtVonEinerFremdenSeiteAus()
+    public async Task Abmelden_GehtNurAusDerEigenenSeite_UndGibtDenCodeFrei()
     {
         var (_, code) = await ZugangAnlegenAsync();
         using var erstes = new Geraet(_adresse);
         using var zweites = new Geraet(_adresse);
         await erstes.SendenAsync("/anmelden", code.Pin);
+        var fremderToken = await zweites.TokenHolenAsync("/anmelden");
 
-        (await erstes.HolenAsync("/abmelden", ("Sec-Fetch-Site", "cross-site"))).Ziel.Should().Be("/");
+        (await erstes.HolenAsync("/abmelden")).Ziel.Should().NotBe("/anmelden?grund=abgemeldet");
+        (await erstes.AbmeldenAsync(token: null)).Should().Be("/");
+        (await erstes.AbmeldenAsync(fremderToken)).Should().Be("/");
         (await erstes.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
 
-        (await erstes.HolenAsync("/abmelden", ("Sec-Fetch-Site", "same-origin"))).Ziel.Should().Be("/anmelden?grund=abgemeldet");
+        (await erstes.AbmeldenAsync()).Should().Be("/anmelden?grund=abgemeldet");
         (await erstes.HolenAsync("/")).Status.Should().Be(HttpStatusCode.Redirect);
         (await zweites.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
     }
@@ -271,6 +279,53 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await geraet.SendenAsync("/anmelden", "falsch")).Should().Be("/anmelden?grund=warten");
     }
 
+    /// <summary>#843 K5: Ein gesperrtes Gerät sperrt die anderen nicht.</summary>
+    [Fact]
+    public async Task GesperrtesGeraet_SperrtDiePinNichtFuerAndere()
+    {
+        var (_, code) = await ZugangAnlegenAsync();
+        using var gesperrt = new Geraet(_adresse, IPAddress.Parse("127.0.0.2"));
+        using var anderes = new Geraet(_adresse, IPAddress.Parse("127.0.0.3"));
+        for (int i = 0; i < Fehlversuchssperre.MAX_JE_QUELLE; i++) await gesperrt.SendenAsync("/anmelden", "falsch");
+        (await gesperrt.SendenAsync("/anmelden", code.Pin)).Should().Be("/anmelden?grund=warten");
+
+        (await anderes.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
+    }
+
+    /// <summary>#843 K5: Ohne Prüfung heißt: kein Fehlversuch, kein Eintrag im Protokoll.</summary>
+    [Theory]
+    [InlineData("/anmelden")]
+    [InlineData("/zugang")]
+    [InlineData("/administrator")]
+    public async Task ZuLangerCode_WirdVorJederPruefungAbgewiesen(string seite)
+    {
+        var (_, code) = await ZugangAnlegenAsync();
+        using var geraet = new Geraet(_adresse);
+        var zuLang = new string('1', AnmeldeEndpunkte.CODE_HOECHSTLAENGE + 1);
+
+        for (int i = 0; i <= Fehlversuchssperre.MAX_JE_QUELLE; i++)
+            (await geraet.SendenAsync(seite, zuLang)).Should().Be("/anmelden?grund=unbekannt");
+
+        await MitDiensten(async d => (await d.GetRequiredService<TurnierverwaltungDbContext>().Anmeldeprotokoll.CountAsync(Ct))
+            .Should().Be(0));
+        (await geraet.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
+    }
+
+    [Fact]
+    public async Task UebergrosseAnfrage_WirdNichtGelesen()
+    {
+        using var geraet = new Geraet(_adresse);
+        using var formular = new FormUrlEncodedContent(
+        [
+            new("__RequestVerificationToken", await geraet.TokenHolenAsync("/anmelden")),
+            new("code", new string('1', 20_000))
+        ]);
+
+        using var antwort = await geraet.Client.PostAsync("/anmelden", formular, Ct);
+
+        ((int)antwort.StatusCode).Should().BeInRange(400, 499);
+    }
+
     // ── Administrator (K3) ─────────────────────────
 
     [Fact]
@@ -297,7 +352,7 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         await erstes.SendenAsync("/administrator", link.Ausstellen(_adresse).Fragment[1..]);
         await zweites.SendenAsync("/administrator", link.Ausstellen(_adresse).Fragment[1..]);
 
-        await zweites.HolenAsync("/abmelden", ("Sec-Fetch-Site", "same-origin"));
+        await zweites.AbmeldenAsync();
 
         (await erstes.HolenAsync("/")).Status.Should().Be(HttpStatusCode.Redirect);
     }
@@ -325,7 +380,7 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         (await geraet.SendenAsync("/anmelden", code.Pin)).Should().Be("/");
         (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
 
-        await geraet.HolenAsync("/abmelden", ("Sec-Fetch-Site", "same-origin"));
+        await geraet.AbmeldenAsync();
         (await geraet.HolenAsync("/")).Status.Should().Be(HttpStatusCode.Redirect);
         (await host.HolenAsync("/")).Status.Should().Be(HttpStatusCode.OK);
     }
@@ -380,6 +435,9 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
 
     // ── Hilfen ─────────────────────────────────────
 
+    /// <summary>Was der Browser an ein gewöhnliches GET der eigenen Seite hängt.</summary>
+    private static readonly (string, string) EigeneSeite = ("Sec-Fetch-Site", "same-origin");
+
     private async Task<(int Id, ZugangCode Code)> ZugangAnlegenAsync(bool appAdministrator = false)
     {
         (int, ZugangCode) ergebnis = default;
@@ -405,10 +463,22 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         private readonly CookieContainer _cookies = new();
         private readonly Uri _adresse;
 
-        public Geraet(Uri adresse)
+        /// <param name="quelle">Andere Adresse auf diesem Rechner (127.0.0.x): für den Server ein anderes Gerät.</param>
+        public Geraet(Uri adresse, IPAddress? quelle = null)
         {
             _adresse = adresse;
-            Client = new HttpClient(new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false }) { BaseAddress = adresse };
+            var handler = new SocketsHttpHandler { CookieContainer = _cookies, AllowAutoRedirect = false };
+            if (quelle is not null) handler.ConnectCallback = (verbindung, ct) => VonAdresseVerbindenAsync(quelle, verbindung, ct);
+            Client = new HttpClient(handler) { BaseAddress = adresse };
+        }
+
+        private static async ValueTask<Stream> VonAdresseVerbindenAsync(
+            IPAddress quelle, SocketsHttpConnectionContext verbindung, CancellationToken ct)
+        {
+            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            socket.Bind(new IPEndPoint(quelle, 0));
+            await socket.ConnectAsync(verbindung.DnsEndPoint, ct);
+            return new NetworkStream(socket, ownsSocket: true);
         }
 
         public HttpClient Client { get; }
@@ -421,13 +491,27 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
             return (antwort.StatusCode, Ziel(antwort));
         }
 
+        public async Task<string> TokenHolenAsync(string seite) =>
+            FormularToken().Match(await Client.GetStringAsync(seite, Ct)).Groups[1].Value;
+
+        /// <summary>Schickt das Abmelde-Formular der Startseite ab.</summary>
+        public async Task<string?> AbmeldenAsync() => await AbmeldenAsync(await TokenHolenAsync("/"));
+
+        public async Task<string?> AbmeldenAsync(string? token)
+        {
+            using var formular = new FormUrlEncodedContent(
+                token is null ? [] : [new KeyValuePair<string, string>("__RequestVerificationToken", token)]);
+            using var antwort = await Client.PostAsync("/abmelden", formular, Ct);
+            antwort.StatusCode.Should().Be(HttpStatusCode.Redirect);
+            return Ziel(antwort);
+        }
+
         /// <summary>Öffnet die Seite und schickt ihr Formular ab, wie es der Browser täte.</summary>
         public async Task<string?> SendenAsync(string seite, string code)
         {
-            var html = await Client.GetStringAsync(seite, Ct);
             using var formular = new FormUrlEncodedContent(
             [
-                new("__RequestVerificationToken", FormularToken().Match(html).Groups[1].Value), new("code", code)
+                new("__RequestVerificationToken", await TokenHolenAsync(seite)), new("code", code)
             ]);
             using var antwort = await Client.PostAsync(seite, formular, Ct);
             antwort.StatusCode.Should().Be(HttpStatusCode.Redirect);

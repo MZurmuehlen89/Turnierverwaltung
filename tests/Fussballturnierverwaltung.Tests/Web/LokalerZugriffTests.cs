@@ -60,10 +60,22 @@ public sealed class LokalerZugriffTests : IAsyncLifetime
         (await SendenAsync("/_blazor/negotiate", origin: _adresse)).Should().Be(HttpStatusCode.OK);
     }
 
+    /// <summary>#843 K3: Ein gewöhnliches GET der eigenen Seite kommt ohne <c>Origin</c>, aber mit
+    /// <c>Sec-Fetch-Site</c>.</summary>
     [Fact]
-    public async Task Herkunft_OhneOriginGehtDurch_KeinBrowser()
+    public async Task Herkunft_OhneOrigin_ReichtSecFetchSiteSameOrigin()
     {
-        (await SendenAsync("/_blazor/negotiate")).Should().Be(HttpStatusCode.OK);
+        (await SendenAsync("/_blazor/negotiate", fetchSite: "same-origin")).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("cross-site")]
+    [InlineData("same-site")]
+    [InlineData("none")]
+    public async Task Herkunft_OhneOriginUndOhneEigeneAngabeWirdAbgelehnt(string? fetchSite)
+    {
+        (await SendenAsync("/_blazor/negotiate", fetchSite: fetchSite)).Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -126,11 +138,13 @@ public sealed class LokalerZugriffTests : IAsyncLifetime
         new ConfigurationBuilder().AddInMemoryCollection(
             werte.ToDictionary(w => w.Schluessel, w => (string?)w.Wert)).Build();
 
-    private async Task<HttpStatusCode> SendenAsync(string pfad, string? host = null, string? origin = null)
+    private async Task<HttpStatusCode> SendenAsync(
+        string pfad, string? host = null, string? origin = null, string? fetchSite = null)
     {
         using var anfrage = new HttpRequestMessage(HttpMethod.Get, _adresse + pfad);
         if (host is not null) anfrage.Headers.Host = host;
         if (origin is not null) anfrage.Headers.TryAddWithoutValidation("Origin", origin);
+        if (fetchSite is not null) anfrage.Headers.TryAddWithoutValidation("Sec-Fetch-Site", fetchSite);
         using var antwort = await _client.SendAsync(anfrage);
         return antwort.StatusCode;
     }

@@ -20,6 +20,7 @@ public static partial class LokalerZugriff
     public const string ErlaubteHosts = "localhost;127.0.0.1;[::1]";
 
     private const string BLAZOR_PFAD = "/_blazor";
+    private const string HERKUNFTSANGABE = "Sec-Fetch-Site";
 
     [GeneratedRegex(@"^(?:[a-z][a-z0-9+.-]*://)?(?<host>\[[^\]]+\]|[^:/]+)(?::(?<port>\d+|\*))?(?:/.*)?$",
         RegexOptions.IgnoreCase)]
@@ -60,14 +61,13 @@ public static partial class LokalerZugriff
         "weil der Zugang über das Netz noch nicht abgesichert ist. Bitte die Adresse (urls, ASPNETCORE_URLS, Kestrel:Endpoints) auf " +
         "http://localhost:<Port> ändern.";
 
-    /// <summary>Lehnt SignalR-/WebSocket-Anfragen ab, deren <c>Origin</c> nicht der Server selbst ist (403). Ohne
-    /// <c>Origin</c> (kein Browser) geht die Anfrage durch: Ein Browser sendet ihn immer mit.</summary>
+    /// <summary>Lehnt SignalR-/WebSocket-Anfragen ab, die nicht aus der eigenen Seite kommen (403). Maßgeblich ist
+    /// <c>Origin</c>; ohne ihn (gewöhnliches GET) die Angabe <c>Sec-Fetch-Site</c>. Fehlt beides, wird abgelehnt (#843 K3):
+    /// Ein Browser sendet an localhost und über HTTPS immer eines davon.</summary>
     public static IApplicationBuilder HerkunftPruefen(this IApplicationBuilder app) =>
         app.Use(async (context, weiter) =>
         {
-            if (context.Request.Path.StartsWithSegments(BLAZOR_PFAD)
-                && context.Request.Headers.Origin is { Count: > 0 } herkunft
-                && !IstEigeneHerkunft(herkunft.ToString(), context.Request))
+            if (context.Request.Path.StartsWithSegments(BLAZOR_PFAD) && !KommtAusEigenerSeite(context.Request))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
@@ -75,11 +75,17 @@ public static partial class LokalerZugriff
             await weiter();
         });
 
+    private static bool KommtAusEigenerSeite(HttpRequest anfrage) =>
+        anfrage.Headers.Origin is { Count: > 0 } herkunft
+            ? IstEigeneHerkunft(herkunft.ToString(), anfrage)
+            : anfrage.Headers[HERKUNFTSANGABE] == "same-origin";
+
     private static bool IstEigeneHerkunft(string herkunft, HttpRequest anfrage)
     {
         if (!Uri.TryCreate(herkunft, UriKind.Absolute, out var uri)) return false;
         var eigenerPort = anfrage.Host.Port ?? (anfrage.IsHttps ? 443 : 80);
         return IstErlaubterHost(uri.Host)
+            && uri.Scheme == anfrage.Scheme
             && uri.Host.Equals(anfrage.Host.Host, StringComparison.OrdinalIgnoreCase)
             && uri.Port == eigenerPort;
     }

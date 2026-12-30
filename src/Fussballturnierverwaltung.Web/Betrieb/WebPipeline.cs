@@ -16,6 +16,8 @@ public static class WebPipeline
         app.Services.GetRequiredService<AdministratorLink>();
 
         if (!app.Environment.IsDevelopment()) app.UseExceptionHandler(FehlerMelden);
+        // Vor allem anderen: Schon die Prüfung des Cookies fragt die Datenbank
+        app.UseRateLimiter();
         app.HerkunftPruefen();
         // Ausdrücklich hier: Sonst setzt ASP.NET die Anmeldung vor die Herkunftsprüfung
         app.UseAuthentication();
