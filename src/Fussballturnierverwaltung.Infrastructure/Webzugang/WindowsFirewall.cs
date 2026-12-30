@@ -34,9 +34,14 @@ public sealed class WindowsFirewall(Func<string?> programm, ILogger<WindowsFirew
     public async Task<bool> FreigebenAsync(int port)
     {
         if (!OperatingSystem.IsWindows() || programm() is not { } pfad) return false;
+        if (Befehl(Path.Combine(Environment.SystemDirectory, "netsh.exe"), pfad, port) is not { } befehl)
+        {
+            logger.LogWarning("Keine Firewall-Regel: Der Programmpfad enthält Zeichen, die cmd.exe auslegt ({Pfad}).", pfad);
+            return false;
+        }
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
         {
-            Arguments = Befehl(Path.Combine(Environment.SystemDirectory, "netsh.exe"), pfad, port),
+            Arguments = befehl,
             WorkingDirectory = Environment.SystemDirectory,
             UseShellExecute = true,
             Verb = "runas",
@@ -58,15 +63,18 @@ public sealed class WindowsFirewall(Func<string?> programm, ILogger<WindowsFirew
 
     /// <summary>Ein Aufruf und damit eine Rückfrage: erst alle eingehenden Regeln des Programms weg (auch eine
     /// Sperrregel aus der Rückfrage von Windows), dann die eine Erlaubnis.</summary>
-    /// <returns>Die Befehlszeile für <c>cmd.exe</c>.</returns>
-    public static string Befehl(string netsh, string programm, int port)
+    /// <returns>Die Befehlszeile für <c>cmd.exe</c> oder <c>null</c>, wenn der Pfad darin nicht wörtlich bliebe: Sie läuft
+    /// mit Adminrechten. Zwischen Anführungszeichen legt <c>cmd.exe</c> nur noch <c>%…%</c> aus.</returns>
+    public static string? Befehl(string netsh, string programm, int port)
     {
+        if (programm.AsSpan().IndexOfAny('%', '"') >= 0) return null;
         var regel = $"\"{netsh}\" advfirewall firewall";
         var loeschen = $"{regel} delete rule name=all dir=in program=\"{programm}\"";
         var anlegen = string.Create(CultureInfo.InvariantCulture,
             $"{regel} add rule name=\"{REGELNAME}\" dir=in action=allow program=\"{programm}\" protocol=TCP localport={port} profile=private remoteip=localsubnet");
-        // /d: keine AutoRun-Befehle mit Adminrechten; /s: nur die äußeren Anführungszeichen fallen weg
-        return $"/d /s /c \"{loeschen} & {anlegen}\"";
+        // /d: keine AutoRun-Befehle mit Adminrechten; /v:off: „!“ bleibt wörtlich; /s: nur die äußeren
+        // Anführungszeichen fallen weg
+        return $"/d /v:off /s /c \"{loeschen} & {anlegen}\"";
     }
 
     [SupportedOSPlatform("windows")]

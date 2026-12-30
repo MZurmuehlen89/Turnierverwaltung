@@ -41,8 +41,11 @@ public sealed class NetzfreigabeTests : IDisposable
 
         await gesperrt.PruefenAsync();
         await gesperrt.EinschaltenAsync();
+        _firewall.Offen = false;
+        await gesperrt.FirewallFreigebenAsync();
 
         gesperrt.IstFreigegeben.Should().BeFalse();
+        _firewall.Offen.Should().BeFalse("gesperrt wird auch keine Regel angelegt");
         Server.Starts.Should().Be(1);
         _firewall.Gelesen.Should().Be(0);
     }

@@ -84,6 +84,7 @@ public sealed class Netzfreigabe : IDisposable
 
     public async Task FirewallFreigebenAsync()
     {
+        if (IstGesperrt) return;
         await _voraussetzungen.FirewallFreigebenAsync();
         await PruefenAsync();
     }

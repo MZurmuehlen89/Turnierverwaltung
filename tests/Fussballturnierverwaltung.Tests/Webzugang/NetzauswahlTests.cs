@@ -66,11 +66,17 @@ public sealed class NetzauswahlTests
     [Fact]
     public void Firewall_DerBefehlRaeumtAufUndErlaubtNurDasNoetige() =>
         WindowsFirewall.Befehl(@"C:\Windows\netsh.exe", PROGRAMM, 5443).Should().Be(
-            "/d /s /c \""
+            "/d /v:off /s /c \""
             + $"\"C:\\Windows\\netsh.exe\" advfirewall firewall delete rule name=all dir=in program=\"{PROGRAMM}\""
             + " & "
             + "\"C:\\Windows\\netsh.exe\" advfirewall firewall add rule name=\"Turnierverwaltung Web-Zugang\" dir=in "
             + $"action=allow program=\"{PROGRAMM}\" protocol=TCP localport=5443 profile=private remoteip=localsubnet\"");
+
+    [Theory]
+    [InlineData(@"C:\%TEMP%\web.exe")]
+    [InlineData("C:\\a\" & calc & \"\\web.exe")]
+    public void Firewall_KeinBefehlFuerEinenPfadDenCmdAuslegte(string programm) =>
+        WindowsFirewall.Befehl("netsh.exe", programm, 5443).Should().BeNull();
 
     // ── Windows selbst ─────────────────────────────────────
 
