@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
@@ -10,6 +11,7 @@ namespace Fussballturnierverwaltung.WebTests;
 public sealed partial class BrowserSitzung : IAsyncDisposable
 {
     private readonly string _belegName;
+    private readonly ConcurrentQueue<string> _verstoesse = new();
 
     private BrowserSitzung(IBrowserContext kontext, IPage seite, string belegName)
     {
@@ -43,6 +45,7 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
         await kontext.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = false });
         var seite = await kontext.NewPageAsync();
         var sitzung = new BrowserSitzung(kontext, seite, BelegName(kennung));
+        kontext.Console += (_, meldung) => sitzung.RichtlinienVerstossMerken(meldung.Text);
         try
         {
             if (vorbereitung is not null) await vorbereitung(seite);
@@ -59,7 +62,17 @@ public sealed partial class BrowserSitzung : IAsyncDisposable
         return sitzung;
     }
 
-    public ValueTask DisposeAsync() => new(AbschliessenAsync(Fehlgeschlagen()));
+    public async ValueTask DisposeAsync()
+    {
+        await AbschliessenAsync(Fehlgeschlagen());
+        // #843 K7: Jede Seite, die irgendein Test öffnet, läuft ohne Verstoß gegen die Inhaltsrichtlinie
+        Assert.True(_verstoesse.IsEmpty, "Verstöße gegen die Inhaltsrichtlinie:\n" + string.Join('\n', _verstoesse));
+    }
+
+    private void RichtlinienVerstossMerken(string meldung)
+    {
+        if (meldung.Contains("Content Security Policy", StringComparison.Ordinal)) _verstoesse.Enqueue(meldung);
+    }
 
     private async Task AbschliessenAsync(bool fehlgeschlagen)
     {

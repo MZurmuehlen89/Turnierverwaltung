@@ -416,6 +416,43 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         html.Contains("id=\"code-rueckfrage\"").Should().Be(rueckfrage);
     }
 
+    // ── Kopfzeilen (#843 K7) ───────────────────────
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/anmelden")]
+    [InlineData("/zugang")]
+    [InlineData("/anmeldung.js")]
+    [InlineData("/gibtesnicht")]
+    [InlineData("/bild/keines")]
+    [InlineData("/_blazor/initializers")]
+    public async Task JedeAntwort_TraegtRichtlinieEinbettungsverbotUndNosniff(string pfad)
+    {
+        using var geraet = new Geraet(_adresse);
+
+        using var antwort = await geraet.Client.GetAsync(pfad, Ct);
+
+        Richtlinie(antwort).Should().Contain("default-src 'self'").And.Contain("frame-ancestors 'none'")
+            .And.NotContain("unsafe-eval");
+        antwort.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+        antwort.Headers.Contains("Strict-Transport-Security").Should().BeFalse("ohne HTTPS gilt HSTS nicht");
+    }
+
+    /// <summary>Dass die Import-Map ihn trägt, zeigen die Web-Tests: Ohne ihn meldet der Browser einen Verstoß.</summary>
+    [Fact]
+    public async Task Richtlinie_HatJeAntwortEinenNeuenEinmalwert()
+    {
+        using var geraet = new Geraet(_adresse);
+
+        using var erste = await geraet.Client.GetAsync("/anmelden", Ct);
+        using var zweite = await geraet.Client.GetAsync("/anmelden", Ct);
+
+        Richtlinie(erste).Should().Contain("'nonce-").And.NotBe(Richtlinie(zweite));
+    }
+
+    private static string Richtlinie(HttpResponseMessage antwort) =>
+        antwort.Headers.GetValues("Content-Security-Policy").Should().ContainSingle().Which;
+
     // ── Geheimnisse (K11) ──────────────────────────
 
     [Fact]

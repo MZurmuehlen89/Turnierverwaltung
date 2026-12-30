@@ -26,6 +26,8 @@ public static class AnmeldeDienste
         services.AddSingleton<AnmeldePruefung>();
         services.AddSingleton(new SitzungsPruefabstand(TimeSpan.FromSeconds(15)));
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(CookieEinrichten);
+        // Über HTTPS auch der Cookie zum Token nur verschlüsselt (#843 K7)
+        services.AddAntiforgery(optionen => optionen.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         return services;
@@ -35,6 +37,8 @@ public static class AnmeldeDienste
     {
         optionen.Cookie.Name = COOKIE;
         optionen.Cookie.HttpOnly = true;
+        // „Secure“, sobald die Anfrage verschlüsselt kam (#843 K7); localhost bleibt HTTP
+        optionen.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         // Lax statt Strict: Der QR-Code öffnet die Seite von außerhalb, sie soll dann die vorhandene Anmeldung kennen
         optionen.Cookie.SameSite = SameSiteMode.Lax;
         optionen.ExpireTimeSpan = _cookieDauer;

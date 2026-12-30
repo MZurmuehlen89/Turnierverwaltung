@@ -15,6 +15,8 @@ public static class WebPipeline
         // Schon beim Start: Einmal-Links von davor gelten nicht (AdministratorLink)
         app.Services.GetRequiredService<AdministratorLink>();
 
+        // Ganz vorn: Auch eine Absage und eine Fehlerseite tragen sie
+        app.KopfzeilenSetzen();
         if (!app.Environment.IsDevelopment()) app.UseExceptionHandler(FehlerMelden);
         // Vor allem anderen: Schon die Prüfung des Cookies fragt die Datenbank
         app.UseRateLimiter();

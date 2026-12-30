@@ -1,5 +1,6 @@
 @using Fussballturnierverwaltung.Domain.Enums
 @using Fussballturnierverwaltung.Web.Anmeldung
+@using Fussballturnierverwaltung.Web.Betrieb
 @using Fussballturnierverwaltung.Web.Components.Shell
 @using Fussballturnierverwaltung.Web.Sitzung
 <!DOCTYPE html>
@@ -12,7 +13,7 @@
     <ResourcePreloader />
     <link rel="icon" href="favicon.ico" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <ImportMap />
+    <ImportMap nonce="@Kopfzeilen.Nonce(HttpContext)" />
     <HeadOutlet @rendermode="_ohnePrerendering" />
 </head>
 

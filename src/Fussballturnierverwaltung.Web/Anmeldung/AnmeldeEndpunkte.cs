@@ -28,7 +28,7 @@ public static class AnmeldeEndpunkte
 
     public static IEndpointRouteBuilder MapAnmeldung(this IEndpointRouteBuilder app)
     {
-        var offen = app.MapGroup("").AllowAnonymous().AddEndpointFilter(NichtSpeichernNichtEinbetten)
+        var offen = app.MapGroup("").AllowAnonymous().AddEndpointFilter(NichtSpeichernNichtWeiterreichen)
             .AddEndpointFilter(ZuLangeCodesAbweisen)
             .WithMetadata(new RequestSizeLimitAttribute(ANFRAGE_HOECHSTGROESSE));
         offen.MapGet(ANMELDEN, (HttpContext http, [FromQuery(Name = AnmeldeHinweis.PARAMETER)] string? grund,
@@ -63,13 +63,12 @@ public static class AnmeldeEndpunkte
     private static bool IstDunkel(HttpContext http) =>
         BrowserThemeSpeicher.AusCookie(http.Request.Cookies[BrowserThemeSpeicher.COOKIE]) == ThemeModus.Dunkel;
 
-    private static async ValueTask<object?> NichtSpeichernNichtEinbetten(
+    private static async ValueTask<object?> NichtSpeichernNichtWeiterreichen(
         EndpointFilterInvocationContext kontext, EndpointFilterDelegate weiter)
     {
         var kopf = kontext.HttpContext.Response.Headers;
         kopf.CacheControl = "no-store";
         kopf["Referrer-Policy"] = "no-referrer";
-        kopf.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
         return await weiter(kontext);
     }
 
