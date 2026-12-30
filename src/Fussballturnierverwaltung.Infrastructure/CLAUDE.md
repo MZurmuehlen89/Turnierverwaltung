@@ -80,6 +80,7 @@ Stand (`EntwicklungsWebProgramm`). Gebaut wird das Web-Projekt von der Solution;
 
 - **Tests:** `Tests/Webzugang/WebServerProzessTests` (echtes Programm gegen den eigenen Datenbankserver, nur Windows),
   GUI `WebZugangTests` (Beenden und Absturz der App).
+- **Freigabe im Netz (#843)**, Netzerkennung und Firewall-Regel: `src/Fussballturnierverwaltung.Application/Webzugang/CLAUDE.md`.
 
 ## Zirkuläre Referenzen im Turnierbaum
 
