@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Web.Betrieb;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -131,6 +132,37 @@ public sealed class LokalerZugriffTests : IAsyncLifetime
     [Fact]
     public void Adresse_OhneAngabeGiltDerLokaleStandard() =>
         LokalerZugriff.AdressFehler(Konfiguration()).Should().BeNull();
+
+    // ── Freigabe im Netz (#843) ────────────────────────────
+
+    private static readonly Netzzugang Netz = new("turnier.example.org", IPAddress.Parse("192.168.1.20"), 5443, "x");
+
+    [Theory]
+    [InlineData("http://localhost:5080;https://192.168.1.20:5443")]
+    [InlineData("https://192.168.1.20:5443/")]
+    public void Freigabe_LocalhostUndGenauDieEineAdresseSindErlaubt(string urls) =>
+        LokalerZugriff.AdressFehler(Konfiguration(("urls", urls)), Netz).Should().BeNull();
+
+    [Theory]
+    [InlineData("http://192.168.1.20:5443")]
+    [InlineData("http://192.168.1.20:5080")]
+    [InlineData("https://192.168.1.20:5444")]
+    [InlineData("https://192.168.1.21:5443")]
+    [InlineData("https://0.0.0.0:5443")]
+    [InlineData("https://*:5443")]
+    [InlineData("https://turnier.example.org:5443")]
+    public void Freigabe_JedeAndereAdresseVerhindertDenStart(string urls) =>
+        LokalerZugriff.AdressFehler(Konfiguration(("urls", urls)), Netz).Should().Contain(urls);
+
+    [Fact]
+    public void Freigabe_DerNameGiltAlsHost_AndereNamenNicht()
+    {
+        LokalerZugriff.IstErlaubterHost("turnier.example.org", Netz).Should().BeTrue();
+        LokalerZugriff.IstErlaubterHost("localhost", Netz).Should().BeTrue();
+        LokalerZugriff.IstErlaubterHost("evil.example", Netz).Should().BeFalse();
+        LokalerZugriff.IstErlaubterHost("192.168.1.20", Netz).Should().BeFalse("Geräte rufen den Namen");
+        LokalerZugriff.IstErlaubterHost("turnier.example.org").Should().BeFalse("ohne Freigabe nur dieser Rechner");
+    }
 
     // ── Hilfen ─────────────────────────────────────────────
 

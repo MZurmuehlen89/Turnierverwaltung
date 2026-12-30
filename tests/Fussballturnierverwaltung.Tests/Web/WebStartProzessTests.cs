@@ -1,6 +1,11 @@
 using System.Diagnostics;
+using System.Net;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Webzugang;
+using Fussballturnierverwaltung.Tests.Webzugang;
 using Fussballturnierverwaltung.Web.Betrieb;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 
 namespace Fussballturnierverwaltung.Tests.Web;
@@ -66,6 +71,29 @@ public sealed class WebStartProzessTests : IDisposable
         LogInhalt().Should().NotContain("Keine Verbindung", "die Adresse wird vor der Datenbank geprüft");
     }
 
+    // ── Freigabe im Netz (#843 K2) ─────────────────────────
+
+    [Theory]
+    [InlineData("192.168.1.20", "http://localhost:5099", null, "kein Zertifikat")]
+    [InlineData("192.168.1.20", "http://localhost:5099", -1, "abgelaufen")]
+    [InlineData("0.0.0.0", "http://localhost:5099", 30, "unvollständig")]
+    [InlineData("192.168.1.20", "http://192.168.1.20:5099", 30, "nicht erlaubt")]
+    public async Task Freigabe_DieNichtStimmt_VerhindertDenStartMitMeldung(
+        string adresse, string urls, int? zertifikatTage, string meldung)
+    {
+        var netz = new Netzzugang("turnier.test", IPAddress.Parse(adresse), 5443, Path.Combine(_datenordner, "zertifikate"));
+        if (zertifikatTage is { } tage)
+            TestZertifikat.Schreiben(netz.Zertifikatsordner, netz.Name,
+                DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(tage));
+
+        var ergebnis = await StartenAsync(
+            "Host=localhost;Port=1;Database=turnierverwaltung;Username=turnierverwaltung", urls, netz: netz);
+
+        ergebnis.ExitCode.Should().Be(WebStart.FEHLER);
+        ergebnis.Konsole.Should().Contain(meldung).And.NotContain("Unhandled exception");
+        LogInhalt().Should().NotContain("Keine Verbindung", "die Freigabe wird vor der Datenbank geprüft");
+    }
+
     // ── K4: Datenordner ────────────────────────────────────
 
     [Fact]
@@ -88,6 +116,18 @@ public sealed class WebStartProzessTests : IDisposable
         link.GetLeftPart(UriPartial.Path).Should().Be("http://localhost:5099/administrator");
         var logs = Path.Combine(_datenordner, "logs");
         (Directory.Exists(logs) && Directory.GetFiles(logs).Any(f => File.ReadAllText(f).Contains(link.Fragment[1..]))).Should().BeFalse();
+    }
+
+    /// <summary>192.0.2.1 ist für Beispiele reserviert und gehört keinem Rechner.</summary>
+    [Fact]
+    public async Task AdresseDieDemRechnerNichtGehoert_EndetMitMeldungStattMitAbsturz()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://192.0.2.1:5443");
+
+        var ergebnis = await WebStart.AusfuehrenAsync(builder.Build());
+
+        ergebnis.Should().Be(WebStart.FEHLER);
     }
 
     // ── Reine Teile ────────────────────────────────────────
@@ -123,7 +163,7 @@ public sealed class WebStartProzessTests : IDisposable
     }
 
     private async Task<(int ExitCode, string Konsole)> StartenAsync(
-        string? verbindung, string urls = "http://localhost:0", string befehl = "")
+        string? verbindung, string urls = "http://localhost:0", string befehl = "", Netzzugang? netz = null)
     {
         var start = new ProcessStartInfo("dotnet", $"\"{WebDll()}\" {befehl}")
         {
@@ -137,6 +177,7 @@ public sealed class WebStartProzessTests : IDisposable
         start.Environment["TURNIERVERWALTUNG_DATENPFAD"] = _datenordner;
         start.Environment["ASPNETCORE_URLS"] = urls;
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        foreach (var (name, wert) in netz?.Umgebung() ?? new Dictionary<string, string>()) start.Environment[name] = wert;
         start.Environment.Remove("ConnectionStrings__Standard");
         if (verbindung is not null) start.Environment["ConnectionStrings__Standard"] = verbindung;
 

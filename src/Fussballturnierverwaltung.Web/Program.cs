@@ -24,8 +24,9 @@ builder.WebHost.UseStaticWebAssets();
 var ablaufprotokoll = new Ablaufprotokoll(new EinstellungenService());
 builder.Services.AddSingleton(ablaufprotokoll);
 ProtokollEinrichtung.Einrichten(builder.Services, builder.Configuration, ablaufprotokoll, "turnierverwaltung-web");
-// Nur localhost (#795): Host-Filter fest im Code; Adresse und Herkunft prüft WebStart bzw. die Middleware unten.
-LokalerZugriff.Konfigurieren(builder.Configuration);
+// Nur localhost (#795), mit Freigabe zusätzlich eine Adresse im Netz (#843): Host-Filter fest im Code; Adresse und
+// Herkunft prüft WebStart bzw. die Middleware unten.
+var netzfehler = Netzbetrieb.Einrichten(builder, TimeProvider.System);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 // Die Verbindung steht in ConnectionStrings:Standard (appsettings oder Umgebung); WebStart prüft sie vor dem Start.
 builder.Services.AddInfrastruktur(builder.Configuration);
@@ -36,11 +37,11 @@ app.Services.GetRequiredService<DbZugriffsDiagnose>().KollisionenUeberwachen();
 
 if (args.Contains(WebStart.ADMINISTRATOR_LINK))
 {
-    await using (app) return WebStart.AdressenPruefen(app) == WebStart.ERFOLG ? WebStart.AdministratorLinkAusgeben(app) : WebStart.FEHLER;
+    await using (app) return WebStart.AdressenPruefen(app, netzfehler) == WebStart.ERFOLG ? WebStart.AdministratorLinkAusgeben(app) : WebStart.FEHLER;
 }
 
 // Migration und Seed unter der gemeinsamen Sperre (WartungsSperre, #795); ohne Datenbank startet der Server nicht.
-if (WebStart.AdressenPruefen(app) != WebStart.ERFOLG || await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
+if (WebStart.AdressenPruefen(app, netzfehler) != WebStart.ERFOLG || await WebStart.DatenbankVorbereitenAsync(app) != WebStart.ERFOLG)
 {
     await app.DisposeAsync();
     return WebStart.FEHLER;

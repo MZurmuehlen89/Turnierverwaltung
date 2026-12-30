@@ -49,11 +49,13 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
     }
 
     /// <summary>Ein Serverlauf. Datenbank und Schlüsselring überdauern ihn, wie im Betrieb.</summary>
-    private async Task<WebApplication> ServerStartenAsync(Anfragegrenzen? grenzen = null)
+    private async Task<WebApplication> ServerStartenAsync(
+        Anfragegrenzen? grenzen = null, Action<WebApplicationBuilder>? einrichten = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         LokalerZugriff.Konfigurieren(builder.Configuration);
+        einrichten?.Invoke(builder);
         builder.Logging.SetMinimumLevel(LogLevel.Trace).ClearProviders().AddProvider(_log);
         builder.Services.AddSingleton<TimeProvider>(_zeit);
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -501,11 +503,13 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         private readonly Uri _adresse;
 
         /// <param name="quelle">Andere Adresse auf diesem Rechner (127.0.0.x): für den Server ein anderes Gerät.</param>
-        public Geraet(Uri adresse, IPAddress? quelle = null)
+        /// <param name="anpassen">Für die Freigabe im Netz: Name auflösen und Zertifikat prüfen.</param>
+        public Geraet(Uri adresse, IPAddress? quelle = null, Action<SocketsHttpHandler>? anpassen = null)
         {
             _adresse = adresse;
             var handler = new SocketsHttpHandler { CookieContainer = _cookies, AllowAutoRedirect = false };
             if (quelle is not null) handler.ConnectCallback = (verbindung, ct) => VonAdresseVerbindenAsync(quelle, verbindung, ct);
+            anpassen?.Invoke(handler);
             Client = new HttpClient(handler) { BaseAddress = adresse };
         }
 
@@ -556,6 +560,8 @@ public sealed partial class WebZugriffTests : IAsyncLifetime
         }
 
         public DateTime CookieLaeuftAb() => _cookies.GetCookies(_adresse)[AnmeldeDienste.COOKIE]!.Expires;
+
+        public bool CookieNurUeberHttps() => _cookies.GetCookies(_adresse)[AnmeldeDienste.COOKIE]!.Secure;
 
         public void Dispose() => Client.Dispose();
 

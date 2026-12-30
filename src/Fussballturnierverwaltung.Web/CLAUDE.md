@@ -26,12 +26,20 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
 - **Log und Datenordner:** `Datenpfade` wie in WinUI (`TURNIERVERWALTUNG_DATENPFAD` wirkt), Log `logs/turnierverwaltung-web-<Datum>.log`
   (eigene Datei, App und Server laufen nebeneinander); Einrichtung gemeinsam in `Praesentation/Helpers/ProtokollEinrichtung`.
 - **Migration und Seed** laufen unter `WartungsSperre` (Infrastructure-`CLAUDE.md`): WinUI und Web dürfen gleichzeitig starten.
-- **Nur localhost** (`Betrieb/LokalerZugriff`, bis Berechtigungen #659 und Security-Audit #837 erledigt sind, #657): drei Prüfungen, jede für sich nötig –
-  Adresse (Start verhindert bei `0.0.0.0`, `*`, fremdem Namen, `HTTP_PORTS`/`HTTPS_PORTS`), Host-Kopf (`AllowedHosts` fest im
-  Code, 400) und `Origin` an `/_blazor` (nur der Server selbst, sonst 403). Der Netzzugang stellt nur `ErlaubteHosts` und die
-  Adressregel um. Start aus WinUI (#52): Infrastructure-`CLAUDE.md`.
+- **Localhost, mit Freigabe zusätzlich eine Adresse im Netz** (`Betrieb/LokalerZugriff`, `Netzbetrieb`, #795, #843): drei
+  Prüfungen, jede für sich nötig – Adresse (Start verhindert bei `0.0.0.0`, `*`, fremder Adresse, HTTP im Netz,
+  `HTTP_PORTS`/`HTTPS_PORTS`), Host-Kopf (`AllowedHosts` fest im Code, 400) und `Origin` an `/_blazor` (nur der Server
+  selbst, sonst 403; ohne `Origin` nur mit `Sec-Fetch-Site: same-origin`). Die Freigabe kommt allein aus `Netz__*` (die
+  App setzt sie, `Netzzugang`): HTTPS mit PEM-Zertifikat; fehlt es, ist es abgelaufen oder passt es nicht, startet der
+  Server nicht. Start aus WinUI (#52): Infrastructure-`CLAUDE.md`.
+- **Jede Antwort** bekommt CSP, Rahmenverbot, `nosniff` und über HTTPS HSTS (`Betrieb/Kopfzeilen`). Ein Inline-Skript
+  braucht den Einmalwert; die Web-Tests fallen bei jedem Verstoß.
+- **Grenzen:** Anfragen und offene Sitzungen je Gerät und gesamt (`Betrieb/Anfragegrenzen`), eine Datei-Übertragung je
+  Sitzung (`Sitzung/DateiUebertragung`), Code-Länge und Anfragegröße vor jeder Prüfung. Unerwartete Fehler zeigt die
+  Oberfläche ohne Ausnahmetext.
 - **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
-  einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen. Eine Prüfung entfernt macht die Tests rot (belegt).
+  einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen, `WebZugriffNetzTests` die Freigabe mit
+  Testzertifikat auf 127.0.0.2. Eine Prüfung entfernt macht die Tests rot (belegt).
 
 ## Anmeldung und Benutzer (#658, #847)
 

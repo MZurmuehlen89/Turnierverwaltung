@@ -1,10 +1,12 @@
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Wartung;
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Web.Sitzung;
 using Microsoft.AspNetCore.Connections;
 using Npgsql;
+using System.Net.Sockets;
 
 namespace Fussballturnierverwaltung.Web.Betrieb;
 
@@ -48,9 +50,12 @@ public static class WebStart
         return $"Die Datenbank „{ziel.Database}“ auf {ziel.Host}:{ziel.Port} konnte nicht vorbereitet werden: {meldung}";
     }
 
-    /// <summary>Verhindert den Start mit einer Adresse, die mehr als localhost erreicht (<see cref="LokalerZugriff"/>).</summary>
-    public static int AdressenPruefen(WebApplication app) =>
-        LokalerZugriff.AdressFehler(app.Configuration) is { } fehler ? Melden(app, fehler, null) : ERFOLG;
+    /// <summary>Verhindert den Start mit einer Adresse, die mehr als erlaubt erreicht (<see cref="LokalerZugriff"/>), und
+    /// mit einer Freigabe, die nicht stimmt (<see cref="Netzbetrieb"/>).</summary>
+    public static int AdressenPruefen(WebApplication app, string? netzfehler = null) =>
+        (netzfehler ?? LokalerZugriff.AdressFehler(app.Configuration, app.Services.GetService<Netzzugang>())) is { } fehler
+            ? Melden(app, fehler, null)
+            : ERFOLG;
 
     /// <summary>Prüft die Konfiguration und bereitet die Datenbank vor (Migration und Seed unter der Sperre).</summary>
     /// <returns><see cref="ERFOLG"/> oder <see cref="FEHLER"/>.</returns>
@@ -94,6 +99,11 @@ public static class WebStart
         {
             return Melden(app, $"Der Web-Server startet nicht: Die Adresse {app.Configuration["urls"]} ist belegt, "
                 + "dort lauscht schon ein anderes Programm.", ex);
+        }
+        catch (SocketException ex)
+        {
+            return Melden(app, $"Der Web-Server startet nicht: Unter {app.Configuration["urls"]} kann er nicht lauschen. "
+                + "Die Adresse gehört diesem PC nicht (mehr), oder Windows gibt den Port nicht frei.", ex);
         }
         await app.WaitForShutdownAsync();
         return ERFOLG;
