@@ -4,36 +4,91 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Issue #52: Schalter „Web-Zugang“ – der Web-Server läuft neben der App, solange sie geöffnet ist. -->
+    <!-- Issue #52: Schalter „Web-Zugang“ – der Web-Server läuft neben der App, solange sie geöffnet ist.
+         Issue #843: darunter die Freigabe im eigenen Netz. -->
+
+    <UserControl.Resources>
+        <Style x:Key="Karte" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="20,16" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+        <Style x:Key="Meldung" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+        <Style x:Key="MeldungsText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="IsTextSelectionEnabled" Value="True" />
+        </Style>
+        <Style x:Key="Titel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Nebentext" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Schalter" TargetType="ToggleSwitch">
+            <Setter Property="OnContent" Value="Ein" />
+            <Setter Property="OffContent" Value="Aus" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Ein Punkt unter „Vorher zu erledigen“ -->
+        <Style x:Key="Punkt" TargetType="Grid">
+            <Setter Property="ColumnSpacing" Value="20" />
+            <Setter Property="Padding" Value="0,10" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+    </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel MaxWidth="680" Margin="32,28" HorizontalAlignment="Left">
+        <StackPanel MaxWidth="680" Margin="32,28">
 
             <TextBlock Text="Web-Zugang" FontSize="22" FontWeight="Bold" Margin="0,0,0,4" />
-            <TextBlock FontSize="13" Opacity="0.7" Margin="0,0,0,28" TextWrapping="Wrap"
-                       Text="Die Turnierverwaltung im Browser bedienen, solange dieses Programm geöffnet ist. Vorerst nur auf diesem PC." />
+            <TextBlock Style="{StaticResource Nebentext}" Margin="0,0,0,24"
+                       Text="Die Turnierverwaltung im Browser bedienen, solange dieses Programm geöffnet ist." />
 
-            <!-- Fehlermeldung -->
-            <Border Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
-                    BorderBrush="{ThemeResource SystemFillColorCriticalBrush}" BorderThickness="1"
-                    CornerRadius="4" Padding="12,8" Margin="0,0,0,16"
+            <Border Style="{StaticResource Meldung}"
                     Visibility="{Binding Fehlermeldung, Converter={StaticResource NullToCollapsed}}">
                 <TextBlock AutomationProperties.AutomationId="WebZugang.Fehlermeldung"
-                           Text="{Binding Fehlermeldung}" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                           FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                           Text="{Binding Fehlermeldung}" Style="{StaticResource MeldungsText}" />
+            </Border>
+            <Border Style="{StaticResource Meldung}"
+                    Visibility="{Binding Netzwerk.Meldung, Converter={StaticResource NullToCollapsed}}">
+                <TextBlock AutomationProperties.AutomationId="WebZugang.Netz.Meldung"
+                           Text="{Binding Netzwerk.Meldung}" Style="{StaticResource MeldungsText}" />
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                    CornerRadius="6" Padding="20,16">
+            <!-- Auf diesem PC -->
+            <Border Style="{StaticResource Karte}">
                 <StackPanel Spacing="12">
-                    <ToggleSwitch AutomationProperties.AutomationId="WebZugang.Schalter"
-                                  AutomationProperties.Name="Web-Zugang"
-                                  OnContent="Ein" OffContent="Aus"
-                                  IsOn="{Binding Eingeschaltet, Mode=TwoWay}" />
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Auf diesem PC" Style="{StaticResource Titel}" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" Style="{StaticResource Schalter}"
+                                      AutomationProperties.AutomationId="WebZugang.Schalter"
+                                      AutomationProperties.Name="Auf diesem PC"
+                                      IsOn="{Binding Eingeschaltet, Mode=TwoWay}" />
+                    </Grid>
 
-                    <TextBlock AutomationProperties.AutomationId="WebZugang.Startet" FontSize="13" Opacity="0.7"
-                               Text="Der Web-Server startet…"
+                    <TextBlock AutomationProperties.AutomationId="WebZugang.Startet"
+                               Style="{StaticResource Nebentext}" Text="Der Web-Server startet…"
                                Visibility="{Binding Startet, Converter={StaticResource BoolToVisibility}}" />
 
                     <StackPanel Spacing="4" Visibility="{Binding IstBereit, Converter={StaticResource BoolToVisibility}}">
@@ -43,6 +98,120 @@
                                          Content="Im Browser öffnen" Click="ImBrowserOeffnen"
                                          Padding="0" />
                     </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Im Netzwerk freigeben (#843) -->
+            <Border Style="{StaticResource Karte}">
+                <StackPanel Spacing="12" DataContext="{Binding Netzwerk}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Im Netzwerk freigeben" Style="{StaticResource Titel}" />
+                            <TextBlock AutomationProperties.AutomationId="WebZugang.Netz.Beschreibung"
+                                       Style="{StaticResource Nebentext}" Text="{Binding Beschreibung}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" Style="{StaticResource Schalter}"
+                                      AutomationProperties.AutomationId="WebZugang.Netz.Schalter"
+                                      AutomationProperties.Name="Im Netzwerk freigeben"
+                                      IsEnabled="{Binding Bedienbar}"
+                                      IsOn="{Binding Freigegeben, Mode=TwoWay}" />
+                    </Grid>
+
+                    <StackPanel Visibility="{Binding HatHindernisse, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Vorher zu erledigen" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+                        <Grid Style="{StaticResource Punkt}"
+                              Visibility="{Binding NameFehlt, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="Name und Zertifikat sind nicht eingerichtet." TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Nebentext}" Text="Dafür brauchst du eine eigene Domain." />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Style="{StaticResource Punkt}"
+                              Visibility="{Binding ZertifikatAbgelaufen, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ZertifikatText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Nebentext}" Text="Zum Erneuern braucht der PC Internet." />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Style="{StaticResource Punkt}"
+                              Visibility="{Binding KeinNetz, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="Der PC ist mit keinem Netz verbunden." TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Nebentext}"
+                                           Text="Verbinde ihn per WLAN oder Kabel mit dem Router, an dem auch die anderen Geräte sind." />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Style="{StaticResource Punkt}"
+                              Visibility="{Binding NetzNichtPrivat, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding NetzartText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Nebentext}"
+                                           Text="Stelle nur ein Netz auf „Privat“, dem du vertraust." />
+                            </StackPanel>
+                            <Button Grid.Column="1" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="WebZugang.Netz.Einstellungen"
+                                    Content="Windows-Einstellungen öffnen" Click="NetzEinstellungenOeffnen" />
+                        </Grid>
+
+                        <Grid Style="{StaticResource Punkt}"
+                              Visibility="{Binding FirewallSperrt, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Die Windows-Firewall lässt andere Geräte nicht durch." TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Nebentext}" Text="Windows fragt einmal nach Adminrechten." />
+                            </StackPanel>
+                            <Button Grid.Column="1" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="WebZugang.Netz.Firewall"
+                                    AutomationProperties.Name="In der Firewall freigeben"
+                                    Command="{Binding FirewallFreigebenBefehl}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <FontIcon Glyph="&#xE7EF;" FontSize="14" />
+                                    <TextBlock Text="In der Firewall freigeben" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="24"
+                          Visibility="{Binding IstErreichbar, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- Weißer Rand auch im Dunkelmodus, sonst liest keine Kamera den Code -->
+                        <Border Background="White" Padding="8" VerticalAlignment="Top">
+                            <Image AutomationProperties.AutomationId="WebZugang.Netz.QrCode"
+                                   AutomationProperties.Name="QR-Code"
+                                   Source="{Binding QrPng, Converter={StaticResource BildDatenZuBildquelle}}"
+                                   Width="180" Height="180" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock AutomationProperties.AutomationId="WebZugang.Netz.Adresse"
+                                       Text="{Binding Adresse}" FontSize="16" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            <TextBlock Style="{StaticResource Nebentext}"
+                                       Text="Der QR-Code öffnet die Anmeldeseite. Die Codes zum Anmelden stehen unter Administration → Benutzer." />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock AutomationProperties.AutomationId="WebZugang.Netz.Verbindung"
+                               Style="{StaticResource Nebentext}" Text="{Binding Netz}"
+                               Visibility="{Binding Netz, Converter={StaticResource NullToCollapsed}}" />
                 </StackPanel>
             </Border>
         </StackPanel>

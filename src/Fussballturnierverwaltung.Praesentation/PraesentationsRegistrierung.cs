@@ -70,6 +70,7 @@ public static class PraesentationsRegistrierung
         services.AddTransient<EinzelspielStammdaten>();
         services.AddTransient<ImportExportViewModel>();
         services.AddTransient<WebZugangViewModel>();
+        services.AddTransient<NetzfreigabeViewModel>();
         services.AddTransient<AnmeldeprotokollViewModel>();
         services.AddTransient<BenutzerViewModel>();
         services.AddTransient<BenutzerFormularViewModel>();

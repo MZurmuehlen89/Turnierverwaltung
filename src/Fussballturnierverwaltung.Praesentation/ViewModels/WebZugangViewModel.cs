@@ -8,18 +8,23 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
 /// <summary>Seite „Web-Zugang“ (#52, K3): Schalter, Stand des Web-Servers und seine Adresse. Den Zustand hält
 /// <see cref="WebZugang"/>, weil der Server unabhängig von der Seite läuft; dessen Änderungen gelten hier für alle
-/// Eigenschaften.</summary>
+/// Eigenschaften. Die Freigabe im Netz hat ihr eigenes ViewModel (<see cref="Netzwerk"/>).</summary>
 public sealed class WebZugangViewModel : ViewModelBase, IRibbonAware, IHatBereichsbild, IDisposable
 {
     private readonly WebZugang _zugang;
     private readonly AdministratorLink _link;
 
-    public WebZugangViewModel(WebZugang zugang, AdministratorLink link)
+    public WebZugangViewModel(WebZugang zugang, AdministratorLink link, NetzfreigabeViewModel netzwerk)
     {
+        Netzwerk = netzwerk;
         _zugang = zugang;
         _link = link;
         _zugang.Geaendert += AllesMelden;
     }
+
+    public NetzfreigabeViewModel Netzwerk { get; }
+
+    public override Task AktivierenAsync() => Netzwerk.PruefenAsync();
 
     public bool Eingeschaltet
     {
@@ -52,7 +57,11 @@ public sealed class WebZugangViewModel : ViewModelBase, IRibbonAware, IHatBereic
     public bool HatStandardAktionen => false;
     public bool HatLoeschenAktion => false;
 
-    public void Dispose() => _zugang.Geaendert -= AllesMelden;
+    public void Dispose()
+    {
+        _zugang.Geaendert -= AllesMelden;
+        Netzwerk.Dispose();
+    }
 
     private void AllesMelden(object? sender, EventArgs e) => OnPropertyChanged(string.Empty);
 }

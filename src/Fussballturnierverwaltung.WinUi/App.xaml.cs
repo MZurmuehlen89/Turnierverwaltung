@@ -40,6 +40,9 @@ namespace Fussballturnierverwaltung.WinUi;
 public partial class App : global::Microsoft.UI.Xaml.Application
 {
     private Window? _window;
+
+    /// <summary>Für Seiten, die beim Fensterfokus nachsehen (#843).</summary>
+    internal Window? Hauptfenster => _window;
 #pragma warning disable S4487 // Nie gelesen: Das Feld hält den Mutex für die Laufzeit der App
     private Mutex? _laeuft;
 #pragma warning restore S4487

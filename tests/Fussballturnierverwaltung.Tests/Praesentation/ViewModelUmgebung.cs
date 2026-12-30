@@ -50,6 +50,12 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddSingleton<IWebServer>(_web.Server);
         dienste.AddSingleton(_web.Zugang);
         dienste.AddSingleton<IServerAdresse>(Server);
+        dienste.AddSingleton<INetzwerk>(Netzwerk);
+        dienste.AddSingleton<IFirewall>(Firewall);
+        dienste.AddSingleton<IZertifikatAblage>(Zertifikate);
+        dienste.AddSingleton(_ => new Freigabesperre(NetzGesperrt));
+        dienste.AddSingleton<Freigabevoraussetzungen>();
+        dienste.AddSingleton<Netzfreigabe>();
         anpassen?.Invoke(dienste);
         _provider = dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();
@@ -60,6 +66,12 @@ internal sealed class ViewModelUmgebung : IDisposable
     public ServerAdresseAttrappe Server { get; } = new();
 
     public WebServerAttrappe WebServer => _web.Server;
+    public NetzwerkAttrappe Netzwerk { get; } = new();
+    public FirewallAttrappe Firewall { get; } = new();
+    public AblageAttrappe Zertifikate { get; } = new();
+
+    /// <summary>Vor dem ersten <c>Erzeugen</c> setzen: Die Sperre der Netzfreigabe (#843).</summary>
+    public bool NetzGesperrt { get; set; }
 
     /// <summary>Der DbContext der Umgebung — derselbe, den die ViewModels bekommen.</summary>
     public TurnierverwaltungDbContext Kontext => Erzeugen<TurnierverwaltungDbContext>();

@@ -47,6 +47,9 @@ public sealed class WebZugangTests(TestDatenbank datenbank) : IDisposable
             "Web-Zugang bereit");
         ServerAntwortet().Should().BeTrue();
         fenster.TryFindById("WebZugang.ImBrowserOeffnen").Should().NotBeNull();
+        // #843 K11: Die Freigabe im Netz ist noch gesperrt
+        fenster.FindById("WebZugang.Netz.Beschreibung").NameOrEmpty().Should().Be("Noch nicht verfügbar.");
+        fenster.FindById("WebZugang.Netz.Schalter").IsEnabled.Should().BeFalse();
 
         // K7: „Abbrechen“ lässt App und Server weiterlaufen
         Abbrechen(fenster, SchliessenUndFragen(fenster, BeendenRueckfrage.WEB_ZUGANG));
