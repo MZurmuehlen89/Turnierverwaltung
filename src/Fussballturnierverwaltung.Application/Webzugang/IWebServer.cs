@@ -10,9 +10,10 @@ public sealed record WebServerLauf(string Adresse, Task<string?> Ende);
 /// ihr, auch wenn sie abstürzt.</summary>
 public interface IWebServer
 {
+    /// <param name="netz">Die Freigabe im Netz (#843); <c>null</c>: nur dieser Rechner.</param>
     /// <returns>Den Lauf, sobald die Adresse antwortet.</returns>
     /// <exception cref="WebServerException">Er kann nicht gestartet werden; die Meldung nennt die Ursache.</exception>
-    Task<WebServerLauf> StartenAsync(CancellationToken abbruch = default);
+    Task<WebServerLauf> StartenAsync(Netzzugang? netz = null, CancellationToken abbruch = default);
 
     /// <summary>Beendet den Server. Ohne laufenden Server tut das nichts.</summary>
     Task BeendenAsync();

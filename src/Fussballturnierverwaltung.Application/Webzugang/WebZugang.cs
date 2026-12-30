@@ -27,6 +27,13 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
 
     public string? Fehlermeldung { get; private set; }
 
+    /// <summary>Mit dieser Freigabe im Netz läuft der Server (#843); <c>null</c>: nur für diesen Rechner. Gilt bis zum
+    /// Programmende und wird nicht gespeichert.</summary>
+    public Netzzugang? Netz { get; private set; }
+
+    /// <summary>Unter dieser Adresse erreichen andere Geräte den Server; <c>null</c>, solange er es nicht tut.</summary>
+    public Uri? Netzadresse => Zustand == WebZugangZustand.Bereit ? Netz?.Url : null;
+
     /// <summary>Die Stellung des Schalters in diesem Programm; auch an, solange der Server angehalten ist.</summary>
     public bool IstEingeschaltet { get; private set; }
 
@@ -44,6 +51,7 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
         IstEingeschaltet = false;
         SchalterSpeichern(false);
         Fehlermeldung = null;
+        Netz = null;
         return AnhaltenAsync();
     }
 
@@ -63,6 +71,20 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
         if (start is not null) await start.CancelAsync();
         Melden(WebZugangZustand.Aus);
         await server.BeendenAsync();
+    }
+
+    /// <summary>Startet den Server mit oder ohne Freigabe neu (#843). Scheitert er mit ihr, läuft er ohne sie weiter.</summary>
+    /// <returns>Die Ursache, wenn er mit der Freigabe nicht startete, sonst <c>null</c>.</returns>
+    public async Task<string?> FreigebenAsync(Netzzugang? netz)
+    {
+        Netz = netz;
+        await AnhaltenAsync();
+        if (!IstEingeschaltet) return null;
+        await StartenAsync();
+        if (netz is null || Fehlermeldung is not { } ursache) return null;
+        IstEingeschaltet = true;
+        await StartenAsync();
+        return ursache;
     }
 
     /// <summary>Für Vorgänge, die keine Verbindung zur Datenbank neben sich vertragen (K5): Der Server ruht so lange
@@ -93,7 +115,7 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
         Melden(WebZugangZustand.Startet);
         try
         {
-            var lauf = await server.StartenAsync(start.Token);
+            var lauf = await server.StartenAsync(Netz, start.Token);
             if (start.IsCancellationRequested) return;
             _lauf = lauf;
             Melden(WebZugangZustand.Bereit);
@@ -118,6 +140,7 @@ public sealed class WebZugang(IWebServer server, EinstellungenService einstellun
     private void Scheitern(string ursache)
     {
         _lauf = null;
+        Netz = null;
         IstEingeschaltet = false;
         Fehlermeldung = ursache;
         Melden(WebZugangZustand.Aus);

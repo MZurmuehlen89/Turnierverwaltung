@@ -18,10 +18,10 @@ public sealed class WebServerProzess(
     Verbindungseinstellung verbindung, IConfiguration konfiguration, string anwendungsordner, string datenordner,
     ILogger<WebServerProzess> logger) : IWebServer, IDisposable
 {
-    public const string PROGRAMM_SCHLUESSEL = "Web:Programm";
+    public const string PROGRAMM_SCHLUESSEL = WebProgramm.SCHLUESSEL;
     public const string PORT_SCHLUESSEL = "Web:Port";
     public const int STANDARDPORT = 5080;
-    public const string PROGRAMMNAME = "Fussballturnierverwaltung.Web.exe";
+    public const string PROGRAMMNAME = WebProgramm.NAME;
     private const int HOECHSTE_FEHLERZEILEN = 10;
 
     // Beim ersten Start spielt der Server Migrationen und Stammdaten selbst ein, falls die App es noch nicht tat.
@@ -31,12 +31,14 @@ public sealed class WebServerProzess(
     private ProzessBindung? _bindung;
     private Lauf? _lauf;
 
-    public async Task<WebServerLauf> StartenAsync(CancellationToken abbruch = default)
+    public async Task<WebServerLauf> StartenAsync(Netzzugang? netz = null, CancellationToken abbruch = default)
     {
         await BeendenAsync();
         var programm = ProgrammFinden();
         var port = FreienPortLesen();
-        var lauf = Vorbereiten(programm, $"http://localhost:{port}");
+        if (netz is not null && !PortSuche.IstFrei(netz.Port))
+            throw new WebServerException($"Der Port {netz.Port} ist belegt. Bitte das Programm beenden, das ihn benutzt.");
+        var lauf = Vorbereiten(programm, $"http://localhost:{port}", netz);
         lauf.Prozess.Start();
         _lauf = lauf;
         try
@@ -76,11 +78,9 @@ public sealed class WebServerProzess(
     }
 
     private string ProgrammFinden() =>
-        // Die Einstellung zuerst: Eine alte Handkopie unter web\ darf den frisch gebauten Stand nicht verdecken (#845)
-        new[] { konfiguration[PROGRAMM_SCHLUESSEL], Path.Combine(anwendungsordner, "web", PROGRAMMNAME) }
-            .FirstOrDefault(File.Exists)
+        WebProgramm.Finden(konfiguration, anwendungsordner)
         ?? throw new WebServerException(
-            $"Das Web-Programm fehlt: {Path.Combine(anwendungsordner, "web", PROGRAMMNAME)} gibt es nicht.");
+            $"Das Web-Programm fehlt: {WebProgramm.Ausgeliefert(anwendungsordner)} gibt es nicht.");
 
     private int FreienPortLesen()
     {
@@ -97,7 +97,7 @@ public sealed class WebServerProzess(
                 + $"„{PORT_SCHLUESSEL}“ einen anderen Port einstellen.");
     }
 
-    private Lauf Vorbereiten(string programm, string adresse)
+    private Lauf Vorbereiten(string programm, string adresse, Netzzugang? netz)
     {
         var start = new ProcessStartInfo(programm)
         {
@@ -113,6 +113,7 @@ public sealed class WebServerProzess(
         start.ArgumentList.Add(adresse);
         start.Environment["ConnectionStrings__Standard"] = verbindung.Verbindungszeichenfolge();
         start.Environment[Datenpfade.UMGEBUNGSVARIABLE] = datenordner;
+        NetzUebergeben(start, netz);
 
         var lauf = new Lauf(new Process { StartInfo = start }, adresse);
         lauf.Prozess.ErrorDataReceived += (_, e) =>
@@ -121,6 +122,14 @@ public sealed class WebServerProzess(
                 lauf.Fehlerausgabe.Enqueue(e.Data);
         };
         return lauf;
+    }
+
+    // Geerbte Angaben weg: Ins Netz geht der Server nur, wenn die App es sagt
+    private static void NetzUebergeben(ProcessStartInfo start, Netzzugang? netz)
+    {
+        foreach (var name in start.Environment.Keys.Where(k => k.StartsWith("Netz__", StringComparison.OrdinalIgnoreCase)).ToList())
+            start.Environment.Remove(name);
+        foreach (var (name, wert) in netz?.Umgebung() ?? new Dictionary<string, string>()) start.Environment[name] = wert;
     }
 
     private void Anbinden(Lauf lauf)

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Webzugang;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
@@ -46,7 +47,7 @@ public static class SitzungsDienste
         Sitzungsdienst<IAktuellerBenutzer>(services, sp => sp.GetRequiredService<SitzungsBenutzer>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
         // NavigationManager gibt es nur im Circuit-Scope, die Seiten liegen in eigenen Scopes (#658)
-        Sitzungsdienst<IServerAdresse>(services, sp => new BrowserAdresse(sp.GetRequiredService<NavigationManager>()));
+        Sitzungsdienst<IServerAdresse>(services, sp => new BrowserAdresse(sp.GetRequiredService<NavigationManager>(), sp.GetService<Netzzugang>()));
         Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));
         Sitzungsdienst<IThemeSpeicher>(services, sp => sp.GetRequiredService<BrowserThemeSpeicher>());
         Sitzungsdienst(services, sp => ActivatorUtilities.CreateInstance<ThemeService>(sp));

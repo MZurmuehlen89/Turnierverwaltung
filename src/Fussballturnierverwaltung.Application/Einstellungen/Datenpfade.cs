@@ -21,6 +21,9 @@ public static class Datenpfade
     /// <summary>Schlüsselring für Zugänge und Anmelde-Cookies (#658), gemeinsam für App und Web-Server.</summary>
     public static string Schluessel => Path.Combine(Basis, "schluessel");
 
+    /// <summary>Zertifikate für die Freigabe im Netz (#843).</summary>
+    public static string Zertifikate => Path.Combine(Basis, "zertifikate");
+
     /// <summary>Ablage des eigenen Datenbankservers (#52). Unter <c>%LOCALAPPDATA%</c> statt <c>%APPDATA%</c>: Eine
     /// Datenbank darf nicht mit einem Roaming-Profil wandern. Mit umgelenktem Datenpfad liegt sie darunter.</summary>
     public static string Datenbankserver { get; } = DatenbankserverErmitteln(

@@ -14,4 +14,7 @@ public class BenutzerEinstellungen
 
     /// <summary>Schalter „Web-Zugang“ (#52): Ist er an, läuft der Web-Server, solange die App geöffnet ist.</summary>
     public bool WebZugangAktiv { get; set; }
+
+    /// <summary>Rechnername, unter dem die Freigabe im Netz läuft (#843); <c>null</c>, solange keiner eingerichtet ist.</summary>
+    public string? NetzName { get; set; }
 }

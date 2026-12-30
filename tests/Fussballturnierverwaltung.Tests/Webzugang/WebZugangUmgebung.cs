@@ -18,10 +18,18 @@ internal sealed class WebServerAttrappe : IWebServer
     public bool Laeuft => _ende is not null;
     public int Starts { get; private set; }
 
-    public async Task<WebServerLauf> StartenAsync(CancellationToken abbruch = default)
+    /// <summary>Die Freigabe des letzten Starts.</summary>
+    public Netzzugang? Netz { get; private set; }
+
+    /// <summary>Scheitert nur ein Start mit Freigabe, etwa an ihrem Port.</summary>
+    public string? Netzfehler { get; set; }
+
+    public async Task<WebServerLauf> StartenAsync(Netzzugang? netz = null, CancellationToken abbruch = default)
     {
         Starts++;
+        Netz = netz;
         await Antwort.WaitAsync(abbruch);
+        if (netz is not null && Netzfehler is { } netzfehler) throw new WebServerException(netzfehler);
         if (Startfehler is { } fehler) throw new WebServerException(fehler);
         _ende = new TaskCompletionSource<string?>();
         return new WebServerLauf(ADRESSE, _ende.Task);

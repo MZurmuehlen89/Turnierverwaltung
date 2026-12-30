@@ -100,6 +100,22 @@ public static class InfrastrukturErweiterungen
             Datenpfade.Basis,
             sp.GetRequiredService<ILogger<WebServerProzess>>()));
         services.AddSingleton<WebZugang>();
+        AddNetzfreigabe(services, configuration);
+    }
+
+    /// <summary>Die Freigabe des Web-Zugangs im Netz (#843).</summary>
+    private static void AddNetzfreigabe(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<INetzwerk, WindowsNetzwerk>();
+        services.AddSingleton<IFirewall>(sp => new WindowsFirewall(
+            () => WebProgramm.Finden(configuration, AppContext.BaseDirectory),
+            sp.GetRequiredService<ILogger<WindowsFirewall>>()));
+        services.AddSingleton<IZertifikatAblage>(sp => new Zertifikatablage(
+            sp.GetRequiredService<EinstellungenService>(), Datenpfade.Zertifikate));
+        // Gesperrt, bis Name und Zertifikat in der App eingerichtet werden können (#843 Teil B)
+        services.AddSingleton(new Freigabesperre(Aktiv: true));
+        services.AddSingleton<Freigabevoraussetzungen>();
+        services.AddSingleton<Netzfreigabe>();
     }
 
     /// <summary>Die Repositories ohne Npgsql-Anbindung (#782): die ViewModel-Tests hängen sie an einen DbContext
