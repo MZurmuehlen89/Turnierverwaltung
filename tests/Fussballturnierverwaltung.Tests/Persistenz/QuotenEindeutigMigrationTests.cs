@@ -22,8 +22,10 @@ public sealed class QuotenEindeutigMigrationTests(PostgresDatenbank datenbank) :
         datenbank.VerfuegbarOderUeberspringen();
         await using (var context = datenbank.NeuerContext())
         {
-            await context.GetService<IMigrator>().MigrateAsync(VORHER, Ct);
+            // Stammdaten vor dem Zurückdrehen: Das heutige Modell speichert sie nur in den heutigen Stand.
             QuotenStammdaten.Anlegen(context, TURNIER);
+            await context.SaveChangesAsync(Ct);
+            await context.GetService<IMigrator>().MigrateAsync(VORHER, Ct);
             // Land 1: zweimal das ganze Land (NULL gilt als gleich), dazu zwei andere Kontingente
             context.AddRange(
                 Land(1, 1, anzahl: 1), Land(2, 1, anzahl: 2), Land(3, 1, anzahl: 3, spielklasse: 1), Land(4, 1, anzahl: 1, pokalsieger: true),

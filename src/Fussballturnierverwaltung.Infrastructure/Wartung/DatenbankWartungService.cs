@@ -80,8 +80,21 @@ public class DatenbankWartungService
             await _context.Database.MigrateAsync(ct);
         }
 
-        var ergaenzungen = await _seed.InitialisierenAsync(ct);
+        var ergaenzungen = await OhneBenutzerAsync(() => _seed.InitialisierenAsync(ct));
         await _protokoll.AlteLoeschenAsync(ct);
         return new DatenbankPruefErgebnis(ausstehend, ergaenzungen);
+    }
+
+    private async Task<T> OhneBenutzerAsync<T>(Func<Task<T>> seed)
+    {
+        _context.OhneBenutzer = true;
+        try
+        {
+            return await seed();
+        }
+        finally
+        {
+            _context.OhneBenutzer = false;
+        }
     }
 }

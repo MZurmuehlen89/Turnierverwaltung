@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
-public class Land : BasisEntitaet
+public class Land : ProtokollierteEntitaet
 {
     public string Name { get; set; } = string.Empty;
     public string Kurzname { get; set; } = string.Empty;

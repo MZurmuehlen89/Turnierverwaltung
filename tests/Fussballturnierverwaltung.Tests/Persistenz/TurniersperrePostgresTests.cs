@@ -200,6 +200,28 @@ public sealed class TurniersperrePostgresTests(PostgresDatenbank datenbank) : IC
         (await Context(administrator).Mannschaften.ExecuteUpdateAsync(s => s.SetProperty(x => x.Kurzname, x => x.Kurzname), Ct)).Should().Be(8);
     }
 
+    /// <summary>#660 K11: Der Stempel läuft durch das Netz, ohne es auszulösen.</summary>
+    [Fact]
+    public async Task Stempel_StehtAmTeam_UndDerTurnierhelferAendertDasTurnierNicht()
+    {
+        await using (var sitzung = _umgebung.SitzungOeffnen(_turnierleitung))
+            await sitzung.ServiceProvider.GetRequiredService<TurnierzuordnungService>()
+                .ZuordnenAsync([KONTO], [EIGENES], Benutzergruppe.Turnierhelfer, Ct);
+
+        await using var helfer = _umgebung.SitzungOeffnen(ZugangsUmgebung.Mitglied(Benutzergruppe.Turnierhelfer, FREMDES));
+        var context = Context(helfer);
+        var vorher = await context.TurnierInstanzen.AsNoTracking().SingleAsync(t => t.Id == FREMDES, Ct);
+        var spiel = await context.Spiele.OrderByDescending(s => s.Id).FirstAsync(s => s.TurnierInstanzId == FREMDES, Ct);
+        spiel.HeimPlatzhalterName = "Sieger";
+        await context.SaveChangesAsync(Ct);
+
+        spiel.GeaendertVonNummer.Should().Be(1);
+        (await context.TurnierInstanzen.AsNoTracking().SingleAsync(t => t.Id == FREMDES, Ct)).GeaendertAm.Should().Be(vorher.GeaendertAm);
+        // Das Turnier der Turnierleitung sieht der Helfer nicht.
+        await using var administrator = _umgebung.SitzungOeffnen();
+        (await Context(administrator).TurnierInstanzen.SingleAsync(t => t.Id == EIGENES, Ct)).GeaendertVonNummer.Should().Be(1);
+    }
+
     // ── Hilfen ─────────────────────────────────────
 
     private static TurnierverwaltungDbContext Context(IServiceScope sitzung) =>

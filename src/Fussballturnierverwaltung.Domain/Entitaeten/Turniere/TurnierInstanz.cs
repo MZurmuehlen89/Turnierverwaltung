@@ -7,7 +7,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
-public class TurnierInstanz : BasisEntitaet
+public class TurnierInstanz : ProtokollierteEntitaet
 {
     public string Name { get; set; } = string.Empty;
     public string Beschreibung { get; set; } = string.Empty;

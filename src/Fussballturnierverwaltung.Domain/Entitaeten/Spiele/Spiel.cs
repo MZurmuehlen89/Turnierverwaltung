@@ -4,7 +4,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 
-public class Spiel : BasisEntitaet
+public class Spiel : ProtokollierteEntitaet
 {
     public int TurnierInstanzId { get; set; }
     public TurnierInstanz TurnierInstanz { get; set; } = null!;

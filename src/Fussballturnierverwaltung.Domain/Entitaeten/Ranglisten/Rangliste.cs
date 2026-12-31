@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
 
-public class Rangliste : BasisEntitaet
+public class Rangliste : ProtokollierteEntitaet
 {
     public string Name { get; set; } = string.Empty;
     public DateOnly Datum { get; set; }

@@ -19,10 +19,16 @@ public class TurnierverwaltungDbContext : DbContext
     private const string TURNIER_ID = nameof(TurnierRunde.TurnierInstanzId);
 
     private readonly IAktuellerBenutzer? _benutzer;
+    private readonly TimeProvider _zeit;
 
-    /// <param name="benutzer">Wessen Turniere der Kontext zeigt (#659). Ohne ihn (Entwurfszeit, Werkzeuge, Tests) alle.</param>
-    public TurnierverwaltungDbContext(DbContextOptions<TurnierverwaltungDbContext> options, IAktuellerBenutzer? benutzer = null)
-        : base(options) => _benutzer = benutzer;
+    /// <param name="benutzer">Wessen Turniere der Kontext zeigt (#659). Ohne ihn (Entwurfszeit, Werkzeuge, Tests) alle,
+    /// und nichts wird gestempelt (#660).</param>
+    public TurnierverwaltungDbContext(
+        DbContextOptions<TurnierverwaltungDbContext> options, IAktuellerBenutzer? benutzer = null, TimeProvider? zeit = null)
+        : base(options) => (_benutzer, _zeit) = (benutzer, zeit ?? TimeProvider.System);
+
+    /// <summary>Gesetzt, solange der Seed läuft: Was er anlegt, hat ein Datum, aber keinen Benutzer (#660).</summary>
+    internal bool OhneBenutzer { get; set; }
 
     /// <summary>Das Turnier, in dem ein Repository gerade per <c>ExecuteDelete</c> löscht. Ohne diese Angabe weist
     /// <see cref="Turniersperre"/> den Befehl ab (#659).</summary>
@@ -123,6 +129,12 @@ public class TurnierverwaltungDbContext : DbContext
         modelBuilder.Entity<T>().HasQueryFilter(e => AlleTurniereSichtbar || SichtbareTurniere.Contains(EF.Property<int>(e, TURNIER_ID)));
 
     // EF warnt, dass Kinder ohne eigenen Filter mit ihrem unsichtbaren Elternsatz verschwinden: genau das ist gewollt.
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.ConfigureWarnings(w =>
-        w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.ConfigureWarnings(w =>
+            w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+        // Hier statt in der Registrierung: Er läuft damit nach der Turniersperre und auch in den Tests.
+        if (_benutzer is not null)
+            optionsBuilder.AddInterceptors(new Protokollstempel(_benutzer, _zeit));
+    }
 }

@@ -32,11 +32,23 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Auslosungsart")
                         .HasColumnType("integer");
 
                     b.Property<DateOnly?>("Datum")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Gruppenposition")
                         .ValueGeneratedOnAdd()
@@ -252,6 +264,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Art")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -259,6 +277,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.Property<DateOnly>("Datum")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -491,11 +515,23 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Beschreibung")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .UseCollation("deutsch");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<DateOnly?>("GueltigBis")
                         .HasColumnType("date");
@@ -559,6 +595,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("AuswaertsMannschaftId")
                         .HasColumnType("integer");
 
@@ -575,6 +617,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.Property<DateOnly?>("Datum")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GruppenNummer")
                         .HasColumnType("integer");
@@ -685,6 +733,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("AuswaertsElfmetertore")
                         .HasColumnType("integer");
 
@@ -701,6 +755,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("integer");
 
                     b.Property<int>("EntscheidungArt")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
                         .HasColumnType("integer");
 
                     b.Property<int?>("HalbzeitAuswaertsTore")
@@ -751,6 +811,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FifaCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -759,6 +825,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     b.Property<byte[]>("Flagge")
                         .HasColumnType("bytea");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Kontinent")
                         .HasColumnType("integer");
@@ -801,6 +873,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Auswaertsstaerke")
                         .HasColumnType("integer");
 
@@ -808,6 +886,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("integer");
 
                     b.Property<int>("Flexibilitaet")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
                         .HasColumnType("integer");
 
                     b.Property<int>("Grundausrichtung")
@@ -863,6 +947,18 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Kurzname")
                         .IsRequired()
@@ -1064,6 +1160,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngelegtAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AngelegtVonNummer")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Beschreibung")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -1082,6 +1184,12 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("GeaendertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GeaendertVonNummer")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Kategorie")
                         .HasColumnType("integer");

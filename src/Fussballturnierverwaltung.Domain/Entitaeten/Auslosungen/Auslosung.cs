@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 
-public class Auslosung : BasisEntitaet
+public class Auslosung : ProtokollierteEntitaet
 {
     public int TurnierInstanzId { get; set; }
     public TurnierInstanz TurnierInstanz { get; set; } = null!;

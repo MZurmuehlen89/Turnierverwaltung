@@ -3,7 +3,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 
-public class SpielErgebnis : BasisEntitaet
+public class SpielErgebnis : ProtokollierteEntitaet
 {
     public int SpielId { get; set; }
     public Spiel Spiel { get; set; } = null!;

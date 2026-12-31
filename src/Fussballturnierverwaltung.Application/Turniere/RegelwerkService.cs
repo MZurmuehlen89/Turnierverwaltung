@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
+using Fussballturnierverwaltung.Domain.Enums;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Turniere;
@@ -75,26 +76,31 @@ public class RegelwerkService(
         regelwerk.GueltigBis      = eingabe.GueltigBis;
         regelwerk.RankingRegelSetId = eingabe.RankingRegelSetId;
 
-        regelwerk.PunkteRegeln.Clear();
-        regelwerk.PunkteRegeln.Add(new PunkteRegel
-        {
-            PunkteFuerSieg          = eingabe.PunkteFuerSieg,
-            PunkteFuerUnentschieden = eingabe.PunkteFuerUnentschieden,
-            PunkteFuerNiederlage    = eingabe.PunkteFuerNiederlage
-        });
-
-        regelwerk.Entscheidungsverfahren.Clear();
-        for (int i = 0; i < eingabe.EntscheidungsVerfahrenReihenfolge.Count; i++)
-        {
-            regelwerk.Entscheidungsverfahren.Add(new EntscheidungsVerfahren
-            {
-                Reihenfolge  = i + 1,
-                VerfahrenArt = eingabe.EntscheidungsVerfahrenReihenfolge[i]
-            });
-        }
+        PunkteSetzen(regelwerk, eingabe);
+        VerfahrenSetzen(regelwerk, eingabe.EntscheidungsVerfahrenReihenfolge);
 
         await repository.SpeichernAenderungenAsync(ct);
         logger.LogInformation("Regelwerk '{Name}' (ID {Id}) aktualisiert.", regelwerk.Name, regelwerk.Id);
+    }
+
+    // Unveränderte Teile bleiben stehen: Neu angelegt gälte jedes Speichern als Änderung des Regelwerks (#660).
+    private static void PunkteSetzen(Regelwerk regelwerk, RegelwerkAktualisierenEingabe eingabe)
+    {
+        var punkte = regelwerk.PunkteRegeln.FirstOrDefault();
+        if (punkte is null) regelwerk.PunkteRegeln.Add(punkte = new PunkteRegel());
+        punkte.PunkteFuerSieg          = eingabe.PunkteFuerSieg;
+        punkte.PunkteFuerUnentschieden = eingabe.PunkteFuerUnentschieden;
+        punkte.PunkteFuerNiederlage    = eingabe.PunkteFuerNiederlage;
+    }
+
+    private static void VerfahrenSetzen(Regelwerk regelwerk, IReadOnlyList<VerfahrenArt> reihenfolge)
+    {
+        var bisher = regelwerk.Entscheidungsverfahren.OrderBy(v => v.Reihenfolge).Select(v => v.VerfahrenArt);
+        if (bisher.SequenceEqual(reihenfolge)) return;
+
+        regelwerk.Entscheidungsverfahren.Clear();
+        for (int i = 0; i < reihenfolge.Count; i++)
+            regelwerk.Entscheidungsverfahren.Add(new EntscheidungsVerfahren { Reihenfolge = i + 1, VerfahrenArt = reihenfolge[i] });
     }
 
     public async Task LoeschenAsync(int id, CancellationToken ct = default)

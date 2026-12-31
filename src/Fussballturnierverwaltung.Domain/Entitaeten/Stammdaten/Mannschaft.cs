@@ -2,7 +2,7 @@ using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
-public class Mannschaft : BasisEntitaet
+public class Mannschaft : ProtokollierteEntitaet
 {
     public string Name { get; set; } = string.Empty;
     public string Kurzname { get; set; } = string.Empty;

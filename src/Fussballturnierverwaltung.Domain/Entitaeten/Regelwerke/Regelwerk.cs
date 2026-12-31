@@ -1,6 +1,6 @@
 namespace Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 
-public class Regelwerk : BasisEntitaet
+public class Regelwerk : ProtokollierteEntitaet
 {
     public string Name { get; set; } = string.Empty;
     public string Beschreibung { get; set; } = string.Empty;
