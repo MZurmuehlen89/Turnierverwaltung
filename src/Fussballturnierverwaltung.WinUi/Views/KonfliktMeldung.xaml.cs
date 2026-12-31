@@ -11,6 +11,9 @@ namespace Fussballturnierverwaltung.WinUi.Views;
 /// <c>.KonfliktNeuLaden</c>, <c>.KonfliktTrotzdem</c> wie im Web.</summary>
 public sealed partial class KonfliktMeldung : UserControl
 {
+    /// <summary>Beide Knöpfe (rund 240) und daneben noch 260 für den Text, wie im Web.</summary>
+    private const double SCHMAL_UNTER = 540;
+
     private KonfliktViewModel? _konflikt;
 
     public KonfliktMeldung()
@@ -19,6 +22,7 @@ public sealed partial class KonfliktMeldung : UserControl
         DataContextChanged += (_, e) => Beobachten(e.NewValue as KonfliktViewModel);
         Loaded += (_, _) => Beobachten(DataContext as KonfliktViewModel);
         Unloaded += (_, _) => Beobachten(null);
+        SizeChanged += (_, e) => VisualStateManager.GoToState(this, e.NewSize.Width < SCHMAL_UNTER ? "Schmal" : "Breit", false);
     }
 
     public string AutomationPraefix

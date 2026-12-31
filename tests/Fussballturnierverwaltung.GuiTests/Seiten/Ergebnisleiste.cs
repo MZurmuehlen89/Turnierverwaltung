@@ -70,6 +70,9 @@ public sealed class Ergebnisleiste(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Die Meldung, dass jemand anderes das Ergebnis geändert hat (#656), leer ohne Konflikt.</summary>
     public string Konflikt => fenster.TryFindById("Ergebnis.KonfliktText")?.NameOrEmpty() ?? string.Empty;
 
+    /// <summary>In schmalen Fenstern stehen die Knöpfe unter dem Text, sonst bliebe ihm kaum Breite.</summary>
+    public double KonfliktTextBreite => fenster.FindById("Ergebnis.KonfliktText").BoundingRectangle.Width;
+
     public void TrotzdemSpeichern()
     {
         fenster.ActivateById("Ergebnis.KonfliktTrotzdem");

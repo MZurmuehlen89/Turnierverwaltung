@@ -84,6 +84,7 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
         leiste.SpeichernAnstossen();
 
         Wait.Until(() => leiste.Konflikt.EndsWith("Deine Eingabe ist nicht gespeichert."), Wait.DefaultTimeout, "Konfliktmeldung");
+        leiste.KonfliktTextBreite.Should().BeGreaterThan(200, "die Meldung soll die Spielliste nicht verdrängen");
         leiste.TrotzdemSpeichern();
 
         Zeile(spielplan.Spiele(), spiel).Ergebnis.Should().Be("7:0");
