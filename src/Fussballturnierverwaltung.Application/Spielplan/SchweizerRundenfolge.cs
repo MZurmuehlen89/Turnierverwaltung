@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -12,12 +13,14 @@ public class SchweizerRundenfolge(
     IAuslosungRepository auslosungRepository,
     TabellenService tabellenService,
     SpielplanService spielplanService,
-    Rechtepruefung rechte)
+    Rechtepruefung rechte,
+    IAblaufsperre ablaufsperre)
 {
     public async Task<SpielplanErgebnis> NaechsteRundeGenerierenAsync(int turnierRundeId, CancellationToken ct = default)
     {
         await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
         var runde = await spielplanService.RundeLadenAsync(turnierRundeId, ct);
+        await using var sperre = await ablaufsperre.HaltenAsync(runde.TurnierInstanzId, ct);
 
         // Die Auslosung ist Voraussetzung: aus ihr kennt die Tabelle auch ein Team, das an Spieltag 1 ein Freilos
         // hatte und deshalb noch in keinem Spiel steht (#608) — ohne es würde es nie wieder eingeplant.

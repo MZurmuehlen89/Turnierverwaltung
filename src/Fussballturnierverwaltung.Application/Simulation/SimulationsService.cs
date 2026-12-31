@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Spielplan;
@@ -14,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Simulation;
 
-#pragma warning disable S107 // neun Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), ebenso die Rechte (#659), die Tabellenquelle liefert den Bedarf (#176), die K.-o.-Prüfung bricht vor dem ersten Spiel ab (#708)
+#pragma warning disable S107 // zehn Abhängigkeiten, eine Verantwortung (Spiele würfeln und speichern); Zufallsquelle und Logger sind Querschnitt (#503), ebenso Rechte (#659) und Ablaufsperre (#656), die Tabellenquelle liefert den Bedarf (#176), die K.-o.-Prüfung bricht vor dem ersten Spiel ab (#708)
 public class SimulationsService(
     ISpielRepository spielRepository,
     ITurnierInstanzRepository instanzRepository,
@@ -24,6 +26,7 @@ public class SimulationsService(
     KoRegelwerkPruefung koRegelwerkPruefung,
     Zufallsquelle zufallsquelle,
     Rechtepruefung rechte,
+    IAblaufsperre ablaufsperre,
     ILogger<SimulationsService> logger)
 #pragma warning restore S107
 {
@@ -112,14 +115,23 @@ public class SimulationsService(
     // ── Ein einzelnes Spiel ───────────────────────────────────────────────
 
     /// <summary>Simuliert ein einzelnes Spiel und speichert das Ergebnis.</summary>
+    /// <param name="gesehen">Der Stand, den der Nutzer beim Auslösen vor sich hatte (#656).</param>
+    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
     public async Task<SimulationsErgebnis> SpielSimulierenAsync(
         int spielId,
         Random? rng = null,
         CancellationToken ct = default,
-        bool ueberschreiben = false)
+        bool ueberschreiben = false,
+        Spielstand? gesehen = null)
     {
         await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Spiel, spielId, ct);
-        var ergebnis = await SimulierenUndSpeichernAsync(spielId, rng ?? zufallsquelle.Erzeugen(), [], ct, ueberschreiben);
+        var turniere = await spielRepository.TurnierInstanzIdsAsync([spielId], ct);
+        await using var sperre = await ablaufsperre.HaltenAsync(turniere.FirstOrDefault(), ct);
+        var spiel = await SpielFuerSimulationLadenAsync(spielId, ct);
+        gesehen?.Verlangen(spiel);
+        if (spiel.Status == SpielStatus.Abgeschlossen && !ueberschreiben)
+            throw new InvalidOperationException($"Spiel #{spiel.Spielnummer} ist bereits abgeschlossen.");
+        var ergebnis = await SimulierenUndSpeichernAsync(spiel, rng ?? zufallsquelle.Erzeugen(), [], ct);
 
         // Issue #90: Vorwärts-Auflösung der Folgerunden-Platzhalter — hier für das eine Spiel, bei
         // Massensimulationen einmal je Block (siehe MehrereSimulierenAsync).
@@ -130,12 +142,10 @@ public class SimulationsService(
 
     /// <summary>Würfelt und speichert ein Spiel, ohne die Platzhalter der Folgerunden aufzulösen — die
     /// Auflösung ist mit Abstand der teuerste Schritt (Issue #386: ~99 % der Laufzeit einer Massensimulation)
-    /// und übernimmt der Aufrufer.</summary>
+    /// und übernimmt der Aufrufer, der auch die Sperre des Turniers hält (#656).</summary>
     private async Task<SimulationsErgebnis> SimulierenUndSpeichernAsync(
-        int spielId, Random rng, Dictionary<int, TurnierVorgang> vorgaenge, CancellationToken ct, bool ueberschreiben = false)
+        Spiel spiel, Random rng, Dictionary<int, TurnierVorgang> vorgaenge, CancellationToken ct)
     {
-        var spiel = await SpielFuerSimulationLadenAsync(spielId, ueberschreiben, ct);
-
         // Entscheidungsverfahren nur für KO-Runden: Liga/Gruppenphase erlaubt Unentschieden
         bool istKoRunde = spiel.TurnierRunde?.Rundenart.IstKoRunde() == true;
         var verfahren = istKoRunde ? EntscheidungsverfahrenDerRunde(spiel.TurnierRunde!) : [];
@@ -241,14 +251,10 @@ public class SimulationsService(
         }
     }
 
-    private async Task<Spiel> SpielFuerSimulationLadenAsync(int spielId, bool ueberschreiben, CancellationToken ct)
+    private async Task<Spiel> SpielFuerSimulationLadenAsync(int spielId, CancellationToken ct)
     {
         var spiel = await spielRepository.FindenNachIdFuerSimulationAsync(spielId, ct)
             ?? throw new InvalidOperationException($"Spiel {spielId} nicht gefunden.");
-
-        if (spiel.Status == SpielStatus.Abgeschlossen && !ueberschreiben)
-            throw new InvalidOperationException(
-                $"Spiel #{spiel.Spielnummer} ist bereits abgeschlossen.");
 
         if (spiel.HeimMannschaft is null || spiel.AuswaertsMannschaft is null)
             throw new InvalidOperationException(
@@ -301,17 +307,22 @@ public class SimulationsService(
     /// Blocks nicht über Platzhalter voneinander abhängen (ein K.-o.-Rückspiel hängt über
     /// <see cref="Spiel.HinspielId"/> am Hinspiel, nicht über einen Platzhalter) und die Oberfläche erst nach
     /// dem Block neu lädt. Die Reihenfolge der Zufallszüge und damit die Reproduzierbarkeit per Seed bleibt
-    /// unverändert. Bricht ein Spiel ab, werden die bis dahin gespeicherten Ergebnisse trotzdem aufgelöst.</summary>
-    private async Task<int> MehrereSimulierenAsync(IEnumerable<int> spielIds, Random rng, CancellationToken ct)
+    /// unverändert. Bricht ein Spiel ab, werden die bis dahin gespeicherten Ergebnisse trotzdem aufgelöst.
+    /// <para>Spiele, die inzwischen ein anderes Gerät eingetragen hat, bleiben unberührt (#656). Gesperrt wird je Spiel,
+    /// damit andere während einer langen Simulation weiter eintragen können.</para></summary>
+    private async Task<int> MehrereSimulierenAsync(IEnumerable<(int Id, int TurnierInstanzId)> spiele, Random rng, CancellationToken ct)
     {
         int? letzteSpielId = null;
         int simuliert = 0;
         var vorgaenge = new Dictionary<int, TurnierVorgang>();
         try
         {
-            foreach (var spielId in spielIds)
+            foreach (var (spielId, turnierId) in spiele)
             {
-                await SimulierenUndSpeichernAsync(spielId, rng, vorgaenge, ct);
+                await using var sperre = await ablaufsperre.HaltenAsync(turnierId, ct);
+                var spiel = await SpielFuerSimulationLadenAsync(spielId, ct);
+                if (spiel.Status == SpielStatus.Abgeschlossen) continue;
+                await SimulierenUndSpeichernAsync(spiel, rng, vorgaenge, ct);
                 letzteSpielId = spielId;
                 simuliert++;
             }
@@ -332,7 +343,7 @@ public class SimulationsService(
 
         await koRegelwerkPruefung.SimulationPruefenAsync(offene.Select(s => s.TurnierRundeId), ct);
         var rng = new Random(seed ?? zufallsquelle.SeedZiehen());
-        return await MehrereSimulierenAsync(offene.Select(s => s.Id), rng, ct);
+        return await MehrereSimulierenAsync(offene.Select(s => (s.Id, s.TurnierInstanzId)), rng, ct);
     }
 
     // ── Eine freie Auswahl ────────────────────────────────────────────────
@@ -566,7 +577,7 @@ public class SimulationsService(
             // Folgerunde ist beim nächsten Durchlauf besetzt. Bis #629 schrieb hier zusätzlich
             // TurnierBaumService.SiegerFortsteiernAsync die Sieger fort — dieselbe Auflösung ein zweites Mal, und
             // ohne Turnierbaum mit einer Ausnahme, die ein leeres catch samt jedem anderen Fehler verschluckte.
-            gesamtSimuliert += await MehrereSimulierenAsync(offene.Select(s => s.Id), rng, ct);
+            gesamtSimuliert += await MehrereSimulierenAsync(offene.Select(s => (s.Id, s.TurnierInstanzId)), rng, ct);
         }
 
         lauf.EndZeitpunkt = DateTime.UtcNow;

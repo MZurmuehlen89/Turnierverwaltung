@@ -62,6 +62,26 @@ public sealed class PostgresDatenbank : IAsyncLifetime
         }
     }
 
+    /// <summary>Leert alle Tabellen; ohne PostgreSQL wird der Test übersprungen.</summary>
+    public async Task LeerenAsync(CancellationToken ct)
+    {
+        VerfuegbarOderUeberspringen();
+        await using var context = NeuerContext();
+        var tabellen = context.Model.GetEntityTypes().Select(t => $"\"{t.GetTableName()}\"").Distinct();
+        var sql = $"TRUNCATE {string.Join(", ", tabellen)} RESTART IDENTITY CASCADE";
+        await context.Database.ExecuteSqlRawAsync(sql, ct);
+    }
+
+    /// <summary>Die festen Ids der Testdaten rücken die Sequenzen nicht nach.</summary>
+    public async Task SequenzenNachrueckenAsync(CancellationToken ct)
+    {
+        await using var context = NeuerContext();
+        var tabellen = context.Model.GetEntityTypes().Select(t => t.GetTableName()!).Distinct();
+        var sql = string.Join("; ", tabellen.Select(t =>
+            $"SELECT setval(pg_get_serial_sequence('\"{t}\"', 'Id'), 1000 + COALESCE((SELECT max(\"Id\") FROM \"{t}\"), 0))"));
+        await context.Database.ExecuteSqlRawAsync(sql, ct);
+    }
+
     public void VerfuegbarOderUeberspringen() =>
         Assert.SkipUnless(Verfuegbar, $"Kein PostgreSQL erreichbar ({VARIABLE} nicht gesetzt, lokal keins eingerichtet).");
 }

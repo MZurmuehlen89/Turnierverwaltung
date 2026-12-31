@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -12,7 +13,7 @@ namespace Fussballturnierverwaltung.Application.Spielplan;
 /// <summary>Kaskaden-Reset für Folgerunden (Issue #88): bringt Spiele, in die schon Mannschaften aus einer
 /// Vorrunde eingetragen wurden, wieder in Einklang mit deren aktuellem Stand — etwa nachdem dort ein Ergebnis
 /// gelöscht oder der Spielplan ersetzt wurde.</summary>
-#pragma warning disable S107 // eine Verantwortung (Kaskade planen, ausführen, auslösen); ein eigener Planer brächte 8 → 7 Parameter und dem SpielplanViewModel eine Abhängigkeit mehr (#504)
+#pragma warning disable S107 // eine Verantwortung (Kaskade planen, ausführen, auslösen); ein eigener Planer brächte einen Parameter weniger und dem SpielplanViewModel eine Abhängigkeit mehr (#504)
 public class PlatzhalterKaskadeService(
     ITurnierRundeRepository rundeRepository,
     ISpielRepository spielRepository,
@@ -22,6 +23,7 @@ public class PlatzhalterKaskadeService(
     SpielplanService spielplanService,
     FinaleAutomatik finaleAutomatik,
     Rechtepruefung rechte,
+    IAblaufsperre ablaufsperre,
     ILogger<PlatzhalterKaskadeService> logger) : IPlatzhalterKaskadeService
 #pragma warning restore S107
 {
@@ -262,6 +264,8 @@ public class PlatzhalterKaskadeService(
     public async Task KaskadeAusloesenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         rechte.Verlangen(Berechtigung.ErgebnisseEintragen, turnierInstanzId);
+        // Planen und Ausführen gehören zusammen: Dazwischen darf kein anderes Gerät Ergebnisse ändern (#656)
+        await using var sperre = await ablaufsperre.HaltenAsync(turnierInstanzId, ct);
         using var vorgang = logger.Vorgang($"Kaskade (Instanz {turnierInstanzId})");
 
         await finaleAutomatik.AbgleichenAsync(turnierInstanzId, ct);
@@ -275,6 +279,7 @@ public class PlatzhalterKaskadeService(
     public async Task RundenSpielplanOhneKaskadeLoeschenAsync(int turnierRundeId, CancellationToken ct = default)
     {
         await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
+        await using var sperre = await RundeHaltenAsync(turnierRundeId, ct);
         await spielplanService.RundenSpielplanOhneKaskadeLoeschenAsync(turnierRundeId, ct);
     }
 
@@ -288,6 +293,7 @@ public class PlatzhalterKaskadeService(
         int turnierRundeId, IReadOnlyList<AuslosungsErgebnis> ergebnisse, CancellationToken ct = default)
     {
         await rechte.VerlangenAsync(Berechtigung.SpielplanErzeugen, Turnierteil.Runde, turnierRundeId, ct);
+        await using var sperre = await RundeHaltenAsync(turnierRundeId, ct);
         using var vorgang = logger.Vorgang($"Spielplan aus Auslosung ersetzen (Runde {turnierRundeId})");
 
         var runde = await spielplanService.RundenSpielplanOhneKaskadeLoeschenAsync(turnierRundeId, ct);
@@ -300,4 +306,7 @@ public class PlatzhalterKaskadeService(
             await KaskadeAusloesenAsync(runde.TurnierInstanzId, ct);
         }
     }
+
+    private async Task<IAsyncDisposable> RundeHaltenAsync(int turnierRundeId, CancellationToken ct) =>
+        await ablaufsperre.HaltenAsync((await spielplanService.RundeLadenAsync(turnierRundeId, ct)).TurnierInstanzId, ct);
 }

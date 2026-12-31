@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
@@ -9,13 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Application.Spiele;
 
-#pragma warning disable S107 // Rechte (#659) und Logger sind Querschnitt, fachlich bleiben vier Abhängigkeiten
+#pragma warning disable S107 // Rechte (#659), Ablaufsperre (#656) und Logger sind Querschnitt, fachlich bleiben vier Abhängigkeiten
 public class SpielErgebnisService(
     ISpielRepository spielRepository,
     SpielErgebnisValidator validator,
     PlatzhalterAufloesung aufloesung,
     IPlatzhalterKaskadeService kaskade,
     Rechtepruefung rechte,
+    IAblaufsperre ablaufsperre,
     ILogger<SpielErgebnisService> logger)
 #pragma warning restore S107
 {
@@ -35,14 +38,37 @@ public class SpielErgebnisService(
     public Task<Spiel?> FindenNachIdMitEreignissenAsync(int spielId, CancellationToken ct = default)
         => spielRepository.FindenNachIdMitEreignissenAsync(spielId, ct);
 
-    public async Task ErgebnisErfassenAsync(int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default)
+    /// <param name="gesehen">Der Stand, auf dem die Eingabe beruht (#656). Ohne Angabe wird überschrieben, was da ist.</param>
+    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>; geschrieben wurde
+    /// nichts.</exception>
+    public async Task ErgebnisErfassenAsync(
+        int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default, Spielstand? gesehen = null)
     {
         await rechte.VerlangenAsync(Berechtigung.ErgebnisseEintragen, Turnierteil.Spiel, spielId, ct);
+        await using var sperre = await TurnierHaltenAsync([spielId], ct);
+        await StandVerlangenAsync(spielId, gesehen, ct);
         await ErgebnisSetzenAsync(spielId, eingabe, ct);
     }
 
+    /// <summary>Hält das Turnier von der Prüfung bis zum Ende der Folgen (Kaskade, Platzhalter), sonst rechnete ein zweites
+    /// Gerät dazwischen mit halbem Stand (#656). Alle <paramref name="spielIds"/> gehören zu einem Turnier.</summary>
+    private async Task<IAsyncDisposable> TurnierHaltenAsync(IReadOnlyList<int> spielIds, CancellationToken ct)
+    {
+        var turniere = await spielRepository.TurnierInstanzIdsAsync(spielIds, ct);
+        return await ablaufsperre.HaltenAsync(turniere.FirstOrDefault(), ct);
+    }
+
+    /// <summary>Nur unter der Sperre des Turniers aussagekräftig.</summary>
+    private async Task StandVerlangenAsync(int spielId, Spielstand? gesehen, CancellationToken ct)
+    {
+        if (gesehen is null) return;
+        var spiel = await spielRepository.FindenNachIdMitErgebnisAsync(spielId, ct)
+            ?? throw new KonfliktAusnahme(new(Konfliktgegenstand.Spiel, Geloescht: true));
+        gesehen.Verlangen(spiel);
+    }
+
     /// <summary>Wie <see cref="ErgebnisErfassenAsync"/>, ohne Prüfung der Rechte: Die Simulation hat ihr eigenes Recht einmal
-    /// für alle Spiele geprüft.</summary>
+    /// für alle Spiele geprüft. Der Aufrufer hält die Sperre des Turniers (#656).</summary>
     /// <param name="platzhalterAufloesen">Issue #386: <c>false</c> nur für Massensimulationen, die die Vorwärts-Auflösung
     /// (<see cref="PlatzhalterAutomatischAufloesenAsync"/>) einmal je Block statt je Spiel selbst anstoßen.</param>
     /// <param name="ereignisse">Die Ereignisse des simulierten Spiels, im selben Speichervorgang wie das Ergebnis (#740).</param>
@@ -173,12 +199,17 @@ public class SpielErgebnisService(
         var spiel = await spielRepository.FindenNachIdMitErgebnisAsync(spielId, ct);
         if (spiel is null) return;
 
+        await using var sperre = await ablaufsperre.HaltenAsync(spiel.TurnierInstanzId, ct);
         await aufloesung.AlleRundenAufloesenAsync(spiel.TurnierInstanzId, ct);
     }
 
-    public async Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default)
+    /// <param name="gesehen">Wie bei <see cref="ErgebnisErfassenAsync"/>.</param>
+    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
+    public async Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default, Spielstand? gesehen = null)
     {
         await rechte.VerlangenAsync(Berechtigung.ErgebnisseLoeschen, Turnierteil.Spiel, spielId, ct);
+        await using var sperre = await TurnierHaltenAsync([spielId], ct);
+        await StandVerlangenAsync(spielId, gesehen, ct);
         var ids = await MitAbhaengigenRueckspielenAsync([spielId], ct);
         await spielRepository.ErgebnisseLoeschenAsync(ids, ct);
         logger.LogInformation("Ergebnis für Spiel {Id} gelöscht.", spielId);
@@ -188,6 +219,7 @@ public class SpielErgebnisService(
     public async Task<int> MehrereErgebnisseLoeschenAsync(IReadOnlyList<int> spielIds, CancellationToken ct = default)
     {
         await rechte.VerlangenAsync(Berechtigung.ErgebnisseLoeschen, Turnierteil.Spiel, spielIds, ct);
+        await using var sperre = await TurnierHaltenAsync(spielIds, ct);
         var ids = await MitAbhaengigenRueckspielenAsync(spielIds, ct);
         await spielRepository.ErgebnisseLoeschenAsync(ids, ct);
         logger.LogInformation("{Anzahl} Ergebnis(se) gelöscht.", ids.Count);

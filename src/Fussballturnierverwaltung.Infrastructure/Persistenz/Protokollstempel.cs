@@ -73,9 +73,14 @@ internal sealed class Protokollstempel(IAktuellerBenutzer benutzer, TimeProvider
     private (DateTime Zeit, int? Nummer) Stand(DbContext context)
     {
         var app = (context as TurnierverwaltungDbContext)?.OhneBenutzer == true || benutzer.Aktuell.Art == BenutzerArt.Server;
-        return (zeit.GetUtcNow().UtcDateTime,
+        return (AufMikrosekunden(zeit.GetUtcNow().UtcDateTime),
                 app ? null : benutzer.Aktuell.KontoId ?? ProtokollierteEntitaet.ADMINISTRATOR_NUMMER);
     }
+
+    /// <summary>Genauer speichert PostgreSQL nicht. Ohne das Kürzen wiche der gerade gestempelte Wert vom neu geladenen ab,
+    /// und der Vergleich beider meldete einen fremden Stand (#656).</summary>
+    private static DateTime AufMikrosekunden(DateTime zeitpunkt) =>
+        zeitpunkt.AddTicks(-(zeitpunkt.Ticks % TimeSpan.TicksPerMicrosecond));
 
     private static void Selbst(EntityEntry eintrag, (DateTime Zeit, int? Nummer) stand)
     {

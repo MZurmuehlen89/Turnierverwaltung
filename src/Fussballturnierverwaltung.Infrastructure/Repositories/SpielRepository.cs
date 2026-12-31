@@ -417,8 +417,11 @@ public class SpielRepository(TurnierverwaltungDbContext context)
         // (scope-langlebigen) DbContext geladene Spiel-Instanzen veraltet bleiben und bei
         // erneutem Laden per Identity-Resolution zurueckgegeben werden (sichtbar erst nach
         // Neustart der App).
+        // Aufgefrischt, weil EF sonst eine Korrektur auslässt, die dem veralteten Wert im Kontext gleicht (#656).
         var spielIds = korrekturen.Select(k => k.SpielId).ToHashSet();
+        await Context.SpieleAuffrischenAsync(s => spielIds.Contains(s.Id), ct: ct);
         var spiele = await Context.Spiele
+            .Include(s => s.Ergebnis)
             .Where(s => spielIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id, ct);
 

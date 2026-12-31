@@ -9,6 +9,7 @@ using Fussballturnierverwaltung.Praesentation;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
+using Fussballturnierverwaltung.Tests.Persistenz;
 using Fussballturnierverwaltung.Tests.Webzugang;
 using Fussballturnierverwaltung.Tests.Zufall;
 using Microsoft.AspNetCore.DataProtection;
@@ -30,12 +31,18 @@ internal sealed class ViewModelUmgebung : IDisposable
     private readonly WebZugangUmgebung _web = new();
 
     /// <param name="anpassen">Ersetzt einzelne Registrierungen, z. B. durch eine <see cref="AusfallendeAbfrage"/>.</param>
-    public ViewModelUmgebung(Action<IServiceCollection>? anpassen = null)
+    /// <param name="postgres">Statt InMemory, für alles, was die Datenbank selbst feststellt (#656). Mehrere Umgebungen auf
+    /// derselben Datenbank sind mehrere Geräte.</param>
+    public ViewModelUmgebung(Action<IServiceCollection>? anpassen = null, PostgresDatenbank? postgres = null)
     {
         var datenbank = Guid.NewGuid().ToString();
         var dienste = new ServiceCollection();
         dienste.AddLogging();
-        dienste.AddDbContext<TurnierverwaltungDbContext>(optionen => optionen.UseInMemoryDatabase(datenbank));
+        dienste.AddDbContext<TurnierverwaltungDbContext>(optionen =>
+        {
+            if (postgres is null) optionen.UseInMemoryDatabase(datenbank);
+            else optionen.UseNpgsql(postgres.Verbindung);
+        });
         dienste.AddRepositories();
         // Statt des Schlüsselrings im Datenordner (#658)
         dienste.AddSingleton<IGeheimnisSchutz>(new GeheimnisSchutz(new EphemeralDataProtectionProvider()));

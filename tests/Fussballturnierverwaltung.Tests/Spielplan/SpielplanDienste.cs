@@ -36,13 +36,13 @@ internal sealed class SpielplanDienste
             rundeRepo, spielRepo, mannschaftRepo,
             generatoren, Aufloesung,
             NullLogger<SpielplanService>.Instance);
-        Schweizer = new SchweizerRundenfolge(auslosungRepo, tabellen, Spielplan, TestRechte.Host());
+        Schweizer = new SchweizerRundenfolge(auslosungRepo, tabellen, Spielplan, TestRechte.Host(), new Ablaufsperre(ctx));
         Finale = new FinaleAutomatik(
             rundeRepo, uebergangsregelRepo, auslosungRepo, spielRepo, Aufloesung, Spielplan,
             new HostBenutzer(), new Ablaufsperre(ctx), NullLogger<FinaleAutomatik>.Instance);
         Kaskade = new PlatzhalterKaskadeService(
             rundeRepo, spielRepo, auslosungRepo, zwischenspeicher, Aufloesung, Spielplan, Finale,
-            TestRechte.Host(), NullLogger<PlatzhalterKaskadeService>.Instance);
+            TestRechte.Host(), new Ablaufsperre(ctx), NullLogger<PlatzhalterKaskadeService>.Instance);
         Qualifikanten = new QualifikantenAufloesung(Aufloesung, zwischenspeicher, rundeRepo, mannschaftRepo);
     }
 
