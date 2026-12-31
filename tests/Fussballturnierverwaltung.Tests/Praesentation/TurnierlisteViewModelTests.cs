@@ -226,6 +226,23 @@ public class TurnierlisteViewModelTests
         meldungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen ? 0 : 1, "#336: je Wechsel ein Neuladen");
     }
 
+    /// <summary>#868: Die Suche hat die Markierung geleert, „Abbrechen“ stellt sie trotzdem her.</summary>
+    [Fact]
+    public async Task Abbrechen_NachGeleerterAuswahl_MarkiertDasGezeigteTurnier()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        umgebung.Dialog.UngespeichertAntwort = UngespeichertAntwort.Abbrechen;
+        turnierliste.TabKoordinator.AusgewaehlteInstanz = null;
+
+        await WaehlenAsync(turnierliste, ANDERES);
+
+        umgebung.Dialog.Rueckfragen.Should().Be(1);
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(TURNIERNAME);
+        turnierliste.RundenVm.AktuelleInstanz!.Name.Should().Be(TURNIERNAME);
+        turnierliste.RundenVm.HatUngespeicherteAenderungen.Should().BeTrue();
+    }
+
     [Fact]
     public async Task AusgeblendetesTurnier_BehaeltDasNeueTurnierImKopf()
     {

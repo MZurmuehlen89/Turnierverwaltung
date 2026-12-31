@@ -201,7 +201,8 @@ public partial class TurnierTabKoordinator : ObservableObject
         bool anderesTurnier = gezeigt is not null && neue is not null;
         bool bestaetigt = !anderesTurnier || InstanzVerlassenBestaetigen is not { } bestaetigen || await bestaetigen();
         // Auch nach der Zustimmung: Während der Rückfrage kann die Liste wieder auf das alte Turnier gesprungen sein (#860).
-        AuswahlSetzenOhneWechsel(bestaetigt ? neue : vorherige);
+        // Ohne vorherige Auswahl (die Suche hatte sie geleert) markiert die Liste das weiter gezeigte Turnier (#868).
+        AuswahlSetzenOhneWechsel(bestaetigt ? neue : vorherige ?? Instanzen.FirstOrDefault(i => i.Id == gezeigt?.Id));
 
         if (ListeNachWechselNeuLaden is { } neuLaden)
         {
