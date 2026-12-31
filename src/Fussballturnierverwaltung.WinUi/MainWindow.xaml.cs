@@ -38,7 +38,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _ribbonAktualisierenTimer;
     private readonly GezeigteBefehle _gezeigteBefehle = new();
 
-    // Beim letzten Neuaufbau entfernte Knöpfe, siehe KnopfEntfernen
+    // Entfernte Knöpfe, deren gültige Befehle noch nicht gelöst sind, siehe AbgeloesteKnoepfeTrennen
     private readonly List<ICommandBarElement> _abgeloesteKnoepfe = [];
     private readonly BereichsbildAnzeige _bereichsbild;
 
@@ -191,13 +191,15 @@ public sealed partial class MainWindow : Window
     /// <summary>Löst die Knöpfe des vorletzten Stands ganz von ihren Befehlen (#858). Ohne das blieben sie an
     /// <see cref="ICommand.CanExecuteChanged"/> angemeldet, bis die Speicherbereinigung sie abräumt – eine Meldung traf
     /// dann vereinzelt einen solchen Eintrag und warf eine <c>COMException</c> (E_FAIL) mitten ins Neuladen der Seite.
-    /// Bis dahin hält die Liste sie am Leben.</summary>
+    /// Bis dahin hält die Liste sie am Leben. Ein noch offenes Menü behält seine gültigen Befehle, bis es geschlossen ist.</summary>
     private void AbgeloesteKnoepfeTrennen()
     {
         foreach (var knopf in _abgeloesteKnoepfe)
-            BefehleLoesen(knopf, _ => true);
-        _abgeloesteKnoepfe.Clear();
+            BefehleLoesen(knopf, befehl => !MenueOffen(knopf) || !_gezeigteBefehle.Enthaelt(befehl));
+        _abgeloesteKnoepfe.RemoveAll(knopf => !MenueOffen(knopf));
     }
+
+    private static bool MenueOffen(ICommandBarElement knopf) => knopf is AppBarButton { Flyout.IsOpen: true };
 
     private static void BefehleLoesen(ICommandBarElement knopf, Predicate<ICommand?> loesen)
     {
