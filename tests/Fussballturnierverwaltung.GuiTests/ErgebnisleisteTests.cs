@@ -23,7 +23,7 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
     [Fact]
     public void SilverGoal_HakenWirdGespeichertUndBeimOeffnenAngezeigt()
     {
-        var (spielplan, halbfinale) = TurnierAufbauen(SILVER_GOAL);
+        var (spielplan, halbfinale) = TurnierAufbauen(SILVER_GOAL, out _);
         var leiste = spielplan.Leiste();
 
         leiste.ZeigtAuswahlHinweis.Should().BeTrue("ohne gewähltes Spiel bleibt die Leiste mit Hinweis stehen (AK6)");
@@ -50,7 +50,7 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
     [Fact]
     public void Losentscheid_NachTorloserVerlaengerung()
     {
-        var (spielplan, halbfinale) = TurnierAufbauen(VERLAENGERUNG_LOS);
+        var (spielplan, halbfinale) = TurnierAufbauen(VERLAENGERUNG_LOS, out _);
         var leiste = spielplan.Leiste();
         var (los, regulaer) = (halbfinale[0], halbfinale[1]);
 
@@ -70,6 +70,26 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
             "ins Finale kommt, auf wen das Los fiel – nicht stillschweigend das Auswärtsteam (AK9)");
     }
 
+    // #656 K15: Verdrahtung der Meldung; wann sie kommt und was sie sagt, prüfen die ViewModel- und PostgreSQL-Tests
+    [Fact]
+    public void FremdesErgebnis_WirdGemeldet_UndNurAufWunschUeberschrieben()
+    {
+        var (spielplan, halbfinale) = TurnierAufbauen(SILVER_GOAL, out string name);
+        var leiste = spielplan.Leiste();
+        var spiel = halbfinale[0];
+        spielplan.SpielWaehlen(spiel.Heim, spiel.Auswaerts);
+        leiste.ToreSetzen(Ergebnisleiste.TORE, (7, 0));
+
+        app.Aufbau.RundeSimulieren(name, HALBFINALE);
+        leiste.SpeichernAnstossen();
+
+        Wait.Until(() => leiste.Konflikt.EndsWith("Deine Eingabe ist nicht gespeichert."), Wait.DefaultTimeout, "Konfliktmeldung");
+        leiste.TrotzdemSpeichern();
+
+        Zeile(spielplan.Spiele(), spiel).Ergebnis.Should().Be("7:0");
+        leiste.Konflikt.Should().BeEmpty();
+    }
+
     public void Dispose() => app.BeiFehlschlagBelegeSichern();
 
     private static SpielZeile Zeile(IReadOnlyList<SpielZeile> spiele, SpielZeile gesucht) =>
@@ -77,9 +97,9 @@ public sealed class ErgebnisleisteTests(TurnierverwaltungApp app) : IClassFixtur
 
     /// <summary>Turnier mit dem Standard-Regelwerk <paramref name="regelwerk"/>, Halbfinale ausgelost; liefert den
     /// Spielplan mit gewähltem Halbfinale und dessen beide Spiele.</summary>
-    private (SpielplanReiter Spielplan, IReadOnlyList<SpielZeile> Halbfinale) TurnierAufbauen(string regelwerk)
+    private (SpielplanReiter Spielplan, IReadOnlyList<SpielZeile> Halbfinale) TurnierAufbauen(string regelwerk, out string name)
     {
-        string name = HandTurnier.EindeutigerName();
+        name = HandTurnier.EindeutigerName();
         // Turnier und Auslosung der Halbfinals entstehen über die Dienste (#780); geprüft wird die Ergebnis-Leiste.
         HandTurnier.HalbfinaleUndFinalePerDienstAufbauen(app.Aufbau, name, regelwerk);
         app.Aufbau.AuslosungDurchfuehren(name, HALBFINALE, Auslosungsart.Zufall, MiniTurnier.RANGLISTE);

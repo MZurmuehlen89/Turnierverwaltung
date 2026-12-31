@@ -56,8 +56,23 @@ public sealed class Ergebnisleiste(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Speichert über die Befehlsleiste und wartet, bis die Seite wieder ruhig ist.</summary>
     public void Speichern()
     {
+        SpeichernAnstossen();
+        hauptfenster.WarteBisRuhig();
+    }
+
+    /// <summary>Speichert, ohne auf die ruhige Seite zu warten: Bei einem Konflikt bleibt die Eingabe ungespeichert.</summary>
+    public void SpeichernAnstossen()
+    {
         Wait.Until(() => SpeichernMoeglich, Wait.DefaultTimeout, "Speichern möglich");
         fenster.ActivateById("Befehlsleiste.Speichern");
+    }
+
+    /// <summary>Die Meldung, dass jemand anderes das Ergebnis geändert hat (#656), leer ohne Konflikt.</summary>
+    public string Konflikt => fenster.TryFindById("Ergebnis.KonfliktText")?.NameOrEmpty() ?? string.Empty;
+
+    public void TrotzdemSpeichern()
+    {
+        fenster.ActivateById("Ergebnis.KonfliktTrotzdem");
         hauptfenster.WarteBisRuhig();
     }
 }

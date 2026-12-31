@@ -1,8 +1,9 @@
 @inherits VmKomponente<KonfliktViewModel>
 @using MudBlazor
+@inject IJSRuntime Js
 
 @* Jemand anderes hat denselben Datensatz inzwischen geändert (#656): was geschehen ist und wie es weitergeht. Der
-   gedrückte Knopf verschwindet mit der Meldung, VorDemAusfuehren setzt den Fokus vorher an eine bleibende Stelle. *@
+   gedrückte Knopf verschwindet mit der Meldung, deshalb geht der Fokus vorher auf das Fokusziel. *@
 @if (ViewModel.IstOffen)
 {
     <div class="konflikt" role="alert" data-testid="@($"{Kennung}.Konflikt")">
@@ -21,11 +22,12 @@
 
 @code {
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
-    [Parameter] public Func<Task>? VorDemAusfuehren { get; set; }
+    /// <summary>CSS-Selektor einer Stelle, die beim Neuladen bleibt; ohne Angabe der gewählte Reiter der Seite.</summary>
+    [Parameter] public string Fokusziel { get; set; } = "[role='tab'][aria-selected='true']";
 
     private async Task EntscheidenAsync(CommunityToolkit.Mvvm.Input.IAsyncRelayCommand befehl)
     {
-        if (VorDemAusfuehren is { } vorher) await vorher();
+        await Js.InvokeVoidAsync("turnierverwaltung.fokusSuchen", (object)new[] { Fokusziel });
         await befehl.ExecuteAsync(null);
     }
 }

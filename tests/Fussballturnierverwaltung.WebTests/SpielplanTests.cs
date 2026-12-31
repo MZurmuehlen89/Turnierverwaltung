@@ -349,6 +349,63 @@ public sealed class SpielplanTests(WebServer server, ChromiumBrowser browser) : 
         await Expect(_spielplan.Spalte("Status").First).ToHaveTextAsync("Geplant");
     }
 
+    /// <summary>#656 K15: Zwei Sitzungen bearbeiten dasselbe Ergebnis, danach dieselbe Runde. Wer zuletzt speichert, bekommt
+    /// die Meldung und entscheidet mit der Tastatur; der Fokus fällt dabei nicht ins Leere.</summary>
+    [Fact]
+    public async Task ZweiSitzungen_DasselbeSpielUndDieselbeRunde_MeldenDenKonflikt()
+    {
+        var turnier = await KoTurnierAsync(rueckspiel: false);
+        await using var zweite = await BrowserSitzung.OeffnenAsync(server, browser, "b");
+        var auslosungB = new AuslosungSeite(zweite.Seite);
+        var spielplanB = new SpielplanSeite(zweite.Seite);
+        await auslosungB.OeffnenAsync();
+        await auslosungB.TurnierWaehlenAsync(turnier);
+        await spielplanB.OeffnenAsync();
+        await spielplanB.RundeWaehlenAsync(KO_RUNDE);
+
+        // B trägt 2:1 ein, A hat dasselbe Spiel offen
+        await EingebenAsync(_spielplan, 0, 3, 0);
+        await spielplanB.ErgebnisAsync(0, 2, 1);
+        await Seite.Keyboard.PressAsync("Control+s");
+        var meldung = Seite.GetByRole(AriaRole.Alert).Filter(new LocatorFilterOptions { HasText = "Deine Eingabe ist nicht gespeichert." });
+        await Expect(meldung).ToContainTextAsync("2:1");
+        await Expect(_spielplan.Feld("HeimTore")).ToHaveValueAsync("3");
+        await _spielplan.Feld("KonfliktTrotzdem").PressAsync("Enter");
+        await Expect(_spielplan.Ergebnisse.First).ToHaveTextAsync("3:0");
+        await Expect(_spielplan.Liste).ToBeFocusedAsync();
+
+        // Jetzt ist B veraltet und übernimmt den Stand von A
+        await spielplanB.StandAsync("Tore", 4, 0);
+        await zweite.Seite.Keyboard.PressAsync("Control+s");
+        await spielplanB.Feld("KonfliktNeuLaden").PressAsync("Enter");
+        await Expect(spielplanB.Ergebnisse.First).ToHaveTextAsync("3:0");
+        await Expect(spielplanB.Feld("KonfliktText")).ToHaveCountAsync(0);
+
+        // Die Runde: B speichert zuerst, A bekommt die Meldung und lädt neu
+        var (rundenA, rundenB) = (new RundenReiter(Seite), new RundenReiter(zweite.Seite));
+        await RundeOeffnenAsync(Seite, turnier);
+        await RundeOeffnenAsync(zweite.Seite, turnier);
+        await rundenB.Feld("Name").FillAsync("Runde von B");
+        await rundenB.SpeichernAsync();
+        await rundenA.Feld("Name").FillAsync("Runde von A");
+        await Seite.GetByTestId("Befehlsleiste.Speichern").ClickAsync();
+        await Expect(rundenA.Feld("KonfliktText")).ToContainTextAsync("Deine Änderungen sind nicht gespeichert.");
+        await rundenA.Feld("KonfliktNeuLaden").PressAsync("Enter");
+        await Expect(Seite.GetByTestId("Runden.Konflikt")).ToHaveCountAsync(0);
+        await Expect(Seite.Locator("[role='tab'][aria-selected='true']").First).ToBeFocusedAsync();
+        await rundenA.AuswaehlenAsync("Runde von B");
+        (await ErgebnisseAsync(turnier)).Should().Equal($"{REGULAER} 3:0 : ");
+    }
+
+    private static async Task RundeOeffnenAsync(IPage seite, string turnier)
+    {
+        var (turniere, runden) = (new TurniereSeite(seite), new RundenReiter(seite));
+        await turniere.OeffnenAsync();
+        await turniere.AuswaehlenAsync(turnier);
+        await runden.OeffnenAsync();
+        await runden.AuswaehlenAsync(KO_RUNDE);
+    }
+
     private static async Task AlleSpieltageAsync(SpielplanSeite spielplan, string runde)
     {
         await spielplan.RundeWaehlenAsync(runde);

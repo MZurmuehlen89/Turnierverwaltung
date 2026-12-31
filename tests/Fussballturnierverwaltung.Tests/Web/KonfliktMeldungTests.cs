@@ -43,7 +43,7 @@ public sealed class KonfliktMeldungTests
 
         await seite.Find(knopf).ClickAsync(new());
 
-        ablauf.Should().Equal("Fokus", erwartet);
+        ablauf.Should().Equal("#ziel", erwartet);
         seite.WaitForAssertion(() => seite.FindAll(MELDUNG).Should().BeEmpty());
     }
 
@@ -56,14 +56,15 @@ public sealed class KonfliktMeldungTests
         List<string> ablauf = [];
         Task Erledigen(string schritt)
         {
-            ablauf.Add(schritt);
+            ablauf.AddRange([.. kontext.JSInterop.Invocations["turnierverwaltung.fokusSuchen"]
+                .Select(i => ((string[])i.Arguments[0]!).Single()), schritt]);
             konflikt.Schliessen();
             return Task.CompletedTask;
         }
         konflikt.Einrichten(() => Erledigen("Neu laden"), _ => Erledigen("Trotzdem speichern"));
         var seite = kontext.Render<KonfliktMeldung>(p => p
             .Add(s => s.ViewModel, konflikt).Add(s => s.Kennung, "Test")
-            .Add(s => s.VorDemAusfuehren, () => { ablauf.Add("Fokus"); return Task.CompletedTask; }));
+            .Add(s => s.Fokusziel, "#ziel"));
         return (seite, konflikt, ablauf);
     }
 }
