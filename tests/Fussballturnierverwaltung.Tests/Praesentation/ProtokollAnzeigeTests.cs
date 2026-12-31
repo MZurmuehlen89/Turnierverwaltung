@@ -37,7 +37,7 @@ public sealed class ProtokollAnzeigeTests
 
         anzeige.Angelegt.Should().Be($"Angelegt von Anna am {Ortszeit(_am)}");
         anzeige.Geaendert.Should().Be($"Geändert von Administrator am {Ortszeit(_am.AddHours(1))}");
-        anzeige.Zusammen.Should().Be($"{anzeige.Angelegt} · {anzeige.Geaendert}");
+        anzeige.Untereinander.Should().Be($"{anzeige.Angelegt}\n{anzeige.Geaendert}");
     }
 
     [Fact]
@@ -70,10 +70,10 @@ public sealed class ProtokollAnzeigeTests
         var anzeige = await AnzeigeAsync(umgebung);
 
         anzeige.Zeigen(Datensatz(null, null));
-        anzeige.Zusammen.Should().Be($"Angelegt am {Ortszeit(_am)}");
+        anzeige.Untereinander.Should().Be($"Angelegt am {Ortszeit(_am)}");
 
         anzeige.Zeigen(new Mannschaft { GeaendertAm = _am, GeaendertVonNummer = 0 });
-        anzeige.Zusammen.Should().Be($"Geändert von Administrator am {Ortszeit(_am)}");
+        anzeige.Untereinander.Should().Be($"Geändert von Administrator am {Ortszeit(_am)}");
 
         anzeige.Zeigen(new Mannschaft());
         anzeige.HatAngaben.Should().BeFalse();

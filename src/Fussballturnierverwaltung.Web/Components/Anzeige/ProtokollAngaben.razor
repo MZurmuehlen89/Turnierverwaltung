@@ -3,12 +3,9 @@
 @* „Angelegt/Geändert von … am …“ zu einem Datensatz (#660); ohne Angabe entfällt der Absatz. *@
 @if (ViewModel.HatAngaben)
 {
-    <p class="nebentext protokoll" data-testid="@Kennung">@(EineZeile ? ViewModel.Zusammen : ViewModel.Untereinander)</p>
+    <p class="nebentext angaben" data-testid="@Kennung">@ViewModel.Untereinander</p>
 }
 
 @code {
     [Parameter, EditorRequired] public string Kennung { get; set; } = "";
-
-    /// <summary>Für Kopf- und Statuszeilen.</summary>
-    [Parameter] public bool EineZeile { get; set; }
 }

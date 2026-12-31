@@ -253,7 +253,7 @@ section.seite > .seiten-panel { flex: 1 0 auto; }
 .abschnitt { margin: 4px 0 0; font-size: 15px; font-weight: 500; }
 .anzahl, .nebentext { font-size: 12px; color: var(--mud-palette-text-secondary); }
 .nebentext { margin: 0; }
-.protokoll { white-space: pre-line; }
+.angaben { white-space: pre-line; }
 
 .feld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .feld-bezeichnung { font-size: 13px; }

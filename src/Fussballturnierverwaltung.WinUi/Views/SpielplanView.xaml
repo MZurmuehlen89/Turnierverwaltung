@@ -277,8 +277,9 @@
         </Grid>
 
             <!-- ── Ergebnis-Leiste (#391): unter der Spielliste statt als Spalte neben ihr; bleibt ohne gewähltes
-                 Spiel mit Hinweis stehen, damit die Liste beim Wählen nicht springt ── -->
-            <Border Grid.Row="1" x:Name="ErgebnisFormular" Height="140"
+                 Spiel mit Hinweis stehen, damit die Liste beim Wählen nicht springt. Höher wird sie nur, wenn der Inhalt
+                 es braucht (schmales Fenster, Angaben in zwei Zeilen, #660) ── -->
+            <Border Grid.Row="1" x:Name="ErgebnisFormular" MinHeight="140"
                     Background="{ThemeResource LayerFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
                     Visibility="{Binding ZeigtSpielliste, Converter={StaticResource BoolToVisibility}}">
@@ -306,7 +307,7 @@
                                 <TextBlock Text="Dieses Spiel hat bereits ein Ergebnis. Zum Neu-Simulieren zuerst über 'Löschen' zurücksetzen."
                                            AutomationProperties.AutomationId="Ergebnis.HatErgebnis" FontSize="12" TextWrapping="Wrap" />
                             </Border>
-                            <TextBlock Text="{Binding Protokoll.Zusammen}" AutomationProperties.AutomationId="Ergebnis.Protokoll"
+                            <TextBlock Text="{Binding Protokoll.Untereinander}" AutomationProperties.AutomationId="Ergebnis.Protokoll"
                                        Visibility="{Binding Protokoll.HatAngaben, Converter={StaticResource BoolToVisibility}}"
                                        FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
                             <TextBlock Text="Die Paarung steht noch nicht fest." AutomationProperties.AutomationId="Ergebnis.Platzhalter"
@@ -314,8 +315,8 @@
                                        Visibility="{Binding Formular.IstPlatzhalterSpiel, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
 
-                        <!-- Wiederholungsspiel (#547): eigene Spalte neben den Ständen des ersten Spiels, damit die feste Höhe
-                             der Leiste reicht; Los und Fehler bleiben in der mittleren Spalte -->
+                        <!-- Wiederholungsspiel (#547): eigene Spalte neben den Ständen des ersten Spiels, damit die Leiste niedrig
+                             bleibt; Los und Fehler bleiben in der mittleren Spalte -->
                         <StackPanel Grid.Column="2" Spacing="6"
                                     Visibility="{Binding Formular.WiederholungAktiv, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -342,7 +343,7 @@
                         </StackPanel>
 
                         <!-- Rechts: Spielstände in der Reihenfolge des Spielverlaufs, darunter Silver-Goal-Haken bzw.
-                             Live-Prüfung (beide nur mit höchstens zwei Standzeilen, passen also in die feste Höhe) -->
+                             Live-Prüfung (beide nur mit höchstens zwei Standzeilen, passen also in die Mindesthöhe) -->
                         <StackPanel Grid.Column="1" Spacing="6"
                                     Visibility="{Binding Formular.ZeigtEingabe, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
