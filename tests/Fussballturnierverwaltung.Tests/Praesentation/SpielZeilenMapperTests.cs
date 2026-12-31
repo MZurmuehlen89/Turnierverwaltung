@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -195,8 +196,20 @@ public class SpielZeilenMapperTests
             });
     }
 
+    /// <summary>Aktionen auf der Zeile prüfen gegen genau das, was sie zeigt (#656).</summary>
+    [Fact]
+    public void Zeile_TraegtDenStandDesSpiels()
+    {
+        var spiel = Spiel(51, 1, _halbfinale, _anton, _berta, ergebnis: Ergebnis(2, 1));
+        (spiel.Ergebnis!.Id, spiel.Ergebnis.GeaendertAm) = (7, new DateTime(2026, 12, 31, 13, 32, 0, DateTimeKind.Utc));
+
+        var zeile = SpielZeilenMapper.Zeilen([spiel], _halbfinale, _runden).Single();
+
+        zeile.Stand.Should().Be(new Spielstand(1, 2, 7, spiel.Ergebnis.GeaendertAm));
+    }
+
     private static void Vergleichen(List<SpielZeile> zeilen, params SpielZeile[] erwartet) =>
-        zeilen.Should().BeEquivalentTo(erwartet, o => o.WithStrictOrdering());
+        zeilen.Should().BeEquivalentTo(erwartet, o => o.WithStrictOrdering().Excluding(z => z.Stand));
 
 #pragma warning disable S107 // Testbaustein: die Parameter sind die Felder eines Spiels, Aufrufe benennen sie
     private static Spiel Spiel(

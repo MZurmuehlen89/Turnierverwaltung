@@ -16,6 +16,7 @@
     else
     {
         var f = ViewModel.Formular;
+        <KonfliktMeldung ViewModel="ViewModel.Konflikt" Kennung="Ergebnis" VorDemAusfuehren="() => ListeFokussierenAsync().AsTask()" />
         <div class="ergebnis-spiel">
             <p class="nebentext">@f.SpielInfo</p>
             <p class="ergebnis-paarung" data-testid="Ergebnis.Paarung">@($"{f.HeimName} – {f.AuswaertsName}")</p>

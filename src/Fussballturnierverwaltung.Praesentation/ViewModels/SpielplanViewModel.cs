@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
@@ -401,6 +402,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     /// <summary>Wer das Ergebnis des gewählten Spiels wann eingetragen oder geändert hat (#660).</summary>
     public ProtokollViewModel Protokoll { get; }
 
+    /// <summary>Jemand anderes hat das gewählte Spiel inzwischen geändert (#656).</summary>
+    public KonfliktViewModel Konflikt { get; }
+
     public bool IstKoRunde => AusgewaehlteRunde?.Rundenart.IstKoRunde() == true;
 
     // ── Platzhalter-Vorschau (Issue #208, sichtbarer Toggle-Zustand #325) ────────────────────────────────
@@ -618,10 +622,13 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         IDialogService dialogService,
         IAktuellerBenutzer benutzer,
         ProtokollViewModel protokoll,
+        KonfliktViewModel konflikt,
         ILogger<SpielplanViewModel> logger)
 #pragma warning restore S107
     {
         Protokoll = protokoll;
+        Konflikt = konflikt;
+        Konflikt.Einrichten(KonfliktNeuLadenAsync, stand => Formular.KannSpeichern ? SpeichernAsync(stand) : Task.CompletedTask);
         _spielService = spielService;
         _schweizerRundenfolge = schweizerRundenfolge;
         _quelle = quelle;
@@ -637,7 +644,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         _neuBefehl = new AsyncRelayCommand(SpielplanNeuGenerierenAsync, () => HatRunde && !IstMannschaftsansicht);
         // #391: gesperrt, solange die Leiste einen Eingabefehler zeigt oder der Losgewinner fehlt.
-        _speichernBefehl = new AsyncRelayCommand(SpeichernAsync, () => FormAktiv && Formular.IsDirty && Formular.KannSpeichern);
+        _speichernBefehl = new AsyncRelayCommand(() => SpeichernAsync(), () => FormAktiv && Formular.IsDirty && Formular.KannSpeichern);
         _abbrechenBefehl = new RelayCommand(FormZuruecksetzen, () => FormAktiv && Formular.IsDirty);
         _loeschenBefehl = new AsyncRelayCommand(ErgebnisLoeschenAsync, CanErgebnisLoeschen);
 
@@ -973,6 +980,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         AusgewaehlteSpiel = null;
         FormAktiv = false;
         Fehlermeldung = null;
+        Konflikt.Schliessen();
         Formular.ErlaubteVerfahrenSetzen([]);
         AusgewaehlteGruppe = null;
         Fokus.AuswahlFreigeben();
@@ -1068,6 +1076,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         FormAktiv = false;
         Fehlermeldung = null;
+        Konflikt.Schliessen();
 
         AktualisiereBefehle();
 
@@ -1151,13 +1160,14 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         if (generiert && AusgewaehlteGruppe is null) Fokus.LetztenSpieltagZeigen();
     }
 
-    private async Task SpeichernAsync()
+    /// <param name="trotzdem">Der als Konflikt gemeldete Stand, den die Eingabe überschreiben soll (#656).</param>
+    private async Task SpeichernAsync(Spielstand? trotzdem = null)
     {
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (AusgewaehlteSpiel is null || AusgewaehlteRunde is null) return;
         var spielId = AusgewaehlteSpiel.Id;
 
-        if (await ErgebnisSpeichernAsync(spielId, AusgewaehlteRunde, danachNeuLaden: true))
+        if (await ErgebnisSpeichernAsync(spielId, AusgewaehlteRunde, danachNeuLaden: true, trotzdem))
             AusgewaehlteSpiel = Spiele.FirstOrDefault(s => s.Id == spielId);
     }
 
@@ -1165,13 +1175,15 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     /// <see cref="DbContextSchutz"/>.</summary>
     /// <param name="danachNeuLaden">Tabellen und Spiele der Runde danach frisch laden — nur, wenn
     /// <paramref name="runde"/> die ausgewählte bleibt. Beim Rundenwechsel lädt die neue Runde ohnehin.</param>
-    private async Task<bool> ErgebnisSpeichernAsync(int spielId, TurnierRunde runde, bool danachNeuLaden)
+    private async Task<bool> ErgebnisSpeichernAsync(
+        int spielId, TurnierRunde runde, bool danachNeuLaden, Spielstand? trotzdem = null)
     {
         Fehlermeldung = null;
         try
         {
             using var vorgang = _logger.Vorgang($"Spielplan: Ergebnis speichern (Spiel {spielId})", "Ergebnis wird gespeichert …");
-            await _spielService.ErgebnisErfassenAsync(spielId, Formular.AlsEingabe());
+            await _spielService.ErgebnisErfassenAsync(spielId, Formular.AlsEingabe(), gesehen: trotzdem ?? Formular.Gesehen);
+            Konflikt.Schliessen();
             await _finaleAutomatik.AbgleichenAsync(runde.TurnierInstanzId);
 
             if (!danachNeuLaden) return true;
@@ -1185,6 +1197,11 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
             return true;
         }
+        catch (KonfliktAusnahme ex)
+        {
+            await Konflikt.ZeigenAsync(ex.Konflikt, "Deine Eingabe ist nicht gespeichert.");
+            return false;
+        }
         catch (Exception ex)
         {
             Fehlermeldung = ex.Message;
@@ -1192,8 +1209,20 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
     }
 
-    private void FormZuruecksetzen() =>
-        _ = DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = ex.Message);
+    // Bei einem Konflikt ist auch die Zeile in der Liste veraltet.
+    private void FormZuruecksetzen() => _ = Konflikt.IstOffen
+        ? KonfliktNeuLadenAsync()
+        : DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = ex.Message);
+
+    /// <summary>Verwirft die Eingabe und zeigt, was inzwischen gespeichert ist (#656).</summary>
+    private Task KonfliktNeuLadenAsync() => DbContextSchutz.AusfuehrenAsync(async () =>
+    {
+        var spielId = Formular.SpielId;
+        Formular.AenderungenVergessen();
+        using (_spielWechsel.Betreten())
+            await SpieleNeuLadenAsync(Formular.RundeId);
+        await SpielAuswahlWiederherstellenAsync(spielId);
+    }, ex => Fehlermeldung = ex.Message);
 
     private Task ErgebnisLoeschenAsync() =>
         MehrfachAusgewaehlteSpiele.Count > 1 ? Mengen.AuswahlZuruecksetzenAsync() : ErgebnisEinzelLoeschenAsync();
@@ -1206,6 +1235,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         var spielId = AusgewaehlteSpiel.Id;
         var rundeId = AusgewaehlteRunde.Id;
         var spielnummer = AusgewaehlteSpiel.Spielnummer;
+        var gesehen = Formular.Gesehen;
         var kaskadenHinweis = await KaskadenHinweisAsync([spielId]);
 
         var bestaetigt = await _dialogService.BestaetigenAsync(
@@ -1217,11 +1247,12 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
         using var vorgang = _logger.Vorgang($"Spielplan: Ergebnis löschen (Spiel {spielId})", "Ergebnis wird gelöscht …");
         await AendernUndNeuLadenAsync(
-            () => _spielService.ErgebnisLoeschenAsync(spielId),
+            () => _spielService.ErgebnisLoeschenAsync(spielId, gesehen: gesehen),
             async () =>
             {
-                await SpieleNeuLadenAsync(rundeId);
-                AusgewaehlteSpiel = Spiele.FirstOrDefault(s => s.Id == spielId);
+                using (_spielWechsel.Betreten())
+                    await SpieleNeuLadenAsync(rundeId);
+                await SpielAuswahlWiederherstellenAsync(spielId);
                 await _baumService.NachSpielplanAenderungAktualisierenAsync(instanzId);
             });
     }
@@ -1341,16 +1372,20 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     /// <returns>Ob die Aktion ohne Fehler durchlief.</returns>
     private async Task<bool> AendernUndNeuLadenAsync(Func<Task> aenderung, Func<Task> neuLaden)
     {
-        bool erfolgreich = true;
+        string? fehler = null;
         try
         {
             await aenderung();
         }
+        catch (KonfliktAusnahme ex)
+        {
+            fehler = $"{await Konflikt.BeschreibenAsync(ex.Konflikt)} Es wurde nichts geändert.";
+        }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
-            erfolgreich = false;
+            fehler = ex.Message;
         }
+        bool erfolgreich = fehler is null;
 
         try
         {
@@ -1358,9 +1393,11 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
         catch (Exception ex)
         {
-            Fehlermeldung ??= ex.Message;
+            fehler ??= ex.Message;
         }
 
+        // Erst jetzt: Das Neuladen leert die Meldung, wenn es die Auswahl wiederherstellt.
+        Fehlermeldung = fehler ?? Fehlermeldung;
         return erfolgreich;
     }
 

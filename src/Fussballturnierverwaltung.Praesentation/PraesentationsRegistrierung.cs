@@ -30,6 +30,7 @@ public static class PraesentationsRegistrierung
         // ViewModels (Transient = neuer Scope bei jeder Navigation)
         services.AddTransient<PlatzhalterViewModel>();
         services.AddTransient<ProtokollViewModel>();
+        services.AddTransient<KonfliktViewModel>();
         services.AddTransient<MannschaftenViewModel>();
         services.AddTransient<LaenderUndVerbaendeViewModel>();
         services.AddTransient<LandEditorViewModel>();

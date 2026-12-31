@@ -254,8 +254,15 @@ public sealed class SpielmengenAktionen
         await _kontext.SpielmengeBearbeitenAsync(
             $"Spielplan: Spiel simulieren (Spiel {spiel.Id})",
             "Spiel wird simuliert …",
-            () => _simulationsService.SpieleSimulierenAsync([spiel.Id]),
+            () => EinzelnSimulierenAsync(spiel),
             AuswahlDanach.Wiederherstellen, finaleAbgleichen: true);
+    }
+
+    /// <summary>In einer Menge fallen fremd eingetragene Spiele nicht auf, beim einzelnen sagt es die Meldung (#656).</summary>
+    private async Task EinzelnSimulierenAsync(SpielZeile spiel)
+    {
+        if (await _simulationsService.SpieleSimulierenAsync([spiel.Id]) > 0) return;
+        if (await _spielService.FindenNachIdAsync(spiel.Id) is { } gespeichert) spiel.Stand?.Verlangen(gespeichert);
     }
 
     // ── Ergebnis-Reset: Aktionen (Issue #123) ────────────────────────────────

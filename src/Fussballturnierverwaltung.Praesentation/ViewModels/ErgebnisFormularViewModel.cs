@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Globalization;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
@@ -45,6 +46,9 @@ public partial class ErgebnisFormularViewModel : ObservableObject
     /// <summary>Spiel und Runde, für die das Formular zuletzt befüllt wurde.</summary>
     public int? SpielId { get; private set; }
     public int? RundeId { get; private set; }
+
+    /// <summary>Der Stand des Spiels, den der Nutzer beim Eintragen vor sich hat (#656).</summary>
+    public Spielstand? Gesehen { get; private set; }
 
     public bool IsDirty
     {
@@ -153,6 +157,7 @@ public partial class ErgebnisFormularViewModel : ObservableObject
     {
         SpielId = spiel.Id;
         RundeId = runde?.Id;
+        Gesehen = Spielstand.Von(spiel);
         _gespeichert = spiel.Ergebnis;
         _rahmen = new ErgebnisRahmen(
             IstKoRunde: runde is not null && runde.Rundenart.IstKoRunde(),

@@ -1,0 +1,31 @@
+@inherits VmKomponente<KonfliktViewModel>
+@using MudBlazor
+
+@* Jemand anderes hat denselben Datensatz inzwischen geändert (#656): was geschehen ist und wie es weitergeht. Der
+   gedrückte Knopf verschwindet mit der Meldung, VorDemAusfuehren setzt den Fokus vorher an eine bleibende Stelle. *@
+@if (ViewModel.IstOffen)
+{
+    <div class="konflikt" role="alert" data-testid="@($"{Kennung}.Konflikt")">
+        <p data-testid="@($"{Kennung}.KonfliktText")">@ViewModel.Text</p>
+        <div class="konflikt-knoepfe">
+            <MudButton Variant="Variant.Outlined" data-testid="@($"{Kennung}.KonfliktNeuLaden")"
+                       OnClick="() => EntscheidenAsync(ViewModel.NeuLadenBefehl)">Neu laden</MudButton>
+            @if (ViewModel.KannTrotzdemSpeichern)
+            {
+                <MudButton Variant="Variant.Outlined" data-testid="@($"{Kennung}.KonfliktTrotzdem")"
+                           OnClick="() => EntscheidenAsync(ViewModel.TrotzdemSpeichernBefehl)">Trotzdem speichern</MudButton>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+    [Parameter] public Func<Task>? VorDemAusfuehren { get; set; }
+
+    private async Task EntscheidenAsync(CommunityToolkit.Mvvm.Input.IAsyncRelayCommand befehl)
+    {
+        if (VorDemAusfuehren is { } vorher) await vorher();
+        await befehl.ExecuteAsync(null);
+    }
+}

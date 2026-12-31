@@ -68,5 +68,8 @@ internal static class GeraeteKurzformen
         this ViewModelUmgebung geraet, int spielId, int heim, int auswaerts, Application.Konflikte.Spielstand? gesehen = null) =>
         geraet.Erzeugen<SpielErgebnisService>().ErgebnisErfassenAsync(spielId, Tore(heim, auswaerts), gesehen: gesehen);
 
+    public static Task LoeschenAsync(this ViewModelUmgebung geraet, int spielId) =>
+        geraet.Erzeugen<SpielErgebnisService>().ErgebnisLoeschenAsync(spielId);
+
     private static ErgebnisErfassenEingabe Tore(int heim, int auswaerts) => new(heim, auswaerts, EntscheidungArt.RegulaereSpielzeit);
 }

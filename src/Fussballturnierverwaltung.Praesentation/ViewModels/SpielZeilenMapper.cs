@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
@@ -110,6 +111,7 @@ internal static class SpielZeilenMapper
             AuswaertsWappen = MannschaftsIcon.Fuer(s.AuswaertsMannschaft),
             Status = s.Status,
             HatErgebnis = s.Ergebnis is not null,
+            Stand = Spielstand.Von(s),
             ErgebnisText = s.Ergebnis is { } e ? $"{e.HeimToreGesamt}:{e.AuswaertsToreGesamt}" : "-:-",
             ErgebnisDetail = ErgebnisDetail(s.Ergebnis),
             // Issue #340: unter dem Rückspiel eine eigene Zeile mit dem Gesamtergebnis der Paarung.

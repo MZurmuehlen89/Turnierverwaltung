@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
@@ -40,6 +41,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     private readonly RanglisteService     _ranglisteService;
     private readonly ILogger<SimulationsViewModel> _logger;
     private readonly IAktuellerBenutzer _benutzer;
+    private readonly KonfliktViewModel _konflikt;
 
     private TurnierInstanz? _instanz;
     private readonly WechselUnterdrueckung _ladeUnterdrueckung = new();
@@ -181,6 +183,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         IDialogService         dialogService,
         RanglisteService       ranglisteService,
         IAktuellerBenutzer   benutzer,
+        KonfliktViewModel    konflikt,
         ILogger<SimulationsViewModel> logger)
 #pragma warning restore S107
     {
@@ -191,6 +194,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         _ranglisteService   = ranglisteService;
         _logger             = logger;
         _benutzer           = benutzer;
+        _konflikt           = konflikt;
 
         TurnierSpielSimulierenBefehl = new AsyncRelayCommand(TurnierSpielSimulierenMitSchutzAsync, () => KannTurnierSpielSimulieren);
         ErgebnisZuruecksetzenBefehl  = new AsyncRelayCommand(ErgebnisZuruecksetzenAsync, () => KannTurnierErgebnisZuruecksetzen);
@@ -438,6 +442,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         }
 
         int spielId  = AusgewaehlteSpiel.Id;
+        var gesehen  = AusgewaehlteSpiel.Stand;
         int? rundeId = AusgewaehlteRunde?.Id;
         Fehlermeldung = null;
         IstLadend     = true;
@@ -446,11 +451,15 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         {
             using var vorgang = _logger.Vorgang($"Simulation: Turnierspiel simulieren (Spiel {spielId})", "Spiel wird simuliert …");
             await _simulationsService.SpielSimulierenAsync(
-                spielId, ueberschreiben: ueberschreiben);
+                spielId, ueberschreiben: ueberschreiben, gesehen: gesehen);
 
             if (rundeId.HasValue) await SpieleNeuLadenAsync(rundeId.Value, spielId);
 
             await LadeProtokollAsync(spielId);
+        }
+        catch (KonfliktAusnahme ex)
+        {
+            await KonfliktZeigenAsync(ex.Konflikt, rundeId, spielId);
         }
         catch (Exception ex)
         {
@@ -468,17 +477,22 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (AusgewaehlteSpiel is null) return;
         int spielId  = AusgewaehlteSpiel.Id;
+        var gesehen  = AusgewaehlteSpiel.Stand;
         int? rundeId = AusgewaehlteRunde?.Id;
         Fehlermeldung = null;
         IstLadend     = true;
         try
         {
             using var vorgang = _logger.Vorgang($"Simulation: Ergebnis zurücksetzen (Spiel {spielId})", "Ergebnis wird zurückgesetzt …");
-            await _spielService.ErgebnisLoeschenAsync(spielId);
+            await _spielService.ErgebnisLoeschenAsync(spielId, gesehen: gesehen);
 
             if (rundeId.HasValue) await SpieleNeuLadenAsync(rundeId.Value, spielId);
 
             LeerProtokoll();
+        }
+        catch (KonfliktAusnahme ex)
+        {
+            await KonfliktZeigenAsync(ex.Konflikt, rundeId, spielId);
         }
         catch (Exception ex)
         {
@@ -489,6 +503,22 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
             IstLadend = false;
             AktualisiereBefehle();
         }
+    }
+
+    /// <summary>Jemand war schneller (#656): zeigt den inzwischen gespeicherten Stand und sagt, was geschehen ist.</summary>
+    private async Task KonfliktZeigenAsync(Konflikt konflikt, int? rundeId, int spielId)
+    {
+        var meldung = $"{await _konflikt.BeschreibenAsync(konflikt)} Es wurde nichts geändert.";
+        try
+        {
+            if (rundeId.HasValue) await SpieleNeuLadenAsync(rundeId.Value, spielId);
+            await BeiSpielAuswahlAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Neu laden nach einem Konflikt gescheitert (Spiel {SpielId})", spielId);
+        }
+        Fehlermeldung = meldung;
     }
 
     /// <summary>Spiele der Runde frisch aus der Datenbank, das bearbeitete Spiel bleibt gewählt; das Protokoll

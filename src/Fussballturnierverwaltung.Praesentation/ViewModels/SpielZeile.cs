@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -28,6 +29,8 @@ public partial class SpielZeile : ObservableObject
         _ => Status.ToString()
     };
     public bool HatErgebnis { get; init; }
+    /// <summary>Womit die Zeile gefüllt wurde; Aktionen auf dem einen Spiel prüfen dagegen (#656).</summary>
+    public Spielstand? Stand { get; init; }
     public string ErgebnisText { get; init; } = "-:-";
     public string ErgebnisDetail { get; init; } = "";
     /// <summary>Gesamtergebnis-Zeile unter einem K.-o.-Rückspiel (Issue #340), z.B. "Gesamt 3:3 · i.E. 2:4".</summary>

@@ -832,6 +832,11 @@ html.vollbild .tv-paarung { font-size: 28px; }
 .ergebnis-spiel { flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; }
 .ergebnis-spiel p, .ergebnis-fehler { margin: 0; }
 .ergebnis-paarung { font-weight: 700; }
+/* Fremde Änderung am selben Datensatz (#656) */
+.konflikt { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px;
+    border: 1px solid var(--mud-palette-error); border-radius: 6px; background: var(--mud-palette-surface); }
+.konflikt p { flex: 1 1 260px; margin: 0; color: var(--mud-palette-error); }
+.konflikt-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 .ergebnis-hinweis { padding: 4px 8px; font-size: 12px; border: 1px solid var(--mud-palette-warning); border-radius: 4px; }
 .ergebnis-staende { display: flex; flex-direction: column; gap: 6px; }
 /* Sperrt die Felder darin, ohne selbst Platz zu nehmen (#659) */

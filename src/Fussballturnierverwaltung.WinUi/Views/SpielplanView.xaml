@@ -50,7 +50,7 @@
         </Grid>
 
         <!-- ── Spalte 1: Spielliste, darunter die Ergebnis-Leiste (#391) ── -->
-        <Grid Grid.Column="1" RowDefinitions="*,Auto">
+        <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto">
         <Grid Grid.Row="0">
             <TextBlock Text="Bitte ein Turnier und eine Runde oder eine Mannschaft auswählen."
                        Opacity="0.5" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -276,10 +276,13 @@
             </Grid>
         </Grid>
 
+            <!-- Über der Leiste, denn ihre feste Höhe reichte nicht; die Liste gibt den Platz nur bei einem Konflikt ab -->
+            <views:KonfliktMeldung Grid.Row="1" DataContext="{Binding Konflikt}" AutomationPraefix="Ergebnis" Margin="12,0,12,8" />
+
             <!-- ── Ergebnis-Leiste (#391): unter der Spielliste statt als Spalte neben ihr; bleibt ohne gewähltes
                  Spiel mit Hinweis stehen, damit die Liste beim Wählen nicht springt. Die Höhe bleibt fest: Die Textspalte
                  wird in schmalen Fenstern fast 0 breit, eine mitwachsende Leiste verdrängte dann die Liste (#867) ── -->
-            <Border Grid.Row="1" x:Name="ErgebnisFormular" Height="140"
+            <Border Grid.Row="2" x:Name="ErgebnisFormular" Height="140"
                     Background="{ThemeResource LayerFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
                     Visibility="{Binding ZeigtSpielliste, Converter={StaticResource BoolToVisibility}}">
