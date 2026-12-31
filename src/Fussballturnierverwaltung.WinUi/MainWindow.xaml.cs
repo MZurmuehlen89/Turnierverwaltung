@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Serilog;
 using System.ComponentModel;
+using System.Windows.Input;
 
 namespace Fussballturnierverwaltung.WinUi;
 
@@ -36,6 +37,9 @@ public sealed partial class MainWindow : Window
     private bool _beendenErlaubt;
     private readonly DispatcherQueueTimer _ribbonAktualisierenTimer;
     private readonly GezeigteBefehle _gezeigteBefehle = new();
+
+    // Beim letzten Neuaufbau entfernte Knöpfe, siehe KnopfEntfernen
+    private readonly List<ICommandBarElement> _abgeloesteKnoepfe = [];
     private readonly BereichsbildAnzeige _bereichsbild;
 
     public MainViewModel ViewModel { get; }
@@ -136,6 +140,7 @@ public sealed partial class MainWindow : Window
     private void RibbonAufbauen()
     {
         _gezeigteBefehle.Merken(ViewModel.RibbonNeuUnterpunkte, ViewModel.RibbonZusatzGruppen);
+        AbgeloesteKnoepfeTrennen();
         NeuUnterpunkteAktualisieren();
         RibbonZusatzGruppenAktualisieren();
     }
@@ -174,18 +179,35 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Entfernt einen dynamischen Knopf und nimmt ihm Befehle, die der neue Stand nicht mehr hat: Wer ihn noch
     /// festhält (ein offenes Flyout, ein UI-Automation-Client), löste damit sonst den vorigen Stand aus (#746). Gültige
-    /// Befehle bleiben, damit ein gerade offenes Menü nach dem verzögerten Neuaufbau nicht wirkungslos wird.</summary>
+    /// Befehle bleiben bis zum nächsten Neuaufbau, damit ein gerade offenes Menü nicht wirkungslos wird.</summary>
     private void KnopfEntfernen(int index)
     {
         var knopf = AktionenPanel.PrimaryCommands[index];
         AktionenPanel.PrimaryCommands.RemoveAt(index);
-        if (knopf is AppBarToggleButton toggleButton && !_gezeigteBefehle.Enthaelt(toggleButton.Command))
+        BefehleLoesen(knopf, befehl => !_gezeigteBefehle.Enthaelt(befehl));
+        _abgeloesteKnoepfe.Add(knopf);
+    }
+
+    /// <summary>Löst die Knöpfe des vorletzten Stands ganz von ihren Befehlen (#858). Ohne das blieben sie an
+    /// <see cref="ICommand.CanExecuteChanged"/> angemeldet, bis die Speicherbereinigung sie abräumt – eine Meldung traf
+    /// dann vereinzelt einen solchen Eintrag und warf eine <c>COMException</c> (E_FAIL) mitten ins Neuladen der Seite.
+    /// Bis dahin hält die Liste sie am Leben.</summary>
+    private void AbgeloesteKnoepfeTrennen()
+    {
+        foreach (var knopf in _abgeloesteKnoepfe)
+            BefehleLoesen(knopf, _ => true);
+        _abgeloesteKnoepfe.Clear();
+    }
+
+    private static void BefehleLoesen(ICommandBarElement knopf, Predicate<ICommand?> loesen)
+    {
+        if (knopf is AppBarToggleButton toggleButton && loesen(toggleButton.Command))
             toggleButton.Command = null;
         if (knopf is not AppBarButton button) return;
-        if (!_gezeigteBefehle.Enthaelt(button.Command))
+        if (loesen(button.Command))
             button.Command = null;
         if (button.Flyout is MenuFlyout menu)
-            foreach (var item in menu.Items.OfType<MenuFlyoutItem>().Where(i => !_gezeigteBefehle.Enthaelt(i.Command)))
+            foreach (var item in menu.Items.OfType<MenuFlyoutItem>().Where(i => loesen(i.Command)))
                 item.Command = null;
     }
 
