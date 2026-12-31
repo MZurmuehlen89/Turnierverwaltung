@@ -102,6 +102,14 @@ Kontexte leben lange, andere Geräte schreiben mit. Wer Spiele samt `Ergebnis` l
 
 Kurze Abläufe aus Lesen und Schreiben, die kein Index absichern kann, laufen unter `Context.TurnierSperrenAsync` bzw. `IAblaufsperre` (#866: Finale, Quoten); alles, was der Ablauf entscheidet, wird erst **nach** dem Erhalt gelesen. Tests: `GleichzeitigesSpeichernPostgresTests`.
 
+**Fremde Änderungen (#656):** Wer Ergebnis, Turnierdefinition (Kopf, Runden, Übergänge, Quoten, Vorbelegung) oder
+Auslosung ändert, prüft unter der Turniersperre **vor dem ersten Schreibschritt**, ob er den letzten Stand gesehen hat,
+sonst `KonfliktException`. Verglichen wird beim Ergebnis der `Spielstand`, sonst `GeaendertAm` gegen das verfolgte Objekt
+(`Turnierdefinition`, `Auslosungsstand`). Bewusst kein `xmin`/Concurrency-Token: Er sähe Teiländerungen und Folgespiele
+nicht. Verfolgt wird deshalb nur, was die Seite anzeigt, Listen lesen unverfolgt; `…AuffrischenAsync` erst beim Anzeigen,
+sonst gälte Ungesehenes als gesehen. Ungeprüft (Letzter gewinnt): Stammdaten, Regelwerke, Ranglisten,
+Mengen-Zurücksetzen, Turnier löschen. Tests: `…KonfliktPostgresTests` mit zwei `Geraete`.
+
 ## Zusammengehörende Schritte (#740)
 
 **Zuerst ein einziger Speichervorgang:** EF speichert ihn in einer Transaktion, und die Rücknahme oben reicht. Neue Objekte, die aufeinander verweisen, über die Navigation verknüpfen statt erst die Id abzuwarten (Rückspiel → `Hinspiel`); Ergebnis, Ereignisse und zurückgesetzte Rückspiele speichert `ErgebnisSetzenAsync` zusammen.
@@ -134,13 +142,10 @@ gehört in `Hauptdatensaetze`, sonst ändert er ihn nicht. Der Seed läuft mit `
 
 ## Seed-Bildmaterial (#633)
 
-Only the flag-icons flags (MIT, `THIRD-PARTY-NOTICES.md`) are in the repo (`Seed/Bildmaterial/Flaggen/`). Crests,
-national-team images, tournament and confederation logos and the Chinese Taipei Olympic flag are trademarks or
-copyrighted: they live in the private repo `Turnierverwaltung-Bildmaterial`, cloned locally into the git-ignored
-`Seed/Bildmaterial/Privat/`. The build embeds both; `SeedBildQuelle.Eingebettet` looks in the public folder first,
-then in `Privat`. Never commit such images to this repo — new ones go into the private repo. CI and fresh clones have
-no `Privat` folder, so tests must not depend on it: build the seed via `SeedTestDienst` (tests), whose image source
-returns an image for every request (`KeineBilder` for the case without images).
+Only the flag-icons flags (MIT) are in the repo (`Seed/Bildmaterial/Flaggen/`). Crests, team images, logos and the
+Chinese Taipei Olympic flag are protected: never commit them here, they belong in the private repo
+`Turnierverwaltung-Bildmaterial`, cloned into the git-ignored `Seed/Bildmaterial/Privat/`. The build embeds both
+(public first). CI has no `Privat` folder: tests build the seed via `SeedTestDienst` (`KeineBilder` = without images).
 
 ## Aus dem Seed gestrichene Vereine (#592)
 
