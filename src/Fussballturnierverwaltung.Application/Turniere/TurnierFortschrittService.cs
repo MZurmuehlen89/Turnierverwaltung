@@ -24,7 +24,8 @@ public class TurnierFortschrittService(
             return rundenSpiele.Any() && rundenSpiele.All(s => s.Status == SpielStatus.Abgeschlossen);
         });
 
-        var erstes = rundeId is { } id ? spieleNachRunde[id].Where(s => s.AngelegtAm is not null).MinBy(s => s.AngelegtAm) : null;
+        // Ohne Angabe steht vorn: Hat die Runde ein Spiel aus dem Bestand, ist ihre Erzeugung unbekannt.
+        var erstes = rundeId is { } id ? spieleNachRunde[id].OrderBy(s => s.AngelegtAm).FirstOrDefault() : null;
 
         return new TurnierFortschritt(
             RundenAbgeschlossen: rundenAbgeschlossen,

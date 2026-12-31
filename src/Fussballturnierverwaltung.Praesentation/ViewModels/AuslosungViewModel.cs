@@ -1023,6 +1023,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         {
             var detail = await _auslosungService.FindenNachIdAsync(auslosungId);
             if (detail is null) return;
+            await Protokoll.NamenLadenAsync(); // vor der ersten Anzeige, nicht zwischen den Anzeigeschritten
             _auslosungDetail = detail;
 
             AuslosungsTeilnehmer teilnehmer;
@@ -1034,7 +1035,6 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             ToepfeAnPoolAnpassen(detail);
             _regeln.Zeigen(detail, InstanzRunden);
             Ergebnis.Zeigen(detail, _qualifikanten, InstanzRunden);
-            await Protokoll.NamenLadenAsync();
             Protokoll.Zeigen(detail);
             KopfdatenZeigen(detail);
 

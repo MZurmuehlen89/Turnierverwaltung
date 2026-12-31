@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten;
+using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -44,12 +45,13 @@ public partial class ProtokollViewModel(ProtokollService service) : ObservableOb
         Geaendert = Zeile("Geändert", entitaet?.GeaendertAm, entitaet?.GeaendertVonNummer);
     }
 
+    // Die Namen werden mit den Daten geladen; eine unbekannte Nummer gehört deshalb zu einem gelöschten Konto.
     /// <summary>Eine Zeile wie „erzeugt von Anna am 31.12.2026, 14:32“; leer ohne Zeitpunkt.</summary>
     public string Zeile(string wort, DateTime? amUtc, int? nummer)
     {
         if (amUtc is not { } am) return "";
         var zeit = DateTime.SpecifyKind(am, DateTimeKind.Utc).ToLocalTime().ToString(ZEITFORMAT);
-        var von = nummer is { } n ? $" von {_namen.GetValueOrDefault(n, $"Benutzer #{n}")}" : "";
+        var von = nummer is { } n ? $" von {_namen.GetValueOrDefault(n, Anmeldeeintrag.AnonymerName(n))}" : "";
         return $"{wort}{von} am {zeit}";
     }
 }

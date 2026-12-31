@@ -125,6 +125,13 @@ in `Turnierzugehoerigkeit.Abfrage` (`TurnierzugehoerigkeitTests` schlägt an). `
 `InTransaktionSpeichernUndLoeschenAsync` mit der Turnier-Id **aus der Datenbank**, nie aus einem Parameter der Oberfläche.
 Tests: `TurniersperrePostgresTests`.
 
+## Angelegt und geändert (#660)
+
+`Persistenz/Protokollstempel` (Interceptor aus `OnConfiguring`, läuft nach der Turniersperre) stempelt jede
+`ProtokollierteEntitaet` beim `SaveChanges`; Dienste setzen die Felder nie. Ein neuer Teil eines Hauptdatensatzes
+gehört in `Hauptdatensaetze`, sonst ändert er ihn nicht. Der Seed läuft mit `OhneBenutzer`. Tests:
+`ProtokollstempelTests`.
+
 ## Seed-Bildmaterial (#633)
 
 Only the flag-icons flags (MIT, `THIRD-PARTY-NOTICES.md`) are in the repo (`Seed/Bildmaterial/Flaggen/`). Crests,

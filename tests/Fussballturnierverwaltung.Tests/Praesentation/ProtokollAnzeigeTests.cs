@@ -53,6 +53,17 @@ public sealed class ProtokollAnzeigeTests
     }
 
     [Fact]
+    public async Task GeloeschterBenutzer_ZeigtDieNummer()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var anzeige = await AnzeigeAsync(umgebung);
+
+        anzeige.Zeigen(Datensatz(9, null));
+
+        anzeige.Angelegt.Should().StartWith("Angelegt von Anonymisiert #9 am ");
+    }
+
+    [Fact]
     public async Task SeedOhneVon_BestandOhneZeile()
     {
         using var umgebung = new ViewModelUmgebung();

@@ -71,7 +71,12 @@ internal sealed class Hauptdatensaetze(
     }
 
 #pragma warning disable S6966 // wie oben
-    private async ValueTask<T?> FindenAsync<T>(int id) where T : class =>
-        asynchron ? await context.Set<T>().FindAsync([id], ct) : context.Set<T>().Find(id);
+    private async ValueTask<T?> FindenAsync<T>(int id) where T : class
+    {
+        // Ist der Elternsatz selbst neu, steht seine Nummer noch nicht am Teil: Er stempelt sich selbst, und jede
+        // Suche nach der 0 fragte die Datenbank.
+        if (id <= 0) return null;
+        return asynchron ? await context.Set<T>().FindAsync([id], ct) : context.Set<T>().Find(id);
+    }
 #pragma warning restore S6966
 }

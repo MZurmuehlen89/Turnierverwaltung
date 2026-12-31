@@ -50,6 +50,7 @@ public class TurnierFortschrittTests
     [InlineData(1, 12, 7)]
     [InlineData(2, 9, 8)]
     [InlineData(3, null, null)]
+    [InlineData(4, null, null)] // ein Spiel aus dem Bestand: Die Erzeugung der Runde ist unbekannt
     public async Task Fortschritt_NenntDasErsteErzeugteSpielDerRunde(int rundeId, int? stunde, int? nummer)
     {
         static DateTime Um(int stunde) => new(2026, 12, 31, stunde, 0, 0, DateTimeKind.Utc);
@@ -62,8 +63,9 @@ public class TurnierFortschrittTests
 
         var f = await FortschrittAsync(ctx =>
         {
-            ctx.TurnierRunden.AddRange(Runde(1), Runde(2), Runde(3));
+            ctx.TurnierRunden.AddRange(Runde(1), Runde(2), Runde(3), Runde(4));
             ctx.Spiele.AddRange(Erzeugt(1, 1, 14, 6), Erzeugt(2, 1, 12, 7), Erzeugt(3, 2, 9, 8), Spiel(4, 3, SpielStatus.Geplant));
+            ctx.Spiele.AddRange(Spiel(5, 4, SpielStatus.Geplant), Erzeugt(6, 4, 15, 8));
         }, rundeId);
 
         f.ErzeugtAm.Should().Be(stunde is { } s ? Um(s) : null);
