@@ -323,6 +323,7 @@
                         </StackPanel>
                     </Grid>
                 </Expander>
+                <views:ProtokollAnzeige DataContext="{Binding Protokoll}" />
             </StackPanel>
         </ScrollViewer>
 

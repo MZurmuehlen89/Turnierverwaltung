@@ -1,4 +1,5 @@
 @inherits VmKomponente<RegelwerkeViewModel>
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Application.Turniere.Eingaben
 @using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke
 @using Fussballturnierverwaltung.Domain.Enums
@@ -151,6 +152,7 @@
                 <p class="nebentext">Ohne Regelset entscheiden Punkte, Tordifferenz und erzielte Tore.</p>
             }
         }
+        <ProtokollAngaben ViewModel="ViewModel.Protokoll" Kennung="Regelwerke.Protokoll" />
     </section>
 </div>
 

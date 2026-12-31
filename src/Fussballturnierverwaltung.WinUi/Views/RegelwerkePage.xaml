@@ -199,6 +199,7 @@
                                    Visibility="{Binding HatKeinRankingSet, Converter={StaticResource BoolToVisibility}}"
                                    FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
                     </StackPanel>
+                    <views:ProtokollAnzeige DataContext="{Binding Protokoll}" />
                 </StackPanel>
             </ScrollViewer>
             <!-- Meldungen als Andock-Leiste (#594) – überdeckt den freien Bereich rechts, nicht das Formular -->

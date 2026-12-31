@@ -66,6 +66,7 @@ public sealed class MannschaftenTests(WebServer server, ChromiumBrowser browser)
             .Should().Be("WTX/55");
         await _seite.Zeile(name).ClickAsync();
         await Expect(_seite.Feld("Kurzname")).ToHaveValueAsync("WTX");
+        await Expect(Seite.GetByTestId("Mannschaften.Protokoll")).ToContainTextAsync("Geändert von Administrator am ");
     }
 
     /// <summary>Feldmarkierung (#595): Der Fehler steht am Feld, und sobald das Feld gültig ist, ist die Markierung weg.</summary>

@@ -422,6 +422,7 @@
                     </Grid>
                     <TextBlock Text="{Binding Spielweise.NervenstaerkeErklaerung}" FontSize="12" Opacity="0.7"
                                Margin="0,6,0,24" TextWrapping="Wrap" />
+                    <views:ProtokollAnzeige DataContext="{Binding Protokoll}" />
                 </StackPanel>
             </ScrollViewer>
 

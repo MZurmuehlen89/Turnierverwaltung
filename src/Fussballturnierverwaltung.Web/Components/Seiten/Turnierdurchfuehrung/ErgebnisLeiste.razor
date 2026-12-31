@@ -1,5 +1,6 @@
 @inherits VmKomponente<SpielplanViewModel>
 @using CommunityToolkit.Mvvm.Input
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using MudBlazor
 @inject IJSRuntime Js
@@ -22,6 +23,7 @@
             {
                 <p class="ergebnis-hinweis" data-testid="Ergebnis.HatErgebnis">Dieses Spiel hat bereits ein Ergebnis. Zum Neu-Simulieren zuerst über „Löschen“ zurücksetzen.</p>
             }
+            <ProtokollAngaben ViewModel="ViewModel.Protokoll" Kennung="Ergebnis.Protokoll" EineZeile="true" />
             @if (f.IstPlatzhalterSpiel)
             {
                 <p class="nebentext" data-testid="Ergebnis.Platzhalter">Die Paarung steht noch nicht fest.</p>

@@ -171,6 +171,7 @@
                                       ItemsSource="{Binding LandEditor.RanglistenOptionen}"
                                       SelectedItem="{Binding LandEditor.Rangliste, Mode=TwoWay}"
                                       DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch" Margin="0,0,0,24" />
+                            <views:ProtokollAnzeige DataContext="{Binding LandEditor.Protokoll}" />
                         </StackPanel>
                     </ScrollViewer>
                     <!-- Meldungen als Andock-Leiste (#594) – überdeckt den freien Bereich rechts, nicht das Formular -->
@@ -299,6 +300,7 @@
                                       ItemsSource="{Binding VerbandEditor.RanglistenOptionen}"
                                       SelectedItem="{Binding VerbandEditor.VereinsRangliste, Mode=TwoWay}"
                                       DisplayMemberPath="Anzeige" HorizontalAlignment="Stretch" Margin="0,0,0,24" />
+                            <views:ProtokollAnzeige DataContext="{Binding VerbandEditor.Protokoll}" />
                         </StackPanel>
                     </ScrollViewer>
                     <!-- Meldungen als Andock-Leiste (#594) – überdeckt den freien Bereich rechts, nicht das Formular -->

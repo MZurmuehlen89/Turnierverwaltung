@@ -1,10 +1,12 @@
 @inherits VmKomponente<AuslosungViewModel>
 @using Fussballturnierverwaltung.Application.Auslosungen
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Die gewählte Auslosung (#801): Kopfzeile und Kopfdaten in denselben Zuständen wie in WinUI *@
 <h2 class="abschnitt" data-testid="Auslosung.Kopfzeile">@ViewModel.AuslosungKopfzeile</h2>
+<ProtokollAngaben ViewModel="ViewModel.Protokoll" Kennung="Auslosung.Protokoll" EineZeile="true" />
 @if (ViewModel.ZeigeBasisdaten || ViewModel.ZeigeVorbereitung)
 {
     <div class="kopfdaten">

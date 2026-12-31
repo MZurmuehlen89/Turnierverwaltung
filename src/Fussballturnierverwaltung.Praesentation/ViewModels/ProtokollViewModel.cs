@@ -16,18 +16,25 @@ public partial class ProtokollViewModel(ProtokollService service) : ObservableOb
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HatAngaben))]
     [NotifyPropertyChangedFor(nameof(Zusammen))]
+    [NotifyPropertyChangedFor(nameof(Untereinander))]
     private string _angelegt = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HatAngaben))]
     [NotifyPropertyChangedFor(nameof(Zusammen))]
+    [NotifyPropertyChangedFor(nameof(Untereinander))]
     private string _geaendert = "";
 
     /// <summary>false bei Bestand ohne Angabe und ohne gewählten Datensatz: Dann entfällt die Anzeige.</summary>
     public bool HatAngaben => Angelegt.Length > 0 || Geaendert.Length > 0;
 
     /// <summary>Beides in einer Zeile, für Kopf- und Statuszeilen.</summary>
-    public string Zusammen => string.Join(" · ", new[] { Angelegt, Geaendert }.Where(z => z.Length > 0));
+    public string Zusammen => Verbunden(" · ");
+
+    /// <summary>Beides untereinander, für den Fuß eines Formulars.</summary>
+    public string Untereinander => Verbunden("\n");
+
+    private string Verbunden(string trenner) => string.Join(trenner, new[] { Angelegt, Geaendert }.Where(z => z.Length > 0));
 
     public async Task NamenLadenAsync() => _namen = await service.NamenAbrufenAsync();
 

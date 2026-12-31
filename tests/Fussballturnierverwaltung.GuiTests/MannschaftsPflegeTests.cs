@@ -39,6 +39,7 @@ public sealed class MannschaftsPflegeTests(TurnierverwaltungApp app) : IClassFix
         _seite.Eintrag(name).Should().Be(new MannschaftsEintrag(name, "GTX", 55));
         _seite.Auswaehlen(name);
         _seite.Kurzname.Should().Be("GTX");
+        _seite.Protokoll.Should().StartWith("Angelegt von Administrator am ").And.Contain("Geändert von Administrator am ");
     }
 
     /// <summary>Feldmarkierung (#595): Der Fehler steht am Feld (HelpText), ein Klick auf ihn in der Meldungsleiste

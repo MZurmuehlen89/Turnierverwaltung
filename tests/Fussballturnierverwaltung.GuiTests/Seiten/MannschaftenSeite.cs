@@ -18,6 +18,9 @@ public sealed class MannschaftenSeite(Window fenster, Hauptfenster hauptfenster)
     public string Name => Wert("Mannschaften.Name");
     public string Kurzname => Wert("Mannschaften.Kurzname");
 
+    /// <summary>„Angelegt/Geändert von … am …“ am Fuß des Formulars (#660).</summary>
+    public string Protokoll => fenster.TextOf("Protokoll.Angaben");
+
     public string LandFilter => fenster.AuswahlAnzeigeVon("Mannschaften.LandFilter");
 
     public string VerbandFilter => fenster.AuswahlAnzeigeVon("Mannschaften.VerbandFilter");
