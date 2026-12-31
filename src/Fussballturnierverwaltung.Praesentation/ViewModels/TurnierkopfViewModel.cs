@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
@@ -30,6 +31,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen
 {
     private readonly TurnierInstanzService _service;
+    private readonly TurnierkopfSpeicherung _speicherung;
     private readonly TurnierValidator _validator;
     private readonly IDialogService _dialogService;
     private readonly RegelwerkService _regelwerkService;
@@ -260,15 +262,21 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     /// <summary>Wer die Turnierdefinition wann angelegt und geändert hat (#660).</summary>
     public ProtokollViewModel Protokoll { get; }
 
+    /// <summary>Jemand anderes hat das Turnier inzwischen geändert (#656). „Neu laden“ richtet der Composite ein, denn es
+    /// betrifft alle Reiter.</summary>
+    public KonfliktViewModel Konflikt { get; }
+
 #pragma warning disable S107 // ein Formular: Laden, Prüfen, Speichern, Klonen und Löschen eines Turniers; drei Parameter sind schon eigene Kind-ViewModels (#513)
     public TurnierkopfViewModel(
-        TurnierInstanzService service, TurnierValidator validator, IDialogService dialogService,
+        TurnierInstanzService service, TurnierkopfSpeicherung speicherung, TurnierValidator validator, IDialogService dialogService,
         RegelwerkService regelwerkService, TurnierKlonService klonService,
         AuslosungsfilterViewModel filter, TitelGastgeberViewModel titelGastgeber, TurnierQuotenViewModel quoten,
-        IAktuellerBenutzer benutzer, ProtokollViewModel protokoll, ILogger<TurnierkopfViewModel> logger)
+        IAktuellerBenutzer benutzer, ProtokollViewModel protokoll, KonfliktViewModel konflikt, ILogger<TurnierkopfViewModel> logger)
 #pragma warning restore S107
     {
         Protokoll = protokoll;
+        Konflikt = konflikt;
+        _speicherung = speicherung;
         _logger = logger;
         _service = service;
         _validator = validator;
@@ -352,6 +360,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         else FormularBefuellen(instanz);
         IsDirty = false;
         Fehlermeldung = null;
+        Konflikt.Schliessen();
         AktualisiereFormularFehler();
     }
 
@@ -548,6 +557,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         if (!KannSpeichern()) return false;
 
         Fehlermeldung = null;
+        Konflikt.Schliessen();
         try
         {
             using var vorgang = _logger.Vorgang($"Turnierkopf: speichern (Instanz {AktuelleInstanz?.Id})", "Turnier wird gespeichert …");
@@ -558,6 +568,11 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             IsDirty = false;
             InstanzGeaendert?.Invoke(gespeichert);
             return true;
+        }
+        catch (KonfliktAusnahme ex)
+        {
+            await Konflikt.TurnierZeigenAsync(ex.Konflikt);
+            return false;
         }
         catch (Exception ex)
         {
@@ -600,8 +615,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             TitelverteidigerIds: TitelGastgeber.TitelverteidigerIds(), Variante: Variante,
             GastgeberIds: TitelGastgeber.GastgeberIds(), DynamischeTeamstaerkeAktiv: DynamischeTeamstaerke,
             FuerAlleSichtbar: FuerAlleSichtbar);
-        await _service.VollAktualisierenAsync(instanz.Id, eingabe);
-        await Quoten.ErsetzenAsync(instanz.Id, quoten);
+        await _speicherung.SpeichernAsync(instanz.Id, eingabe, quoten);
         return instanz;
     }
 

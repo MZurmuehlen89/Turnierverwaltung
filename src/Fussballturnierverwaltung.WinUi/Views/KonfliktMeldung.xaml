@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Jemand anderes hat denselben Datensatz inzwischen geändert (#656): was geschehen ist und wie es weitergeht.
-     DataContext ist das KonfliktViewModel; ohne Konflikt unsichtbar. -->
+     DataContext ist das KonfliktViewModel; ohne Konflikt unsichtbar. Den Abstand als Padding angeben: Ein Margin bliebe
+     auch ohne Meldung stehen. -->
 <UserControl
     x:Class="Fussballturnierverwaltung.WinUi.Views.KonfliktMeldung"
+    x:Name="Root"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Border Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" CornerRadius="4" Padding="10,7"
+            Margin="{Binding Padding, ElementName=Root}"
             Visibility="{Binding IstOffen, Converter={StaticResource BoolToVisibility}}">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBlock x:Name="Meldungstext" Text="{Binding Text}" AutomationProperties.LiveSetting="Assertive"

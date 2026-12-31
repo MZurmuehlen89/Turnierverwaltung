@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere;
@@ -139,6 +140,9 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     /// <summary>Rundenformular der gewählten Runde (#435).</summary>
     public RundenFormularViewModel Formular { get; }
 
+    /// <summary>Wie im Turnierkopf (#656): Beide gelten als ein Stand.</summary>
+    public KonfliktViewModel Konflikt { get; }
+
     // Einmal je Auswahl bestimmt: die Runden davor ändern sich nicht, solange diese Runde gewählt ist.
     private bool FolgtAufGruppenphase(RundeZeile? zeile) =>
         zeile is not null && Runden.TakeWhile(z => z != zeile).Any(z => z.Rundenart == Rundenart.Gruppenphase);
@@ -238,7 +242,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
 #pragma warning disable S107 // DI-Konstruktor; der Benutzer kam mit den Rechten dazu (#659), ein Schnitt brächte nichts Zusammengehöriges
     public RundenViewModel(
         TurnierInstanzService service, UebergangsregelService uebergangsregelService,
-        RundenPruefung pruefung, RundenFormularViewModel formular, IAktuellerBenutzer benutzer,
+        RundenPruefung pruefung, RundenFormularViewModel formular, IAktuellerBenutzer benutzer, KonfliktViewModel konflikt,
         ILogger<RundenViewModel> logger)
 #pragma warning restore S107
     {
@@ -247,6 +251,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         _service = service;
         _uebergangsregelService = uebergangsregelService;
         _pruefung = pruefung;
+        Konflikt = konflikt;
         Formular = formular;
         Formular.Geaendert += AenderungMerken;
         _uebergaenge.Geaendert += UebergaengeVeraendert;
@@ -284,6 +289,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         IstLadend = instanz is not null && instanz.Id != AktuelleInstanz?.Id;
         AktuelleInstanz = instanz;
         IstLadenGescheitert = false;
+        Konflikt.Schliessen();
         SperreMelden();
         var meineId = instanz?.Id ?? -1;
         _ladevorgangLaufendFuer = meineId;
@@ -504,6 +510,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         // Hat ein Turnierwechsel die Runden während des Wartens neu geladen, gibt es nichts mehr zu speichern.
         if (AktuelleInstanz != instanz || !KannSpeichern()) return;
         Fehlermeldung = null;
+        Konflikt.Schliessen();
         try
         {
             using var vorgang = _logger.Vorgang($"Runden: speichern (Instanz {instanz.Id}, {Runden.Count} Runden)", "Runden werden gespeichert …");
@@ -513,6 +520,10 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             if (instanz.Status == TurnierStatus.Vorlage) Vorschlag.VorlagenVerwerfen(); // #167: Muster nicht veraltet lassen
             await InstanzSetzenAsync(instanz);
             RundenGespeichert?.Invoke(instanz);
+        }
+        catch (KonfliktAusnahme ex)
+        {
+            await Konflikt.TurnierZeigenAsync(ex.Konflikt);
         }
         catch (Exception ex)
         {
@@ -532,4 +543,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
     private bool KannAbbrechen() => HatInstanz && IsDirty;
 
     public bool HatUngespeicherteAenderungen => HatInstanz && IsDirty;
+
+    /// <summary>Vor einem Neuladen, das auch die offenen Änderungen hier ersetzen soll.</summary>
+    public void AenderungenAufgeben() => IsDirty = false;
 }

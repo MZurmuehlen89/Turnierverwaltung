@@ -28,13 +28,6 @@ public partial class VerbandsQuoteZeile : ObservableObject
     }
 }
 
-/// <summary>Die geprüften Quoten-Eingaben eines Speichervorgangs: zwischen Prüfen und Ersetzen liegt das
-/// Speichern der Basisdaten, ersetzt wird genau das, was geprüft wurde.</summary>
-public record TurnierQuotenEingaben(
-    IReadOnlyList<VerbandsQuoteZeileEingabe> VerbandsQuoten,
-    IReadOnlyList<LandesQuoteZeileEingabe> LandesQuoten,
-    int? EingangsKapazitaet);
-
 /// <summary>Quoten-Bereich des Turnierkopfs (#434): Verband- und Landes-Quoten einer gespeicherten
 /// Turnierinstanz samt Kopfzeile des aufklappbaren Bereichs. Ob die beiden Quotenarten sichtbar sind, hängt am
 /// Formularzustand und am Auslosungsfilter — das teilt <see cref="TurnierkopfViewModel"/> über
@@ -204,12 +197,6 @@ public partial class TurnierQuotenViewModel : ObservableObject
         ValidationException.WerfenWennUngueltig(
             _landesQuoteValidator.Validieren(eingaben.LandesQuoten, AlleLaender, eingaben.EingangsKapazitaet));
         return eingaben;
-    }
-
-    public async Task ErsetzenAsync(int turnierInstanzId, TurnierQuotenEingaben eingaben)
-    {
-        await _verbandsQuoteService.QuotenErsetzenAsync(turnierInstanzId, eingaben.VerbandsQuoten, eingaben.EingangsKapazitaet);
-        await _landesQuoteService.QuotenErsetzenAsync(turnierInstanzId, eingaben.LandesQuoten, eingaben.EingangsKapazitaet);
     }
 
     // Zeilen ohne gewählten Verband bzw. ohne gewähltes Land zählen nicht und werden nicht gespeichert.

@@ -39,10 +39,11 @@ public partial class KonfliktViewModel : ObservableObject
     public void Einrichten(Func<Task> neuLaden, Func<Spielstand, Task>? trotzdemSpeichern = null) =>
         (_neuLaden, _trotzdemSpeichern) = (neuLaden, trotzdemSpeichern);
 
-    /// <param name="folge">Was deshalb nicht gespeichert ist, z. B. „Deine Eingabe ist nicht gespeichert.“</param>
-    public async Task ZeigenAsync(Konflikt konflikt, string folge)
+    /// <param name="folge">Was deshalb nicht gespeichert ist, z. B. „Deine Eingabe ist nicht gespeichert.“; leer, wenn
+    /// nichts verloren geht.</param>
+    public async Task ZeigenAsync(Konflikt konflikt, string folge = "")
     {
-        var text = $"{await BeschreibenAsync(konflikt)} {folge}";
+        var text = $"{await BeschreibenAsync(konflikt)} {folge}".TrimEnd();
         // Derselbe Wortlaut ein zweites Mal muss den neuen Stand trotzdem übernehmen.
         Schliessen();
         _aktuell = konflikt.Aktuell;
@@ -50,6 +51,9 @@ public partial class KonfliktViewModel : ObservableObject
     }
 
     public void Schliessen() => Text = null;
+
+    /// <summary>In Turnierkopf und Runden, die als ein Stand gelten.</summary>
+    public Task TurnierZeigenAsync(Konflikt konflikt) => ZeigenAsync(konflikt, "Deine Änderungen sind nicht gespeichert.");
 
     // ── Wortlaut ──────────────────────────────────────────────────────────────
 

@@ -27,6 +27,17 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
             .AsSplitQuery()
             .FirstOrDefaultAsync(ti => ti.Id == id, ct);
 
+    public Task<IAsyncDisposable> DefinitionSperrenAsync(int id, CancellationToken ct = default) =>
+        Context.DefinitionSperrenAsync(id, ct);
+
+    public Task<bool> AuffrischenAsync(int id, CancellationToken ct = default) => Context.DefinitionAuffrischenAsync(id, ct);
+
+    /// <summary>Ohne den Zufallswert der Teamstärken: Ihn legt die Durchführung fest, und <c>Update()</c> schriebe den alten
+    /// Wert der offenen Seite zurück.</summary>
+    public override Task AktualisierenAsync(TurnierInstanz entitaet, CancellationToken ct = default) =>
+        SpeichernOderVerwerfenAsync(
+            () => Context.TurnierInstanzen.Update(entitaet).Property(t => t.StaerkeSeed).IsModified = false, ct);
+
     public async Task<IReadOnlyList<TurnierInstanz>> AlleNachStatusFindenAsync(TurnierStatus status, CancellationToken ct = default)
         => await Context.TurnierInstanzen
             .Where(ti => ti.Status == status)

@@ -65,6 +65,7 @@ public static class FachdienstRegistrierung
         services.AddScoped<UebergangsregelService>();
         services.AddScoped<VerbandsQuoteService>();
         services.AddScoped<LandesQuoteService>();
+        services.AddScoped<TurnierkopfSpeicherung>();
         services.AddScoped<KontingentvorgabeService>();
     }
 

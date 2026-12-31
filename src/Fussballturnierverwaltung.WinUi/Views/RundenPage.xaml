@@ -96,16 +96,18 @@
         </StackPanel>
 
         <Grid Visibility="{Binding HatInstanz, Converter={StaticResource BoolToVisibility}}"
-              RowDefinitions="Auto,*">
+              RowDefinitions="Auto,Auto,*">
 
-            <Border Grid.Row="0" Padding="12,8"
+            <views:KonfliktMeldung DataContext="{Binding Konflikt}" AutomationPraefix="Runden" Padding="12,8" />
+
+            <Border Grid.Row="1" Padding="12,8"
                     Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
                     Visibility="{Binding RundenBearbeitbar, Converter={StaticResource InverseBoolToVisibility}}">
                 <TextBlock Text="Nur für Turniere mit Status &quot;Geplant&quot; oder &quot;Vorlage&quot; bearbeitbar."
                            Foreground="{ThemeResource SystemFillColorCautionBrush}" FontSize="12" />
             </Border>
 
-        <ContentControl Grid.Row="1" IsEnabled="{Binding RundenBearbeitbar}" IsTabStop="False"
+        <ContentControl Grid.Row="2" IsEnabled="{Binding RundenBearbeitbar}" IsTabStop="False"
                         Visibility="{Binding IstLadenGescheitert, Converter={StaticResource InverseBoolToVisibility}}"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
         <Grid ColumnDefinitions="260,1,3*,1,1*">
@@ -558,7 +560,7 @@
         </Grid>
         </ContentControl>
         <!-- Meldungen als Andock-Leiste (#594) – überdeckt den freien Bereich rechts, nicht das Formular -->
-        <views:MeldungsLeiste Grid.Row="1" AutomationPraefix="Runden"
+        <views:MeldungsLeiste Grid.Row="2" AutomationPraefix="Runden"
                               Fehlermeldung="{Binding Fehlermeldung}"
                               Fehler="{Binding RundenFehler}"
                               SprungVorbereiten="{Binding SprungVorbereitenCommand}" />

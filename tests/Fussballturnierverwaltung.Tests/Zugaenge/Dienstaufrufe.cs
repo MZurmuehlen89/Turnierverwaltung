@@ -81,6 +81,8 @@ internal static class Dienstaufrufe
             (s, z) => s.VollAktualisierenAsync(z.TurnierId, Turnierkopf(TurnierStatus.Geplant))),
         Im<TurnierInstanzService>(nameof(TurnierInstanzService.RundenUndUebergaengeErsetzenAsync), Berechtigung.TurniereBearbeiten,
             (s, z) => s.RundenUndUebergaengeErsetzenAsync(z.TurnierId, [], [])),
+        Im<TurnierkopfSpeicherung>(nameof(TurnierkopfSpeicherung.SpeichernAsync), Berechtigung.TurniereBearbeiten,
+            (s, z) => s.SpeichernAsync(z.TurnierId, Turnierkopf(TurnierStatus.Geplant), new([], [], null))),
         Im<LandesQuoteService>(nameof(LandesQuoteService.QuotenErsetzenAsync), Berechtigung.TurniereBearbeiten,
             (s, z) => s.QuotenErsetzenAsync(z.TurnierId, [])),
         Im<VerbandsQuoteService>(nameof(VerbandsQuoteService.QuotenErsetzenAsync), Berechtigung.TurniereBearbeiten,
@@ -192,7 +194,7 @@ internal static class Dienstaufrufe
         [
             "RundenPruefenAsync", "RundePruefenAsync", "StandardPruefenAsync", "RegelwerkAenderungPruefenAsync", "SimulationPruefenAsync"
         ],
-        [typeof(TurnierInstanzService)] = ["AlleAbrufenAsync", "FindenNachIdMitRundenAsync", "VorlagenMusterAbrufenAsync"],
+        [typeof(TurnierInstanzService)] = ["AlleAbrufenAsync", "FindenNachIdMitRundenAsync", "AuffrischenAsync", "VorlagenMusterAbrufenAsync"],
         [typeof(TurnierFortschrittService)] = ["FortschrittAbrufenAsync"],
         [typeof(TurnierausgangService)] = ["ErmittelnAsync"],
         [typeof(LandesQuoteService)] = ["AlleNachTurnierInstanzIdAsync"],

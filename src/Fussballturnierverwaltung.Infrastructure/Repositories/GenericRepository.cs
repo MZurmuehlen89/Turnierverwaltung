@@ -21,14 +21,15 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
     public Task HinzufuegenAsync(T entitaet, CancellationToken ct = default)
         => SpeichernOderVerwerfenAsync(() => Context.Set<T>().Add(entitaet), ct);
 
-    public Task AktualisierenAsync(T entitaet, CancellationToken ct = default)
+    public virtual Task AktualisierenAsync(T entitaet, CancellationToken ct = default)
         => SpeichernOderVerwerfenAsync(() => Context.Set<T>().Update(entitaet), ct);
 
     public virtual Task LoeschenAsync(T entitaet, CancellationToken ct = default)
         => SpeichernOderVerwerfenAsync(() => Context.Set<T>().Remove(entitaet), ct);
 
     /// <summary>Wendet die Änderung an und speichert. Scheitert das, werden alle offenen Änderungen im Kontext
-    /// zurückgenommen und die Ausnahme geht unverändert weiter. Alle Repository-Methoden speichern hierüber (#739);
+    /// zurückgenommen und die Ausnahme geht unverändert weiter; nur eine fremde Änderung derselben Auslosung wird zur
+    /// <see cref="Application.Konflikte.KonfliktAusnahme"/> (#656). Alle Repository-Methoden speichern hierüber (#739);
     /// ihre Abfragen laufen vorher, damit nur die Änderung selbst im try steht.</summary>
     protected async Task SpeichernOderVerwerfenAsync(Action aendern, CancellationToken ct)
     {
@@ -37,6 +38,13 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         {
             aendern();
             await Context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex)
+        {
+            var auslosungen = Konfliktermittlung.GeaenderteAuslosungen(Context);
+            AenderungenVerwerfen();
+            if (await Konfliktermittlung.ErmittelnAsync(auslosungen, ex, ct) is { } konflikt) throw konflikt;
+            throw;
         }
         catch
         {

@@ -277,7 +277,7 @@
         </Grid>
 
             <!-- Über der Leiste, denn ihre feste Höhe reichte nicht; die Liste gibt den Platz nur bei einem Konflikt ab -->
-            <views:KonfliktMeldung Grid.Row="1" DataContext="{Binding Konflikt}" AutomationPraefix="Ergebnis" Margin="12,0,12,8" />
+            <views:KonfliktMeldung Grid.Row="1" DataContext="{Binding Konflikt}" AutomationPraefix="Ergebnis" Padding="12,0,12,8" />
 
             <!-- ── Ergebnis-Leiste (#391): unter der Spielliste statt als Spalte neben ihr; bleibt ohne gewähltes
                  Spiel mit Hinweis stehen, damit die Liste beim Wählen nicht springt. Die Höhe bleibt fest: Die Textspalte

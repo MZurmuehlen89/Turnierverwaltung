@@ -11,9 +11,11 @@
         <conv:TurnierKategorieZuTextConverter x:Key="TurnierKategorieZuText" />
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="3*,1*">
+    <Grid ColumnDefinitions="3*,1*" RowDefinitions="Auto,*">
 
-        <StackPanel Grid.ColumnSpan="2"
+        <views:KonfliktMeldung Grid.ColumnSpan="2" DataContext="{Binding Konflikt}" AutomationPraefix="Turnierkopf" Padding="12,8" />
+
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2"
                     Visibility="{Binding ZeigtAuswahlHinweis, Converter={StaticResource BoolToVisibility}}"
                     VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.4">
             <TextBlock Text="🏆" FontSize="48" HorizontalAlignment="Center" />
@@ -21,7 +23,7 @@
             <TextBlock Text="&quot;Neu&quot; in der Befehlsleiste klicken" FontSize="14" HorizontalAlignment="Center" />
         </StackPanel>
 
-        <ScrollViewer Grid.Column="0"
+        <ScrollViewer Grid.Row="1" Grid.Column="0"
                       Visibility="{Binding FormularAktiv, Converter={StaticResource BoolToVisibility}}"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <!-- Während Speichern und Neuladen (#856) kommt nichts an – ohne IsEnabled: Das graute bei jedem
@@ -328,7 +330,7 @@
         </ScrollViewer>
 
         <!-- Meldungen als Andock-Leiste (#594) – überdeckt den freien Bereich rechts, nicht das Formular -->
-        <views:MeldungsLeiste Grid.ColumnSpan="2" AutomationPraefix="Turnierkopf"
+        <views:MeldungsLeiste Grid.Row="1" Grid.ColumnSpan="2" AutomationPraefix="Turnierkopf"
                               Fehlermeldung="{Binding Fehlermeldung}"
                               Fehler="{Binding FormularFehler}" />
     </Grid>

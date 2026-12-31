@@ -31,22 +31,11 @@ internal static class SpielAuffrischung
             if (!verfolgt.TryGetValue(stand.Id, out var spiel)) continue;
             // Nur abweichende Spiele anfassen: die Arbeit über Entry() verdoppelte sonst die Ladezeit einer Liga.
             if (spalten.Any(p => !Equals(p.GetGetter().GetClrValue(spiel), p.GetGetter().GetClrValue(stand))))
-                SpaltenUebernehmen(context, spiel, stand);
+                context.StandUebernehmen(spiel, stand);
             spiele.Add(spiel);
         }
 
         OhneAenderungssuche(context, () => ErgebnisseVergessen(context, spiele, mitEreignissen));
-    }
-
-    private static void SpaltenUebernehmen(TurnierverwaltungDbContext context, Spiel spiel, Spiel stand)
-    {
-        // Entry() sucht Änderungen nur an diesem Spiel.
-        var eintrag = context.Entry(spiel);
-        if (eintrag.State != EntityState.Unchanged) return;
-        eintrag.CurrentValues.SetValues(stand);
-        // Ohne neue Originalwerte nähme „Unchanged“ die neuen Werte wieder zurück.
-        eintrag.OriginalValues.SetValues(stand);
-        eintrag.State = EntityState.Unchanged;
     }
 
     private static int ErgebnisseVergessen(

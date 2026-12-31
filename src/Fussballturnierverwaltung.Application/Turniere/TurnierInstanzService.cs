@@ -27,6 +27,10 @@ public class TurnierInstanzService(
     public Task<TurnierInstanz?> FindenNachIdMitRundenAsync(int id, CancellationToken ct = default)
         => repository.FindenNachIdMitRundenAsync(id, ct);
 
+    /// <summary>Vor dem Anzeigen eines Turniers: Eine Abfrage allein zeigte bereits geladene Werte, auch wenn ein anderes
+    /// Gerät sie geändert hat (#656). <c>false</c>, wenn es das Turnier nicht mehr gibt.</summary>
+    public Task<bool> AuffrischenAsync(int id, CancellationToken ct = default) => repository.AuffrischenAsync(id, ct);
+
     /// <summary>Alle Turniervorlagen als Muster für die Vorschläge zu Rundenübergängen (#167, Quelle A). Auch für die
     /// Turnierleitung, die von den Vorlagen sonst nichts sieht (#659); wer keine Runden bearbeiten darf, bekommt keine.</summary>
     public async Task<IReadOnlyList<VorlagenMuster>> VorlagenMusterAbrufenAsync(CancellationToken ct = default) =>
@@ -123,6 +127,7 @@ public class TurnierInstanzService(
     public async Task VollAktualisierenAsync(int id, TurnierInstanzVollAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
         benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
+        await using var sperre = await repository.DefinitionSperrenAsync(id, ct);
         var instanz = await repository.FindenNachIdAsync(id, ct)
             ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
         VorlagenwechselVerlangen(instanz.Status, eingabe.Status);
@@ -204,6 +209,7 @@ public class TurnierInstanzService(
         CancellationToken ct = default)
     {
         benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
+        await using var sperre = await repository.DefinitionSperrenAsync(id, ct);
         ValidationException.WerfenWennUngueltig(validator.RundenValidieren(rundenEingaben));
         await StandardRundenPruefenAsync(id, rundenEingaben, ct);
 

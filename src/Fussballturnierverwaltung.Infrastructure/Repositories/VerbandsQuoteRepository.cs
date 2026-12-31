@@ -25,8 +25,8 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
     /// TurnierInstanz, Anzahl ist das einzige veränderliche Feld.</summary>
     public async Task<IReadOnlyList<VerbandsQuote>> QuotenErsetzenAsync(int turnierInstanzId, IReadOnlyList<VerbandsQuote> neueQuoten, CancellationToken ct = default)
     {
-        // Lesen und Schreiben ohne ein zweites Gerät dazwischen: Der Letzte gewinnt vollständig (#866)
-        await using var sperre = await Context.TurnierSperrenAsync(turnierInstanzId, ct);
+        // Lesen und Schreiben ohne ein zweites Gerät dazwischen (#866), und nur auf dem gesehenen Stand (#656)
+        await using var sperre = await Context.DefinitionSperrenAsync(turnierInstanzId, ct);
         var alte = await Context.VerbandsQuoten.Where(q => q.TurnierInstanzId == turnierInstanzId).ToListAsync(ct);
         var alteNachVerband = alte.ToDictionary(q => q.VerbandId);
 

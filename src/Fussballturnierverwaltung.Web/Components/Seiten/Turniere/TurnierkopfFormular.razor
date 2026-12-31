@@ -17,6 +17,7 @@
     var logoFehler = FeldRahmen.FehlertextAus(kopf.FormularFehler, nameof(TurnierInstanz.Logo));
 }
 <CascadingValue Value="_sprung" IsFixed="true">
+    <KonfliktMeldung ViewModel="kopf.Konflikt" Kennung="Turnierkopf" />
     <MeldungsLeiste Kennung="Turnierkopf" Fehlermeldung="@kopf.Fehlermeldung" Fehler="kopf.FormularFehler" />
 
     @if (kopf.ZeigtAuswahlHinweis)

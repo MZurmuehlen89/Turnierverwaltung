@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -21,6 +22,7 @@ namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeicherteAenderungen, IVerlassenBestaetigen, IHatBereichsbild, IVerlierbareEingaben
 {
     private readonly ILogger<TurnierlisteViewModel> _logger;
+    private readonly TurnierInstanzService _service;
     private readonly UngespeicherteReiter _ungespeichert;
 
     public TurnierkopfViewModel TurnierkopfVm { get; }
@@ -55,6 +57,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 #pragma warning restore S107
     {
         _logger = logger;
+        _service = service;
         TurnierkopfVm = turnierkopfVm;
         RundenVm = rundenVm;
         VorbelegungVm = vorbelegungVm;
@@ -68,6 +71,8 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
         ReiterVerbinden();
         NeuLadenNachAenderungenVerbinden();
+        TurnierkopfVm.Konflikt.Einrichten(FremdenStandLadenAsync);
+        RundenVm.Konflikt.Einrichten(FremdenStandLadenAsync);
     }
 
     /// <summary>Gemeinsamer Schutz, Auswahl und Rückfragen der Reiter; nur einmal, aus dem Konstruktor.</summary>
@@ -159,10 +164,43 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             });
     }
 
+    // ── Fremde Änderungen (#656) ──────────────────────────────────────────────
+
+    /// <summary>„Neu laden“ nach einem Konflikt. Kopf und Runden gelten als ein Stand: Offene Änderungen in beiden
+    /// beruhen auf dem alten und ließen sich nie mehr speichern, also gehen beide mit.</summary>
+    private async Task FremdenStandLadenAsync()
+    {
+        using var sperre = TurnierkopfVm.EingabeSperren();
+        await TabKoordinator.SequenziellMitDbContextSchutzAsync(
+            async () =>
+            {
+                using var vorgang = _logger.Vorgang("Turniere: fremden Stand laden", "Turnier wird geladen …");
+                var instanzId = (TabKoordinator.AusgewaehlteInstanz ?? TurnierkopfVm.AktuelleInstanz)?.Id;
+                // Vor der Liste, sie zeigt dieselben Objekte
+                if (instanzId is { } id) await _service.AuffrischenAsync(id);
+                RundenVm.AenderungenAufgeben();
+                await TabKoordinator.InstanzenNeuLadenAsync(instanzId);
+            },
+            ex =>
+            {
+                _logger.LogError(ex, "Fremden Stand laden fehlgeschlagen.");
+                TurnierkopfVm.Fehlermeldung = RundenVm.Fehlermeldung = ex.Message;
+            });
+        // Die Reiter lädt die Auswahlmeldung, eingereiht hinter die Liste.
+        await TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
+    }
+
+    /// <summary>Nicht, solange Rundenänderungen stehen bleiben: Mit dem neuen Stempel überschrieben sie die fremden.</summary>
+    private async Task<bool> AuffrischenAsync(TurnierInstanz? instanz) =>
+        instanz is null || RundenBleibenStehen(instanz) || await _service.AuffrischenAsync(instanz.Id);
+
     /// <summary>Offene Rundenänderungen am selben Turnier bleiben beim Neuladen stehen (#820).</summary>
+    private bool RundenBleibenStehen(TurnierInstanz instanz) =>
+        RundenVm.HatUngespeicherteAenderungen && RundenVm.AktuelleInstanz?.Id == instanz.Id;
+
     private async Task RundenSetzenAsync(TurnierInstanz? instanz)
     {
-        if (instanz is not null && RundenVm.HatUngespeicherteAenderungen && RundenVm.AktuelleInstanz?.Id == instanz.Id)
+        if (instanz is not null && RundenBleibenStehen(instanz))
             RundenVm.KopfstandUebernehmen(instanz);
         else
             await RundenVm.InstanzSetzenAsync(instanz);
@@ -229,7 +267,10 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             async () =>
             {
                 using var vorgang = _logger.Vorgang($"Turniere: alle Reiter laden (Instanz {instanz?.Id}, {ausloeser})", "Turnier wird geladen …");
+                bool vorhanden = await AuffrischenAsync(instanz);
+                if (!vorhanden) instanz = null;
                 await TurnierkopfVm.InstanzSetzenAsync(instanz);
+                if (!vorhanden) await TurnierkopfVm.Konflikt.ZeigenAsync(new(Konfliktgegenstand.Turnier, Geloescht: true));
                 sperre.Dispose();
                 await RundenSetzenAsync(instanz);
                 await VorbelegungVm.InstanzSetzenAsync(instanz);

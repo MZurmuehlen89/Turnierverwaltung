@@ -1,6 +1,7 @@
 @inherits VmKomponente<RundenViewModel>
 @using Fussballturnierverwaltung.Praesentation.Anzeige
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Reiter "Runden" der Turniere-Seite (#816): Meldungen oben, darunter Rundenliste und Formular nebeneinander, schmal
@@ -15,6 +16,7 @@ else
     {
         <p class="sperrhinweis" data-testid="Runden.Sperrhinweis">Nur für Turniere mit Status „Geplant“ oder „Vorlage“ bearbeitbar.</p>
     }
+    <KonfliktMeldung ViewModel="ViewModel.Konflikt" Kennung="Runden" />
     <CascadingValue Value="_sprung" IsFixed="true">
         <MeldungsLeiste Kennung="Runden" Fehlermeldung="@ViewModel.Fehlermeldung" Fehler="ViewModel.RundenFehler"
                         SprungVorbereiten="ViewModel.SprungVorbereitenCommand" />

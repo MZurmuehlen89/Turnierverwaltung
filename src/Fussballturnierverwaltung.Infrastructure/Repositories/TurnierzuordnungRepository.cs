@@ -76,11 +76,11 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
         var vorhandene = (await Context.FrischeZuordnungenAsync(
                 z => benutzerIds.Contains(z.BenutzerkontoId) && turnierIds.Contains(z.TurnierInstanzId), ct))
             .ToDictionary(z => (z.BenutzerkontoId, z.TurnierInstanzId));
-        await SpeichernOderVerwerfenAsync(() =>
+        await Context.OhneVerdeckenAsync(turnierIds, () => SpeichernOderVerwerfenAsync(() =>
         {
             foreach (var aenderung in aenderungen.GroupBy(a => (a.BenutzerId, a.TurnierId)).Select(g => g.Last()))
                 Anwenden(aenderung, vorhandene.GetValueOrDefault((aenderung.BenutzerId, aenderung.TurnierId)));
-        }, ct);
+        }, ct), ct);
     }
 
     /// <summary>Steht die Zuordnung schon wie gewünscht da, ist nichts zu tun. Überschrieben wird nur der Stand, den der

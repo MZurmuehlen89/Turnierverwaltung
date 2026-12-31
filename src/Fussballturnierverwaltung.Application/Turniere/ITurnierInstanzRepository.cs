@@ -8,6 +8,12 @@ public interface ITurnierInstanzRepository : IRepository<TurnierInstanz>
 {
     Task<IReadOnlyList<TurnierInstanz>> AlleFindenMitVorlageAsync(CancellationToken ct = default);
     Task<TurnierInstanz?> FindenNachIdMitRundenAsync(int id, CancellationToken ct = default);
+    /// <summary>Hält die Turniersperre, während die Definition geändert wird (#656). Wirft
+    /// <see cref="Konflikte.KonfliktAusnahme"/>, wenn sie seit dem Laden fremd geändert oder gelöscht wurde.</summary>
+    Task<IAsyncDisposable> DefinitionSperrenAsync(int id, CancellationToken ct = default);
+    /// <summary>Holt die ganze Definition neu, auch in schon geladene Objekte; <c>false</c>, wenn es das Turnier nicht mehr
+    /// gibt.</summary>
+    Task<bool> AuffrischenAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyList<TurnierInstanz>> AlleNachStatusFindenAsync(TurnierStatus status, CancellationToken ct = default);
     /// <summary>Alle Vorlagen mit Runden und Übergangsregeln, unverfolgt und auch dann, wenn der Benutzer Vorlagen sonst nicht
     /// sieht (#659).</summary>
