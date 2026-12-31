@@ -85,10 +85,14 @@ public partial class VerbandEditorViewModel : ObservableObject
         nameof(VereinsRangliste)
     ];
 
+    /// <summary>Wer den gezeigten Datensatz wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
     public VerbandEditorViewModel(
         VerbandService verbandService, VerbandValidator verbandValidator, IDialogService dialogService,
-        ILogger<VerbandEditorViewModel> logger)
+        ILogger<VerbandEditorViewModel> logger, ProtokollViewModel protokoll)
     {
+        Protokoll = protokoll;
         _verbandService = verbandService;
         _verbandValidator = verbandValidator;
         _dialogService = dialogService;
@@ -106,6 +110,7 @@ public partial class VerbandEditorViewModel : ObservableObject
 
     public async Task LadenAsync(IReadOnlyList<RanglistenOption> ranglistenOptionen)
     {
+        await Protokoll.NamenLadenAsync();
         var verbaende = await _verbandService.AlleAbrufenAsync();
         var (ranglisteId, vereinsRanglisteId) = (Rangliste?.Id, VereinsRangliste?.Id);
         // Die ComboBoxen schreiben beim Ersetzen ihrer Einträge null zurück – das ist keine Änderung (#812)
@@ -137,6 +142,7 @@ public partial class VerbandEditorViewModel : ObservableObject
     private void FormularAusFuellenMit(Verband? verband)
     {
         _wechsel.Merken(verband);
+        Protokoll.Zeigen(verband);
         _populiertGerade++;
         try
         {
@@ -182,6 +188,7 @@ public partial class VerbandEditorViewModel : ObservableObject
         {
             FormularAktiv = true;
             IstNeuModus = true;
+            Protokoll.Zeigen(null);
             Name = Kurzname = "";
             LogoDaten = null;
             Rangliste = RanglistenOption.Keine;

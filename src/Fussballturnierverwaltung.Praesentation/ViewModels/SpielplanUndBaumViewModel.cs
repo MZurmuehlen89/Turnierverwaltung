@@ -20,6 +20,7 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
 {
     private readonly TurnierFortschrittService _fortschrittService;
     private readonly ILogger<SpielplanUndBaumViewModel> _logger;
+    private readonly ProtokollViewModel _protokoll;
 
     public SpielplanViewModel SpielplanVm { get; }
     public TurnierBaumViewModel TurnierBaumVm { get; }
@@ -61,8 +62,10 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
         TurnierFortschrittService fortschrittService,
         SpielplanViewModel spielplanVm,
         TurnierBaumViewModel turnierBaumVm,
+        ProtokollViewModel protokoll,
         ILogger<SpielplanUndBaumViewModel> logger)
     {
+        _protokoll = protokoll;
         _fortschrittService = fortschrittService;
         _logger = logger;
         SpielplanVm = spielplanVm;
@@ -173,12 +176,19 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
             return;
         }
 
-        var fortschritt = await _fortschrittService.FortschrittAbrufenAsync(instanz.Id);
-        FortschrittAnzeige = fortschritt.RundenGesamt == 0
-            ? null
-            : $"Runde {Math.Min(fortschritt.RundenAbgeschlossen + 1, fortschritt.RundenGesamt)} von {fortschritt.RundenGesamt} · " +
-              $"{fortschritt.SpieleGespielt} / {fortschritt.SpieleGesamt} Spiele gespielt";
+        var fortschritt = await _fortschrittService.FortschrittAbrufenAsync(instanz.Id, SpielplanVm.AusgewaehlteRunde?.Id);
+        if (fortschritt.ErzeugtAm is not null) await _protokoll.NamenLadenAsync();
+        FortschrittAnzeige = fortschritt.RundenGesamt == 0 ? null : FortschrittText(fortschritt);
         OnPropertyChanged(nameof(FortschrittAnzeige));
+    }
+
+    private string FortschrittText(TurnierFortschritt fortschritt)
+    {
+        var stand =
+            $"Runde {Math.Min(fortschritt.RundenAbgeschlossen + 1, fortschritt.RundenGesamt)} von {fortschritt.RundenGesamt} · " +
+            $"{fortschritt.SpieleGespielt} / {fortschritt.SpieleGesamt} Spiele gespielt";
+        var erzeugt = _protokoll.Zeile("erzeugt", fortschritt.ErzeugtAm, fortschritt.ErzeugtVonNummer);
+        return erzeugt.Length == 0 ? stand : $"{stand} · {erzeugt}";
     }
 
     public bool DarfSimulieren => SpielplanVm.DarfSimulieren;

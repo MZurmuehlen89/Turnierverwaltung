@@ -405,6 +405,9 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         ],
     };
 
+    /// <summary>Wer die gezeigte Auslosung wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
 #pragma warning disable S107 // ein Tab, ein Ablauf: Auslosen, TV-Wiedergabe und Ziehung von Hand teilen Detail, Teilnehmerpool und Schutz; ein Schnitt bräuchte fast alles als Rückkanal (#513)
     public AuslosungViewModel(
         AuslosungService auslosungService,
@@ -419,9 +422,11 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         IDialogService dialogService,
         Zufallsquelle zufallsquelle,
         IAktuellerBenutzer benutzer,
+        ProtokollViewModel protokoll,
         ILogger<AuslosungViewModel> logger)
 #pragma warning restore S107
     {
+        Protokoll = protokoll;
         _auslosungService = auslosungService;
         _instanzService = instanzService;
         _spielplanRueckfrage = spielplanRueckfrage;
@@ -1029,6 +1034,8 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             ToepfeAnPoolAnpassen(detail);
             _regeln.Zeigen(detail, InstanzRunden);
             Ergebnis.Zeigen(detail, _qualifikanten, InstanzRunden);
+            await Protokoll.NamenLadenAsync();
+            Protokoll.Zeigen(detail);
             KopfdatenZeigen(detail);
 
             DetailAktiv    = true;

@@ -65,9 +65,13 @@ internal sealed class Hauptdatensaetze(
         if (_ergebnisse.TryGetValue(spielId, out var geladen)) return geladen;
 
         var abfrage = context.Set<SpielErgebnis>().Where(e => e.SpielId == spielId);
+#pragma warning disable S6966 // der synchrone Zweig gehört zu SaveChanges ohne await
         return _ergebnisse[spielId] = asynchron ? await abfrage.FirstOrDefaultAsync(ct) : abfrage.FirstOrDefault();
+#pragma warning restore S6966
     }
 
+#pragma warning disable S6966 // wie oben
     private async ValueTask<T?> FindenAsync<T>(int id) where T : class =>
         asynchron ? await context.Set<T>().FindAsync([id], ct) : context.Set<T>().Find(id);
+#pragma warning restore S6966
 }

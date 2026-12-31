@@ -86,8 +86,8 @@ public class RegelwerkService(
     // Unveränderte Teile bleiben stehen: Neu angelegt gälte jedes Speichern als Änderung des Regelwerks (#660).
     private static void PunkteSetzen(Regelwerk regelwerk, RegelwerkAktualisierenEingabe eingabe)
     {
-        var punkte = regelwerk.PunkteRegeln.FirstOrDefault();
-        if (punkte is null) regelwerk.PunkteRegeln.Add(punkte = new PunkteRegel());
+        var punkte = regelwerk.PunkteRegeln.FirstOrDefault() ?? new PunkteRegel();
+        if (!regelwerk.PunkteRegeln.Contains(punkte)) regelwerk.PunkteRegeln.Add(punkte);
         punkte.PunkteFuerSieg          = eingabe.PunkteFuerSieg;
         punkte.PunkteFuerUnentschieden = eingabe.PunkteFuerUnentschieden;
         punkte.PunkteFuerNiederlage    = eingabe.PunkteFuerNiederlage;

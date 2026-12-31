@@ -257,14 +257,18 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         ? [new RibbonAktion { Header = "Aus Vorlage erstellen", AutomationId = "Befehlsleiste.AusVorlageErstellen", Befehl = AusVorlageErstellenCommand, Symbol = Symbol.Kopieren }]
         : [];
 
+    /// <summary>Wer die Turnierdefinition wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
 #pragma warning disable S107 // ein Formular: Laden, Prüfen, Speichern, Klonen und Löschen eines Turniers; drei Parameter sind schon eigene Kind-ViewModels (#513)
     public TurnierkopfViewModel(
         TurnierInstanzService service, TurnierValidator validator, IDialogService dialogService,
         RegelwerkService regelwerkService, TurnierKlonService klonService,
         AuslosungsfilterViewModel filter, TitelGastgeberViewModel titelGastgeber, TurnierQuotenViewModel quoten,
-        IAktuellerBenutzer benutzer, ILogger<TurnierkopfViewModel> logger)
+        IAktuellerBenutzer benutzer, ProtokollViewModel protokoll, ILogger<TurnierkopfViewModel> logger)
 #pragma warning restore S107
     {
+        Protokoll = protokoll;
         _logger = logger;
         _service = service;
         _validator = validator;
@@ -353,6 +357,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
 
     private void FormularLeeren()
     {
+        Protokoll.Zeigen(null);
         Name = Beschreibung = Variante = SaisonOderJahr = ZielMannschaftsanzahl = Startdatum = Enddatum = "";
         Kategorie = TurnierKategorie.Benutzerdefiniert;
         Filter.Setzen(null, null, MannschaftsartFilter.Alle);
@@ -388,6 +393,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         LogoDaten = instanz.Logo;
         // Die Quoten lädt erst DetailLadenAsync; bis dahin keine Zeilen des vorigen Turniers prüfen (#595).
         Quoten.Leeren();
+        Protokoll.Zeigen(null);
     }
 
     // Gastgeber, Quoten und die Eingangskapazität der ersten Runde stehen nicht in der Turnierliste.
@@ -417,7 +423,18 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     {
         // Hat ein Turnierwechsel den Kopf inzwischen auf ein anderes Turnier gesetzt, gehören die Runden nicht zu ihm.
         if (AktuelleInstanz?.Id != instanzId) return;
-        StandardOptionenAnRundenPassen(await _service.FindenNachIdMitRundenAsync(instanzId));
+        var detail = await _service.FindenNachIdMitRundenAsync(instanzId);
+        StandardOptionenAnRundenPassen(detail);
+        Protokoll.Zeigen(detail);
+    }
+
+    /// <summary>Speichern in den Reitern Vorbelegungen und Turnierteam ändert das Turnier mit (#660): beim Zurückwechseln
+    /// neu gezeigt, ohne das Formular anzufassen.</summary>
+    public async Task ProtokollAktualisierenAsync()
+    {
+        if (AktuelleInstanz is not { } instanz || IstNeuModus) return;
+        await Protokoll.NamenLadenAsync();
+        Protokoll.Zeigen(await _service.FindenNachIdMitRundenAsync(instanz.Id));
     }
 
     private async Task DetailLadenAsync(TurnierInstanz instanz, bool aufklappzustandSetzen)
@@ -426,6 +443,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         {
             var detail = await _service.FindenNachIdMitRundenAsync(instanz.Id);
             StandardOptionenAnRundenPassen(detail);
+            await Protokoll.NamenLadenAsync();
+            Protokoll.Zeigen(detail);
             var ersteRundeEingang = detail?.Runden.OrderBy(r => r.Reihenfolge).FirstOrDefault()?.EingangsMannschaftsanzahl;
             TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? [], vollstaendig: detail is not null);
             TitelGastgeber.GastgeberSetzen(Filter.Wert, detail?.Gastgeber.Select(g => g.MannschaftId).ToList() ?? []);

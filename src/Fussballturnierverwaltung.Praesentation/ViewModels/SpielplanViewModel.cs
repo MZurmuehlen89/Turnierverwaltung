@@ -398,6 +398,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     public bool HatUngespeicherteAenderungen => FormAktiv && Formular.IsDirty;
     public ErgebnisFormularViewModel Formular { get; } = new();
 
+    /// <summary>Wer das Ergebnis des gewählten Spiels wann eingetragen oder geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
     public bool IstKoRunde => AusgewaehlteRunde?.Rundenart.IstKoRunde() == true;
 
     // ── Platzhalter-Vorschau (Issue #208, sichtbarer Toggle-Zustand #325) ────────────────────────────────
@@ -614,9 +617,11 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         TurnierInstanzService instanzService,
         IDialogService dialogService,
         IAktuellerBenutzer benutzer,
+        ProtokollViewModel protokoll,
         ILogger<SpielplanViewModel> logger)
 #pragma warning restore S107
     {
+        Protokoll = protokoll;
         _spielService = spielService;
         _schweizerRundenfolge = schweizerRundenfolge;
         _quelle = quelle;
@@ -1073,6 +1078,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         if (spiel is null) return;
 
         Formular.AusFuellenMit(spiel, AusgewaehlteRunde, Runden, RundenHinweis, await HinspielToreAsync(spiel));
+        if (spiel.Ergebnis is not null) await Protokoll.NamenLadenAsync();
+        Protokoll.Zeigen(spiel.Ergebnis, "Eingetragen");
         FormAktiv = true;
         AktualisiereBefehle();
     }

@@ -178,6 +178,11 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// <summary>Was ein Reiter speichert, laden die anderen neu; nur einmal, aus dem Konstruktor.</summary>
     private void NeuLadenNachAenderungenVerbinden()
     {
+        TabKoordinator.AktiverTabGewechselt += (_, _) =>
+        {
+            if (TabKoordinator.AktivesTab == TurnierkopfVm) ProtokollImKopfAktualisieren();
+        };
+
         // Nach Speichern/Löschen im Turnierkopf-Tab die geteilte Instanzliste neu laden und die
         // (ggf. neue) Instanz erneut auswählen — löst über AusgewaehlteInstanzGesetzt automatisch den Reload
         // der übrigen Tabs mit aus. Über denselben TabKoordinator-Lock wie die Weiterreichung selbst (#338)
@@ -207,6 +212,14 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                 VorbelegungVm.Fehlermeldung = ex.Message;
             });
     }
+
+    private void ProtokollImKopfAktualisieren() => _ = TabKoordinator.SequenziellMitDbContextSchutzAsync(
+        TurnierkopfVm.ProtokollAktualisierenAsync,
+        ex =>
+        {
+            _logger.LogError(ex, "Angaben zum Turnier neu laden fehlgeschlagen.");
+            TurnierkopfVm.Fehlermeldung = ex.Message;
+        });
 
     private async Task InstanzAnKindViewModelsWeiterreichenAsync(TurnierInstanz? instanz, string ausloeser)
     {

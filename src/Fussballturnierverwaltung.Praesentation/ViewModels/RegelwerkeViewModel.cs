@@ -157,10 +157,14 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
     public ICommand? AbbrechenBefehl => AbbrechenCommand;
     public ICommand? LoeschenBefehl => LoeschenCommand;
 
+    /// <summary>Wer den gezeigten Datensatz wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
     public RegelwerkeViewModel(
         RegelwerkService service, RegelwerkValidator validator, IDialogService dialogService,
-        ILogger<RegelwerkeViewModel> logger)
+        ILogger<RegelwerkeViewModel> logger, ProtokollViewModel protokoll)
     {
+        Protokoll = protokoll;
         _service = service;
         _validator = validator;
         _dialogService = dialogService;
@@ -178,6 +182,7 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         IstLadend = true;
         try
         {
+            await Protokoll.NamenLadenAsync();
             var regelwerke = await _service.AlleAbrufenAsync();
             var rankingSets = await _service.AlleRankingRegelSetsAbrufenAsync();
             Regelwerke = new ObservableCollection<Regelwerk>(regelwerke);
@@ -194,6 +199,7 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
     private void FormularAusFuellenMit(Regelwerk? regelwerk)
     {
         _wechsel.Merken(regelwerk);
+        Protokoll.Zeigen(regelwerk);
         _populiertGerade++;
         try
         {
@@ -257,6 +263,7 @@ public partial class RegelwerkeViewModel : ViewModelBase, IRibbonAware, IHatUnge
         {
             FormularAktiv = true;
             IstNeuModus = true;
+            Protokoll.Zeigen(null);
             Name = Beschreibung = GueltigVon = GueltigBis = "";
             PunkteSieg = 3;
             PunkteUnentschieden = 1;

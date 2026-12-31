@@ -176,10 +176,16 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     public ICommand AbbrechenBefehl => AbbrechenCommand;
     public ICommand LoeschenBefehl => LoeschenCommand;
 
+    /// <summary>Wer den gezeigten Datensatz wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
+#pragma warning disable S107 // fünf Abhängigkeiten der Seite und die Anzeige der Angaben als Kind-ViewModel (#660)
     public MannschaftenViewModel(
         MannschaftService mannschaftService, LandService landService, MannschaftValidator validator,
-        IDialogService dialogService, ILogger<MannschaftenViewModel> logger)
+        IDialogService dialogService, ILogger<MannschaftenViewModel> logger, ProtokollViewModel protokoll)
+#pragma warning restore S107
     {
+        Protokoll = protokoll;
         _mannschaftService = mannschaftService;
         _landService = landService;
         _validator = validator;
@@ -200,6 +206,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         IstLadend = true;
         try
         {
+            await Protokoll.NamenLadenAsync();
             var mannschaften = await _mannschaftService.AlleAbrufenMitLandAsync();
             var laender = await _landService.AlleAbrufenMitVerbandAsync();
 
@@ -269,6 +276,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
     private void FormularAusFuellenMit(Mannschaft? mannschaft)
     {
         _wechsel.Merken(mannschaft);
+        Protokoll.Zeigen(mannschaft);
         _populiertGerade++;
         try
         {
@@ -330,6 +338,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         {
             FormularAktiv = true;
             IstNeuModus = true;
+            Protokoll.Zeigen(null);
             Name = Kurzname = "";
             AusgewaehlteArt = Mannschaftsart.Verein;
             AusgewaehltesLand = Laender.FirstOrDefault();

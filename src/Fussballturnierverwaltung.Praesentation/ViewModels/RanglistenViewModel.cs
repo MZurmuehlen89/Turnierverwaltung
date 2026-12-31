@@ -125,12 +125,16 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
 
     public IReadOnlyList<RibbonGruppe> RibbonZusatzGruppen => [];
 
+    /// <summary>Wer den gezeigten Datensatz wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
     public RanglistenViewModel(
         RanglisteService service,
         RanglistenStammdaten stammdaten,
         IDialogService dialogService,
-        ILogger<RanglistenViewModel> logger)
+        ILogger<RanglistenViewModel> logger, ProtokollViewModel protokoll)
     {
+        Protokoll = protokoll;
         _service = service;
         _stammdaten = stammdaten;
         _dialogService = dialogService;
@@ -160,6 +164,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         IstLadend = true;
         try
         {
+            await Protokoll.NamenLadenAsync();
             var ranglisten = await _service.AlleAbrufenAsync();
             var daten      = await _stammdaten.LadenAsync();
             Ranglisten = new ObservableCollection<Rangliste>(ranglisten);
@@ -185,6 +190,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
     private void FormularAusFuellenMit(Rangliste? rangliste)
     {
         _wechsel.Merken(rangliste);
+        Protokoll.Zeigen(rangliste);
         _populiertGerade++;
         try
         {
@@ -250,6 +256,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
             DatumUnlesbar = false;
             FormularAktiv = true;
             IstNeuModus = true;
+            Protokoll.Zeigen(null);
             Art = RanglistenArt.Mannschaften;
             Name = Quelle = "";
             Ligapyramide.Laden(null);

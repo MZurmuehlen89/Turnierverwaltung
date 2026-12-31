@@ -34,14 +34,7 @@ internal sealed class Protokollstempel(IAktuellerBenutzer benutzer, TimeProvider
     private async ValueTask StempelnAsync(DbContext context, bool asynchron, CancellationToken ct)
     {
         var eintraege = context.ChangeTracker.Entries().ToList();
-        var geaenderte = new List<EntityEntry>();
-        foreach (var eintrag in eintraege)
-        {
-            if (eintrag.State is EntityState.Added or EntityState.Deleted || (eintrag.State == EntityState.Modified && WirklichGeaendert(eintrag)))
-                geaenderte.Add(eintrag);
-            else if (eintrag.State == EntityState.Modified)
-                Behalten(eintrag, _stempelfelder);
-        }
+        var geaenderte = Geaenderte(eintraege);
         if (geaenderte.Count == 0) return;
 
         var stand = Stand(context);
@@ -50,9 +43,28 @@ internal sealed class Protokollstempel(IAktuellerBenutzer benutzer, TimeProvider
 
         // Die App selbst (Seed, Web-Server) ändert Teile, ohne dass das Ganze als von jemandem geändert gilt.
         if (stand.Nummer is null) return;
-        var hauptsaetze = new Hauptdatensaetze(context, eintraege, asynchron, ct);
+        await HauptsaetzeStempelnAsync(new Hauptdatensaetze(context, eintraege, asynchron, ct), geaenderte, stand, ct);
+    }
+
+    /// <summary>Was wirklich neu, gelöscht oder geändert ist. Ohne neuen Wert bleibt auch die Angabe stehen.</summary>
+    private static List<EntityEntry> Geaenderte(List<EntityEntry> eintraege)
+    {
+        var geaenderte = new List<EntityEntry>();
+        foreach (var eintrag in eintraege)
+        {
+            if (eintrag.State is EntityState.Added or EntityState.Deleted || (eintrag.State == EntityState.Modified && WirklichGeaendert(eintrag)))
+                geaenderte.Add(eintrag);
+            else if (eintrag.State == EntityState.Modified)
+                Behalten(eintrag, _stempelfelder);
+        }
+        return geaenderte;
+    }
+
+    private static async ValueTask HauptsaetzeStempelnAsync(
+        Hauptdatensaetze hauptsaetze, List<EntityEntry> geaenderte, (DateTime Zeit, int? Nummer) stand, CancellationToken ct)
+    {
         foreach (var eintrag in geaenderte)
-            await foreach (var haupt in hauptsaetze.ZuAsync(eintrag))
+            await foreach (var haupt in hauptsaetze.ZuAsync(eintrag).WithCancellation(ct))
                 // Runden und Lostöpfe liegen nur auf dem Weg nach oben.
                 if (haupt.Entity is ProtokollierteEntitaet && haupt.State is EntityState.Unchanged or EntityState.Modified)
                     Geaendert(haupt, stand);

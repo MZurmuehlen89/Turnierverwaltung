@@ -181,6 +181,7 @@ internal static class Dienstaufrufe
             "AlleAbrufenAsync", "AlleAbrufenMitLandAsync", "AlleAlsAuswahlAbrufenAsync", "SuchenAsync", "AlleNachArtAbrufenAsync",
             "AlleNachTurnierfilterAsync", "FindenNachIdAsync"
         ],
+        [typeof(ProtokollService)] = ["NamenAbrufenAsync"],
         [typeof(RegelwerkService)] = ["AlleAbrufenAsync", "FindenNachIdAsync", "AlleRankingRegelSetsAbrufenAsync"],
         [typeof(RanglisteService)] =
         [

@@ -13,7 +13,7 @@ namespace Fussballturnierverwaltung.Tests.Turniere;
 /// Dienst wandert.</summary>
 public class TurnierFortschrittTests
 {
-    private static async Task<TurnierFortschritt> FortschrittAsync(Action<TurnierverwaltungDbContext> befuellen)
+    private static async Task<TurnierFortschritt> FortschrittAsync(Action<TurnierverwaltungDbContext> befuellen, int? rundeId = null)
     {
         using var ctx = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -22,7 +22,7 @@ public class TurnierFortschrittTests
         await ctx.SaveChangesAsync();
 
         var service = new TurnierFortschrittService(new TurnierRundeRepository(ctx), new SpielRepository(ctx));
-        return await service.FortschrittAbrufenAsync(1);
+        return await service.FortschrittAbrufenAsync(1, rundeId);
     }
 
     private static TurnierRunde Runde(int id) =>
@@ -44,6 +44,30 @@ public class TurnierFortschrittTests
         });
 
         f.Should().Be(new TurnierFortschritt(RundenAbgeschlossen: 1, RundenGesamt: 3, SpieleGespielt: 3, SpieleGesamt: 4));
+    }
+
+    [Theory] // #660, K5
+    [InlineData(1, 12, 7)]
+    [InlineData(2, 9, 8)]
+    [InlineData(3, null, null)]
+    public async Task Fortschritt_NenntDasErsteErzeugteSpielDerRunde(int rundeId, int? stunde, int? nummer)
+    {
+        static DateTime Um(int stunde) => new(2026, 12, 31, stunde, 0, 0, DateTimeKind.Utc);
+        static Spiel Erzeugt(int nr, int runde, int stunde, int von)
+        {
+            var spiel = Spiel(nr, runde, SpielStatus.Geplant);
+            (spiel.AngelegtAm, spiel.AngelegtVonNummer) = (Um(stunde), von);
+            return spiel;
+        }
+
+        var f = await FortschrittAsync(ctx =>
+        {
+            ctx.TurnierRunden.AddRange(Runde(1), Runde(2), Runde(3));
+            ctx.Spiele.AddRange(Erzeugt(1, 1, 14, 6), Erzeugt(2, 1, 12, 7), Erzeugt(3, 2, 9, 8), Spiel(4, 3, SpielStatus.Geplant));
+        }, rundeId);
+
+        f.ErzeugtAm.Should().Be(stunde is { } s ? Um(s) : null);
+        f.ErzeugtVonNummer.Should().Be(nummer);
     }
 
     [Fact]

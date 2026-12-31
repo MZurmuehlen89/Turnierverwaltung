@@ -134,10 +134,14 @@ public partial class LandEditorViewModel : ObservableObject
         nameof(KontinentAuswahl), nameof(Verband), nameof(FlaggeDaten), nameof(Rangliste)
     ];
 
+    /// <summary>Wer den gezeigten Datensatz wann angelegt und geändert hat (#660).</summary>
+    public ProtokollViewModel Protokoll { get; }
+
     public LandEditorViewModel(
         LandService landService, LandValidator landValidator, IDialogService dialogService,
-        ILogger<LandEditorViewModel> logger)
+        ILogger<LandEditorViewModel> logger, ProtokollViewModel protokoll)
     {
+        Protokoll = protokoll;
         _landService = landService;
         _landValidator = landValidator;
         _dialogService = dialogService;
@@ -155,6 +159,7 @@ public partial class LandEditorViewModel : ObservableObject
 
     public async Task LadenAsync(IReadOnlyList<Verband> verbaende, IReadOnlyList<RanglistenOption> ranglistenOptionen)
     {
+        await Protokoll.NamenLadenAsync();
         var laender = await _landService.AlleAbrufenMitVerbandAsync();
         var (verbandId, ranglisteId) = (Verband?.Id, Rangliste?.Id);
         // Die ComboBoxen schreiben beim Ersetzen ihrer Einträge null zurück – das ist keine Änderung (#812)
@@ -209,6 +214,7 @@ public partial class LandEditorViewModel : ObservableObject
     private void FormularAusFuellenMit(Land? land)
     {
         _wechsel.Merken(land);
+        Protokoll.Zeigen(land);
         _populiertGerade++;
         try
         {
@@ -258,6 +264,7 @@ public partial class LandEditorViewModel : ObservableObject
         {
             FormularAktiv = true;
             IstNeuModus = true;
+            Protokoll.Zeigen(null);
             Name = Kurzname = FifaCode = "";
             KontinentAuswahl = _kontinentFormularOptionen[0];
             Verband = Verbaende.FirstOrDefault();

@@ -100,6 +100,22 @@ public class SpielplanViewModelTests
         vm.Spiele.Should().BeEmpty();
     }
 
+    /// <summary>#660: unter dem Ergebnis steht, wer es eingetragen hat; ein offenes Spiel zeigt nichts.</summary>
+    [Fact]
+    public async Task Spielauswahl_ZeigtWerDasErgebnisEingetragenHat()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var vm = await SpielplanOeffnenAsync(umgebung, mitSpieltagEins: true);
+        vm.AusgewaehlteRunde = vm.Runden.Single(r => r.Name == GRUPPENPHASE);
+        var gespielt = umgebung.Kontext.SpielErgebnisse.Select(e => e.SpielId).ToHashSet();
+
+        vm.AusgewaehlteSpiel = vm.Spiele.First(s => gespielt.Contains(s.Id));
+        vm.Protokoll.Angelegt.Should().StartWith("Eingetragen von Administrator am ");
+
+        vm.AusgewaehlteSpiel = vm.Spiele.First(s => !gespielt.Contains(s.Id));
+        vm.Protokoll.HatAngaben.Should().BeFalse();
+    }
+
     private static async Task<SpielplanViewModel> SpielplanOeffnenAsync(ViewModelUmgebung umgebung, bool mitSpieltagEins = false)
     {
         var instanz = await VorbelegbaresTurnierAsync(umgebung);
