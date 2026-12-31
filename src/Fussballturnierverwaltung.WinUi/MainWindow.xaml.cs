@@ -188,10 +188,10 @@ public sealed partial class MainWindow : Window
         _abgeloesteKnoepfe.Add(knopf);
     }
 
-    /// <summary>Löst die Knöpfe des vorletzten Stands ganz von ihren Befehlen (#858). Ohne das blieben sie an
-    /// <see cref="ICommand.CanExecuteChanged"/> angemeldet, bis die Speicherbereinigung sie abräumt – eine Meldung traf
-    /// dann vereinzelt einen solchen Eintrag und warf eine <c>COMException</c> (E_FAIL) mitten ins Neuladen der Seite.
-    /// Bis dahin hält die Liste sie am Leben. Ein noch offenes Menü behält seine gültigen Befehle, bis es geschlossen ist.</summary>
+    /// <summary>Löst die Knöpfe des vorletzten Stands ganz von ihren Befehlen (#858). Ohne das bleiben sie an
+    /// <see cref="ICommand.CanExecuteChanged"/> angemeldet, bis die Speicherbereinigung sie abräumt (gemessen). Vermutet,
+    /// nicht belegt: Die seltene <c>COMException</c> (E_FAIL) aus <c>NotifyCanExecuteChanged</c> kam von solchen Einträgen.
+    /// Bis zum Lösen hält die Liste sie am Leben. Ein noch offenes Menü behält seine gültigen Befehle, bis es geschlossen ist.</summary>
     private void AbgeloesteKnoepfeTrennen()
     {
         foreach (var knopf in _abgeloesteKnoepfe)
