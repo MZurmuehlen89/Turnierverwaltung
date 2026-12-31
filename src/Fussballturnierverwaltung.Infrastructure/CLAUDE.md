@@ -106,9 +106,9 @@ Kurze Abläufe aus Lesen und Schreiben, die kein Index absichern kann, laufen un
 Auslosung ändert, prüft unter der Turniersperre **vor dem ersten Schreibschritt**, ob er den letzten Stand gesehen hat,
 sonst `KonfliktException`. Verglichen wird beim Ergebnis der `Spielstand`, sonst `GeaendertAm` gegen das verfolgte Objekt
 (`Turnierdefinition`, `Auslosungsstand`). Bewusst kein `xmin`/Concurrency-Token: Er sähe Teiländerungen und Folgespiele
-nicht. Verfolgt wird deshalb nur, was die Seite anzeigt, Listen lesen unverfolgt; `…AuffrischenAsync` erst beim Anzeigen,
-sonst gälte Ungesehenes als gesehen. Ungeprüft (Letzter gewinnt): Stammdaten, Regelwerke, Ranglisten,
-Mengen-Zurücksetzen, Turnier löschen. Tests: `…KonfliktPostgresTests` mit zwei `Geraete`.
+nicht. Verfolgt wird nur, was die Seite anzeigt, Listen lesen unverfolgt; `…AuffrischenAsync` erst beim Anzeigen, sonst
+gälte Ungesehenes als gesehen. Ungeprüft: Stammdaten, Regelwerke, Ranglisten, Mengen-Zurücksetzen, Turnier löschen.
+Tests: `…KonfliktPostgresTests` (`Geraete`).
 
 ## Zusammengehörende Schritte (#740)
 
