@@ -73,6 +73,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         NeuLadenNachAenderungenVerbinden();
         TurnierkopfVm.Konflikt.Einrichten(FremdenStandLadenAsync);
         RundenVm.Konflikt.Einrichten(FremdenStandLadenAsync);
+        VorbelegungVm.Konflikt.Einrichten(FremdenStandLadenAsync);
     }
 
     /// <summary>Gemeinsamer Schutz, Auswahl und Rückfragen der Reiter; nur einmal, aus dem Konstruktor.</summary>
@@ -170,6 +171,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
     /// beruhen auf dem alten und ließen sich nie mehr speichern, also gehen beide mit.</summary>
     private async Task FremdenStandLadenAsync()
     {
+        var vorbelegteRunde = VorbelegungVm.AusgewaehlteRunde?.Runde.Id;
         using var sperre = TurnierkopfVm.EingabeSperren();
         await TabKoordinator.SequenziellMitDbContextSchutzAsync(
             async () =>
@@ -188,6 +190,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             });
         // Die Reiter lädt die Auswahlmeldung, eingereiht hinter die Liste.
         await TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
+        VorbelegungVm.RundeWaehlen(vorbelegteRunde);
     }
 
     /// <summary>Nicht, solange Rundenänderungen stehen bleiben: Mit dem neuen Stempel überschrieben sie die fremden.</summary>

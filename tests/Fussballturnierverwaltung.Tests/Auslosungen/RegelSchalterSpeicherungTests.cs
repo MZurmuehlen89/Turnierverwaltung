@@ -66,7 +66,7 @@ public class RegelSchalterSpeicherungTests
         var ergebnis = await _speicherung.SpeichernAsync(_auslosung.Id, SETZLISTE, true, [LOS]);
 
         ergebnis.Gespeichert.Should().BeFalse();
-        ergebnis.Fehlermeldung.Should().Be("Speichern fehlgeschlagen");
+        ergebnis.Fehler!.Message.Should().Be("Speichern fehlgeschlagen");
         ergebnis.Abgehakt.Should().Equal(LOS);
     }
 
@@ -89,7 +89,7 @@ public class RegelSchalterSpeicherungTests
         var ergebnis = await _speicherung.SpeichernAsync(_auslosung.Id, LOS, false, [LOS]);
 
         ergebnis.Gespeichert.Should().BeFalse();
-        ergebnis.Fehlermeldung.Should().Contain("nicht geändert");
+        ergebnis.Fehler!.Message.Should().Contain("nicht geändert");
         Aktiv(LOS).Should().BeTrue();
     }
 }

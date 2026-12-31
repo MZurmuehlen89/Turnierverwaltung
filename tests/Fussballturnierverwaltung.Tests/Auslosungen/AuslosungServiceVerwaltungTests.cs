@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 using static Fussballturnierverwaltung.Tests.Auslosungen.AuslosungTestdaten;
@@ -38,7 +39,7 @@ public class AuslosungServiceVerwaltungTests
 
         var erstellen = () => _service.ErstellenAsync(Eingabe(INSTANZ, RUNDE));
 
-        await erstellen.Should().ThrowAsync<InvalidOperationException>().WithMessage("*bereits eine Auslosung*");
+        await erstellen.Should().ThrowAsync<KonfliktAusnahme>("die Oberfläche bietet die Runde nicht mehr an, also war jemand schneller");
         (await _repo.AlleFindenAsync()).Should().ContainSingle();
     }
 

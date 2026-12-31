@@ -13,7 +13,7 @@ public class AuslosungsRegelnViewModel
 {
     private readonly RegelSchalterSpeicherung _speicherung;
     private readonly Func<DbContextReentrancySchutz> _dbContextSchutz;
-    private readonly Action<string?> _fehlerMelden;
+    private readonly Func<Exception, Task> _fehlerMelden;
 
     private IReadOnlyList<RegelViewModel> _regeln = [];
     private Rundenart? _regelRundenart;
@@ -30,7 +30,7 @@ public class AuslosungsRegelnViewModel
     /// <param name="dbContextSchutz">Liefert den Schutz des Eltern-ViewModels bei jedem Betreten neu — der wird
     /// dort nach der Konstruktion noch ausgetauscht (#413).</param>
     public AuslosungsRegelnViewModel(
-        AuslosungService auslosungService, Func<DbContextReentrancySchutz> dbContextSchutz, Action<string?> fehlerMelden)
+        AuslosungService auslosungService, Func<DbContextReentrancySchutz> dbContextSchutz, Func<Exception, Task> fehlerMelden)
     {
         _speicherung = new RegelSchalterSpeicherung(auslosungService);
         _dbContextSchutz = dbContextSchutz;
@@ -72,14 +72,14 @@ public class AuslosungsRegelnViewModel
 
         foreach (var abgehakt in ergebnis.Abgehakt)
             _regeln.FirstOrDefault(r => r.Regelart == abgehakt)?.OhneSpeichernSetzen(false);
-        if (ergebnis.Gespeichert) return;
+        if (ergebnis.Fehler is not { } fehler) return;
 
         // Der Schalter zeigt wieder den gespeicherten Stand (#705): Gegenregeln werden erst nach erfolgreichem
         // Speichern abgehakt, also steht nur der angeklickte Schalter auf dem ungespeicherten Wert. Neu laden
         // ist nicht nötig: Das Repository hat die fehlgeschlagene Änderung zurückgenommen (#713).
         _regeln.FirstOrDefault(r => r.Regelart == art)?.OhneSpeichernSetzen(!aktiv);
         Geaendert?.Invoke();
-        _fehlerMelden(ergebnis.Fehlermeldung);
+        await _fehlerMelden(fehler);
     }
 
     // Unpassende Regeln bleiben sichtbar, werden aber ausgegraut und begründet (#331) — Quelle ist dieselbe Matrix,

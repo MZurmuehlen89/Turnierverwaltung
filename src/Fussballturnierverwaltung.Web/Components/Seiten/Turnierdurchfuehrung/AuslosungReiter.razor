@@ -2,6 +2,7 @@
 @using Fussballturnierverwaltung.Application.Auslosungen
 @using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen
 @using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 
@@ -10,6 +11,7 @@
 {
     <p class="fehler-meldung" role="alert" data-testid="Auslosung.Fehler">@fehler</p>
 }
+<KonfliktMeldung ViewModel="ViewModel.Konflikt" Kennung="Auslosung" />
 
 @if (ViewModel.KeinTurnierGewaehlt)
 {

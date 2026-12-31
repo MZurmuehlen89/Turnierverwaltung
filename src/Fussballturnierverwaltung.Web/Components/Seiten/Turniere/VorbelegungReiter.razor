@@ -1,5 +1,6 @@
 @inherits VmKomponente<VorbelegungViewModel>
 @using Fussballturnierverwaltung.Praesentation.ViewModels
+@using Fussballturnierverwaltung.Web.Components.Anzeige
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Reiter "Vorbelegung" der Turniere-Seite (#800, WinUI: VorbelegungPage): links die Runden mit fester Paarung, rechts ein
@@ -9,6 +10,7 @@
 {
     <p class="fehler-meldung" role="alert" data-testid="Vorbelegung.Fehlermeldung">@fehler</p>
 }
+<KonfliktMeldung ViewModel="ViewModel.Konflikt" Kennung="Vorbelegung" />
 @if (ViewModel.IstLadend)
 {
     <Platzhalter />

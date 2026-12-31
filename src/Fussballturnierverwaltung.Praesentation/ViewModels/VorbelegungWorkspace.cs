@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -32,6 +33,7 @@ public partial class VorbelegungWorkspace : ObservableObject
     private readonly ILogger _logger;
     private readonly DbContextReentrancySchutz _dbContextSchutz;
     private readonly VorbelegungsTeilnehmerpool _teilnehmerpool;
+    private readonly KonfliktViewModel _konflikt;
     private readonly int _instanzId;
     private readonly bool _darfAendern;
 
@@ -74,6 +76,7 @@ public partial class VorbelegungWorkspace : ObservableObject
         ILogger logger,
         DbContextReentrancySchutz dbContextSchutz,
         VorbelegungsTeilnehmerpool teilnehmerpool,
+        KonfliktViewModel konflikt,
         int instanzId,
         TurnierRunde runde,
         bool darfAendern = true)
@@ -85,6 +88,7 @@ public partial class VorbelegungWorkspace : ObservableObject
         _spielplanRueckfrage = spielplanRueckfrage;
         _baumService = baumService;
         _teilnehmerpool = teilnehmerpool;
+        _konflikt = konflikt;
         _instanzId = instanzId;
         _darfAendern = darfAendern;
         Runde = runde;
@@ -143,14 +147,13 @@ public partial class VorbelegungWorkspace : ObservableObject
     [RelayCommand(CanExecute = nameof(KannAbschliessen))]
     private async Task Abschliessen()
     {
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         Belegung.RegelmeldungLoeschen();
+        // Schon die Rückfrage liest den Spielplan — der Schutz gilt ab hier bis nach dem Neuladen (#416).
+        using var schutz = await _dbContextSchutz.BetretenAsync();
         try
         {
             var paarungen = Belegung.AlsPaarungsEingaben();
-
-            // Schon die Rückfrage liest den Spielplan — der Schutz gilt ab hier bis nach dem Neuladen (#416).
-            using var schutz = await _dbContextSchutz.BetretenAsync();
             if (!await ErgebnisVerlustBestaetigtAsync()) return;
 
             // Erst ab hier messen — die Rückfrage davor wartet auf den Nutzer.
@@ -166,6 +169,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             await LadenAsync();
             Geaendert?.Invoke();
         }
+        catch (KonfliktAusnahme ex) { await _konflikt.ZeigenAsync(ex.Konflikt, "Deine Paarungen sind nicht gespeichert."); }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
     }
 
@@ -173,10 +177,10 @@ public partial class VorbelegungWorkspace : ObservableObject
     private async Task Zuruecksetzen()
     {
         if (_auslosung is null) return;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
+        using var schutz = await _dbContextSchutz.BetretenAsync();
         try
         {
-            using var schutz = await _dbContextSchutz.BetretenAsync();
             // Wie bei der Auslosung (#405): nachfragen nur, wenn Ergebnisse oder Folgerunden betroffen sind.
             if (!await _spielplanRueckfrage.ZuruecksetzenBestaetigtAsync(
                     _instanzId, Runde.Id, "Vorbelegung zurücksetzen", Runde.Name)) return;
@@ -188,7 +192,14 @@ public partial class VorbelegungWorkspace : ObservableObject
             await LadenAsync();
             Geaendert?.Invoke();
         }
+        catch (KonfliktAusnahme ex) { await _konflikt.ZeigenAsync(ex.Konflikt); }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
+    }
+
+    private void MeldungenSchliessen()
+    {
+        Fehlermeldung = null;
+        _konflikt.Schliessen();
     }
 
     private bool KannAbschliessen() => IstBearbeitbar && Belegung.BelegungVollstaendig;

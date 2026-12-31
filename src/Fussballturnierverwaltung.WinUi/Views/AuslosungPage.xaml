@@ -277,10 +277,12 @@
     </UserControl.Resources>
 
     <!-- Spalte 0 auf 75% der ursprünglichen Breite gestutzt (Nutzerwunsch: mehr Platz für den Workspace) -->
-    <Grid ColumnDefinitions="2.25*,1,9*">
+    <Grid ColumnDefinitions="2.25*,1,9*" RowDefinitions="Auto,*">
+
+        <local:KonfliktMeldung Grid.ColumnSpan="3" DataContext="{Binding Konflikt}" AutomationPraefix="Auslosung" Padding="12,8" />
 
         <!-- ── Spalte 0: Auslosungsliste ── -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,*">
+        <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Text="Kein Turnier gewählt" Opacity="0.5" Margin="12"
                        Visibility="{Binding KeinTurnierGewaehlt, Converter={StaticResource BoolToVisibility}}" />
 
@@ -304,10 +306,10 @@
             </ListView>
         </Grid>
 
-        <Rectangle Grid.Column="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}" Width="1" />
+        <Rectangle Grid.Row="1" Grid.Column="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}" Width="1" />
 
         <!-- ── Spalte 2: Neu-Formular / Detail-Workspace ── -->
-        <Grid Grid.Column="2">
+        <Grid Grid.Row="1" Grid.Column="2">
 
             <TextBlock Text="Turnier und Runde wählen, dann &quot;Neu&quot; klicken"
                        Opacity="0.4" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"

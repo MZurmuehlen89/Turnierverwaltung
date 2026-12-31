@@ -25,6 +25,9 @@ public interface ILostopfArbeitsbereichKontext
 
     void FehlerMelden(string? meldung);
 
+    /// <summary>Eine fremde Änderung meldet der Reiter mit „Neu laden“ statt in der Fehlerzeile (#656).</summary>
+    Task FehlerMeldenAsync(Exception fehler);
+
     /// <summary>Die Töpfe werden gerade nach Rangliste befüllt. Das Neuladen danach nimmt alle Teams aus den Töpfen
     /// wieder in den Teilnehmerpool — eine Pool-Änderung von zwischendurch ginge still verloren (#631).</summary>
     void BefuellungLaeuft(bool laeuft);
@@ -391,7 +394,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
             await aenderung(detail);
             await _kontext.DetailNeuLadenAsync(detail.Id);
         }
-        catch (Exception ex) { _kontext.FehlerMelden(ex.Message); }
+        catch (Exception ex) { await _kontext.FehlerMeldenAsync(ex); }
     }
 
     // ── Töpfe nach Rangliste befüllen (#119) ──────────────────────────────────
@@ -412,7 +415,7 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
         }
 
         try { await LostoepfeNachRanglisteBefuellenAsync(ausgewaehlteRangliste.Id); }
-        catch (Exception ex) { _kontext.FehlerMelden(ex.Message); }
+        catch (Exception ex) { await _kontext.FehlerMeldenAsync(ex); }
     }
 
     /// <summary>Kern von <see cref="LostoepfeAutomatischBefuellen"/>, auch beim Anlegen einer Auslosung mit

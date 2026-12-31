@@ -31,21 +31,13 @@ public class AuslosungService(
         => repository.AlleNachInstanzAsync(turnierInstanzId, ct);
 
     public Task<Auslosung?> FindenNachIdAsync(int id, CancellationToken ct = default)
-        => repository.FindenNachIdMitDetailsAsync(id, ct);
+        => repository.FrischLadenAsync(id, ct);
 
     public async Task<Auslosung> ErstellenAsync(AuslosungErstellenEingabe eingabe, CancellationToken ct = default)
     {
         rechte.Verlangen(Berechtigung.AuslosungDurchfuehren, eingabe.TurnierInstanzId);
         await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Runde, eingabe.TurnierRundeId, ct);
-        // Issue #320: eine Runde darf nie zwei Auslosung-Zeilen gleichzeitig haben — sonst kollidiert
-        // z.B. der Vorbelegung-Tab beim ToDictionary(a => a.TurnierRundeId)-Aufbau mit einer
-        // ArgumentException. Betrifft insbesondere den Fall, dass eine Runde zuvor per "Paarung fest
-        // vorgegeben" eine Manuell-Auslosung erhalten hat und das Flag danach wieder deaktiviert wurde.
-        var bestehendeDerInstanz = await repository.AlleNachInstanzAsync(eingabe.TurnierInstanzId, ct);
-        if (bestehendeDerInstanz.Any(a => a.TurnierRundeId == eingabe.TurnierRundeId))
-            throw new InvalidOperationException(
-                "Für diese Runde existiert bereits eine Auslosung. Bitte zuerst die bestehende Auslosung " +
-                "löschen (oder im Vorbelegung-Tab zurücksetzen), bevor eine neue angelegt wird.");
+        await using var sperre = await repository.NeuanlageSperrenAsync(eingabe.TurnierInstanzId, eingabe.TurnierRundeId, ct);
 
         // Von der Vorlage vorgegeben (Gruppenposition #475, Regeln #356) und von Beginn an aktiv, bleibt änderbar.
         var runde = await rundeRepository.FindenNachIdAsync(eingabe.TurnierRundeId, ct);
@@ -80,7 +72,7 @@ public class AuslosungService(
     public async Task MannschaftZuLostopfHinzufuegenAsync(
         int auslosungId, int lostopfId, int mannschaftId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var (auslosung, lostopf) = await BearbeitbareMitLostopfLadenAsync(auslosungId, lostopfId, ct);
 
         if (auslosung.Lostoepfe.SelectMany(l => l.Eintraege).Any(e => e.MannschaftId == mannschaftId))
@@ -97,7 +89,7 @@ public class AuslosungService(
     public async Task PlatzhalterZuLostopfHinzufuegenAsync(
         int auslosungId, int lostopfId, string platzhalterName, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var (auslosung, lostopf) = await BearbeitbareMitLostopfLadenAsync(auslosungId, lostopfId, ct);
 
         var name = platzhalterName.Trim();
@@ -116,7 +108,7 @@ public class AuslosungService(
     public async Task EintragAusLostopfEntfernenAsync(
         int auslosungId, int lostopfId, int eintragId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var (auslosung, lostopf) = await BearbeitbareMitLostopfLadenAsync(auslosungId, lostopfId, ct);
 
         var eintrag = lostopf.Eintraege.FirstOrDefault(e => e.Id == eintragId);
@@ -129,7 +121,7 @@ public class AuslosungService(
 
     public async Task LostopfLeerenAsync(int auslosungId, int lostopfId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var (auslosung, lostopf) = await BearbeitbareMitLostopfLadenAsync(auslosungId, lostopfId, ct);
 
         lostopf.Eintraege.Clear();
@@ -138,7 +130,7 @@ public class AuslosungService(
 
     public async Task AlleToepfeZuruecksetzenAsync(int auslosungId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
 
         foreach (var lostopf in auslosung.Lostoepfe)
@@ -150,7 +142,7 @@ public class AuslosungService(
     public async Task RegelHinzufuegenOderAktivierenAsync(
         int auslosungId, AuslosungsRegelArt regelart, string beschreibung, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
 
         var vorhanden = auslosung.Regeln.FirstOrDefault(r => r.Regelart == regelart);
@@ -170,7 +162,7 @@ public class AuslosungService(
 
     public async Task RegelDeaktivierenAsync(int auslosungId, AuslosungsRegelArt regelart, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
         var regel = auslosung.Regeln.FirstOrDefault(r => r.Regelart == regelart);
         if (regel is not null)
@@ -188,7 +180,7 @@ public class AuslosungService(
     public async Task<IReadOnlyList<AuslosungsErgebnis>> AusfuehrenAsync(
         int auslosungId, Qualifikanten? qualifikanten = null, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await LadenOderFehler(auslosungId, ct);
 
         if (auslosung.Auslosungsart == Auslosungsart.Manuell)
@@ -215,7 +207,7 @@ public class AuslosungService(
     public async Task<ManuelleZiehung> ZiehungStartenAsync(
         int auslosungId, Qualifikanten? qualifikanten = null, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await LadenOderFehler(auslosungId, ct);
         if (auslosung.Auslosungsart != Auslosungsart.Manuell)
             throw new InvalidOperationException("Die Ziehung von Hand gibt es nur bei der Auslosungsart „Manuell“.");
@@ -226,7 +218,7 @@ public class AuslosungService(
 
     public async Task LostoepfeSynchronisierenAsync(int auslosungId, int anzahl, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         if (anzahl < 1)
             throw new InvalidOperationException("Mindestens 1 Lostopf ist erforderlich.");
         if (anzahl > Obergrenzen.LOSTOEPFE)
@@ -266,7 +258,7 @@ public class AuslosungService(
         int auslosungId, string name, Auslosungsart auslosungsart, Gruppenposition gruppenposition,
         CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await OhneDetailsLadenOderFehler(auslosungId, ct);
         NurBearbeitbar(auslosung, "bearbeitet");
         auslosung.Name            = name.Trim();
@@ -283,7 +275,7 @@ public class AuslosungService(
 
     public async Task ZuruecksetzenAsync(int auslosungId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await OhneDetailsLadenOderFehler(auslosungId, ct);
 
         await repository.ErgebnisseLoeschenUndZuruecksetzenAsync(auslosungId, ct);
@@ -294,7 +286,7 @@ public class AuslosungService(
 
     public async Task LoeschenAsync(int auslosungId, CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await OhneDetailsLadenOderFehler(auslosungId, ct);
         await repository.LoeschenAsync(auslosung, ct);
         logger.LogInformation("Auslosung {Id} gelöscht.", auslosungId);
@@ -310,6 +302,16 @@ public class AuslosungService(
     {
         await platzhalterKaskadeService.RundenSpielplanOhneKaskadeLoeschenAsync(auslosung.TurnierRundeId, ct);
         await platzhalterKaskadeService.KaskadeAusloesenAsync(auslosung.TurnierInstanzId, ct);
+    }
+
+    // ── Ändern ────────────────────────────────────────────────────────────────
+
+    /// <summary>Recht, Turniersperre und gesehener Stand (#656). Die Sperre bleibt bis zum Ende der Änderung samt Spielplan und
+    /// Folgerunden.</summary>
+    private async Task<IAsyncDisposable> AendernBeginnenAsync(int auslosungId, CancellationToken ct)
+    {
+        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        return await repository.StandSperrenAsync(auslosungId, ct);
     }
 
     // ── Laden ─────────────────────────────────────────────────────────────────
@@ -352,7 +354,7 @@ public class AuslosungService(
         IReadOnlyList<ManuellePaarungEingabe> paarungen,
         CancellationToken ct = default)
     {
-        await rechte.VerlangenAsync(Berechtigung.AuslosungDurchfuehren, Turnierteil.Auslosung, auslosungId, ct);
+        await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await LadenOderFehler(auslosungId, ct);
 
         if (auslosung.Auslosungsart != Auslosungsart.Manuell)

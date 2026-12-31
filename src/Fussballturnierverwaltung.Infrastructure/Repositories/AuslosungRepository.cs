@@ -12,15 +12,34 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
     : GenericRepository<Auslosung>(context), IAuslosungRepository
 {
     public async Task<IReadOnlyList<Auslosung>> AlleNachInstanzAsync(int turnierInstanzId, CancellationToken ct = default)
-        => await Context.Auslosungen
+        // Unverfolgt: Die Liste zeigt immer den gespeicherten Stand, und gesehen ist nur, was im Detail geladen wurde (#656).
+        => await Context.Auslosungen.AsNoTracking()
             .Include(a => a.TurnierRunde)
             .Where(a => a.TurnierInstanzId == turnierInstanzId)
             .OrderBy(a => a.TurnierRunde.Reihenfolge)
             .ThenBy(a => a.Name)
             .ToListAsync(ct);
 
-    public async Task<Auslosung?> FindenNachIdMitDetailsAsync(int id, CancellationToken ct = default)
-        => await Context.Auslosungen
+    public Task<IAsyncDisposable> StandSperrenAsync(int auslosungId, CancellationToken ct = default) =>
+        Context.AuslosungSperrenAsync(auslosungId, ct);
+
+    public Task<IAsyncDisposable> NeuanlageSperrenAsync(int turnierInstanzId, int turnierRundeId, CancellationToken ct = default) =>
+        Context.NeueAuslosungSperrenAsync(turnierInstanzId, turnierRundeId, ct);
+
+    public async Task<Auslosung?> FrischLadenAsync(int id, CancellationToken ct = default)
+    {
+        if (await Context.Auslosungen.Where(a => a.Id == id).Select(a => (int?)a.TurnierInstanzId).FirstOrDefaultAsync(ct)
+            is not { } turnierId) return null;
+        await using var sperre = await Context.TurnierSperrenAsync(turnierId, ct);
+        await Context.AuslosungAuffrischenAsync(id, ct);
+        return await FindenNachIdMitDetailsAsync(id, ct);
+    }
+
+    public Task<Auslosung?> FindenNachIdMitDetailsAsync(int id, CancellationToken ct = default)
+        => MitDetails(Context.Auslosungen).FirstOrDefaultAsync(a => a.Id == id, ct);
+
+    private static IQueryable<Auslosung> MitDetails(IQueryable<Auslosung> auslosungen)
+        => auslosungen
             .Include(a => a.TurnierRunde)
             .Include(a => a.Lostoepfe.OrderBy(l => l.Reihenfolge))
                 .ThenInclude(l => l.Eintraege)
@@ -35,8 +54,7 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
             .Include(a => a.Ergebnisse)
                 .ThenInclude(e => e.AuswaertsMannschaft)
                     .ThenInclude(m => m!.Land)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync(a => a.Id == id, ct);
+            .AsSplitQuery();
 
     public async Task<GruppenkopfKandidaten> GruppenkopfKandidatenAsync(int turnierInstanzId, CancellationToken ct = default)
     {
@@ -61,7 +79,11 @@ public class AuslosungRepository(TurnierverwaltungDbContext context)
         int turnierInstanzId, int turnierRundeId, CancellationToken ct = default)
     {
         var trefferId = await AbgeschlosseneIdAsync(turnierInstanzId, turnierRundeId, ct);
-        return trefferId is null ? null : await FindenNachIdMitDetailsAsync(trefferId.Value, ct);
+        // Unverfolgt: Die Kaskade rechnet auch mit Auslosungen, die ein anderes Gerät inzwischen geändert hat (#656).
+        return trefferId is null
+            ? null
+            : await MitDetails(Context.Auslosungen.AsNoTrackingWithIdentityResolution())
+                .FirstOrDefaultAsync(a => a.Id == trefferId.Value, ct);
     }
 
     public async Task<IReadOnlyList<Mannschaft>?> AusgeloesteMannschaftenAsync(

@@ -18,7 +18,7 @@ public class AuslosungsRegelnViewModelTests
     {
         using var umgebung = new ViewModelUmgebung();
         var service = umgebung.Erzeugen<AuslosungService>();
-        var regeln = new AuslosungsRegelnViewModel(service, () => new DbContextReentrancySchutz(), _ => { });
+        var regeln = new AuslosungsRegelnViewModel(service, () => new DbContextReentrancySchutz(), _ => Task.CompletedTask);
         var auslosung = NeueAuslosung(Rundenart.Gruppenphase, Auslosungsart.NachToepfen, [TopfMitTeams(1, 1, 4)], gruppenAnzahl: 1);
 
         Zeigen(regeln, auslosung);

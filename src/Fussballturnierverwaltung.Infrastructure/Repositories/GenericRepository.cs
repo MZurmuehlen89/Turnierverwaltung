@@ -28,9 +28,8 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         => SpeichernOderVerwerfenAsync(() => Context.Set<T>().Remove(entitaet), ct);
 
     /// <summary>Wendet die Änderung an und speichert. Scheitert das, werden alle offenen Änderungen im Kontext
-    /// zurückgenommen und die Ausnahme geht unverändert weiter; nur eine fremde Änderung derselben Auslosung wird zur
-    /// <see cref="Application.Konflikte.KonfliktAusnahme"/> (#656). Alle Repository-Methoden speichern hierüber (#739);
-    /// ihre Abfragen laufen vorher, damit nur die Änderung selbst im try steht.</summary>
+    /// zurückgenommen und die Ausnahme geht unverändert weiter. Alle Repository-Methoden speichern hierüber (#739); ihre
+    /// Abfragen laufen vorher, damit nur die Änderung selbst im try steht.</summary>
     protected async Task SpeichernOderVerwerfenAsync(Action aendern, CancellationToken ct)
     {
         // Die Änderung gehört mit in den try: Sind abhängige Datensätze geladen, lehnt EF ein Restrict beim Remove schon hier ab.
@@ -38,13 +37,6 @@ public class GenericRepository<T>(TurnierverwaltungDbContext context) : IReposit
         {
             aendern();
             await Context.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex)
-        {
-            var auslosungen = Konfliktermittlung.GeaenderteAuslosungen(Context);
-            AenderungenVerwerfen();
-            if (await Konfliktermittlung.ErmittelnAsync(auslosungen, ex, ct) is { } konflikt) throw konflikt;
-            throw;
         }
         catch
         {

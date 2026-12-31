@@ -277,7 +277,7 @@ public class AuslosungViewModelTests
         await AuslosungTestaufbau.OeffnenAsync(viewModel, turnier);
         await AuslosungTestaufbau.ToepfeFuellenAsync(viewModel);
         await viewModel.AuslosungAusfuehrenCommand.ExecuteAsync(null);
-        for (int zug = 0; zug < 200 && !viewModel.HandZiehung.IstFertig; zug++) NaechstenZugZiehen(viewModel);
+        ZuEndeZiehen(viewModel);
         viewModel.HandZiehung.IstFertig.Should().BeTrue();
         var fehler = new InvalidOperationException("Bindung gescheitert");
         viewModel.PropertyChanged += (_, e) =>
@@ -328,6 +328,11 @@ public class AuslosungViewModelTests
         viewModel.HandZiehung.Toepfe.SelectMany(t => t.Teams).First(t => t.Wahl.IstWaehlbar).Wahl.Waehlen();
 
     /// <summary>Nimmt die erste wählbare Fläche des Schritts: Team, Gruppe oder Platz.</summary>
+    internal static void ZuEndeZiehen(AuslosungViewModel viewModel)
+    {
+        for (int zug = 0; zug < 200 && !viewModel.HandZiehung.IstFertig; zug++) NaechstenZugZiehen(viewModel);
+    }
+
     private static void NaechstenZugZiehen(AuslosungViewModel viewModel) =>
         viewModel.HandZiehung.Toepfe.SelectMany(t => t.Teams).Select(t => t.Wahl)
             .Concat(viewModel.HandZiehung.Gruppen.Select(g => g.Wahl))

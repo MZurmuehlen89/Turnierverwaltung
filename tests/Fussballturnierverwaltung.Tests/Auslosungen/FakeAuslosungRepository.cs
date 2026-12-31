@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -47,6 +48,16 @@ public class FakeAuslosungRepository : IAuslosungRepository
 
     public Task<Auslosung?> FindenNachIdMitDetailsAsync(int id, CancellationToken ct = default) =>
         Task.FromResult(_store.GetValueOrDefault(id));
+
+    public Task<Auslosung?> FrischLadenAsync(int id, CancellationToken ct = default) => FindenNachIdMitDetailsAsync(id, ct);
+
+    public Task<IAsyncDisposable> StandSperrenAsync(int auslosungId, CancellationToken ct = default) =>
+        Task.FromResult<IAsyncDisposable>(new MemoryStream());
+
+    public Task<IAsyncDisposable> NeuanlageSperrenAsync(int turnierInstanzId, int turnierRundeId, CancellationToken ct = default) =>
+        _store.Values.Any(a => a.TurnierInstanzId == turnierInstanzId && a.TurnierRundeId == turnierRundeId)
+            ? throw new KonfliktAusnahme(new(Konfliktgegenstand.Auslosung))
+            : StandSperrenAsync(0, ct);
 
     public Task<Auslosung?> FindenAbgeschlosseneNachRundeAsync(
         int turnierInstanzId, int turnierRundeId, CancellationToken ct = default) =>

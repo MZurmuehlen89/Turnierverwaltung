@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turnierbaum;
@@ -76,7 +77,13 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // ── Rückkanal des Lostopf-Arbeitsbereichs ───────────────────────────────────
     Auslosung? ILostopfArbeitsbereichKontext.AktuellesDetail => _auslosungDetail;
     Task ILostopfArbeitsbereichKontext.DetailNeuLadenAsync(int auslosungId) => LadeDetailAsync(auslosungId);
-    void ILostopfArbeitsbereichKontext.FehlerMelden(string? meldung) => Fehlermeldung = meldung;
+    Task ILostopfArbeitsbereichKontext.FehlerMeldenAsync(Exception fehler) => FehlerZeigenAsync(fehler, AENDERUNG_VERWORFEN);
+
+    void ILostopfArbeitsbereichKontext.FehlerMelden(string? meldung)
+    {
+        MeldungenSchliessen();
+        Fehlermeldung = meldung;
+    }
 
     void ILostopfArbeitsbereichKontext.BefuellungLaeuft(bool laeuft)
     {
@@ -277,6 +284,24 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // ── Status ────────────────────────────────────────────────────────────────
     [ObservableProperty] private string? _fehlermeldung;
 
+    private const string AENDERUNG_VERWORFEN = "Deine Änderung ist nicht gespeichert.";
+
+    /// <summary>Meldung, wenn jemand anderes die Auslosung inzwischen geändert hat (#656).</summary>
+    public KonfliktViewModel Konflikt { get; }
+
+    /// <param name="folge">Was bei einem Konflikt verloren geht; leer, wenn nichts eingegeben war.</param>
+    private async Task FehlerZeigenAsync(Exception fehler, string folge = "")
+    {
+        if (fehler is KonfliktAusnahme { Konflikt: var konflikt }) await Konflikt.ZeigenAsync(konflikt, folge);
+        else Fehlermeldung = fehler.Message;
+    }
+
+    private void MeldungenSchliessen()
+    {
+        Fehlermeldung = null;
+        Konflikt.Schliessen();
+    }
+
     // ── Berechnete Eigenschaften ─────────────────────────────────────────────
     public string DetailAuslosungsartHinweis   => AuslosungAnzeigeTexte.AuslosungsartHinweisText(DetailAuslosungsart);
     public string? DetailAuslosungsartWarnung  => AuslosungAnzeigeTexte.AuslosungsartWarnungText(DetailAuslosungsart, _auslosungDetail?.TurnierRunde?.Rundenart);
@@ -423,10 +448,13 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         Zufallsquelle zufallsquelle,
         IAktuellerBenutzer benutzer,
         ProtokollViewModel protokoll,
+        KonfliktViewModel konflikt,
         ILogger<AuslosungViewModel> logger)
 #pragma warning restore S107
     {
         Protokoll = protokoll;
+        Konflikt = konflikt;
+        Konflikt.Einrichten(FremdenStandLadenAsync);
         _auslosungService = auslosungService;
         _instanzService = instanzService;
         _spielplanRueckfrage = spielplanRueckfrage;
@@ -443,7 +471,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         _logger = logger;
         _benutzer = benutzer;
         Arbeitsbereich = new LostopfArbeitsbereichViewModel(this, auslosungService, ranglisteService, befuellung, dialogService);
-        _regeln = new AuslosungsRegelnViewModel(auslosungService, () => DbContextSchutz, meldung => Fehlermeldung = meldung);
+        _regeln = new AuslosungsRegelnViewModel(auslosungService, () => DbContextSchutz, fehler => FehlerZeigenAsync(fehler, AENDERUNG_VERWORFEN));
         _regeln.Geaendert += () => OnPropertyChanged(nameof(RibbonZusatzGruppen));
         Teilnehmerpool = new TeilnehmerpoolViewModel(this, poolVorbelegung);
         Teilnehmerpool.PropertyChanged += BeiTeilnehmerpoolAenderung;
@@ -505,7 +533,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         DetailAktiv = false;
         NeuFormAktiv = false;
         AusgewaehlteAuslosung = null;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         if (instanz is null) return;
 
         try
@@ -528,7 +556,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private async Task Neu()
     {
         if (!await VerlassenBestaetigtAsync()) return;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         (IReadOnlyList<TurnierRunde> Runden, string? Hinweis) auslosbar;
         using (await DbContextSchutz.BetretenAsync())
         {
@@ -569,7 +597,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     [RelayCommand(CanExecute = nameof(KannSpeichern))]
     private async Task Speichern()
     {
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (NeuFormAktiv)
         {
@@ -605,7 +633,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
                 AusgewaehlteAuslosung = Auslosungen.FirstOrDefault(a => a.Id == neu.Id);
             }
-            catch (Exception ex) { Fehlermeldung = ex.Message; }
+            catch (Exception ex) { await FehlerZeigenAsync(ex, AENDERUNG_VERWORFEN); }
         }
         else if (IstDetailDirty && _auslosungDetail is not null)
         {
@@ -617,7 +645,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
                 await LadeDetailAsync(_auslosungDetail.Id);
                 await AktualisiereSeitenlisteAsync();
             }
-            catch (Exception ex) { Fehlermeldung = ex.Message; }
+            catch (Exception ex) { await FehlerZeigenAsync(ex, AENDERUNG_VERWORFEN); }
         }
     }
 
@@ -644,7 +672,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (AusgewaehlteAuslosung is null || _instanz is null) return;
         var auslosung = AusgewaehlteAuslosung;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         try
         {
             // Löschen nimmt wie das Zurücksetzen den Spielplan der Runde mit (#320) — die Rückfrage nennt ihn (#405).
@@ -660,7 +688,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             AusgewaehlteAuslosung = null;
             DetailAktiv = false;
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { await FehlerZeigenAsync(ex); }
     }
 
     // ── Durchführen und Zurücksetzen ──────────────────────────────────────────
@@ -694,7 +722,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             await HandZiehungStartenAsync();
             return;
         }
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         try
         {
             int auslosungId;
@@ -781,7 +809,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
     private async Task HandZiehungStartenAsync()
     {
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (_auslosungDetail is not { } detail) return;
         try
@@ -791,7 +819,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             var ziehung = await _auslosungService.ZiehungStartenAsync(detail.Id, _qualifikanten);
             HandZiehung.Starten(detail.Id, ziehung, _qualifikanten);
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { await FehlerZeigenAsync(ex); }
     }
 
     [RelayCommand(CanExecute = nameof(KannHandZiehungAbschliessen))]
@@ -799,7 +827,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (HandZiehung.AuslosungId is not { } auslosungId || !HandZiehung.IstFertig) return;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         using var vorgang = _logger.Vorgang($"Ziehung von Hand abschließen (Auslosung {auslosungId})", "Auslosung wird gespeichert …");
 
         try
@@ -825,6 +853,12 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         Exception? fehler = null;
         try { await aktion(); }
+        catch (KonfliktAusnahme ex)
+        {
+            // Nichts ist geschehen: Anzeige und Ziehung von Hand bleiben, bis der Nutzer neu lädt.
+            await FehlerZeigenAsync(ex, HandZiehung.Laeuft ? "Deine Paarungen sind nicht gespeichert." : "");
+            return null;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Auslosung {AuslosungId} konnte nicht abgeschlossen werden.", auslosungId);
@@ -924,7 +958,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (_auslosungDetail is not { } detail) return;
-        Fehlermeldung = null;
+        MeldungenSchliessen();
         try
         {
             if (!await _spielplanRueckfrage.ZuruecksetzenBestaetigtAsync(
@@ -938,7 +972,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             await LadeDetailAsync(detail.Id);
             await AktualisiereSeitenlisteAsync();
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { await FehlerZeigenAsync(ex); }
     }
 
     // ── Interne Hilfsmethoden ─────────────────────────────────────────────────
@@ -1022,7 +1056,12 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         try
         {
             var detail = await _auslosungService.FindenNachIdAsync(auslosungId);
-            if (detail is null) return;
+            if (detail is null)
+            {
+                DetailSchliessen();
+                await Konflikt.ZeigenAsync(new(Konfliktgegenstand.Auslosung, Geloescht: true));
+                return;
+            }
             await Protokoll.NamenLadenAsync(); // vor der ersten Anzeige, nicht zwischen den Anzeigeschritten
             _auslosungDetail = detail;
 
@@ -1040,11 +1079,46 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
             DetailAktiv    = true;
             IstDetailDirty = false;
-            Fehlermeldung  = null;
+            MeldungenSchliessen();
         }
         finally
         {
             _ladenAktiv = false;
+        }
+    }
+
+    private void DetailSchliessen()
+    {
+        HandZiehung.Beenden();
+        _auslosungDetail = null;
+        DetailAktiv = false;
+        IstDetailDirty = false;
+    }
+
+    /// <summary>„Neu laden“ nach einem Konflikt (#656): Liste und Detail im gespeicherten Stand, die eigene Eingabe geht mit.</summary>
+    private async Task FremdenStandLadenAsync()
+    {
+        using var schutz = await DbContextSchutz.BetretenAsync();
+        using var vorgang = _logger.Vorgang($"Auslosung: fremden Stand laden (Instanz {_instanz?.Id})", "Auslosung wird geladen …");
+        MeldungenSchliessen();
+        Ziehung.Beenden();
+        HandZiehung.Beenden();
+        NeuFormAktiv = false;
+        try
+        {
+            await AktualisiereSeitenlisteAsync();
+            if (_auslosungDetail is { } detail && Auslosungen.Any(a => a.Id == detail.Id))
+            {
+                await LadeDetailAsync(detail.Id);
+                return;
+            }
+            DetailSchliessen();
+            AusgewaehlteAuslosung = null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Fremden Stand der Auslosung laden fehlgeschlagen (Instanz {InstanzId}).", _instanz?.Id);
+            Fehlermeldung = ex.Message;
         }
     }
 

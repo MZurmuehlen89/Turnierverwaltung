@@ -1,6 +1,5 @@
-using System.Linq.Expressions;
 using Fussballturnierverwaltung.Application.Konflikte;
-using Fussballturnierverwaltung.Domain;
+using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Microsoft.EntityFrameworkCore;
@@ -15,13 +14,18 @@ internal static class Turnierdefinition
 {
     /// <summary>Hält die Turniersperre für eine Änderung an der Definition. Wirft <see cref="KonfliktAusnahme"/>, wenn sie
     /// inzwischen fremd geändert oder gelöscht ist.</summary>
-    public static async Task<IAsyncDisposable> DefinitionSperrenAsync(
-        this TurnierverwaltungDbContext context, int turnierId, CancellationToken ct)
+    public static Task<IAsyncDisposable> DefinitionSperrenAsync(
+        this TurnierverwaltungDbContext context, int turnierId, CancellationToken ct) =>
+        context.SperrenUndPruefenAsync(turnierId, () => context.GesehenenStandVerlangenAsync(turnierId, ct), ct);
+
+    /// <summary>Hält die Turniersperre, sofern die Prüfung darunter nichts einzuwenden hat.</summary>
+    public static async Task<IAsyncDisposable> SperrenUndPruefenAsync(
+        this TurnierverwaltungDbContext context, int turnierId, Func<Task> pruefen, CancellationToken ct)
     {
         var sperre = await context.TurnierSperrenAsync(turnierId, ct);
         try
         {
-            await GesehenenStandVerlangenAsync(context, turnierId, ct);
+            await pruefen();
             return sperre;
         }
         catch
@@ -31,7 +35,9 @@ internal static class Turnierdefinition
         }
     }
 
-    private static async Task GesehenenStandVerlangenAsync(TurnierverwaltungDbContext context, int turnierId, CancellationToken ct)
+    /// <summary>Nur unter der Turniersperre: Wirft <see cref="KonfliktAusnahme"/>, wenn das verfolgte Turnier veraltet ist.</summary>
+    public static async Task GesehenenStandVerlangenAsync(
+        this TurnierverwaltungDbContext context, int turnierId, CancellationToken ct)
     {
         if (Verfolgt(context, turnierId) is not { } turnier) return;
 
@@ -63,48 +69,21 @@ internal static class Turnierdefinition
         if (stand is null) return false;
         if (Verfolgt(context, turnierId) is { } turnier) context.StandUebernehmen(turnier.Entity, stand);
 
-        await AbgleichenAsync<VerbandsQuote>(context, q => q.TurnierInstanzId == turnierId, ct);
-        await AbgleichenAsync<LandesQuote>(context, q => q.TurnierInstanzId == turnierId, ct);
-        await AbgleichenAsync<TurnierGastgeber>(context, g => g.TurnierInstanzId == turnierId, ct);
-        await AbgleichenAsync<TurnierTitelverteidiger>(context, t => t.TurnierInstanzId == turnierId, ct);
+        await context.AbgleichenAsync<VerbandsQuote>(q => q.TurnierInstanzId == turnierId, ct);
+        await context.AbgleichenAsync<LandesQuote>(q => q.TurnierInstanzId == turnierId, ct);
+        await context.AbgleichenAsync<TurnierGastgeber>(g => g.TurnierInstanzId == turnierId, ct);
+        await context.AbgleichenAsync<TurnierTitelverteidiger>(t => t.TurnierInstanzId == turnierId, ct);
+
+        foreach (var auslosung in context.ChangeTracker.Entries<Auslosung>()
+                     .Where(a => a.Entity.TurnierInstanzId == turnierId).Select(a => a.Entity.Id).ToList())
+            await context.AuslosungAuffrischenAsync(auslosung, ct);
 
         var runden = context.ChangeTracker.Entries<TurnierRunde>()
             .Where(r => r.Entity.TurnierInstanzId == turnierId).Select(r => r.Entity.Id).ToList();
-        await AbgleichenAsync<Uebergangsregel>(context, u => runden.Contains(u.QuellRundeId), ct);
-        await AbgleichenAsync<TabellenBereich>(context, b => runden.Contains(b.TurnierRundeId), ct);
-        await AbgleichenAsync<TurnierRunde>(context, r => r.TurnierInstanzId == turnierId, ct);
+        await context.AbgleichenAsync<Uebergangsregel>(u => runden.Contains(u.QuellRundeId), ct);
+        await context.AbgleichenAsync<TabellenBereich>(b => runden.Contains(b.TurnierRundeId), ct);
+        await context.AbgleichenAsync<TurnierRunde>(r => r.TurnierInstanzId == turnierId, ct);
         return true;
-    }
-
-    private static async Task AbgleichenAsync<T>(
-        TurnierverwaltungDbContext context, Expression<Func<T, bool>> gehoertDazu, CancellationToken ct) where T : BasisEntitaet
-    {
-        var gehoert = gehoertDazu.Compile();
-        var verfolgte = context.ChangeTracker.Entries<T>()
-            .Where(e => e.State == EntityState.Unchanged && gehoert(e.Entity)).ToList();
-        if (verfolgte.Count == 0) return;
-
-        var stand = await context.Set<T>().AsNoTracking().Where(gehoertDazu).ToDictionaryAsync(e => e.Id, ct);
-        foreach (var eintrag in verfolgte)
-        {
-            if (stand.TryGetValue(eintrag.Entity.Id, out var gespeichert)) context.StandUebernehmen(eintrag.Entity, gespeichert);
-            else Vergessen(context, eintrag);
-        }
-    }
-
-    /// <summary>Fremd Gelöschtes: samt allem, was daran hängt, aus dem Kontext und aus der Sammlung des Elternobjekts.</summary>
-    private static void Vergessen(TurnierverwaltungDbContext context, EntityEntry eintrag)
-    {
-        var sammlungen =
-            (from fremdschluessel in eintrag.Metadata.GetForeignKeys()
-             where fremdschluessel is { PrincipalToDependent.IsCollection: true, DependentToPrincipal: not null }
-             let elternteil = eintrag.Reference(fremdschluessel.DependentToPrincipal!.Name).CurrentValue
-             where elternteil is not null
-             select (Zugriff: fremdschluessel.PrincipalToDependent!.GetCollectionAccessor()!, Elternteil: elternteil)).ToList();
-
-        KaskadeImKontext.AusKontextNehmen(context, (BasisEntitaet)eintrag.Entity);
-        foreach (var (zugriff, elternteil) in sammlungen)
-            zugriff.Remove(elternteil, eintrag.Entity);
     }
 
     // ── Eigene Stempel ────────────────────────────────────────────────────────

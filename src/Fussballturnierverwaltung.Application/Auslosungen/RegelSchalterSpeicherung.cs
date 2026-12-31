@@ -3,11 +3,11 @@ using Fussballturnierverwaltung.Domain.Enums;
 namespace Fussballturnierverwaltung.Application.Auslosungen;
 
 /// <summary>Ausgang eines Regel-Schalters (#714). <paramref name="Abgehakt"/>: Gegenregeln, die bereits
-/// gespeichert abgehakt sind (bleiben es auch bei einem späteren Fehler). <paramref name="Fehlermeldung"/>:
-/// gesetzt, wenn die angeklickte Regel nicht gespeichert wurde — der Schalter zeigt dann wieder den alten Stand.</summary>
-public sealed record RegelSchalterErgebnis(IReadOnlyList<AuslosungsRegelArt> Abgehakt, string? Fehlermeldung)
+/// gespeichert abgehakt sind (bleiben es auch bei einem späteren Fehler). <paramref name="Fehler"/>: gesetzt,
+/// wenn die angeklickte Regel nicht gespeichert wurde — der Schalter zeigt dann wieder den alten Stand.</summary>
+public sealed record RegelSchalterErgebnis(IReadOnlyList<AuslosungsRegelArt> Abgehakt, Exception? Fehler)
 {
-    public bool Gespeichert => Fehlermeldung is null;
+    public bool Gespeichert => Fehler is null;
 }
 
 /// <summary>Speichert einen Regel-Schalter der Auslosung samt gegenseitigem Ausschluss (#423/#705) und sagt,
@@ -40,7 +40,7 @@ public class RegelSchalterSpeicherung(AuslosungService auslosungService)
         }
         catch (Exception ex)
         {
-            return new RegelSchalterErgebnis(abgehakt, ex.Message);
+            return new RegelSchalterErgebnis(abgehakt, ex);
         }
     }
 }

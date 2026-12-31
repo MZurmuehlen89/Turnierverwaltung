@@ -62,6 +62,9 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
 
     [ObservableProperty] private string? _fehlermeldung;
 
+    /// <summary>Meldung, wenn jemand anderes die Vorbelegung oder das Turnier inzwischen geändert hat (#656).</summary>
+    public KonfliktViewModel Konflikt { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HatKeineRunden))]
     [NotifyPropertyChangedFor(nameof(ZeigtRundenBereich))]
@@ -135,6 +138,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         UebergangsregelService uebergangsregelService,
         IDialogService dialogService,
         IAktuellerBenutzer benutzer,
+        KonfliktViewModel konflikt,
         ILogger<VorbelegungViewModel> logger)
 #pragma warning restore S107
     {
@@ -147,6 +151,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         _baumService = baumService;
         _uebergangsregelService = uebergangsregelService;
         _dialogService = dialogService;
+        Konflikt = konflikt;
     }
 
     /// <summary>Vom Composite gesetzt, wenn sich die geteilte Instanzauswahl ändert — unabhängig von
@@ -159,6 +164,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         IstLadend = instanz is not null && instanz.Id != _instanz?.Id;
         KeinTurnierGewaehlt = instanz is null;
         IstLadenGescheitert = false;
+        Konflikt.Schliessen();
         _rundenAuswahlOhneRueckfrage = true;
         try { AusgewaehlteRunde = null; }
         finally { _rundenAuswahlOhneRueckfrage = false; }
@@ -257,6 +263,9 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         _ = RundenWechselAsync(oldValue, newValue);
     }
 
+    /// <summary>Nach einem Neuladen zurück zur Runde von vorher, sofern es sie noch gibt.</summary>
+    public void RundeWaehlen(int? rundeId) => AusgewaehlteRunde = Runden.FirstOrDefault(r => r.Runde.Id == rundeId);
+
     private bool _rundenRueckfrageOffen;
 
     private void RundeZurueckstellen(RundenVorbelegungsEintrag? runde)
@@ -292,7 +301,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
 
         var workspace = new VorbelegungWorkspace(
             _auslosungService, _spielplanRueckfrage, _baumService,
-            _logger, DbContextSchutz, _teilnehmerpool, _instanz.Id, newValue.Runde, DarfAendern);
+            _logger, DbContextSchutz, _teilnehmerpool, Konflikt, _instanz.Id, newValue.Runde, DarfAendern);
         workspace.Geaendert += OnWorkspaceGeaendert;
         workspace.PropertyChanged += OnWorkspacePropertyChanged;
         Workspace = workspace;
@@ -306,6 +315,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
         workspace.Geaendert -= OnWorkspaceGeaendert;
         workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         Fehlermeldung = null;
+        Konflikt.Schliessen();
     }
 
     /// <summary>Die Seite hat eine Fehlerzeile an diesem ViewModel — der Workspace
