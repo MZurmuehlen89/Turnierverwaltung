@@ -39,7 +39,7 @@ public class SpielErgebnisService(
         => spielRepository.FindenNachIdMitEreignissenAsync(spielId, ct);
 
     /// <param name="gesehen">Der Stand, auf dem die Eingabe beruht (#656). Ohne Angabe wird überschrieben, was da ist.</param>
-    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>; geschrieben wurde
+    /// <exception cref="KonfliktException">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>; geschrieben wurde
     /// nichts.</exception>
     public async Task ErgebnisErfassenAsync(
         int spielId, ErgebnisErfassenEingabe eingabe, CancellationToken ct = default, Spielstand? gesehen = null)
@@ -63,7 +63,7 @@ public class SpielErgebnisService(
     {
         if (gesehen is null) return;
         var spiel = await spielRepository.FindenNachIdMitErgebnisAsync(spielId, ct)
-            ?? throw new KonfliktAusnahme(new(Konfliktgegenstand.Spiel, Geloescht: true));
+            ?? throw new KonfliktException(new(Konfliktgegenstand.Spiel, Geloescht: true));
         gesehen.Verlangen(spiel);
     }
 
@@ -204,7 +204,7 @@ public class SpielErgebnisService(
     }
 
     /// <param name="gesehen">Wie bei <see cref="ErgebnisErfassenAsync"/>.</param>
-    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
+    /// <exception cref="KonfliktException">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
     public async Task ErgebnisLoeschenAsync(int spielId, CancellationToken ct = default, Spielstand? gesehen = null)
     {
         await rechte.VerlangenAsync(Berechtigung.ErgebnisseLoeschen, Turnierteil.Spiel, spielId, ct);

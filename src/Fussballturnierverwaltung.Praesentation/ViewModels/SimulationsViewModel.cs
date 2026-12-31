@@ -457,7 +457,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
 
             await LadeProtokollAsync(spielId);
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             await KonfliktZeigenAsync(ex.Konflikt, rundeId, spielId);
         }
@@ -490,7 +490,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
 
             LeerProtokoll();
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             await KonfliktZeigenAsync(ex.Konflikt, rundeId, spielId);
         }

@@ -231,7 +231,7 @@ public sealed class ErgebnisKonfliktPostgresTests(PostgresDatenbank datenbank) :
     }
 
     private static async Task<Konflikt> KonfliktAsync(Func<Task> vorgang) =>
-        (await FluentActions.Awaiting(vorgang).Should().ThrowAsync<KonfliktAusnahme>()).Which.Konflikt;
+        (await FluentActions.Awaiting(vorgang).Should().ThrowAsync<KonfliktException>()).Which.Konflikt;
 
     private async Task<Spiel> SpielAsync(int id)
     {

@@ -169,7 +169,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             await LadenAsync();
             Geaendert?.Invoke();
         }
-        catch (KonfliktAusnahme ex) { await _konflikt.ZeigenAsync(ex.Konflikt, "Deine Paarungen sind nicht gespeichert."); }
+        catch (KonfliktException ex) { await _konflikt.ZeigenAsync(ex.Konflikt, "Deine Paarungen sind nicht gespeichert."); }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
     }
 
@@ -192,7 +192,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             await LadenAsync();
             Geaendert?.Invoke();
         }
-        catch (KonfliktAusnahme ex) { await _konflikt.ZeigenAsync(ex.Konflikt); }
+        catch (KonfliktException ex) { await _konflikt.ZeigenAsync(ex.Konflikt); }
         catch (Exception ex) { Fehlermeldung = ex.Message; }
     }
 

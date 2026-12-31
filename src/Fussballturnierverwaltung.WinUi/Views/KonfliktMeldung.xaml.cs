@@ -23,13 +23,15 @@ public sealed partial class KonfliktMeldung : UserControl
 
     public string AutomationPraefix
     {
+        get;
         set
         {
+            field = value;
             AutomationProperties.SetAutomationId(Meldungstext, $"{value}.KonfliktText");
             AutomationProperties.SetAutomationId(NeuLaden, $"{value}.KonfliktNeuLaden");
             AutomationProperties.SetAutomationId(Trotzdem, $"{value}.KonfliktTrotzdem");
         }
-    }
+    } = "";
 
     private void Beobachten(KonfliktViewModel? neu)
     {

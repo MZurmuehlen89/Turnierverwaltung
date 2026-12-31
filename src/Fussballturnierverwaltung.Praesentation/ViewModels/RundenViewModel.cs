@@ -521,7 +521,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             await InstanzSetzenAsync(instanz);
             RundenGespeichert?.Invoke(instanz);
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             await Konflikt.TurnierZeigenAsync(ex.Konflikt);
         }

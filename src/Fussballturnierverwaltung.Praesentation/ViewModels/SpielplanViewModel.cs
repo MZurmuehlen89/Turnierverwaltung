@@ -1197,7 +1197,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
             return true;
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             await Konflikt.ZeigenAsync(ex.Konflikt, "Deine Eingabe ist nicht gespeichert.");
             return false;
@@ -1377,7 +1377,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         {
             await aenderung();
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             fehler = $"{await Konflikt.BeschreibenAsync(ex.Konflikt)} Es wurde nichts geändert.";
         }

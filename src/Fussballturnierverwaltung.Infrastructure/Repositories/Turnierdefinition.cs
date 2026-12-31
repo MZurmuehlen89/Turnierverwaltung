@@ -12,7 +12,7 @@ namespace Fussballturnierverwaltung.Infrastructure.Repositories;
 /// Concurrency-Token, denn das Speichern besteht aus mehreren Schritten und soll vor dem ersten scheitern.</summary>
 internal static class Turnierdefinition
 {
-    /// <summary>Hält die Turniersperre für eine Änderung an der Definition. Wirft <see cref="KonfliktAusnahme"/>, wenn sie
+    /// <summary>Hält die Turniersperre für eine Änderung an der Definition. Wirft <see cref="KonfliktException"/>, wenn sie
     /// inzwischen fremd geändert oder gelöscht ist.</summary>
     public static Task<IAsyncDisposable> DefinitionSperrenAsync(
         this TurnierverwaltungDbContext context, int turnierId, CancellationToken ct) =>
@@ -35,7 +35,7 @@ internal static class Turnierdefinition
         }
     }
 
-    /// <summary>Nur unter der Turniersperre: Wirft <see cref="KonfliktAusnahme"/>, wenn das verfolgte Turnier veraltet ist.</summary>
+    /// <summary>Nur unter der Turniersperre: Wirft <see cref="KonfliktException"/>, wenn das verfolgte Turnier veraltet ist.</summary>
     public static async Task GesehenenStandVerlangenAsync(
         this TurnierverwaltungDbContext context, int turnierId, CancellationToken ct)
     {
@@ -44,9 +44,9 @@ internal static class Turnierdefinition
         var gespeichert = await context.TurnierInstanzen.AsNoTracking().Where(t => t.Id == turnierId)
             .Select(t => new { t.GeaendertAm, t.GeaendertVonNummer }).FirstOrDefaultAsync(ct);
         if (gespeichert is null)
-            throw new KonfliktAusnahme(new(Konfliktgegenstand.Turnier, Geloescht: true));
+            throw new KonfliktException(new(Konfliktgegenstand.Turnier, Geloescht: true));
         if (gespeichert.GeaendertAm != turnier.Property(t => t.GeaendertAm).OriginalValue)
-            throw new KonfliktAusnahme(new(Konfliktgegenstand.Turnier)
+            throw new KonfliktException(new(Konfliktgegenstand.Turnier)
             {
                 VonNummer = gespeichert.GeaendertVonNummer, Am = gespeichert.GeaendertAm
             });
@@ -89,15 +89,34 @@ internal static class Turnierdefinition
     // ── Eigene Stempel ────────────────────────────────────────────────────────
 
     /// <summary>Für Teile, die das Turnier mitstempeln, ohne zur Definition zu zählen (Turnierteam): Der eigene Stempel
-    /// machte sonst aus einem veralteten Turnier im Kontext ein aktuelles, und die fremde Änderung ginge unter.</summary>
+    /// machte sonst aus einem veralteten Turnier im Kontext ein aktuelles, und die fremde Änderung ginge unter. Vergleich und
+    /// Speichern laufen unter der Turniersperre, sonst bliebe eine Änderung dazwischen unbemerkt.</summary>
     public static async Task OhneVerdeckenAsync(
         this TurnierverwaltungDbContext context, IReadOnlyCollection<int> turniere, Func<Task> speichern, CancellationToken ct)
     {
-        var verfolgte = context.ChangeTracker.Entries<TurnierInstanz>().Where(e => turniere.Contains(e.Entity.Id))
-            .Select(e => (Stempel: e.Property(t => t.GeaendertAm), e.Entity.Id)).ToList();
-        var gespeichert = verfolgte.Count == 0 ? [] : await context.TurnierInstanzen.AsNoTracking()
-            .Where(t => turniere.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.GeaendertAm, ct);
-        var veraltete = verfolgte.Where(v => gespeichert.GetValueOrDefault(v.Id) != v.Stempel.OriginalValue)
+        var verfolgte = context.ChangeTracker.Entries<TurnierInstanz>().Where(e => turniere.Contains(e.Entity.Id)).ToList();
+        var sperren = new Stack<IAsyncDisposable>();
+        try
+        {
+            // Immer in derselben Reihenfolge, sonst warteten zwei Geräte aufeinander
+            foreach (var id in verfolgte.Select(e => e.Entity.Id).Order())
+                sperren.Push(await context.TurnierSperrenAsync(id, ct));
+            await VeraltetesErhaltenAsync(context, verfolgte, speichern, ct);
+        }
+        finally
+        {
+            while (sperren.TryPop(out var sperre)) await sperre.DisposeAsync();
+        }
+    }
+
+    private static async Task VeraltetesErhaltenAsync(
+        TurnierverwaltungDbContext context, List<EntityEntry<TurnierInstanz>> verfolgte, Func<Task> speichern, CancellationToken ct)
+    {
+        var ids = verfolgte.Select(e => e.Entity.Id).ToList();
+        var gespeichert = ids.Count == 0 ? [] : await context.TurnierInstanzen.AsNoTracking()
+            .Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.GeaendertAm, ct);
+        var veraltete = verfolgte.Select(e => (e.Entity.Id, Stempel: e.Property(t => t.GeaendertAm)))
+            .Where(v => gespeichert.GetValueOrDefault(v.Id) != v.Stempel.OriginalValue)
             .Select(v => (v.Stempel, Gesehen: v.Stempel.OriginalValue)).ToList();
 
         await speichern();

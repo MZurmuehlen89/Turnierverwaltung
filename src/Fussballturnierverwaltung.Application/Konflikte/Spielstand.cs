@@ -17,11 +17,11 @@ public sealed record Spielstand(int? HeimMannschaftId, int? AuswaertsMannschaftI
         if (aktuell == this) return;
 
         if ((aktuell.HeimMannschaftId, aktuell.AuswaertsMannschaftId) != (HeimMannschaftId, AuswaertsMannschaftId))
-            throw new KonfliktAusnahme(new(Konfliktgegenstand.Spiel) { Stand = Paarung(spiel) });
+            throw new KonfliktException(new(Konfliktgegenstand.Spiel) { Stand = Paarung(spiel) });
         if (spiel.Ergebnis is not { } ergebnis)
-            throw new KonfliktAusnahme(new(Konfliktgegenstand.Ergebnis, Geloescht: true) { Aktuell = aktuell });
+            throw new KonfliktException(new(Konfliktgegenstand.Ergebnis, Geloescht: true) { Aktuell = aktuell });
 
-        throw new KonfliktAusnahme(new(Konfliktgegenstand.Ergebnis)
+        throw new KonfliktException(new(Konfliktgegenstand.Ergebnis)
         {
             VonNummer = ergebnis.GeaendertVonNummer, Am = ergebnis.GeaendertAm, Aktuell = aktuell,
             Stand = $"{ergebnis.HeimToreGesamt}:{ergebnis.AuswaertsToreGesamt} {SpielErgebnisFormatierer.DetailText(ergebnis)}".TrimEnd()

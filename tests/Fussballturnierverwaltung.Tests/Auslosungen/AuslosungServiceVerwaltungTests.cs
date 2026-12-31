@@ -39,7 +39,7 @@ public class AuslosungServiceVerwaltungTests
 
         var erstellen = () => _service.ErstellenAsync(Eingabe(INSTANZ, RUNDE));
 
-        await erstellen.Should().ThrowAsync<KonfliktAusnahme>("die Oberfläche bietet die Runde nicht mehr an, also war jemand schneller");
+        await erstellen.Should().ThrowAsync<KonfliktException>("die Oberfläche bietet die Runde nicht mehr an, also war jemand schneller");
         (await _repo.AlleFindenAsync()).Should().ContainSingle();
     }
 

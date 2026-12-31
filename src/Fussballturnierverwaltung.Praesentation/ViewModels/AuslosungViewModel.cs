@@ -77,7 +77,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // ── Rückkanal des Lostopf-Arbeitsbereichs ───────────────────────────────────
     Auslosung? ILostopfArbeitsbereichKontext.AktuellesDetail => _auslosungDetail;
     Task ILostopfArbeitsbereichKontext.DetailNeuLadenAsync(int auslosungId) => LadeDetailAsync(auslosungId);
-    Task ILostopfArbeitsbereichKontext.FehlerMeldenAsync(Exception fehler) => FehlerZeigenAsync(fehler, AENDERUNG_VERWORFEN);
+    Task ILostopfArbeitsbereichKontext.AusnahmeMeldenAsync(Exception fehler) => FehlerZeigenAsync(fehler, AENDERUNG_VERWORFEN);
 
     void ILostopfArbeitsbereichKontext.FehlerMelden(string? meldung)
     {
@@ -292,7 +292,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     /// <param name="folge">Was bei einem Konflikt verloren geht; leer, wenn nichts eingegeben war.</param>
     private async Task FehlerZeigenAsync(Exception fehler, string folge = "")
     {
-        if (fehler is KonfliktAusnahme { Konflikt: var konflikt }) await Konflikt.ZeigenAsync(konflikt, folge);
+        if (fehler is KonfliktException { Konflikt: var konflikt }) await Konflikt.ZeigenAsync(konflikt, folge);
         else Fehlermeldung = fehler.Message;
     }
 
@@ -853,7 +853,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         Exception? fehler = null;
         try { await aktion(); }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             // Nichts ist geschehen: Anzeige und Ziehung von Hand bleiben, bis der Nutzer neu lädt.
             await FehlerZeigenAsync(ex, HandZiehung.Laeuft ? "Deine Paarungen sind nicht gespeichert." : "");

@@ -56,7 +56,7 @@ public class FakeAuslosungRepository : IAuslosungRepository
 
     public Task<IAsyncDisposable> NeuanlageSperrenAsync(int turnierInstanzId, int turnierRundeId, CancellationToken ct = default) =>
         _store.Values.Any(a => a.TurnierInstanzId == turnierInstanzId && a.TurnierRundeId == turnierRundeId)
-            ? throw new KonfliktAusnahme(new(Konfliktgegenstand.Auslosung))
+            ? throw new KonfliktException(new(Konfliktgegenstand.Auslosung))
             : StandSperrenAsync(0, ct);
 
     public Task<Auslosung?> FindenAbgeschlosseneNachRundeAsync(

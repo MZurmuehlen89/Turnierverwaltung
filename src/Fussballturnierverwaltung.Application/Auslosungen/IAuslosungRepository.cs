@@ -23,11 +23,11 @@ public interface IAuslosungRepository : IRepository<Auslosung>
     Task<Auslosung?> FrischLadenAsync(int id, CancellationToken ct = default);
 
     /// <summary>Hält die Turniersperre, während die Auslosung geändert wird (#656). Wirft
-    /// <see cref="Konflikte.KonfliktAusnahme"/>, wenn sie seit dem Laden fremd geändert oder gelöscht wurde.</summary>
+    /// <see cref="Konflikte.KonfliktException"/>, wenn sie seit dem Laden fremd geändert oder gelöscht wurde.</summary>
     Task<IAsyncDisposable> StandSperrenAsync(int auslosungId, CancellationToken ct = default);
 
     /// <summary>Hält die Turniersperre, während die Auslosung einer Runde angelegt wird (#656). Wirft
-    /// <see cref="Konflikte.KonfliktAusnahme"/>, wenn die Runde schon eine hat: Zwei je Runde darf es nie geben (#320).</summary>
+    /// <see cref="Konflikte.KonfliktException"/>, wenn die Runde schon eine hat: Zwei je Runde darf es nie geben (#320).</summary>
     Task<IAsyncDisposable> NeuanlageSperrenAsync(int turnierInstanzId, int turnierRundeId, CancellationToken ct = default);
 
     /// <summary>Gastgeber (in Reihenfolge der Gastgeberliste) und Titelverteidiger des Turniers — für die festen

@@ -11,7 +11,7 @@ namespace Fussballturnierverwaltung.Infrastructure.Repositories;
 internal static class Auslosungsstand
 {
     /// <summary>Hält die Turniersperre für eine Änderung an der Auslosung.</summary>
-    /// <exception cref="KonfliktAusnahme">Sie ist inzwischen fremd geändert oder gelöscht.</exception>
+    /// <exception cref="KonfliktException">Sie ist inzwischen fremd geändert oder gelöscht.</exception>
     public static async Task<IAsyncDisposable> AuslosungSperrenAsync(
         this TurnierverwaltungDbContext context, int auslosungId, CancellationToken ct)
     {
@@ -28,7 +28,7 @@ internal static class Auslosungsstand
     }
 
     /// <summary>Hält die Turniersperre, um die Auslosung einer Runde anzulegen.</summary>
-    /// <exception cref="KonfliktAusnahme">Die Runde hat inzwischen eine.</exception>
+    /// <exception cref="KonfliktException">Die Runde hat inzwischen eine.</exception>
     public static Task<IAsyncDisposable> NeueAuslosungSperrenAsync(
         this TurnierverwaltungDbContext context, int turnierId, int rundeId, CancellationToken ct) =>
         context.SperrenUndPruefenAsync(turnierId, async () =>
@@ -45,14 +45,14 @@ internal static class Auslosungsstand
     /// veralteten, machte ihr Stempel die fremde Änderung unsichtbar.</param>
     private sealed record Stand(DateTime? Am, int? VonNummer, bool IstVorbelegung)
     {
-        public KonfliktAusnahme AlsKonflikt() => new(new(Konfliktgegenstand.Auslosung) { VonNummer = VonNummer, Am = Am });
+        public KonfliktException AlsKonflikt() => new(new(Konfliktgegenstand.Auslosung) { VonNummer = VonNummer, Am = Am });
     }
 
     private static Task<Stand?> StandAsync(IQueryable<Auslosung> auslosung, CancellationToken ct) =>
         auslosung.Select(a => new Stand(a.GeaendertAm, a.GeaendertVonNummer, a.TurnierRunde.PaarungFestVorgegeben))
             .FirstOrDefaultAsync(ct);
 
-    private static KonfliktAusnahme Geloescht() => new(new(Konfliktgegenstand.Auslosung, Geloescht: true));
+    private static KonfliktException Geloescht() => new(new(Konfliktgegenstand.Auslosung, Geloescht: true));
 
     /// <summary>Bringt alles, was der Kontext von der Auslosung verfolgt, auf den Stand der Datenbank. Neue Teile holt erst die
     /// nächste Abfrage. Nur unter der Turniersperre: Sonst träfe ein alter Stempel auf neue Töpfe oder umgekehrt.</summary>

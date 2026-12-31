@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Konflikte;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
@@ -77,6 +78,27 @@ public sealed class TurnierKonfliktPostgresTests(PostgresDatenbank datenbank) : 
         (await StandAsync()).Variante.Should().Be("von Anna");
     }
 
+    /// <summary>Dasselbe, wenn Anna genau zwischen dem Vergleich und dem Speichern des Teams geändert hätte.</summary>
+    [Fact]
+    public async Task Turnierteam_wartet_auf_eine_laufende_fremde_Aenderung_und_verdeckt_sie_nicht()
+    {
+        using var geraete = await Geraete.ErstellenAsync(datenbank);
+        var seite = await OeffnenAsync(geraete.Ben);
+        Task team;
+        await using (await geraete.Anna.Erzeugen<IAblaufsperre>().HaltenAsync(TURNIER, Ct))
+        {
+            team = Task.Run(() => TeamAendernAsync(geraete.Ben), Ct);
+            await datenbank.WarteAufSperreAsync(1, team);
+            await AendernAsync(geraete.Anna, Bereich.Kopf);
+        }
+        await team;
+
+        await EigeneAenderungSpeichernAsync(seite, Bereich.Kopf);
+
+        seite.TurnierkopfVm.Konflikt.IstOffen.Should().BeTrue();
+        (await StandAsync()).Variante.Should().Be("von Anna");
+    }
+
     // ── Quoten (K10) ───────────────────────────────
 
     [Fact]
@@ -99,7 +121,7 @@ public sealed class TurnierKonfliktPostgresTests(PostgresDatenbank datenbank) : 
         async Task SpeichernAsync(ViewModelUmgebung geraet, string variante, int quote)
         {
             try { await KopfSpeichernAsync(geraet, variante, quote); }
-            catch (KonfliktAusnahme ex) { lock (konflikte) konflikte.Add(ex.Konflikt); }
+            catch (KonfliktException ex) { lock (konflikte) konflikte.Add(ex.Konflikt); }
         }
     }
 

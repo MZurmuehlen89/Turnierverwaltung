@@ -116,7 +116,7 @@ public class SimulationsService(
 
     /// <summary>Simuliert ein einzelnes Spiel und speichert das Ergebnis.</summary>
     /// <param name="gesehen">Der Stand, den der Nutzer beim Auslösen vor sich hatte (#656).</param>
-    /// <exception cref="KonfliktAusnahme">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
+    /// <exception cref="KonfliktException">Das Spiel entspricht nicht mehr <paramref name="gesehen"/>.</exception>
     public async Task<SimulationsErgebnis> SpielSimulierenAsync(
         int spielId,
         Random? rng = null,

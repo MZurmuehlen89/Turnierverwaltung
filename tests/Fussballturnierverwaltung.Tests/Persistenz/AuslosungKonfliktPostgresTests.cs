@@ -58,7 +58,7 @@ public sealed class AuslosungKonfliktPostgresTests(PostgresDatenbank datenbank) 
         var vorher = await StandAsync();
 
         var konflikt = (await FluentActions.Awaiting(() => AendernAsync(geraete.Ben, id, eigen, team: 2))
-            .Should().ThrowAsync<KonfliktAusnahme>()).Which.Konflikt;
+            .Should().ThrowAsync<KonfliktException>()).Which.Konflikt;
 
         konflikt.Gegenstand.Should().Be(Konfliktgegenstand.Auslosung);
         konflikt.Geloescht.Should().Be(fremd == Aenderung.Loeschen);
@@ -117,7 +117,7 @@ public sealed class AuslosungKonfliktPostgresTests(PostgresDatenbank datenbank) 
 
         gefunden!.Ergebnisse.Select(e => e.HeimPlatzhalterName).Should().Equal("1. Gruppe A", "2. Gruppe A");
         await FluentActions.Awaiting(() => AendernAsync(geraete.Ben, FERTIGE, Aenderung.Zuruecksetzen))
-            .Should().ThrowAsync<KonfliktAusnahme>("gesehen hat Ben weiter nur den alten Stand");
+            .Should().ThrowAsync<KonfliktException>("gesehen hat Ben weiter nur den alten Stand");
     }
 
     // ── Vorbelegung (K13) ──────────────────────────

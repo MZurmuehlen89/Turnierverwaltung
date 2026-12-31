@@ -569,7 +569,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             InstanzGeaendert?.Invoke(gespeichert);
             return true;
         }
-        catch (KonfliktAusnahme ex)
+        catch (KonfliktException ex)
         {
             await Konflikt.TurnierZeigenAsync(ex.Konflikt);
             return false;

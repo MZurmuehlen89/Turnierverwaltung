@@ -2,7 +2,7 @@ namespace Fussballturnierverwaltung.Application.Konflikte;
 
 /// <summary>Nicht gespeichert, weil jemand anderes denselben Datensatz inzwischen geändert hat (#656). Wer ihn mit Namen und
 /// Uhrzeit zeigen kann, nimmt <see cref="Konflikt"/>; die Meldung hier genügt überall sonst.</summary>
-public sealed class KonfliktAusnahme(Konflikt konflikt, Exception? ursache = null) : Exception(Text(konflikt), ursache)
+public sealed class KonfliktException(Konflikt konflikt) : Exception(Text(konflikt))
 {
     public Konflikt Konflikt { get; } = konflikt;
 
