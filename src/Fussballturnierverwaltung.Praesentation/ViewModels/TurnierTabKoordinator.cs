@@ -200,12 +200,8 @@ public partial class TurnierTabKoordinator : ObservableObject
         if (neue is not null && gezeigt?.Id == neue.Id) return;
         bool anderesTurnier = gezeigt is not null && neue is not null;
         bool bestaetigt = !anderesTurnier || InstanzVerlassenBestaetigen is not { } bestaetigen || await bestaetigen();
-        if (!bestaetigt)
-        {
-            _instanzRuecksprungAktiv = true;
-            try { AusgewaehlteInstanz = vorherige; }
-            finally { _instanzRuecksprungAktiv = false; }
-        }
+        // Auch nach der Zustimmung: Während der Rückfrage kann die Liste wieder auf das alte Turnier gesprungen sein (#860).
+        AuswahlSetzenOhneWechsel(bestaetigt ? neue : vorherige);
 
         if (ListeNachWechselNeuLaden is { } neuLaden)
         {
@@ -213,6 +209,13 @@ public partial class TurnierTabKoordinator : ObservableObject
             await neuLaden((bestaetigt ? neue : gezeigt)?.Id);
         }
         else if (bestaetigt) AuswahlMelden(neue);
+    }
+
+    private void AuswahlSetzenOhneWechsel(TurnierInstanz? instanz)
+    {
+        _instanzRuecksprungAktiv = true;
+        try { AusgewaehlteInstanz = instanz; }
+        finally { _instanzRuecksprungAktiv = false; }
     }
 
     /// <summary>Optionale Rückfrage, bevor ein Reiter verlassen wird (Parameter: der bisherige Reiter) — z.B. bei

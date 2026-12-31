@@ -200,6 +200,32 @@ public class TurnierlisteViewModelTests
         GespeicherteRunden(umgebung).Should().Equal(NEUE_RUNDE);
     }
 
+    /// <summary>#860: Die Liste nimmt vor dem Dialog noch eine zweite Wahl an.</summary>
+    [Theory]
+    [InlineData(UngespeichertAntwort.Abbrechen, TURNIERNAME)]
+    [InlineData(UngespeichertAntwort.Verwerfen, ANDERES)]
+    [InlineData(UngespeichertAntwort.Speichern, ANDERES)]
+    public async Task ZurueckGewaehlt_WaehrendDerRueckfrage_ListeUndReiterStimmenUeberein(
+        UngespeichertAntwort antwort, string danach)
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var turnierliste = await MitUngespeicherterRundeAsync(umgebung);
+        var rueckfrage = umgebung.Dialog.OffeneRueckfrage = new TaskCompletionSource<UngespeichertAntwort>();
+        var meldungen = 0;
+        turnierliste.TabKoordinator.AusgewaehlteInstanzGesetzt += _ => meldungen++;
+
+        await WaehlenAsync(turnierliste, ANDERES);
+        await WaehlenAsync(turnierliste, TURNIERNAME);
+        rueckfrage.SetResult(antwort);
+        await HintergrundAbwartenAsync(turnierliste);
+
+        turnierliste.TabKoordinator.AusgewaehlteInstanz!.Name.Should().Be(danach);
+        turnierliste.RundenVm.AktuelleInstanz!.Name.Should().Be(danach);
+        umgebung.Erzeugen<AusgewaehlteTurnierInstanzService>().TurnierInstanzId
+            .Should().Be(turnierliste.TabKoordinator.AusgewaehlteInstanz.Id);
+        meldungen.Should().Be(antwort == UngespeichertAntwort.Abbrechen ? 0 : 1, "#336: je Wechsel ein Neuladen");
+    }
+
     [Fact]
     public async Task AusgeblendetesTurnier_BehaeltDasNeueTurnierImKopf()
     {
