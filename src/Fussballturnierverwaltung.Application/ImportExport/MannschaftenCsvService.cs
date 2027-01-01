@@ -58,7 +58,7 @@ public class MannschaftenCsvService(
         var datensaetze = ParseCsv(text);
 
         if (datensaetze.Count == 0)
-            throw new InvalidOperationException("Die Datei enthält keine Datenzeilen.");
+            throw new FachlicheException("Die Datei enthält keine Datenzeilen.");
 
         return datensaetze;
     }

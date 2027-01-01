@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using System.Text;
 
 namespace Fussballturnierverwaltung.Application.ImportExport;
@@ -51,7 +52,7 @@ internal static class CsvFormat
             }
 
             if (_inAnfuehrung)
-                throw new InvalidOperationException("Die Datei ist fehlerhaft: ein Anführungszeichen wird nicht geschlossen.");
+                throw new FachlicheException("Die Datei ist fehlerhaft: ein Anführungszeichen wird nicht geschlossen.");
             if (_aktuell.Length > 0 || _felder.Count > 0)
                 ZeileBeenden();
             return _zeilen;

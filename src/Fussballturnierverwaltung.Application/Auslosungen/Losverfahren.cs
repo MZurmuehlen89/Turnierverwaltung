@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -108,7 +109,7 @@ public static class Losverfahren
                 gegnerJeTopf,
                 zufall)
             .Ausloesen()
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 "Keine gültige Topf-Zuordnung gefunden: Die Einschränkungen (kein gleiches Land, höchstens " +
                 $"{LigaphasenBelegung.MAX_GEGNER_JE_LAND} Gegner aus demselben Land, konfliktfreie Spieltage) " +
                 "sind mit dieser Topf-Besetzung nicht erfüllbar.");
@@ -129,7 +130,7 @@ public static class Losverfahren
             int groessteGruppe = topf.Where(t => t.LandId.HasValue).GroupBy(t => t.LandId)
                 .Select(g => g.Count()).DefaultIfEmpty(0).Max();
             if (groessteGruppe > topf.Count / 2)
-                throw new InvalidOperationException(
+                throw new FachlicheException(
                     $"Topf {i + 1} enthält {groessteGruppe} von {topf.Count} Mannschaften aus demselben Land. " +
                     "Mit der Regel 'Kein gleiches Land' darf höchstens die Hälfte eines Topfs aus einem Land kommen.");
         }

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Application.Zugaenge;
@@ -53,7 +54,7 @@ public sealed class TurnierzuordnungService(
         if (gesetzte.Count == 0) return;
         var aktive = (await konten.AlleAsync(ct)).Where(k => !k.Deaktiviert).Select(k => k.Id).ToHashSet();
         if (!aktive.IsSupersetOf(gesetzte))
-            throw new InvalidOperationException("Zuordnen lassen sich nur aktive Benutzer.");
+            throw new FachlicheException("Zuordnen lassen sich nur aktive Benutzer.");
     }
 
     /// <summary>Eine Turnierleitung vergeben oder einer die Gruppe nehmen darf nur der App-Administrator. Damit ändert auch

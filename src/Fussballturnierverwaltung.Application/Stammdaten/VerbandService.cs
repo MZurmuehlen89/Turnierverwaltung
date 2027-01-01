@@ -32,7 +32,7 @@ public class VerbandService(IVerbandRepository repository, VerbandValidator vali
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var verband = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Verband mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Verband mit ID {id} nicht gefunden.");
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         verband.Name = eingabe.Name.Trim();
         verband.Kurzname = eingabe.Kurzname.Trim().ToUpperInvariant();
@@ -51,7 +51,7 @@ public class VerbandService(IVerbandRepository repository, VerbandValidator vali
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var verband = await VerbandFindenAsync(id, ct);
         var sperre = await SperreAsync(verband, ct);
-        if (sperre is not null) throw new InvalidOperationException(sperre);
+        if (sperre is not null) throw new FachlicheException(sperre);
         await repository.LoeschenAsync(verband, ct);
     }
 
@@ -60,5 +60,5 @@ public class VerbandService(IVerbandRepository repository, VerbandValidator vali
 
     private async Task<Verband> VerbandFindenAsync(int id, CancellationToken ct) =>
         await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Verband mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Verband mit ID {id} nicht gefunden.");
 }

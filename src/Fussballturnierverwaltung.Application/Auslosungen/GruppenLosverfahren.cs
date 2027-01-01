@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -49,7 +50,7 @@ internal sealed class GruppenLosverfahren
 
     private static int GruppenAnzahlOderFehler(Auslosung auslosung) =>
         auslosung.TurnierRunde?.GruppenAnzahl
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 "Gruppenphase-Auslosung: Die Runde hat keine Gruppenanzahl definiert.");
 
     // Liga: alle Teams bilden eine Gruppe, gelost wird nur die Reihenfolge darin — sie ist die Schlüsselzahl, aus
@@ -97,7 +98,7 @@ internal sealed class GruppenLosverfahren
         }
 
         var gruppeJeSlot = auslosung.Verteilen(topfIndizes)
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 $"Keine gültige Gruppenauslosung gefunden. Die Einschränkungen ({_regeln.EinschraenkungenText}) " +
                 "können mit den gewählten Mannschaften nicht erfüllt werden.");
 

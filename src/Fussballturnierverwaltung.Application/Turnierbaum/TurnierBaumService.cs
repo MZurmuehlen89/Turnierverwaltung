@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
@@ -70,7 +71,7 @@ public class TurnierBaumService(
     private async Task<TurnierBaumPlan> PlanErmittelnAsync(int turnierInstanzId, CancellationToken ct)
     {
         var instanz = await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
 
         // Issue #241: Quellverknüpfungen defensiv nachziehen, bevor die Spiele unten geladen werden —
         // deckt auch Alt-Turniere ab, die seit der Migration noch nicht neu generiert wurden.
@@ -79,7 +80,7 @@ public class TurnierBaumService(
         var koRunden = TurnierBaumPlan.KoRunden(instanz.Runden);
 
         if (!koRunden.Any())
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 "Dieses Turnier hat keine K.-o.-Runden. Ein Turnierbaum ist nur für K.-o.-Turniere sinnvoll.");
 
         // Spiele pro Runde laden
@@ -89,7 +90,7 @@ public class TurnierBaumService(
 
         var plan = TurnierBaumPlan.Erstellen(koRunden, spieleProRunde);
         if (!plan.HatSpiele)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 "Noch keine Spiele für K.-o.-Runden vorhanden. Bitte zuerst Spielpläne generieren.");
 
         return plan;

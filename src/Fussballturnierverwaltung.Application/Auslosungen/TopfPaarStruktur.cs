@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Application.Validierung;
+
 namespace Fussballturnierverwaltung.Application.Auslosungen;
 
 /// <summary>
@@ -49,7 +51,7 @@ internal sealed class TopfPaarStruktur
     public static void UngeradeAnzahlPruefen(int anzahl, RegelKontext regeln)
     {
         if (anzahl % 2 == 1 && !regeln.FreilosMoeglich)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Die Lostöpfe enthalten {anzahl} Teams — bei ungerader Anzahl bliebe ein Team ohne " +
                 "Gegner. Bitte die Regel „Freilos möglich“ aktivieren oder die Teams anpassen.");
     }

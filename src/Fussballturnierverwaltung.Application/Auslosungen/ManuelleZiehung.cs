@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -128,8 +129,8 @@ public sealed class ManuelleZiehung
     public void Waehlen(int wert)
     {
         var option = Ansage.Optionen.FirstOrDefault(o => o.Wert == wert)
-            ?? throw new InvalidOperationException("Diese Wahl gehört nicht zum aktuellen Schritt der Ziehung.");
-        if (option.SperrGrund is { } grund) throw new InvalidOperationException(grund);
+            ?? throw new FachlicheException("Diese Wahl gehört nicht zum aktuellen Schritt der Ziehung.");
+        if (option.SperrGrund is { } grund) throw new FachlicheException(grund);
 
         _ablauf.Anwenden(wert);
         _zuege.Add(wert);
@@ -149,7 +150,7 @@ public sealed class ManuelleZiehung
 
     public IReadOnlyList<ManuellePaarungEingabe> Ergebnis() => IstFertig
         ? _ablauf.Ergebnis()
-        : throw new InvalidOperationException("Die Ziehung ist noch nicht abgeschlossen.");
+        : throw new FachlicheException("Die Ziehung ist noch nicht abgeschlossen.");
 
     // ── Start ─────────────────────────────────────────────────────────────────
 
@@ -157,20 +158,20 @@ public sealed class ManuelleZiehung
     /// erfüllbar sind oder bei ungerader Teamzahl ohne Freilos ein Team ohne Gegner bliebe.</summary>
     public static ManuelleZiehung Starten(Auslosung auslosung, LosVorbereitung vorbereitung, Qualifikanten qualifikanten)
     {
-        var runde   = auslosung.TurnierRunde ?? throw new InvalidOperationException("Die Auslosung hat keine Runde.");
+        var runde   = auslosung.TurnierRunde ?? throw new FachlicheException("Die Auslosung hat keine Runde.");
         var kontext = KontextAufbauen(auslosung, vorbereitung, qualifikanten);
         if (kontext.Teilnehmer.Count == 0)
-            throw new InvalidOperationException("Die Lostöpfe sind leer — es gibt nichts zu ziehen.");
+            throw new FachlicheException("Die Lostöpfe sind leer — es gibt nichts zu ziehen.");
 
         Func<IZiehungsAblauf> neuerAblauf = runde.Rundenart switch
         {
             Rundenart.Gruppenphase => () => new GruppenZiehung(
-                kontext, runde.GruppenAnzahl ?? throw new InvalidOperationException(
+                kontext, runde.GruppenAnzahl ?? throw new FachlicheException(
                     "Gruppenphase-Auslosung: Die Runde hat keine Gruppenanzahl definiert."),
                 GruppenpositionKompatibilitaet.Wirksam(auslosung.Auslosungsart, auslosung.Gruppenposition),
                 vorbereitung.Gruppenkoepfe, vorbereitung.GruppenbezeichnungFuer(runde)),
             Rundenart.Liga => () => new ReihenfolgeZiehung(kontext),
-            Rundenart.TopfLiga => throw new InvalidOperationException(
+            Rundenart.TopfLiga => throw new FachlicheException(
                 AuslosungsKompatibilitaet.InkompatibilitaetsGrund(runde.Rundenart, Auslosungsart.Manuell)),
             _ => () => new PaarungsZiehung(kontext)
         };
@@ -178,7 +179,7 @@ public sealed class ManuelleZiehung
         var ziehung = new ManuelleZiehung(
             kontext.Teilnehmer, kontext.Toepfe, VorbelegungsRaster.HatGruppen(runde.Rundenart), neuerAblauf);
         if (ziehung._ablauf.IstLoesbar() == false)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Keine gültige Auslosung möglich. Die Einschränkungen ({vorbereitung.Regeln.EinschraenkungenText}) " +
                 "können mit den gewählten Mannschaften nicht erfüllt werden.");
         return ziehung;

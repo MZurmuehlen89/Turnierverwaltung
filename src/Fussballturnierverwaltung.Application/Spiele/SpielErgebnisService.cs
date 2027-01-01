@@ -77,7 +77,7 @@ public class SpielErgebnisService(
         IReadOnlyCollection<SpielEreignis>? ereignisse = null)
     {
         var spiel = await spielRepository.FindenNachIdMitRundeUndHinspielAsync(spielId, ct)
-            ?? throw new InvalidOperationException($"Spiel {spielId} nicht gefunden.");
+            ?? throw new FachlicheException($"Spiel {spielId} nicht gefunden.");
 
         var ergebnis = GeprueftesErgebnis(spiel, eingabe);
         bool ueberschreibt = spiel.Ergebnis is not null;
@@ -112,7 +112,7 @@ public class SpielErgebnisService(
     private SpielErgebnis GeprueftesErgebnis(Spiel spiel, ErgebnisErfassenEingabe eingabe)
     {
         if (spiel.HeimMannschaftId is not { } heimId || spiel.AuswaertsMannschaftId is not { } auswaertsId)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 "Das Spiel enthält Platzhalter, die noch nicht aufgelöst wurden.");
 
         // Issue #346: in K.-o.-Runden mit Hin-/Rückspiel entscheidet das Rückspiel über das Gesamtergebnis
@@ -122,7 +122,7 @@ public class SpielErgebnisService(
         bool istKoHinspiel   = HinRueckspielWertung.IstKoHinspiel(spiel, spiel.TurnierRunde);
 
         SpielErgebnis? hinspielErgebnis = istKoRueckspiel
-            ? spiel.Hinspiel?.Ergebnis ?? throw new InvalidOperationException(
+            ? spiel.Hinspiel?.Ergebnis ?? throw new FachlicheException(
                 "Das Hinspiel dieser Paarung hat noch kein Ergebnis. Bitte zuerst das Hinspiel erfassen.")
             : null;
 

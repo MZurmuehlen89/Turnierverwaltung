@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -14,10 +15,10 @@ public class KoRundeGenerator : ISpielplanGenerator
     {
         int n = kontext.Mannschaften.Count;
 
-        if (n < 2) throw new InvalidOperationException(
+        if (n < 2) throw new FachlicheException(
             $"Für K.-o.-Runden werden mindestens 2 Mannschaften benötigt (waren: {n}).");
 
-        if (n % 2 != 0) throw new InvalidOperationException(
+        if (n % 2 != 0) throw new FachlicheException(
             $"K.-o.-Runden benötigen eine gerade Mannschaftsanzahl (waren: {n}).");
 
         // Paarung p: Team 2p empfängt Team 2p+1; Reihenfolge, Nummern und Spieltage legt die KoSpielfolge fest

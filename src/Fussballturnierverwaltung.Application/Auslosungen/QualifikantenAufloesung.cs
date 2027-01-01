@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Stammdaten;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 
 namespace Fussballturnierverwaltung.Application.Auslosungen;
@@ -55,7 +56,7 @@ public class QualifikantenAufloesung(
         int turnierRundeId, IReadOnlyList<string> namen, CancellationToken ct)
     {
         var runde = await rundeRepository.FindenNachIdAsync(turnierRundeId, ct)
-            ?? throw new InvalidOperationException($"Runde mit ID {turnierRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Runde mit ID {turnierRundeId} nicht gefunden.");
         var alleRunden = await rundeRepository.AlleNachInstanzAsync(runde.TurnierInstanzId, ct);
 
         var ergebnis = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);

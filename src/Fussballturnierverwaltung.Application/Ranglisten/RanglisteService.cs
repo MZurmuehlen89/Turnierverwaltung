@@ -78,7 +78,7 @@ public class RanglisteService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var rangliste = await repository.FindenNachIdMitEintraegenAsync(id, ct)
-            ?? throw new InvalidOperationException($"Rangliste mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Rangliste mit ID {id} nicht gefunden.");
 
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe, rangliste.Art));
 
@@ -154,7 +154,7 @@ public class RanglisteService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var rangliste = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Rangliste mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Rangliste mit ID {id} nicht gefunden.");
         await repository.LoeschenAsync(rangliste, ct);
         logger.LogInformation("Rangliste '{Name}' (ID {Id}) gelöscht.", rangliste.Name, rangliste.Id);
     }

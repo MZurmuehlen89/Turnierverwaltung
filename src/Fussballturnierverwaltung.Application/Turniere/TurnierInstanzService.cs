@@ -129,7 +129,7 @@ public class TurnierInstanzService(
         benutzer.Verlangen(Berechtigung.TurniereBearbeiten, id);
         await using var sperre = await repository.DefinitionSperrenAsync(id, ct);
         var instanz = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz mit ID {id} nicht gefunden.");
         VorlagenwechselVerlangen(instanz.Status, eingabe.Status);
         if (eingabe.Status != instanz.Status)
             await RegelwerkPflichtPruefenAsync(id, eingabe, ct);
@@ -167,7 +167,7 @@ public class TurnierInstanzService(
     internal async Task AktualisierenAsync(int id, TurnierAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
         var instanz = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz mit ID {id} nicht gefunden.");
         instanz.Name           = eingabe.Name.Trim();
         instanz.SaisonOderJahr = eingabe.SaisonOderJahr.Trim();
         await repository.AktualisierenAsync(instanz, ct);
@@ -177,7 +177,7 @@ public class TurnierInstanzService(
     internal async Task RundeAktualisierenAsync(int rundeId, TurnierRundeAktualisierenEingabe eingabe, CancellationToken ct = default)
     {
         var runde = await rundeRepository.FindenNachIdAsync(rundeId, ct)
-            ?? throw new InvalidOperationException($"TurnierRunde mit ID {rundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierRunde mit ID {rundeId} nicht gefunden.");
         await koRegelwerkPruefung.RundePruefenAsync(runde, eingabe.RegelwerkId, ct);
         runde.Name                   = eingabe.Name.Trim();
         runde.RegelwerkId            = eingabe.RegelwerkId;
@@ -274,7 +274,7 @@ public class TurnierInstanzService(
     private async Task RegelwerkPflichtPruefenAsync(int id, TurnierInstanzVollAktualisierenEingabe eingabe, CancellationToken ct)
     {
         var mitRunden = await repository.FindenNachIdMitRundenAsync(id, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz mit ID {id} nicht gefunden.");
         ValidationException.WerfenWennUngueltig(validator.RegelwerkPflichtValidieren(
             mitRunden.Runden.ToList(), eingabe.Status, eingabe.StandardRegelwerkId));
     }
@@ -300,7 +300,7 @@ public class TurnierInstanzService(
     {
         benutzer.Verlangen(Berechtigung.TurniereVerwalten);
         if (await repository.FindenNachIdAsync(id, ct) is null)
-            throw new InvalidOperationException($"TurnierInstanz mit ID {id} nicht gefunden.");
+            throw new FachlicheException($"TurnierInstanz mit ID {id} nicht gefunden.");
         await repository.LoeschenMitSpielen(id, ct);
     }
 }

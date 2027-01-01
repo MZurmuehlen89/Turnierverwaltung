@@ -168,20 +168,20 @@ public class UebergangsregelService(
     public async Task<IReadOnlyDictionary<int, int?>> QualifikantenErmittelnAsync(int uebergangsregelId, CancellationToken ct = default)
     {
         var regel = await repository.FindenNachIdMitRundenAsync(uebergangsregelId, ct)
-            ?? throw new InvalidOperationException($"Übergangsregel mit ID {uebergangsregelId} nicht gefunden.");
+            ?? throw new FachlicheException($"Übergangsregel mit ID {uebergangsregelId} nicht gefunden.");
 
         return await aufloesung.UebergangsregelQualifikantenAsync(regel, ct);
     }
 
     private async Task<Uebergangsregel> RegelLadenAsync(int id, CancellationToken ct)
         => await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Übergangsregel mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Übergangsregel mit ID {id} nicht gefunden.");
 
     private async Task<TurnierRunde> QuellRundeLadenAsync(int quellRundeId, CancellationToken ct)
         => await rundeRepository.FindenNachIdMitRegelwerkAsync(quellRundeId, ct)
-            ?? throw new InvalidOperationException($"Quellrunde mit ID {quellRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Quellrunde mit ID {quellRundeId} nicht gefunden.");
 
     private async Task<TurnierRunde> ZielRundeLadenAsync(int zielRundeId, CancellationToken ct)
         => await rundeRepository.FindenNachIdAsync(zielRundeId, ct)
-            ?? throw new InvalidOperationException($"Zielrunde mit ID {zielRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Zielrunde mit ID {zielRundeId} nicht gefunden.");
 }

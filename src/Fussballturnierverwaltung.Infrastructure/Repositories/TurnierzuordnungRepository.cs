@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using System.Linq.Expressions;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Zugaenge;
@@ -63,7 +64,7 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
             }
             catch (DbUpdateException ex)
             {
-                throw new InvalidOperationException(
+                throw new FachlicheException(
                     "Die Zuordnung ließ sich nicht speichern. Vielleicht gibt es den Benutzer oder das Turnier nicht mehr.", ex);
             }
         }
@@ -89,7 +90,7 @@ public class TurnierzuordnungRepository(TurnierverwaltungDbContext context)
     {
         if (vorhanden?.Gruppe == aenderung.Gruppe) return;
         if (vorhanden?.Gruppe != aenderung.Bisher)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 "Die Zuordnung wurde inzwischen an anderer Stelle geändert. „Abbrechen“ lädt den aktuellen Stand.");
 
         if (aenderung.Gruppe is not { } gruppe) Context.Remove(vorhanden!);

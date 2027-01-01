@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -161,7 +162,7 @@ public class TurnierExportService(
 
     private async Task<TurnierInstanz> InstanzLadenAsync(int turnierInstanzId, CancellationToken ct)
         => await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
-            ?? throw new InvalidOperationException($"Turnier {turnierInstanzId} nicht gefunden.");
+            ?? throw new FachlicheException($"Turnier {turnierInstanzId} nicht gefunden.");
 
     private static IEnumerable<TurnierRunde> RundenGeordnet(TurnierInstanz instanz)
         => instanz.Runden.OrderBy(r => r.Reihenfolge);

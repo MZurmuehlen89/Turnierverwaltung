@@ -37,7 +37,7 @@ public class SpielplanService(
         CancellationToken ct)
     {
         if (mannschaftIds.Count != runde.EingangsMannschaftsanzahl)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Runde '{runde.Name}' erwartet {runde.EingangsMannschaftsanzahl} Mannschaften, " +
                 $"übergeben wurden {mannschaftIds.Count}.");
 
@@ -76,7 +76,7 @@ public class SpielplanService(
         // Feste Teams und Platzhalter (auch gemischt, #395) über einen Berger-Plan je Gruppe — denselben, gegen den
         // die Kaskade den gespeicherten Plan prüft (#620; vorher baute ein zweiter Weg Gruppen mit festen Teams)
         if (gruppen.All(g => g.Count < 2))
-            throw new InvalidOperationException(ergebnisse.Any()
+            throw new FachlicheException(ergebnisse.Any()
                 ? "Keine gültigen Gruppen-Zuordnungen in der Auslosung gefunden."
                 : "Die Auslosung hat keine Ergebnisse. Bitte die Auslosung zuerst durchführen.");
 
@@ -136,7 +136,7 @@ public class SpielplanService(
         CancellationToken ct)
     {
         if (sortierteMannschaftIds.Count < 2)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 "Schweizer System benötigt mindestens 2 Mannschaften.");
 
         var verlauf  = SchweizerVerlauf.AusSpielen(await spielRepository.AlleNachRundeAsync(runde.Id, ct), sortierteMannschaftIds);
@@ -207,7 +207,7 @@ public class SpielplanService(
 
     internal async Task<TurnierRunde> RundeLadenAsync(int turnierRundeId, CancellationToken ct) =>
         await rundeRepository.FindenNachIdMitRegelwerkAsync(turnierRundeId, ct)
-            ?? throw new InvalidOperationException($"Runde mit ID {turnierRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Runde mit ID {turnierRundeId} nicht gefunden.");
 
     /// <summary>Die Mannschaften in der Reihenfolge der Ids (Auslosungs- bzw. Tabellenreihenfolge); unbekannte Ids
     /// entfallen.</summary>

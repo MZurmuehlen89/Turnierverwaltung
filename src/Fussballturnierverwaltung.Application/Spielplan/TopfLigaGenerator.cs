@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -17,15 +18,15 @@ public class TopfLigaGenerator(Zufallsquelle zufallsquelle) : ISpielplanGenerato
     public SpielplanErgebnis Generieren(SpielplanKontext kontext)
     {
         var paarungen = kontext.Paarungen
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 "TopfLigaGenerator erwartet Paarungen im SpielplanKontext. " +
                 "Bitte eine TopfZuordnung-Auslosung durchführen und deren Ergebnisse übergeben.");
 
         if (!paarungen.Any())
-            throw new InvalidOperationException("Keine Paarungen vorhanden.");
+            throw new FachlicheException("Keine Paarungen vorhanden.");
 
         var spieltagJePaarung = SpieltagZerlegung.Zerlegen(paarungen, zufallsquelle.Erzeugen())
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 "Die ausgelosten Paarungen lassen sich nicht konfliktfrei auf die Spieltage verteilen. " +
                 "Bitte Auslosung wiederholen.");
 

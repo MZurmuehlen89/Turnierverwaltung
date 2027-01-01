@@ -2,6 +2,7 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -104,15 +105,15 @@ public class TabellenService(
     private async Task<TabellenDaten> TabellenDatenLadenAsync(int turnierRundeId, CancellationToken ct)
     {
         var runde = await rundeRepository.FindenNachIdMitRegelwerkAsync(turnierRundeId, ct)
-            ?? throw new InvalidOperationException($"Runde {turnierRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Runde {turnierRundeId} nicht gefunden.");
 
         // AD-026: Rundenregelwerk überschreibt das Standard-Regelwerk der Instanz, fehlt es, gilt dieses.
         var regelwerkId = runde.RegelwerkId
             ?? await rundeRepository.StandardRegelwerkIdDerInstanzAsync(runde.TurnierInstanzId, ct)
-            ?? throw new InvalidOperationException(
+            ?? throw new FachlicheException(
                 $"Runde '{runde.Name}' hat kein Regelwerk zugewiesen, und das Turnier hat kein Standard-Regelwerk.");
         var regelwerk = await regelwerkRepository.FindenNachIdMitAllenRegelnAsync(regelwerkId, ct)
-            ?? throw new InvalidOperationException($"Regelwerk {regelwerkId} nicht gefunden.");
+            ?? throw new FachlicheException($"Regelwerk {regelwerkId} nicht gefunden.");
 
         var alleSpiele = await spielRepository.AlleNachRundeFuerTabelleAsync(turnierRundeId, ct);
 

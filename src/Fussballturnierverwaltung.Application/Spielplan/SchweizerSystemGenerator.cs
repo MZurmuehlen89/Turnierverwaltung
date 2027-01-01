@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -26,7 +27,7 @@ public class SchweizerSystemGenerator : ISpielplanGenerator
         var teams = kontext.Mannschaften.ToList();
         int n = teams.Count;
 
-        if (n < 2) throw new InvalidOperationException(
+        if (n < 2) throw new FachlicheException(
             $"Schweizer System benötigt mindestens 2 Mannschaften (waren: {n}).");
 
         // Normalize forbidden pairs: (min(a,b), max(a,b)) for order-independent lookup

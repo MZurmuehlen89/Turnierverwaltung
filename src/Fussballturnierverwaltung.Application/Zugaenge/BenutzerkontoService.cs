@@ -129,7 +129,7 @@ public sealed class BenutzerkontoService(
         benutzer.Verlangen(Berechtigung.BenutzerVerwalten);
         return repository.LoeschenAsync(id, zugeordnet =>
         {
-            if (zugeordnet) throw new InvalidOperationException(NOCH_ZUGEORDNET);
+            if (zugeordnet) throw new FachlicheException(NOCH_ZUGEORDNET);
         }, ct);
     }
 
@@ -154,7 +154,7 @@ public sealed class BenutzerkontoService(
         bool gefunden = await repository.AendernAsync(id, konto =>
         {
             if (konto.Anonymisiert)
-                throw new InvalidOperationException("Dieser Benutzer ist anonymisiert und lässt sich nicht mehr ändern.");
+                throw new FachlicheException("Dieser Benutzer ist anonymisiert und lässt sich nicht mehr ändern.");
             aendern(konto);
             return true;
         }, ct);

@@ -1,5 +1,6 @@
 ﻿using Fussballturnierverwaltung.Application.Ranglisten;
 using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -20,9 +21,9 @@ public class AuslosungsVorbereitung(
     internal static void NurOffen(Auslosung auslosung, string tat)
     {
         if (auslosung.Status == AuslosungsStatus.Abgeschlossen)
-            throw new InvalidOperationException($"Eine abgeschlossene Auslosung kann nicht {tat} werden. Bitte zuerst zurücksetzen.");
+            throw new FachlicheException($"Eine abgeschlossene Auslosung kann nicht {tat} werden. Bitte zuerst zurücksetzen.");
         if (auslosung.Status == AuslosungsStatus.Abgebrochen)
-            throw new InvalidOperationException($"Eine abgebrochene Auslosung kann nicht {tat} werden.");
+            throw new FachlicheException($"Eine abgebrochene Auslosung kann nicht {tat} werden.");
     }
 
     internal async Task<LosVorbereitung> VorbereitenAsync(Auslosung auslosung, CancellationToken ct)
@@ -42,7 +43,7 @@ public class AuslosungsVorbereitung(
     {
         var gruppenkoepfe = await GruppenkoepfeEinlegenAsync(auslosung, ct);
         if (gruppenkoepfe.OhnePlatz.Count > 0)
-            throw new InvalidOperationException(OhnePlatzMeldung(gruppenkoepfe.OhnePlatz));
+            throw new FachlicheException(OhnePlatzMeldung(gruppenkoepfe.OhnePlatz));
         if (gruppenkoepfe.Geaendert) await repository.AktualisierenAsync(auslosung, ct);
         return gruppenkoepfe.Koepfe;
     }

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Tabelle;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
 
 namespace Fussballturnierverwaltung.Application.Spielplan;
@@ -25,7 +26,7 @@ public class SchweizerRundenfolge(
         // Die Auslosung ist Voraussetzung: aus ihr kennt die Tabelle auch ein Team, das an Spieltag 1 ein Freilos
         // hatte und deshalb noch in keinem Spiel steht (#608) — ohne es würde es nie wieder eingeplant.
         _ = await auslosungRepository.AusgeloesteMannschaftenAsync(runde.TurnierInstanzId, turnierRundeId, ct)
-            ?? throw new InvalidOperationException($"Für Runde '{runde.Name}' wurde noch keine Auslosung abgeschlossen.");
+            ?? throw new FachlicheException($"Für Runde '{runde.Name}' wurde noch keine Auslosung abgeschlossen.");
         var tabelle = await tabellenService.TabelleBerechnenAsync(turnierRundeId, ct: ct);
 
         List<int> sortierteIds = [.. tabelle.Select(e => e.Mannschaft.Id)]; // nach Rang sortiert

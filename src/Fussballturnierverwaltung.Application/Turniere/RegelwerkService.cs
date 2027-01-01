@@ -65,7 +65,7 @@ public class RegelwerkService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var regelwerk = await repository.FindenNachIdMitAllenRegelnAsync(id, ct)
-            ?? throw new InvalidOperationException($"Regelwerk mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Regelwerk mit ID {id} nicht gefunden.");
 
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         await koRegelwerkPruefung.RegelwerkAenderungPruefenAsync(id, eingabe.EntscheidungsVerfahrenReihenfolge.Count, ct);
@@ -107,7 +107,7 @@ public class RegelwerkService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var regelwerk = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Regelwerk mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Regelwerk mit ID {id} nicht gefunden.");
         await repository.LoeschenAsync(regelwerk, ct);
         logger.LogInformation("Regelwerk '{Name}' (ID {Id}) gelöscht.", regelwerk.Name, regelwerk.Id);
     }

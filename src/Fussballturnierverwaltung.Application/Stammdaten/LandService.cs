@@ -40,7 +40,7 @@ public class LandService(ILandRepository repository, LandValidator validator, IA
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var land = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Land mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Land mit ID {id} nicht gefunden.");
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         land.Name = eingabe.Name.Trim();
         land.Kurzname = eingabe.Kurzname.Trim();
@@ -61,7 +61,7 @@ public class LandService(ILandRepository repository, LandValidator validator, IA
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var land = await LandFindenAsync(id, ct);
         var sperre = await SperreAsync(land, ct);
-        if (sperre is not null) throw new InvalidOperationException(sperre);
+        if (sperre is not null) throw new FachlicheException(sperre);
         await repository.LoeschenAsync(land, ct);
     }
 
@@ -70,5 +70,5 @@ public class LandService(ILandRepository repository, LandValidator validator, IA
 
     private async Task<Land> LandFindenAsync(int id, CancellationToken ct) =>
         await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Land mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Land mit ID {id} nicht gefunden.");
 }

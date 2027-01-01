@@ -76,7 +76,7 @@ public class AuslosungService(
         var (auslosung, lostopf) = await BearbeitbareMitLostopfLadenAsync(auslosungId, lostopfId, ct);
 
         if (auslosung.Lostoepfe.SelectMany(l => l.Eintraege).Any(e => e.MannschaftId == mannschaftId))
-            throw new InvalidOperationException("Diese Mannschaft ist bereits in einem Lostopf vorhanden.");
+            throw new FachlicheException("Diese Mannschaft ist bereits in einem Lostopf vorhanden.");
 
         lostopf.Eintraege.Add(new LostopfEintrag
         {
@@ -95,7 +95,7 @@ public class AuslosungService(
         var name = platzhalterName.Trim();
 
         if (auslosung.Lostoepfe.SelectMany(l => l.Eintraege).Any(e => e.PlatzhalterName == name))
-            throw new InvalidOperationException($"Platzhalter '{name}' ist bereits in einem Lostopf vorhanden.");
+            throw new FachlicheException($"Platzhalter '{name}' ist bereits in einem Lostopf vorhanden.");
 
         lostopf.Eintraege.Add(new LostopfEintrag
         {
@@ -210,7 +210,7 @@ public class AuslosungService(
         await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         var auslosung = await LadenOderFehler(auslosungId, ct);
         if (auslosung.Auslosungsart != Auslosungsart.Manuell)
-            throw new InvalidOperationException("Die Ziehung von Hand gibt es nur bei der Auslosungsart „Manuell“.");
+            throw new FachlicheException("Die Ziehung von Hand gibt es nur bei der Auslosungsart „Manuell“.");
 
         var losVorbereitung = await vorbereitung.VorbereitenAsync(auslosung, ct);
         return ManuelleZiehung.Starten(auslosung, losVorbereitung, qualifikanten ?? Qualifikanten.Keine);
@@ -220,9 +220,9 @@ public class AuslosungService(
     {
         await using var sperre = await AendernBeginnenAsync(auslosungId, ct);
         if (anzahl < 1)
-            throw new InvalidOperationException("Mindestens 1 Lostopf ist erforderlich.");
+            throw new FachlicheException("Mindestens 1 Lostopf ist erforderlich.");
         if (anzahl > Obergrenzen.LOSTOEPFE)
-            throw new InvalidOperationException(Obergrenzen.LostoepfeMeldung);
+            throw new FachlicheException(Obergrenzen.LostoepfeMeldung);
 
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
 
@@ -243,7 +243,7 @@ public class AuslosungService(
         var ueberzaehlige = sortiert.Skip(anzahl).ToList();
         var gefuellt = ueberzaehlige.FirstOrDefault(t => t.Eintraege.Any());
         if (gefuellt is not null)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Lostopf '{gefuellt.Name}' enthält noch Teams und kann nicht entfernt werden. " +
                 "Bitte zuerst alle Teams aus diesem Topf entfernen.");
         foreach (var topf in ueberzaehlige)
@@ -318,11 +318,11 @@ public class AuslosungService(
 
     private async Task<Auslosung> LadenOderFehler(int auslosungId, CancellationToken ct)
         => await repository.FindenNachIdMitDetailsAsync(auslosungId, ct)
-           ?? throw new InvalidOperationException($"Auslosung {auslosungId} nicht gefunden.");
+           ?? throw new FachlicheException($"Auslosung {auslosungId} nicht gefunden.");
 
     private async Task<Auslosung> OhneDetailsLadenOderFehler(int auslosungId, CancellationToken ct)
         => await repository.FindenNachIdAsync(auslosungId, ct)
-           ?? throw new InvalidOperationException($"Auslosung {auslosungId} nicht gefunden.");
+           ?? throw new FachlicheException($"Auslosung {auslosungId} nicht gefunden.");
 
     private async Task<Auslosung> BearbeitbareLadenAsync(int auslosungId, CancellationToken ct)
     {
@@ -340,7 +340,7 @@ public class AuslosungService(
     {
         var auslosung = await BearbeitbareLadenAsync(auslosungId, ct);
         var lostopf   = auslosung.Lostoepfe.FirstOrDefault(l => l.Id == lostopfId)
-            ?? throw new InvalidOperationException($"Lostopf {lostopfId} nicht gefunden.");
+            ?? throw new FachlicheException($"Lostopf {lostopfId} nicht gefunden.");
         return (auslosung, lostopf);
     }
 
@@ -361,7 +361,7 @@ public class AuslosungService(
             throw new InvalidOperationException("Diese Methode ist nur für manuelle Auslosungen.");
         AuslosungsVorbereitung.NurOffen(auslosung, "abgeschlossen");
         if (!paarungen.Any())
-            throw new InvalidOperationException("Keine Paarungen angegeben.");
+            throw new FachlicheException("Keine Paarungen angegeben.");
 
         // Gruppenphase und Liga ordnen Teams Gruppen zu (Liga = eine Gruppe, #251-Folgefund): ein Team je Zeile ist
         // dort die Norm, kein Freilos. Freilos gibt es nur im Paarungsmodus (K.-o.-Runden und Schweizer System, #627),

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 
@@ -16,7 +17,7 @@ public class RoundRobinGenerator : ISpielplanGenerator
     public SpielplanErgebnis Generieren(SpielplanKontext kontext)
     {
         int n = kontext.Mannschaften.Count;
-        if (n < 2) throw new InvalidOperationException(
+        if (n < 2) throw new FachlicheException(
             $"Für Round-Robin werden mindestens 2 Mannschaften benötigt (waren: {n}).");
 
         var spiele = Hinrunde(kontext);

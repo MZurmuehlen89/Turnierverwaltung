@@ -37,7 +37,7 @@ public class VerbandsQuoteService(
     internal async Task AktualisierenAsync(int id, VerbandsQuoteEingabe eingabe, CancellationToken ct = default)
     {
         var quote = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Verband-Quote mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Verband-Quote mit ID {id} nicht gefunden.");
 
         var bestehende = await repository.AlleNachTurnierInstanzIdAsync(eingabe.TurnierInstanzId, ct);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe, bestehende, id));
@@ -52,7 +52,7 @@ public class VerbandsQuoteService(
     internal async Task LoeschenAsync(int id, CancellationToken ct = default)
     {
         var quote = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Verband-Quote mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Verband-Quote mit ID {id} nicht gefunden.");
         await repository.LoeschenAsync(quote, ct);
         logger.LogInformation("Verband-Quote {Id} gelöscht.", id);
     }

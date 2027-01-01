@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zufall;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
@@ -130,7 +131,7 @@ public class SimulationsService(
         var spiel = await SpielFuerSimulationLadenAsync(spielId, ct);
         gesehen?.Verlangen(spiel);
         if (spiel.Status == SpielStatus.Abgeschlossen && !ueberschreiben)
-            throw new InvalidOperationException($"Spiel #{spiel.Spielnummer} ist bereits abgeschlossen.");
+            throw new FachlicheException($"Spiel #{spiel.Spielnummer} ist bereits abgeschlossen.");
         var ergebnis = await SimulierenUndSpeichernAsync(spiel, rng ?? zufallsquelle.Erzeugen(), [], ct);
 
         // Issue #90: Vorwärts-Auflösung der Folgerunden-Platzhalter — hier für das eine Spiel, bei
@@ -158,7 +159,7 @@ public class SimulationsService(
         bool istKoRueckspiel = istKoRunde && HinRueckspielWertung.IstKoRueckspiel(spiel, runde);
         var hinspielErgebnis = spiel.Hinspiel?.Ergebnis;
         if (istKoRueckspiel && hinspielErgebnis is null)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Spiel #{spiel.Spielnummer} ist ein Rückspiel, dessen Hinspiel noch kein Ergebnis hat.");
 
         var spielortvorteil = await SpielortvorteilErmittelnAsync(spiel, runde, ct);
@@ -254,10 +255,10 @@ public class SimulationsService(
     private async Task<Spiel> SpielFuerSimulationLadenAsync(int spielId, CancellationToken ct)
     {
         var spiel = await spielRepository.FindenNachIdFuerSimulationAsync(spielId, ct)
-            ?? throw new InvalidOperationException($"Spiel {spielId} nicht gefunden.");
+            ?? throw new FachlicheException($"Spiel {spielId} nicht gefunden.");
 
         if (spiel.HeimMannschaft is null || spiel.AuswaertsMannschaft is null)
-            throw new InvalidOperationException(
+            throw new FachlicheException(
                 $"Spiel #{spiel.Spielnummer} enthält Platzhalter und kann nicht simuliert werden.");
 
         return spiel;
@@ -561,7 +562,7 @@ public class SimulationsService(
         await laufRepository.HinzufuegenAsync(lauf, ct);
 
         var instanz = await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
 
         int gesamtSimuliert = 0;
         var runden = instanz.Runden.OrderBy(r => r.Reihenfolge).ToList();
@@ -594,7 +595,7 @@ public class SimulationsService(
     {
         var rundenIds = new List<int>();
         var instanz = await instanzRepository.FindenNachIdMitRundenAsync(turnierInstanzId, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz {turnierInstanzId} nicht gefunden.");
         foreach (var runde in instanz.Runden.Where(r => r.Rundenart.IstKoRunde()))
         {
             var spiele = await spielRepository.AlleNachRundeAsync(runde.Id, ct);

@@ -25,7 +25,7 @@ public class TurnierKlonService(
     {
         benutzer.Verlangen(Berechtigung.TurniereVerwalten);
         var quelle = await repository.FindenNachIdMitVollstaendigenDatenAsync(quellId, ct)
-            ?? throw new InvalidOperationException($"TurnierInstanz mit ID {quellId} nicht gefunden.");
+            ?? throw new FachlicheException($"TurnierInstanz mit ID {quellId} nicht gefunden.");
         if (zielStatus == TurnierStatus.Vorlage)
         {
             var vorlagen = await repository.AlleNachStatusFindenAsync(TurnierStatus.Vorlage, ct);

@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -531,7 +532,7 @@ public sealed class AusstehendesWiederholungsspiel
     public SimulationsErgebnis Austragen()
     {
         var austragen = _austragen
-            ?? throw new InvalidOperationException("Das Wiederholungsspiel wurde bereits ausgetragen.");
+            ?? throw new FachlicheException("Das Wiederholungsspiel wurde bereits ausgetragen.");
         _austragen = null;
         return austragen();
     }

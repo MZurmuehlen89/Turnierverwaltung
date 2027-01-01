@@ -66,7 +66,7 @@ public class MannschaftService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var mannschaft = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Mannschaft mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Mannschaft mit ID {id} nicht gefunden.");
 
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
 
@@ -92,7 +92,7 @@ public class MannschaftService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         var mannschaft = await repository.FindenNachIdAsync(id, ct)
-            ?? throw new InvalidOperationException($"Mannschaft mit ID {id} nicht gefunden.");
+            ?? throw new FachlicheException($"Mannschaft mit ID {id} nicht gefunden.");
 
         await repository.LoeschenAsync(mannschaft, ct);
         logger.LogInformation("Mannschaft '{Name}' (ID {Id}) gelöscht.", mannschaft.Name, mannschaft.Id);

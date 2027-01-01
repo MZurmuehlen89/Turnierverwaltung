@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Stammdaten;
+using Fussballturnierverwaltung.Application.Validierung;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -70,7 +71,7 @@ public partial class HandZiehungViewModel : ObservableObject
     }
 
     public IReadOnlyList<ManuellePaarungEingabe> Ergebnis() =>
-        _ziehung?.Ergebnis() ?? throw new InvalidOperationException("Es läuft keine Ziehung.");
+        _ziehung?.Ergebnis() ?? throw new FachlicheException("Es läuft keine Ziehung.");
 
     [RelayCommand(CanExecute = nameof(KannZuruecknehmen))]
     private void Zuruecknehmen()

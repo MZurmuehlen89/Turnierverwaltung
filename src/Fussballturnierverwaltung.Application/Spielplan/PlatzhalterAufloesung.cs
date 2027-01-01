@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -158,7 +159,7 @@ public class PlatzhalterAufloesung(
     private async Task<OffeneRunde> OffeneRundeLadenAsync(int turnierRundeId, Sicht sicht, CancellationToken ct)
     {
         var runde = await rundeRepository.FindenNachIdMitRegelwerkAsync(turnierRundeId, ct)
-            ?? throw new InvalidOperationException($"Runde mit ID {turnierRundeId} nicht gefunden.");
+            ?? throw new FachlicheException($"Runde mit ID {turnierRundeId} nicht gefunden.");
 
         // Alle Runden derselben TurnierInstanz laden (für Suche nach Vorrunden)
         var alleRunden = await rundeRepository.AlleNachInstanzAsync(runde.TurnierInstanzId, ct);
