@@ -17,6 +17,11 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
     /// <summary>Die Plätze in Anzeigereihenfolge, im K.-o.-Modus je Paarung Heim und Auswärts.</summary>
     public IReadOnlyList<string> Plaetze => [.. fenster.FindAllById("Vorbelegung.Platz").Select(p => p.NameOrEmpty())];
 
+    /// <summary>Wartet, bis die Plätze <paramref name="erwartet"/> zeigen, und liefert genau diesen Stand; nach Ablauf den
+    /// zuletzt gelesenen. UIA lieferte nach einem Zug einmal keinen einzigen Platz, obwohl die App sie zeigte (#869).</summary>
+    public IReadOnlyList<string> PlaetzeAbwarten(IEnumerable<string> erwartet) =>
+        Wait.UntilExpected(() => Plaetze, plaetze => plaetze.SequenceEqual(erwartet), Wait.DefaultTimeout);
+
     public IReadOnlyList<string> Verfuegbar =>
         fenster.FindById("Vorbelegung.Verfuegbar").ReadAllItems(e => e.TextOf("Vorbelegung.TeilnehmerName"));
 
@@ -87,7 +92,9 @@ public sealed class VorbelegungReiter(Window fenster, Hauptfenster hauptfenster)
             () => fenster.FindFirstDescendant(cf => cf.ByName($"'{team}' entfernen").And(cf.ByControlType(ControlType.MenuItem))),
             Wait.DefaultTimeout, $"Menüpunkt „'{team}' entfernen“");
         eintrag.Activate();
-        Wait.Until(() => !Plaetze.Contains(team), Wait.DefaultTimeout, $"'{team}' entfernt");
+        // Eine leer gelesene Liste heißt nicht, dass das Team entfernt ist (#869)
+        Wait.Until(() => Plaetze is { Count: > 0 } plaetze && !plaetze.Contains(team), Wait.DefaultTimeout,
+            $"'{team}' entfernt");
     }
 
     /// <summary>„Paarung abschließen“: speichert die Paarungen und erzeugt den Spielplan der Runde.</summary>

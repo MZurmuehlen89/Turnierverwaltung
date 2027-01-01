@@ -24,11 +24,12 @@ public sealed class VorbelegungVonHandTests(TurnierverwaltungApp app) : IClassFi
 
         foreach (var platzhalter in KreuzPaarungen)
             vorbelegung.Platzieren(platzhalter);
-        vorbelegung.Plaetze.Should().Equal(KreuzPaarungen);
+        vorbelegung.PlaetzeAbwarten(KreuzPaarungen).Should().Equal(KreuzPaarungen);
         vorbelegung.Verfuegbar.Should().BeEmpty();
 
         vorbelegung.Entfernen(KreuzPaarungen[1]);
-        vorbelegung.Plaetze.Should().Equal(KreuzPaarungen[0], VorbelegungReiter.FREI, KreuzPaarungen[2], KreuzPaarungen[3]);
+        string[] nachEntfernen = [KreuzPaarungen[0], VorbelegungReiter.FREI, KreuzPaarungen[2], KreuzPaarungen[3]];
+        vorbelegung.PlaetzeAbwarten(nachEntfernen).Should().Equal(nachEntfernen);
         vorbelegung.Verfuegbar.Should().Equal(KreuzPaarungen[1]);
         vorbelegung.Platzieren(KreuzPaarungen[1]);
         vorbelegung.Abschliessen();
