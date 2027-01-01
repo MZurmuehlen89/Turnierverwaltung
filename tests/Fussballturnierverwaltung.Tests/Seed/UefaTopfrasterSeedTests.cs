@@ -73,7 +73,7 @@ public class UefaTopfrasterSeedTests
             runde.VorgegebeneAuslosungsart = Auslosungsart.Zufall;
         }
         bestand.Auslosungen.Clear();
-        bestand.Beschreibung = bestand.Beschreibung!.Replace(TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ, "");
+        bestand.Beschreibung = bestand.Beschreibung.Replace(TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ, "");
         return bestand;
     }
 
@@ -94,7 +94,8 @@ public class UefaTopfrasterSeedTests
         SeedVorlagenAbgleich.UefaBaumUebertragen(bestand, soll).Should().BeEmpty();
     }
 
-    public static TheoryData<string> Anpassungen => ["Art", "Regeln", "Teilnehmer", "AuslosungPlayoff", "AuslosungFinale"];
+    public static TheoryData<string> Anpassungen =>
+        ["Art", "Regeln", "RegelnViertelfinale", "Ligaphase", "Teilnehmer", "AuslosungPlayoff", "AuslosungFinale"];
 
     [Theory]
     [MemberData(nameof(Anpassungen))]
@@ -105,6 +106,9 @@ public class UefaTopfrasterSeedTests
         {
             case "Art": Runde(bestand, "Halbfinale").VorgegebeneAuslosungsart = null; break;
             case "Regeln": Runde(bestand, "Playoff-Runde").VorgegebeneAuslosungsregeln = []; break;
+            case "RegelnViertelfinale":
+                Runde(bestand, "Viertelfinale").VorgegebeneAuslosungsregeln = [AuslosungsRegelArt.KeinGleichesLand]; break;
+            case "Ligaphase": Runde(bestand, "Ligaphase").Name = "Gruppenrunde"; break;
             case "Teilnehmer": Runde(bestand, "Achtelfinale").EingangsMannschaftsanzahl = 8; break;
             case "AuslosungPlayoff":
                 bestand.Auslosungen.Add(new Auslosung { TurnierRundeId = Runde(bestand, "Playoff-Runde").Id }); break;

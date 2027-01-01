@@ -101,7 +101,7 @@ public class TopfrasterTests
                     var spiel = ergebnisse.Single(e => e.AuswaertsPlatzhalterName == Liga(platz));
                     spiel.HeimPlatzhalterName.Should().BeOneOf(Liga(gegner), Liga(gegner + 1));
                     if (!gegnerVon.TryGetValue(platz, out var gesehen)) gegnerVon[platz] = gesehen = [];
-                    gesehen.Add(spiel.HeimPlatzhalterName!);
+                    gesehen.Add(spiel.HeimPlatzhalterName);
                 }
         }
 
@@ -158,4 +158,29 @@ public class TopfrasterTests
     }
 
     private static readonly (int?, int?)[] GOLD = [(6, 1), (5, 2), (7, 3), (8, 4)];
+
+    // ── Einlegen in vorhandene Töpfe ──────────────────────────────────────────
+
+    [Fact]
+    public void EinlegenIn_ErsetztDenInhalt_LegtFehlendeToepfeAnUndEntferntUeberzaehlige()
+    {
+        var raster = new Topfraster([["A"], ["B"]]);
+        var auslosung = new Auslosung();
+
+        raster.EinlegenIn(auslosung);
+        auslosung.Lostoepfe.Select(t => (t.Reihenfolge, t.Name)).Should().Equal((1, "Topf 1"), (2, "Topf 2"));
+
+        var erster = auslosung.Lostoepfe.First();
+        erster.Eintraege.Add(new LostopfEintrag { PlatzhalterName = "von Hand" });
+        auslosung.Lostoepfe.Add(new Lostopf { Name = "Topf 3", Reihenfolge = 3 });
+        raster.EinlegenIn(auslosung);
+
+        auslosung.Lostoepfe.Should().HaveCount(2);
+        auslosung.Lostoepfe.First().Should().BeSameAs(erster);
+        auslosung.Lostoepfe.Select(t => string.Join(",", t.Eintraege.Select(e => e.PlatzhalterName)))
+            .Should().Equal("A", "B");
+    }
+
+    [Fact]
+    public void AusJson_UnlesbarerText_IstKeinRaster() => Topfraster.AusJson("{ kaputt").Should().BeNull();
 }

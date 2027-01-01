@@ -351,7 +351,8 @@ internal sealed class TurnierVorlagenNachruestung
             if (!TurnierVorlagenSeedDaten.AlteBeschreibungen.TryGetValue(Schluessel(vorlage), out string? alt)
                 || vorlage.Beschreibung != alt) continue;
 
-            vorlage.Beschreibung = soll.Beschreibung;
+            // Den festen Baum nennt erst UefaBaumUebertragen, wenn die Runden ihn auch bekommen (#468).
+            vorlage.Beschreibung = soll.Beschreibung.Replace(TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ, "");
             aktualisiert++;
         }
         return aktualisiert;

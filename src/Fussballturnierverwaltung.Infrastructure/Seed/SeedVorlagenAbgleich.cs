@@ -268,15 +268,22 @@ public static class SeedVorlagenAbgleich
     public static bool HatTopfraster(TurnierInstanz vorlage) => vorlage.Runden.Any(r => r.TopfrasterJson is not null);
 
     /// <summary>Überträgt Raster und feste Paarungen gemeinsam (die Paarungen setzen die Reihenfolge des Rasters
-    /// voraus) und nimmt die alte Auslosungsart der festen Runden zurück. Nur, wenn alle betroffenen Runden noch dem
-    /// alten Seed-Stand entsprechen und keine eine Auslosung hat; sonst leer und ohne Änderung.</summary>
+    /// voraus) und nimmt die alte Auslosungsart der festen Runden zurück. Nur, wenn jede Seed-Runde ihr Gegenstück hat
+    /// (die Platzhalter nennen die Runden beim Namen), alle betroffenen noch dem alten Seed-Stand entsprechen und keine
+    /// eine Auslosung hat; sonst leer und ohne Änderung.</summary>
     public static List<Auslosung> UefaBaumUebertragen(TurnierInstanz vorlage, TurnierInstanz soll)
     {
+        if (soll.Runden.Any(r => Gegenstueck(vorlage, r) is null)) return [];
+
         var rasterRunden = soll.Runden.Where(r => r.TopfrasterJson is not null)
             .ToDictionary(r => r, r => RundeFuerFestenBaum(vorlage, r));
         var festeRunden = soll.Auslosungen.Select(a => RundeFuerFestenBaum(vorlage, a.TurnierRunde)).ToList();
         if (!rasterRunden.All(z => IstOhneRaster(vorlage, z.Value, z.Key)) ||
-            !festeRunden.All(r => r is { PaarungFestVorgegeben: false, VorgegebeneAuslosungsart: Auslosungsart.Zufall }))
+            !festeRunden.All(r => r is
+            {
+                PaarungFestVorgegeben: false, VorgegebeneAuslosungsart: Auslosungsart.Zufall,
+                VorgegebeneAuslosungsregeln.Count: 0
+            }))
             return [];
 
         var vorbelegungen = FesteVorbelegungenUebertragen(vorlage, soll);
