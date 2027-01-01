@@ -87,6 +87,9 @@ public class TurniereSeiteTests
 
         await seite.InvokeAsync(() => Liste().KeyDown("ArrowLeft"));
         seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Should().BeEmpty());
+
+        await seite.InvokeAsync(() => Liste().KeyDown("Enter"));
+        seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Should().ContainSingle());
     }
 
     [Fact]

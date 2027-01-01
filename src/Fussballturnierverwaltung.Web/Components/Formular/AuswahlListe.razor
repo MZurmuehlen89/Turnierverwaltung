@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Rendering
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @typeparam T
 @inject IJSRuntime Js
@@ -117,12 +118,7 @@
             builder.AddAttribute(5, "aria-setsize", Eintraege.Count);
             builder.AddAttribute(6, "aria-posinset", i + 1);
         }
-        if (Stufe is not null)
-        {
-            var stufe = Stufe(eintrag);
-            builder.AddAttribute(15, "aria-level", stufe.Ebene + 1);
-            if (stufe.Aufgeklappt is { } offen) builder.AddAttribute(16, "aria-expanded", offen ? "true" : "false");
-        }
+        BaumAttribute(builder, eintrag);
         builder.AddAttribute(7, "onclick", KlickFuer(i));
         if (Aktiviert.HasDelegate) builder.AddAttribute(10, "ondblclick", DoppelklickFuer(i));
         if (ZiehenBeginnt.HasDelegate)
@@ -135,6 +131,15 @@
         builder.AddContent(8, EintragVorlage(eintrag));
         builder.CloseElement();
     };
+
+    // Eigene Sequenznummern hinter denen der Zeile
+    private void BaumAttribute(RenderTreeBuilder builder, T eintrag)
+    {
+        if (Stufe is null) return;
+        var stufe = Stufe(eintrag);
+        builder.AddAttribute(15, "aria-level", stufe.Ebene + 1);
+        if (stufe.Aufgeklappt is { } offen) builder.AddAttribute(16, "aria-expanded", offen ? "true" : "false");
+    }
 
     private int IndexVon(T gesucht)
     {
@@ -177,9 +182,7 @@
 
     private async Task TasteAsync(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && _index >= 0) await Aktiviert.InvokeAsync(Eintraege[_index]);
-        if (e.Key is "ArrowRight" or "ArrowLeft" && _index >= 0 && Stufe?.Invoke(Eintraege[_index]).Aufgeklappt is not null)
-            await Aufklappen.InvokeAsync((Eintraege[_index], e.Key == "ArrowRight"));
+        if (_index >= 0) await AktivierenOderKlappenAsync(e.Key, Eintraege[_index]);
         if (Eintraege.Count == 0 || Zielindex(e.Key) is not { } ziel || ziel == _index) return;
         // Sofort nachführen, nicht erst mit dem Zeichnen der Seite: Das stellt Blazor zurück, solange zu viele
         // Render-Pakete unbestätigt sind, und die nächste Taste rechnete vom alten Stand (#855). Gilt die Wahl nicht
@@ -187,6 +190,17 @@
         _index = ziel;
         _perTaste = true;
         await WaehlenAsync(Eintraege[ziel]);
+    }
+
+    // Auf einem Gruppenkopf klappt die Eingabetaste um, Pfeil rechts/links auf bzw. zu (#551)
+    private Task AktivierenOderKlappenAsync(string taste, T eintrag)
+    {
+        var offen = Stufe?.Invoke(eintrag).Aufgeklappt;
+        if (taste == "Enter")
+            return offen is null ? Aktiviert.InvokeAsync(eintrag) : Aufklappen.InvokeAsync((eintrag, !offen.Value));
+        return offen is not null && taste is "ArrowRight" or "ArrowLeft"
+            ? Aufklappen.InvokeAsync((eintrag, taste == "ArrowRight"))
+            : Task.CompletedTask;
     }
 
     private int? Zielindex(string taste) => taste switch

@@ -123,11 +123,10 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         liste.Anklicken("Weltmeisterschaft");
         liste.Abwarten("FIFA WM", vorhanden: false).Should().BeTrue("die Kategorie ist zugeklappt");
 
-        Keyboard.Press(VirtualKeyShort.RIGHT);
+        Keyboard.Type(VirtualKeyShort.RIGHT);
         liste.Abwarten("FIFA WM", vorhanden: true).Should().BeTrue("Pfeil rechts klappt auf");
 
-        liste.Anklicken("FIFA WM");
-        liste.ErsteUnterAnklicken("FIFA WM");
+        liste.AufklappenUndErsteAnklicken("FIFA WM");
         turniere.Kopf().FormularAbwarten("FIFA WM");
     }
 

@@ -76,7 +76,7 @@ public class TurnierGruppierungTests
         zeilen[2].Untertitel.Should().Be("Geplant · 2022");
     }
 
-    private IReadOnlyList<TurnierListenzeile> Zeilen(params TurnierInstanz[] turniere) =>
+    private static IReadOnlyList<TurnierListenzeile> Zeilen(params TurnierInstanz[] turniere) =>
         TurnierGruppierung.Zeilen(turniere, vorlagen: true, suche: false, new TurnierGruppenzustand());
 
     private TurnierInstanz Vorlage(string name, TurnierKategorie kategorie = TurnierKategorie.Weltmeisterschaft, string variante = "") =>

@@ -15,9 +15,18 @@ public sealed class TurnierListe(Window fenster)
     /// <summary>Mausklick, auch auf einen Gruppenkopf: Nur er löst das Auf- und Zuklappen aus.</summary>
     public void Anklicken(string titel) => Zeile(titel).Click();
 
-    /// <summary>Wählt die erste Zeile unter dem Gruppenkopf <paramref name="titel"/>.</summary>
-    public void ErsteUnterAnklicken(string titel) => Wait.UntilFound(
-        () => Zeilen().SkipWhile(z => TitelVon(z) != titel).Skip(1).FirstOrDefault(), Wait.DefaultTimeout, $"Zeile unter '{titel}'").Click();
+    /// <summary>Klappt die Gruppe <paramref name="titel"/> auf und wählt die erste Zeile darunter.</summary>
+    public void AufklappenUndErsteAnklicken(string titel)
+    {
+        var bisher = NaechsteZeile(titel) is { } naechste ? TitelVon(naechste) : null;
+        Anklicken(titel);
+        // Erst wenn dort etwas anderes steht, ist die Gruppe offen; vorher träfe der Klick den nächsten Eintrag
+        Wait.UntilFound(() => NaechsteZeile(titel) is { } zeile && TitelVon(zeile) != bisher ? zeile : null,
+            Wait.DefaultTimeout, $"Zeile unter '{titel}'").Click();
+    }
+
+    private AutomationElement? NaechsteZeile(string titel) =>
+        Zeilen().SkipWhile(z => TitelVon(z) != titel).Skip(1).FirstOrDefault();
 
     public bool Abwarten(string titel, bool vorhanden) => Wait.Within(() => Titel.Contains(titel) == vorhanden, Wait.DefaultTimeout);
 
