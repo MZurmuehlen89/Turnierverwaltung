@@ -1,3 +1,5 @@
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using FluentAssertions;
 using Fussballturnierverwaltung.GuiTests.Seiten;
 using static Fussballturnierverwaltung.GuiTests.HandTurnier;
@@ -107,6 +109,26 @@ public sealed class TurnierkopfVonHandTests(TurnierverwaltungApp app) : IClassFi
         kopf.Auswaehlen(name);
         kopf.Loeschen(bestaetigen: true);
         kopf.NichtMehrGelistetAbwarten(name).Should().BeTrue("das Turnier ist gelöscht");
+    }
+
+    /// <summary>Gruppierte Liste (#551 K8), nur die Verdrahtung: Klick auf den Gruppenkopf, Pfeil rechts und die Auswahl
+    /// einer Vorlage unter ihrem Wettbewerb. Reihenfolge, Zustand und Suche prüfen die ViewModel-Tests.</summary>
+    [Fact]
+    public void Turnierliste_KlapptGruppenPerKlickUndPfeiltaste()
+    {
+        var turniere = app.Hauptfenster.TurniereOeffnen();
+        var liste = turniere.Liste();
+        liste.VorlagenAnzeigen();
+
+        liste.Anklicken("Weltmeisterschaft");
+        liste.Abwarten("FIFA WM", vorhanden: false).Should().BeTrue("die Kategorie ist zugeklappt");
+
+        Keyboard.Press(VirtualKeyShort.RIGHT);
+        liste.Abwarten("FIFA WM", vorhanden: true).Should().BeTrue("Pfeil rechts klappt auf");
+
+        liste.Anklicken("FIFA WM");
+        liste.ErsteUnterAnklicken("FIFA WM");
+        turniere.Kopf().FormularAbwarten("FIFA WM");
     }
 
     public void Dispose() => app.BeiFehlschlagBelegeSichern();

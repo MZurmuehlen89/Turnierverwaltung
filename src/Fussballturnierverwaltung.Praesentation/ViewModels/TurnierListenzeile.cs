@@ -16,7 +16,13 @@ public sealed class TurnierListenzeile : ObservableObject
     public int Ebene { get; set => SetProperty(ref field, value); }
 
     public string Titel { get; set => SetProperty(ref field, value); } = "";
-    public string Untertitel { get; set => SetProperty(ref field, value); } = "";
+    public string Untertitel
+    {
+        get;
+        set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(HatUntertitel)); }
+    } = "";
+
+    public bool HatUntertitel => Untertitel.Length > 0;
 
     /// <summary>Anzahl der Turniere einer Gruppe.</summary>
     public int Anzahl { get; set => SetProperty(ref field, value); }

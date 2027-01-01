@@ -13,6 +13,12 @@ public sealed class TurnierlisteSeite(Window fenster, Hauptfenster hauptfenster)
     public StammdatenEditor Kopf() => Reiter("Turnierkopf",
         () => new StammdatenEditor(fenster, hauptfenster, "Turnierkopf", "Turnier löschen", listenPraefix: "Turniere"));
 
+    public TurnierListe Liste()
+    {
+        Kopf();
+        return new TurnierListe(fenster);
+    }
+
     /// <summary>Der Bereich „Quoten“ des Turnierkopfs (#572).</summary>
     public QuotenBereich Quoten()
     {
