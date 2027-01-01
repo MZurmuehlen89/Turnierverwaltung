@@ -7,5 +7,7 @@ public enum TurnierKategorie
     Vereinspokal,
     Liga,
     KleinesTurnier,
-    Benutzerdefiniert
+    Benutzerdefiniert,
+    // Neue Werte nur ans Ende: gespeichert wird die Zahl. Anzeigereihenfolge: TurnierTexte.KategorieReihenfolge.
+    Klubwettbewerb
 }

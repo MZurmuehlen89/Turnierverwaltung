@@ -32,7 +32,7 @@ public static class DynamischeTeamstaerke
     {
         TurnierKategorie.Weltmeisterschaft => 60,
         TurnierKategorie.Kontinentalmeisterschaft => 50,
-        TurnierKategorie.Vereinspokal => 30,
+        TurnierKategorie.Vereinspokal or TurnierKategorie.Klubwettbewerb => 30,
         _ => 20
     };
 

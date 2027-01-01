@@ -15,8 +15,21 @@ public static class TurnierTexte
         TurnierKategorie.Liga                     => "Liga",
         TurnierKategorie.KleinesTurnier           => "Kleines Turnier",
         TurnierKategorie.Benutzerdefiniert        => "Benutzerdefiniert",
+        TurnierKategorie.Klubwettbewerb           => "Klubwettbewerb",
         _                                         => kategorie.ToString()
     };
+
+    /// <summary>Anzeigereihenfolge der Kategorien (#551): Auswahlfelder und Gruppen der Turnierliste.</summary>
+    public static IReadOnlyList<TurnierKategorie> KategorieReihenfolge { get; } =
+    [
+        TurnierKategorie.Weltmeisterschaft,
+        TurnierKategorie.Kontinentalmeisterschaft,
+        TurnierKategorie.Klubwettbewerb,
+        TurnierKategorie.Vereinspokal,
+        TurnierKategorie.Liga,
+        TurnierKategorie.KleinesTurnier,
+        TurnierKategorie.Benutzerdefiniert
+    ];
 
     /// <summary>Zweite Zeile eines Eintrags in der Turnierliste (#367): bei Vorlagen die
     /// <see cref="TurnierInstanz.Variante"/> (unterscheidet gleichnamige Vorlagen wie „FIFA WM“), sonst

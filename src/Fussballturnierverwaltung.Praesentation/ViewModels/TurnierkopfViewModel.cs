@@ -10,6 +10,7 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Anzeige;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
@@ -106,7 +107,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     [ObservableProperty] private string _enddatum = "";
     [ObservableProperty] private byte[]? _logoDaten;
 
-    public IEnumerable<TurnierKategorie> KategorieOptionen => Enum.GetValues<TurnierKategorie>();
+    public IEnumerable<TurnierKategorie> KategorieOptionen => TurnierTexte.KategorieReihenfolge;
 
     // ── Auslosungsfilter (Verband/Land/Mannschaftsart) ───────────────────────
     public AuslosungsfilterViewModel Filter { get; }

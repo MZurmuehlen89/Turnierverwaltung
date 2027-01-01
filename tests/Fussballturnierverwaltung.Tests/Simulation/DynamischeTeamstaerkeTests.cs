@@ -34,6 +34,7 @@ public class DynamischeTeamstaerkeTests
     [InlineData(TurnierKategorie.Liga, 20)]
     [InlineData(TurnierKategorie.KleinesTurnier, 20)]
     [InlineData(TurnierKategorie.Benutzerdefiniert, 20)]
+    [InlineData(TurnierKategorie.Klubwettbewerb, 30)]
     public void KFaktor_NachWettbewerb(TurnierKategorie kategorie, double erwartet) =>
         DynamischeTeamstaerke.KFaktor(kategorie).Should().Be(erwartet);
 

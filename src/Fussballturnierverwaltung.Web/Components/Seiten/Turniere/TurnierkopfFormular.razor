@@ -132,7 +132,7 @@
 @code {
     private const string LOGO_ID = "Turnierkopf-Logo";
 
-    private static readonly IReadOnlyList<TurnierKategorie> _kategorien = Enum.GetValues<TurnierKategorie>();
+    private static readonly IReadOnlyList<TurnierKategorie> _kategorien = TurnierTexte.KategorieReihenfolge;
 
     private readonly SprungKontext _sprung = new();
 }
