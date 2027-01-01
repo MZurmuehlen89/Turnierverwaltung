@@ -116,6 +116,8 @@ public partial class NeueAuslosungViewModel : ObservableObject
         OnPropertyChanged(nameof(Auslosungsart));
 
         if (value is null) return;
+        // Auch bei gleichbleibender Art: eine Runde mit Topfraster gibt die Topfzahl vor (#468).
+        AnzahlLostoepfe = AuslosungsartVorgabe.LostoepfeNachWechsel(Auslosungsart, AnzahlLostoepfe, value);
         if (string.IsNullOrWhiteSpace(Name) || Name == _autoName)
         {
             _autoName = value.Name;

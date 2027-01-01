@@ -27,5 +27,6 @@ public class UefaLigaphaseSeedTests
     [Fact]
     public void ConferenceLeague_AlteBeschreibungIstDerFruehereGemeinsameStand() =>
         TurnierVorlagenSeedDaten.AlteBeschreibungen[("UEFA Conference League", "36 Teams · ab 2024/25")]
-            .Should().Be(Vorlage("UEFA Champions League").Beschreibung);
+            .Should().Be(Vorlage("UEFA Champions League").Beschreibung!
+                .Replace(TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ, ""));
 }

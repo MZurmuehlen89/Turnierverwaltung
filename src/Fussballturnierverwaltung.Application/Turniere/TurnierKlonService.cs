@@ -122,6 +122,7 @@ public class TurnierKlonService(
             GastgeberGruppen = [.. runde.GastgeberGruppen],
             TitelverteidigerGruppe = runde.TitelverteidigerGruppe,
             KombinationstabelleJson   = runde.KombinationstabelleJson,
+            TopfrasterJson            = runde.TopfrasterJson,
             StandardRanglisteId = runde.StandardRanglisteId,
             Topfregel                 = runde.Topfregel,
             MeisterTopLaenderAnzahl   = runde.MeisterTopLaenderAnzahl,

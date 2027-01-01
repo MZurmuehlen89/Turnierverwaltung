@@ -1340,6 +1340,10 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<int?>("TitelverteidigerGruppe")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TopfrasterJson")
+                        .HasColumnType("text")
+                        .UseCollation("deutsch");
+
                     b.Property<int>("Topfregel")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

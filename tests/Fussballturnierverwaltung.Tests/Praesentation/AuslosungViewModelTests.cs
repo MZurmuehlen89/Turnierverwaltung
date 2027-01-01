@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
@@ -207,6 +208,37 @@ public class AuslosungViewModelTests
         neu.Arbeitsbereich.TopfLeerenCommand.CanExecute(neu.Arbeitsbereich.Lostoepfe[0]).Should().BeFalse();
         neu.Arbeitsbereich.AlleToepfeZuruecksetzenCommand.CanExecute(null).Should().BeFalse();
         neu.Arbeitsbereich.LostoepfeAutomatischBefuellenCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    // ── Topfraster (#468) ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task NeueAuslosungEinerRundeMitTopfraster_LegtDieToepfeNachDemRasterAn()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var (turnier, _) = await AuslosungTestaufbau.AnlegenAsync(umgebung);
+        var raster = new Topfraster(
+            [.. Enumerable.Range(1, 8).Select(i => new[] { $"Platz {2 * i - 1} (Liga)", $"Platz {2 * i} (Liga)" })]);
+        // Vor der Gruppenphase: Eine Folgerunde bietet „Neu“ erst an, wenn die Qualifikanten feststehen (#483).
+        var runde = new TurnierRunde
+        {
+            TurnierInstanzId = turnier.Id, Name = "Playoff-Runde", Reihenfolge = 0, Rundenart = Rundenart.KoRunde,
+            EingangsMannschaftsanzahl = 16, AusgangsMannschaftsanzahl = 8, TopfrasterJson = raster.ZuJson(),
+            VorgegebeneAuslosungsart = Auslosungsart.NachToepfen,
+        };
+        umgebung.Kontext.TurnierRunden.Add(runde);
+        await umgebung.Kontext.SaveChangesAsync();
+        var viewModel = umgebung.Erzeugen<AuslosungViewModel>();
+        await viewModel.InstanzSetzenAsync(turnier);
+        await viewModel.NeuCommand.ExecuteAsync(null);
+
+        viewModel.NeuFormular.Runde = runde;
+
+        viewModel.NeuFormular.AnzahlLostoepfe.Should().Be(8);
+        await viewModel.SpeichernCommand.ExecuteAsync(null);
+        await AuslosungTestaufbau.AbwartenAsync(viewModel);
+        viewModel.Fehlermeldung.Should().BeNullOrEmpty();
+        viewModel.Arbeitsbereich.Lostoepfe.Should().HaveCount(8).And.OnlyContain(t => t.Teilnehmer.Count == 2);
     }
 
     // ── K9: kein stiller Verlust ────────────────────────────────────────────────

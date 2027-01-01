@@ -391,13 +391,16 @@ internal sealed class TurnierVorlagenNachruestung
         return neueRegeln.Count > 0 ? 1 : 0;
     }
 
-    /// <summary>Issue #372/#466: trägt feste Vorbelegungen nach (K.-o.-Baum samt Kombinationstabelle, fest besetzte Gruppen).</summary>
+    /// <summary>Issue #372/#466: trägt feste Vorbelegungen nach (K.-o.-Baum samt Kombinationstabelle, fest besetzte
+    /// Gruppen), bei den UEFA-Klubwettbewerben zusammen mit dem Topfraster (#468).</summary>
     private int FesteVorbelegungenErgaenzen()
     {
         int ergaenzt = 0;
         foreach (var (vorlage, soll) in MitSeedStand())
         {
-            var vorbelegungen = SeedVorlagenAbgleich.FesteVorbelegungenUebertragen(vorlage, soll);
+            var vorbelegungen = SeedVorlagenAbgleich.HatTopfraster(soll)
+                ? SeedVorlagenAbgleich.UefaBaumUebertragen(vorlage, soll)
+                : SeedVorlagenAbgleich.FesteVorbelegungenUebertragen(vorlage, soll);
             if (vorbelegungen.Count == 0) continue;
 
             _context.Auslosungen.AddRange(vorbelegungen);

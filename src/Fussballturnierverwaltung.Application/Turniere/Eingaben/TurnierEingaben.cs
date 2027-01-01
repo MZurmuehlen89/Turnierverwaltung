@@ -67,6 +67,7 @@ public record TurnierRundeEingabe(
     bool PaarungFestVorgegeben = false,
     Auslosungsart? VorgegebeneAuslosungsart = null,
     string? KombinationstabelleJson = null,
+    string? TopfrasterJson = null,
     int? StandardRanglisteId = null,
     Topfregel Topfregel = Topfregel.NachRangliste,
     int? MeisterTopLaenderAnzahl = null,

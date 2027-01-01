@@ -67,7 +67,9 @@ public class FesteKoBaeumeSeedTests
     [Fact]
     public void Erstellen_FesteKoBaeumeSindVollstaendigUndKonsistent()
     {
-        var vorlagen = TurnierVorlagenSeedDaten.Erstellen().Where(v => v.Auslosungen.Count > 0).ToList();
+        // Nur Vorlagen mit Gruppenphase — den Baum der UEFA-Ligaphase prüft UefaTopfrasterSeedTests (#468).
+        var vorlagen = TurnierVorlagenSeedDaten.Erstellen()
+            .Where(v => v.Auslosungen.Count > 0 && v.Runden.Any(r => r.Rundenart == Rundenart.Gruppenphase)).ToList();
         vorlagen.Select(v => (v.Name, v.Variante)).Should().Contain(
             [(EM24, EM24_VARIANTE), ("FIFA WM", "48 Teams · ab 2026"), ("FIFA WM", "32 Teams · 1998–2022")]);
 

@@ -47,6 +47,7 @@ public partial class RundeZeile : ObservableObject
 
     // Issue #372: im Editor nicht bearbeitbar (stammt aus dem Seed), wird beim Speichern unverändert durchgereicht.
     public string? KombinationstabelleJson { get; set; }
+    public string? TopfrasterJson { get; set; }
 
     // Issue #356: reiner Datenträger — angezeigt und geändert wird über RundenFormularViewModel.RegelVorgabeOptionen.
     public IReadOnlyList<AuslosungsRegelArt> VorgegebeneAuslosungsregeln { get; set; } = [];

@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Seed.Daten;
 
 namespace Fussballturnierverwaltung.Infrastructure.Seed;
 
@@ -261,6 +262,40 @@ public static class SeedVorlagenAbgleich
         }
         return vorbelegungen;
     }
+
+    // ── Topfraster und fester Baum der UEFA-Klubwettbewerbe (#468) ──────────────
+
+    public static bool HatTopfraster(TurnierInstanz vorlage) => vorlage.Runden.Any(r => r.TopfrasterJson is not null);
+
+    /// <summary>Überträgt Raster und feste Paarungen gemeinsam (die Paarungen setzen die Reihenfolge des Rasters
+    /// voraus) und nimmt die alte Auslosungsart der festen Runden zurück. Nur, wenn alle betroffenen Runden noch dem
+    /// alten Seed-Stand entsprechen und keine eine Auslosung hat; sonst leer und ohne Änderung.</summary>
+    public static List<Auslosung> UefaBaumUebertragen(TurnierInstanz vorlage, TurnierInstanz soll)
+    {
+        var rasterRunden = soll.Runden.Where(r => r.TopfrasterJson is not null)
+            .ToDictionary(r => r, r => RundeFuerFestenBaum(vorlage, r));
+        var festeRunden = soll.Auslosungen.Select(a => RundeFuerFestenBaum(vorlage, a.TurnierRunde)).ToList();
+        if (!rasterRunden.All(z => IstOhneRaster(vorlage, z.Value, z.Key)) ||
+            !festeRunden.All(r => r is { PaarungFestVorgegeben: false, VorgegebeneAuslosungsart: Auslosungsart.Zufall }))
+            return [];
+
+        var vorbelegungen = FesteVorbelegungenUebertragen(vorlage, soll);
+        if (vorbelegungen.Count == 0) return [];
+
+        foreach (var (sollRunde, runde) in rasterRunden)
+            runde!.TopfrasterJson = sollRunde.TopfrasterJson;
+        foreach (var runde in festeRunden)
+            runde!.VorgegebeneAuslosungsart = null;
+        if (vorlage.Beschreibung + TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ == soll.Beschreibung)
+            vorlage.Beschreibung = soll.Beschreibung;
+        return vorbelegungen;
+    }
+
+    private static bool IstOhneRaster(TurnierInstanz vorlage, TurnierRunde? runde, TurnierRunde sollRunde) =>
+        runde is { TopfrasterJson: null }
+        && runde.VorgegebeneAuslosungsart == sollRunde.VorgegebeneAuslosungsart
+        && runde.VorgegebeneAuslosungsregeln.SequenceEqual(sollRunde.VorgegebeneAuslosungsregeln)
+        && vorlage.Auslosungen.All(a => a.TurnierRundeId != runde.Id);
 
     private static TurnierRunde? RundeFuerFestenBaum(TurnierInstanz vorlage, TurnierRunde sollRunde)
     {

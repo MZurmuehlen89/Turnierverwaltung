@@ -25,6 +25,7 @@ public class TurnierRundeKonfiguration : IEntityTypeConfiguration<TurnierRunde>
         builder.Property(r => r.Punktevortrag).IsRequired().HasDefaultValue(Punktevortrag.Keine);
         builder.Property(r => r.KonfigurationJson);
         builder.Property(r => r.KombinationstabelleJson);
+        builder.Property(r => r.TopfrasterJson);
         builder.Property(r => r.EingangUeberUebergangsregeln).IsRequired().HasDefaultValue(false);
         builder.Property(r => r.VorgegebeneAuslosungsart).IsRequired(false);
         builder.Property(r => r.VorgegebeneGruppenposition).IsRequired().HasDefaultValue(Gruppenposition.NachTopf);

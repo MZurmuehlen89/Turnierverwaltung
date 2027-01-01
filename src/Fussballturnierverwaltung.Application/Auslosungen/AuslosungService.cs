@@ -63,6 +63,9 @@ public class AuslosungService(
                 IstAktiv     = true
             });
 
+        // Vom Reglement vorgegebenes Raster (#468): die Töpfe sind schon vor der Ligaphase belegt.
+        Topfraster.Wirksam(runde, auslosung.Auslosungsart)?.EinlegenIn(auslosung);
+
         await repository.HinzufuegenAsync(auslosung, ct);
         logger.LogInformation("Auslosung '{Name}' (ID {Id}) für Runde {RundeId} angelegt.",
             auslosung.Name, auslosung.Id, auslosung.TurnierRundeId);
@@ -135,6 +138,7 @@ public class AuslosungService(
 
         foreach (var lostopf in auslosung.Lostoepfe)
             lostopf.Eintraege.Clear();
+        Topfraster.Wirksam(auslosung.TurnierRunde, auslosung.Auslosungsart)?.EinlegenIn(auslosung);
         await vorbereitung.GruppenkoepfeEinlegenAsync(auslosung, ct);
         await repository.AktualisierenAsync(auslosung, ct);
     }

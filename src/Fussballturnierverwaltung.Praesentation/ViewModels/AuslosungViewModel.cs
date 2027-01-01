@@ -611,7 +611,9 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             {
                 var neu = await _auslosungService.ErstellenAsync(NeuFormular.Eingabe(_instanz.Id, runde));
 
-                await _auslosungService.LostoepfeSynchronisierenAsync(neu.Id, NeuFormular.Lostoepfe);
+                // Nie unter die schon belegten Töpfe eines Rasters (#468).
+                await _auslosungService.LostoepfeSynchronisierenAsync(
+                    neu.Id, Math.Max(NeuFormular.Lostoepfe, neu.Lostoepfe.Count));
 
                 var standardRanglisteId = runde.StandardRanglisteId;
                 NeuFormAktiv = false;

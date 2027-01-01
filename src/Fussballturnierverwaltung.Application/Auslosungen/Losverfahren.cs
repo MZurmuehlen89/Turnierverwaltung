@@ -32,7 +32,8 @@ public static class Losverfahren
         auslosung.Auslosungsart switch
         {
             Auslosungsart.NachToepfen or
-            Auslosungsart.GruppensiegerGegenGruppenzweite => TopfPaareAusloesen(toepfe, regeln, zufall),
+            Auslosungsart.GruppensiegerGegenGruppenzweite => TopfPaareAusloesen(
+                toepfe, regeln, zufall, Topfraster.Wirksam(auslosung.TurnierRunde, auslosung.Auslosungsart) is not null),
             Auslosungsart.NachSetzliste                   => NachSetzlisteAusloesen(toepfe, regeln, zufall),
             Auslosungsart.TopfZuordnung                   => TopfZuordnungAusloesen(
                                                  toepfe, auslosung.TurnierRunde?.GegnerJeTopf ?? 2, regeln, zufall),
@@ -52,8 +53,11 @@ public static class Losverfahren
     // untereinander gelost — wie im DFB-Pokal (#495, siehe TopfPaarStruktur). Bis dahin fiel der Überhang
     // stillschweigend aus der Runde. Die Regeln gelten in beiden Phasen, die Suche löst beide gemeinsam: ein
     // ungünstiger Überhang macht die Auslosung nicht unlösbar, wenn eine andere Verteilung aufgeht.
+    // platzImBaumLosen (nur mit Topfraster, #468): Innerhalb eines Topfpaars wird auch die Reihenfolge der Paarungen
+    // gelost — sie bestimmt den Platz im Baum (Platz 1 mal auf dem Weg von Platz 7, mal von Platz 8). Sonst zieht das
+    // Verfahren keine zusätzliche Zufallszahl.
     private static List<AuslosungsErgebnis> TopfPaareAusloesen(
-        List<List<TeilnehmerSlot>> toepfe, RegelKontext regeln, Random zufall)
+        List<List<TeilnehmerSlot>> toepfe, RegelKontext regeln, Random zufall, bool platzImBaumLosen = false)
     {
         var slots      = toepfe.SelectMany(t => t).ToList();
         var topfJeTeam = toepfe.SelectMany((topf, i) => topf.Select(_ => i)).ToList();
@@ -70,7 +74,9 @@ public static class Losverfahren
         // Heimrecht), dann der Überhang in gelöster Reihenfolge, zuletzt das Freilos.
         var paare = suche.Paare
             .Select(p => struktur.UeberKreuz(p.Team, p.Gegner) && p.Gegner < p.Team ? (p.Gegner, p.Team) : p)
-            .OrderBy(p => struktur.UeberKreuz(p.Item1, p.Item2) ? p.Item1 : int.MaxValue)
+            .OrderBy(p => !struktur.UeberKreuz(p.Item1, p.Item2) ? int.MaxValue
+                : platzImBaumLosen ? topfJeTeam[p.Item1] / 2 : p.Item1)
+            .ThenBy(_ => platzImBaumLosen ? zufall.Next() : 0)
             .Select(p => (slots[p.Item1], slots[p.Item2]));
         var ergebnisse = PaareZuErgebnissen(paare, regeln, zufall);
         foreach (int team in suche.Freilose)

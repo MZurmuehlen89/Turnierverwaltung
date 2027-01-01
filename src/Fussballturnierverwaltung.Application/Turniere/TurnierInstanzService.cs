@@ -256,6 +256,7 @@ public class TurnierInstanzService(
         GastgeberGruppen             = [.. e.GastgeberGruppen ?? []],
         TitelverteidigerGruppe       = e.TitelverteidigerGruppe,
         KombinationstabelleJson      = e.KombinationstabelleJson,
+        TopfrasterJson               = e.TopfrasterJson,
         StandardRanglisteId   = e.StandardRanglisteId,
         Topfregel                    = e.Topfregel,
         MeisterTopLaenderAnzahl      = e.MeisterTopLaenderAnzahl,

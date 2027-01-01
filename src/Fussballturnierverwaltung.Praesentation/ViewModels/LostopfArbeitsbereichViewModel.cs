@@ -439,5 +439,8 @@ public partial class LostopfArbeitsbereichViewModel : ObservableObject
 
     private bool KannTopfLeeren()                    => Bearbeitbar;
     private bool KannLostoepfeAutomatischBefuellen() => Bearbeitbar && !_befuellenGesperrt;
-    private bool KannAlleToepfeZuruecksetzen()       => Bearbeitbar && Lostoepfe.Any(l => l.Teilnehmer.Count > 0);
+    // Auch von Hand geleerte Töpfe lassen sich auf ein Raster zurücksetzen (#468).
+    private bool KannAlleToepfeZuruecksetzen()       => Bearbeitbar &&
+        (Lostoepfe.Any(l => l.Teilnehmer.Count > 0) ||
+         _kontext.AktuellesDetail is { } detail && Topfraster.Wirksam(detail.TurnierRunde, detail.Auslosungsart) is not null);
 }

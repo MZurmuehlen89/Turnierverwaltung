@@ -37,10 +37,11 @@ public static class AuslosungsartVorgabe
     /// einem Gegner je Topf 6 wie die UECL-Ligaphase (#469); „Nach Töpfen“ in der Gruppenphase einen Topf je
     /// Gruppenplatz (Teams ÷ Gruppen), in der K.-o.-Runde wie „Gruppensieger vs. Zweite“ zwei, die gegeneinander
     /// gelost werden (#564). „Nach Setzliste“ ebenso — Topf 1 ist dort die Setzliste (#563), mit nur einem Topf
-    /// wäre jedes Team gesetzt.</summary>
+    /// wäre jedes Team gesetzt. Gibt die Runde ein Raster vor, bestimmt es die Zahl (#468).</summary>
     public static int LostoepfeNachWechsel(Auslosungsart art, int bisher, TurnierRunde? runde)
     {
         if (!ErlaubtMehrereToepfe(art)) return 1;
+        if (Topfraster.Wirksam(runde, art) is { } raster) return raster.Toepfe.Count; // #468
         if (bisher >= 2) return bisher;
         return (art, runde) switch
         {

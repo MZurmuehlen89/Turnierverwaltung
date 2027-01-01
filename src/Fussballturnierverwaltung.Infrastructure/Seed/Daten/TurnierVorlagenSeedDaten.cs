@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -1015,7 +1016,8 @@ public static class TurnierVorlagenSeedDaten
             Status = TurnierStatus.Vorlage,
             Name = name,
             Variante = variante,
-            Beschreibung = UefaLigaphaseBeschreibung(gegnerJeTopf == 1 ? "je 6 Gegner aus 6 Töpfen" : "je 8 Gegner"),
+            Beschreibung = UefaLigaphaseBeschreibung(gegnerJeTopf == 1 ? "je 6 Gegner aus 6 Töpfen" : "je 8 Gegner")
+                           + FESTER_BAUM_ZUSATZ,
             ZielMannschaftsanzahl = 36,
             Kategorie = TurnierKategorie.Klubwettbewerb,
             Startdatum = new DateOnly(2024, 1, 1),
@@ -1028,7 +1030,7 @@ public static class TurnierVorlagenSeedDaten
 
         // Vorgegebene Auslosungsarten (Issue #347): Ligaphase per Topf-Zuordnung (je 2 Gegner aus jedem Topf, ECL je 1),
         // Playoff und Achtelfinale nach Töpfen (besser Platzierte gegen schlechter Platzierte bzw. Platz 1–8
-        // gegen Playoff-Sieger), danach Zufall. Bestehende Datenbanken: Migration AuslosungsartVorgabeJeRunde.
+        // gegen Playoff-Sieger). Bestehende Datenbanken: Migration AuslosungsartVorgabeJeRunde.
         var liga          = Runde(1, "Ligaphase",       Rundenart.TopfLiga,        36, 24, regelwerkId: rId, auslosungsart: Auslosungsart.TopfZuordnung);
         // Töpfe der Ligaphase nach Klub-Koeffizient (Issue #349): seit #381 die Rangliste des Seed-Stands, gefunden über
         // ihren Namen.
@@ -1037,9 +1039,13 @@ public static class TurnierVorlagenSeedDaten
         liga.GegnerJeTopf               = gegnerJeTopf;
         var playoff       = Runde(2, "Playoff-Runde",   Rundenart.KoRunde,         16,  8, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.NachToepfen);
         var achtelfinale  = Runde(3, "Achtelfinale",    Rundenart.KoRunde,         16,  8, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.NachToepfen);
-        var viertelfinale = Runde(4, "Viertelfinale",   Rundenart.KoRunde,          8,  4, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.Zufall);
-        var halbfinale    = Runde(5, "Halbfinale",      Rundenart.KoRunde,          4,  2, mitRueckspiel: true, regelwerkId: rId, auslosungsart: Auslosungsart.Zufall);
-        var finale        = Runde(6, "Finale",          Rundenart.Finale,           2,  1, regelwerkId: rId, auslosungsart: Auslosungsart.Zufall);
+        var viertelfinale = Runde(4, "Viertelfinale",   Rundenart.KoRunde,          8,  4, mitRueckspiel: true, regelwerkId: rId);
+        var halbfinale    = Runde(5, "Halbfinale",      Rundenart.KoRunde,          4,  2, mitRueckspiel: true, regelwerkId: rId);
+        var finale        = Runde(6, "Finale",          Rundenart.Finale,           2,  1, regelwerkId: rId);
+        // Vorgegebenes Raster von Playoff und Achtelfinale (#468), gelost wird nur innerhalb der Topfpaare.
+        // Bestehende Datenbanken: SeedVorlagenAbgleich.UefaBaumUebertragen.
+        playoff.TopfrasterJson      = PlayoffRaster().ZuJson();
+        achtelfinale.TopfrasterJson = AchtelfinalRaster().ZuJson();
 
         Uebergang(liga, achtelfinale, gruppeIndex: null, platzierungVon: 1, platzierungBis: 8);
         Uebergang(liga, playoff,      gruppeIndex: null, platzierungVon: 9, platzierungBis: 24);
@@ -1052,8 +1058,41 @@ public static class TurnierVorlagenSeedDaten
         v.Runden.Add(viertelfinale);
         v.Runden.Add(halbfinale);
         v.Runden.Add(finale);
+
+        // Fester Baum ab dem Viertelfinale (#468). Rückspiel-Heimrecht hat die rechte Seite (Hinspiel-Gast): die Seite
+        // mit dem besseren Gesetzten, dessen Position übernimmt, wer ihn ausschaltet.
+        FestePaarungen(v, viertelfinale, SiegerPaare(achtelfinale, (7, 1), (5, 3), (6, 4), (8, 2)));
+        FestePaarungen(v, halbfinale,    SiegerPaare(viertelfinale, (2, 1), (3, 4)));
+        FestePaarungen(v, finale,        SiegerPaare(halbfinale, (1, 2)));
         return v;
     }
+
+    private static IEnumerable<(string Heim, string Auswaerts)> SiegerPaare(
+        TurnierRunde vorrunde, params (int Heim, int Auswaerts)[] spiele) =>
+        spiele.Select(s => ($"Sieger {vorrunde.Name} {s.Heim}", $"Sieger {vorrunde.Name} {s.Auswaerts}"));
+
+    // Playoff: 9/10–23/24, 11/12–21/22, 13/14–19/20, 15/16–17/18; je Topfpaar zuerst die Gesetzten.
+    private static Topfraster PlayoffRaster() => new(
+    [
+        Ligaplaetze(9), Ligaplaetze(23), Ligaplaetze(11), Ligaplaetze(21),
+        Ligaplaetze(13), Ligaplaetze(19), Ligaplaetze(15), Ligaplaetze(17),
+    ]);
+
+    // Achtelfinale: 1/2 gegen die Sieger aus 15–18 (Playoff-Spiele 7, 8) … 7/8 gegen die Sieger aus 9/10–23/24 (1, 2).
+    private static Topfraster AchtelfinalRaster() => new(
+    [
+        Ligaplaetze(1), PlayoffSieger(7), Ligaplaetze(3), PlayoffSieger(5),
+        Ligaplaetze(5), PlayoffSieger(3), Ligaplaetze(7), PlayoffSieger(1),
+    ]);
+
+    private static string[] Ligaplaetze(int erster) =>
+        [$"Platz {erster} (Ligaphase)", $"Platz {erster + 1} (Ligaphase)"];
+
+    private static string[] PlayoffSieger(int erstesSpiel) =>
+        [$"Sieger Playoff-Runde {erstesSpiel}", $"Sieger Playoff-Runde {erstesSpiel + 1}"];
+
+    /// <summary>Zusatz der Vorlagenbeschreibung seit #468 — die Nachrüstung hängt ihn an unveränderte Texte an.</summary>
+    public const string FESTER_BAUM_ZUSATZ = "; ab dem Viertelfinale fester Baum";
 
     private static string UefaLigaphaseBeschreibung(string gegner) =>
         $"Ligaphase (36 Teams, {gegner}) → Platz 1–8 direkt ins Achtelfinale, " +

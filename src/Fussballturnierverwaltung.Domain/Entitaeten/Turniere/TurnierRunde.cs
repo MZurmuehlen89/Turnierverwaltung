@@ -97,6 +97,10 @@ public class TurnierRunde : BasisEntitaet
     // FIFA-WM-Reglement). Typisierter Zugriff über Application.Turniere.Kombinationstabelle. null = keine.
     public string? KombinationstabelleJson { get; set; }
 
+    // Vorgegebene Belegung der Lostöpfe mit Platzhaltern (#468: Raster der UEFA-Playoffs und -Achtelfinals).
+    // Typisierter Zugriff über Application.Auslosungen.Topfraster. null = die Töpfe beginnen leer.
+    public string? TopfrasterJson { get; set; }
+
     public ICollection<Spiel> Spiele { get; set; } = new List<Spiel>();
 
     // Übergangsregeln, die aus dieser Runde in eine (ggf. andere) Zielrunde führen.

@@ -202,6 +202,7 @@ public class TurnierInstanzRepository(TurnierverwaltungDbContext context)
         alt.GastgeberGruppen = [.. neu.GastgeberGruppen];
         alt.TitelverteidigerGruppe = neu.TitelverteidigerGruppe;
         alt.KombinationstabelleJson   = neu.KombinationstabelleJson;
+        alt.TopfrasterJson            = neu.TopfrasterJson;
         alt.StandardRanglisteId = neu.StandardRanglisteId;
         alt.Topfregel                 = neu.Topfregel;
         alt.MeisterTopLaenderAnzahl   = neu.MeisterTopLaenderAnzahl;
