@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -62,7 +63,7 @@ public partial class MannschaftsVerlaufViewModel : ObservableObject
             return;
         }
         _ = DbContextSchutz.AusfuehrenAsync(
-            () => LadenAsync(id), ex => FehlerGemeldet?.Invoke(ex.Message), istNochAktuell: () => _angefordert == id);
+            () => LadenAsync(id), ex => FehlerGemeldet?.Invoke(Fehlertext.Fuer(ex)), istNochAktuell: () => _angefordert == id);
     }
 
     private async Task LadenAsync(int mannschaftId)

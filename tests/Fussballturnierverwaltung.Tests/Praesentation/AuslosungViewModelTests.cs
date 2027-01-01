@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -287,7 +288,7 @@ public class AuslosungViewModelTests
 
         await viewModel.HandZiehungAbschliessenCommand.ExecuteAsync(null);
 
-        viewModel.Fehlermeldung.Should().Be(fehler.Message);
+        viewModel.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         protokoll.Fehler.Should().Equal(fehler);
     }
 

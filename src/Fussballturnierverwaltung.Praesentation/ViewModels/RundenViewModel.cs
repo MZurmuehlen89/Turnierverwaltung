@@ -322,7 +322,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
             // Sonst blieben die Runden des vorigen Turniers stehen und würden unter diesem gespeichert (#835).
             RundenZuruecksetzen([]);
             IstLadenGescheitert = true;
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -527,7 +527,7 @@ public partial class RundenViewModel : ViewModelBase, IRibbonAware, IHatUngespei
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
     private bool KannSpeichern() => HatInstanz && RundenBearbeitbar && !IstLadenGescheitert && IsDirty && !HatRundenFehler;

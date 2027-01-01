@@ -297,7 +297,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 
@@ -363,7 +363,7 @@ public partial class RanglistenViewModel : ViewModelBase, IRibbonAware, IHatUnge
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

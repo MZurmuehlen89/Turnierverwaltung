@@ -222,7 +222,7 @@ public partial class BenutzerViewModel
         if (zeile is null || zeile.IstAnonymisiert) return;
         await _schutz.AusfuehrenAsync(
             () => Turniere.AmBenutzerAsync(zeile.Id, aktiv: !zeile.IstDeaktiviert),
-            ex => Fehlermeldung = ex.Message,
+            ex => Fehlermeldung = Fehlertext.Fuer(ex),
             () => ReferenceEquals(_wechsel.Gezeigt, zeile));
     }
 
@@ -357,7 +357,7 @@ public partial class BenutzerViewModel
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 
@@ -380,7 +380,7 @@ public partial class BenutzerViewModel
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

@@ -265,7 +265,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             Fokus.SpieltagZeigen(zeile.Spieltag);
             AusgewaehlteSpiel = zeile;
         }
-        await DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = ex.Message);
+        await DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));
         return true;
     }
 
@@ -311,11 +311,11 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             _rundeVorMannschaftsansicht = null;
             RundeStillSetzen(zielRunde);
             OnPropertyChanged(nameof(RundenlistenAuswahl));
-            await DbContextSchutz.AusfuehrenAsync(BeiRundeAenderungAsync, ex => Fehlermeldung = ex.Message);
+            await DbContextSchutz.AusfuehrenAsync(BeiRundeAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));
         }
         else
         {
-            await DbContextSchutz.AusfuehrenAsync(MannschaftsansichtLadenAsync, ex => Fehlermeldung = ex.Message);
+            await DbContextSchutz.AusfuehrenAsync(MannschaftsansichtLadenAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));
         }
     }
 
@@ -698,7 +698,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     {
         VorschauAktiv = !VorschauAktiv;
         _vorschauUmschaltenBefehl.NotifyCanExecuteChanged();
-        _ = DbContextSchutz.AusfuehrenAsync(AktualisierePlatzhalterVorschauAsync, ex => Fehlermeldung = ex.Message);
+        _ = DbContextSchutz.AusfuehrenAsync(AktualisierePlatzhalterVorschauAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));
     }
 
     // ── Initialisierung ───────────────────────────────────────────────────────
@@ -745,7 +745,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             // Sonst blieben Runden und Spiele des vorigen Turniers stehen und bedienbar (#836).
             _logger.LogError(ex, "Spielplan laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
             await StandVerwerfenAsync();
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -921,7 +921,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         // Instanzwechsel. istNochAktuell verwirft veraltete Zwischenauswahlen aus der Lock-Warteschlange
         // (Ruckel-Fund aus #338-Test) — nur die zuletzt tatsächlich ausgewählte Runde führt die Abfrage aus.
         await DbContextSchutz.AusfuehrenAsync(
-            BeiRundeAenderungAsync, ex => Fehlermeldung = ex.Message,
+            BeiRundeAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex),
             istNochAktuell: () => AusgewaehlteRunde?.Id == neueRundeId);
     }
 
@@ -1068,7 +1068,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         // #338: siehe Kommentar in RundeWechselAsync — schützt gegen zwei echte, schnell
         // aufeinanderfolgende Spiel-Auswahländerungen; istNochAktuell verwirft veraltete Zwischenauswahlen.
         await DbContextSchutz.AusfuehrenAsync(
-            BeiSpielAenderungAsync, ex => Fehlermeldung = ex.Message,
+            BeiSpielAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex),
             istNochAktuell: () => AusgewaehlteSpiel?.Id == neuesSpielId);
     }
 
@@ -1204,7 +1204,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
             return false;
         }
     }
@@ -1212,7 +1212,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
     // Bei einem Konflikt ist auch die Zeile in der Liste veraltet.
     private void FormZuruecksetzen() => _ = Konflikt.IstOffen
         ? KonfliktNeuLadenAsync()
-        : DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = ex.Message);
+        : DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));
 
     /// <summary>Verwirft die Eingabe und zeigt, was inzwischen gespeichert ist (#656).</summary>
     private Task KonfliktNeuLadenAsync() => DbContextSchutz.AusfuehrenAsync(async () =>
@@ -1222,7 +1222,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using (_spielWechsel.Betreten())
             await SpieleNeuLadenAsync(Formular.RundeId);
         await SpielAuswahlWiederherstellenAsync(spielId);
-    }, ex => Fehlermeldung = ex.Message);
+    }, ex => Fehlermeldung = Fehlertext.Fuer(ex));
 
     private Task ErgebnisLoeschenAsync() =>
         MehrfachAusgewaehlteSpiele.Count > 1 ? Mengen.AuswahlZuruecksetzenAsync() : ErgebnisEinzelLoeschenAsync();
@@ -1383,7 +1383,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
         catch (Exception ex)
         {
-            fehler = ex.Message;
+            fehler = Fehlertext.Fuer(ex);
         }
         bool erfolgreich = fehler is null;
 
@@ -1393,7 +1393,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
         catch (Exception ex)
         {
-            fehler ??= ex.Message;
+            fehler ??= Fehlertext.Fuer(ex);
         }
 
         // Erst jetzt: Das Neuladen leert die Meldung, wenn es die Auswahl wiederherstellt.

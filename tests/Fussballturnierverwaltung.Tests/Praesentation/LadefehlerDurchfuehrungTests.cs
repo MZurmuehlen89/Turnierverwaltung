@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Simulation;
 using Fussballturnierverwaltung.Application.Spiele;
@@ -43,7 +44,7 @@ public class LadefehlerDurchfuehrungTests
         await vm.InstanzSetzenAsync(anderes);
         await AbwartenAsync(vm.DbContextSchutz);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.Runden.Should().BeEmpty();
         vm.Spiele.Should().BeEmpty();
         vm.AusgewaehlteRunde.Should().BeNull();
@@ -79,7 +80,7 @@ public class LadefehlerDurchfuehrungTests
         await vm.InstanzSetzenAsync(anderes);
         await AbwartenAsync(vm.DbContextSchutz);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.Runden.Should().BeEmpty();
         vm.Spiele.Should().BeEmpty();
         vm.AusgewaehlteRunde.Should().BeNull();
@@ -109,7 +110,7 @@ public class LadefehlerDurchfuehrungTests
 
         await vm.InstanzSetzenAsync(anderes, istAktiv: true);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.TurnierSeite.Should().BeNull();
         vm.TabellenVerlauf.HatRunden.Should().BeFalse();
         vm.TabellenVerlauf.Verlauf.Should().BeNull();
@@ -136,7 +137,7 @@ public class LadefehlerDurchfuehrungTests
 
         await vm.InstanzSetzenAsync(anderes, istAktiv: true);
 
-        vm.Fehlermeldung.Should().EndWith(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().EndWith(Nutzermeldung.UNERWARTET);
         vm.TabellenVerlauf.Verlauf.Should().BeNull();
         vm.TabellenVerlauf.Tabellen.ZeigtTabelle.Should().BeFalse();
     }

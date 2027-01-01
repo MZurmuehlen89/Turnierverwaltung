@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -60,7 +61,7 @@ public class TurnierkopfSperreTests
         await TurnierlisteViewModelTests.HintergrundAbwartenAsync(turnierliste);
 
         kopf.EingabeGesperrt.Should().BeFalse();
-        kopf.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        kopf.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
     }
 
     [Fact]

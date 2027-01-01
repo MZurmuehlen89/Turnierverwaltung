@@ -1,5 +1,6 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -41,7 +42,7 @@ public class VorbelegungReiterTests
 
         var (reiter, _) = await RendernAsync(kontext, [Runde(true)]);
 
-        reiter.Find("[data-testid='Vorbelegung.Fehlermeldung']").TextContent.Should().Be(AusfallendeAbfrage.MELDUNG);
+        reiter.Find("[data-testid='Vorbelegung.Fehlermeldung']").TextContent.Should().Be(Nutzermeldung.UNERWARTET);
         reiter.FindAll(HINWEIS).Should().BeEmpty();
         reiter.FindAll("[data-testid='Vorbelegung.Runden']").Should().BeEmpty();
     }

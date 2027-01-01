@@ -293,7 +293,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
     private async Task FehlerZeigenAsync(Exception fehler, string folge = "")
     {
         if (fehler is KonfliktException { Konflikt: var konflikt }) await Konflikt.ZeigenAsync(konflikt, folge);
-        else Fehlermeldung = fehler.Message;
+        else Fehlermeldung = Fehlertext.Fuer(fehler);
     }
 
     private void MeldungenSchliessen()
@@ -546,7 +546,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         catch (Exception ex)
         {
             _logger.LogError(ex, "Auslosung laden fehlgeschlagen (Instanz {InstanzId}).", instanz.Id);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -563,7 +563,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
             try { auslosbar = await AuslosbareRundenErmittelnAsync(); }
             catch (Exception ex)
             {
-                Fehlermeldung = ex.Message;
+                Fehlermeldung = Fehlertext.Fuer(ex);
                 return;
             }
         }
@@ -663,7 +663,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (!IstDetailDirty || _auslosungDetail is null) return;
         try { await LadeDetailAsync(_auslosungDetail.Id); }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 
     [RelayCommand(CanExecute = nameof(KannLoeschen))]
@@ -742,7 +742,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
 
             await ZiehungZeigenAsync(vorlage, manuell: ziehungsArt == ZiehungsArt.Manuell);
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
         finally { ZiehungInVorbereitung = false; }
     }
 
@@ -841,7 +841,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         catch (Exception ex)
         {
             _logger.LogError(ex, "Anzeige nach dem Abschließen der Ziehung von Hand (Auslosung {AuslosungId}) fehlgeschlagen.", auslosungId);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -868,7 +868,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         await LadeDetailAsync(auslosungId);
         if (fehler is not null)
         {
-            Fehlermeldung = fehler.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(fehler);
             return null;
         }
         return _auslosungDetail is { } detail && detail.Id == auslosungId ? detail : null;
@@ -883,7 +883,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using var schutz = await DbContextSchutz.BetretenAsync();
         if (_auslosungDetail is not { } detail) return;
         try { await LadeDetailAsync(detail.Id); }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 
     /// <summary>Rückfrage, bevor eine begonnene Ziehung von Hand verloren geht; bei „Ja“ endet sie. Vor dem ersten
@@ -1040,7 +1040,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         catch (Exception ex)
         {
             _logger.LogError(ex, "Auslosung {AuslosungId} konnte nicht geladen werden.", auslosungId);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -1118,7 +1118,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         catch (Exception ex)
         {
             _logger.LogError(ex, "Fremden Stand der Auslosung laden fehlgeschlagen (Instanz {InstanzId}).", _instanz?.Id);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -1249,7 +1249,7 @@ public partial class AuslosungViewModel : ViewModelBase, IRibbonAware, IHatUnges
         catch (Exception ex)
         {
             _logger.LogError(ex, "Rangliste {RanglisteId} für den Teilnehmerpool konnte nicht geladen werden.", ranglisteId);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 

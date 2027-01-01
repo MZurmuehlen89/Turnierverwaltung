@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -88,7 +89,7 @@ public partial class HandZiehungViewModel : ObservableObject
         if (_ziehung is null) return;
         Fehler = null;
         try { _ziehung.Waehlen(wert); }
-        catch (InvalidOperationException ex) { Fehler = ex.Message; }
+        catch (InvalidOperationException ex) { Fehler = Fehlertext.Fuer(ex); }
         Aktualisieren();
     }
 

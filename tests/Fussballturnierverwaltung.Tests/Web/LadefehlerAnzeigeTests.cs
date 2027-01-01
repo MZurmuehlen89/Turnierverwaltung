@@ -1,5 +1,6 @@
 ﻿using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Tests.Praesentation;
@@ -19,7 +20,7 @@ public class LadefehlerAnzeigeTests
 
         var (reiter, _) = await RendernAsync(kontext, Turnier(Domain.Enums.TurnierStatus.Geplant));
 
-        reiter.Markup.Should().Contain(AusfallendeAbfrage.MELDUNG).And.NotContain("Noch keine Runden");
+        reiter.Markup.Should().Contain(Nutzermeldung.UNERWARTET).And.NotContain("Noch keine Runden");
         reiter.FindAll("[data-testid='Runden.Liste']").Should().BeEmpty();
     }
 
@@ -33,7 +34,7 @@ public class LadefehlerAnzeigeTests
 
         var formular = kontext.Render<TurnierkopfFormular>(p => p.Add(r => r.ViewModel, vm));
 
-        formular.Markup.Should().Contain(AusfallendeAbfrage.MELDUNG).And.NotContain("Turnier auswählen");
+        formular.Markup.Should().Contain(Nutzermeldung.UNERWARTET).And.NotContain("Turnier auswählen");
         formular.FindAll("[data-testid='Turnierkopf.Name']").Should().BeEmpty();
     }
 

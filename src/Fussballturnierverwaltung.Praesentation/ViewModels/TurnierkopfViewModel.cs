@@ -463,7 +463,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         {
             IstLadenGescheitert = true;
             FormularAktiv = false;
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -576,7 +576,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
             return false;
         }
     }
@@ -650,7 +650,7 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

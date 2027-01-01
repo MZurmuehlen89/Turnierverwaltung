@@ -236,7 +236,7 @@ public partial class VerbandEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 
@@ -263,7 +263,7 @@ public partial class VerbandEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

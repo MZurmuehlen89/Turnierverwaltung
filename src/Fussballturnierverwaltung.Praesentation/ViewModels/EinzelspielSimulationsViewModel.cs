@@ -8,6 +8,7 @@ using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using System.Collections.ObjectModel;
@@ -476,7 +477,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -526,7 +527,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -559,7 +560,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -670,7 +671,7 @@ public partial class EinzelspielSimulationsViewModel : ViewModelBase, IRibbonAwa
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {

@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Statistiken;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -147,7 +148,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
             TabellenRundenUebernehmen(null);
             SpieleUebernehmen([], Turnierausgang.Keiner, instanzId: null, alleRunden: []);
             await TabellenVerlauf.AnzeigenAsync(); // ohne Runden: leert Verlauf und Tabellen ohne Abfrage
-            LadefehlerMelden(ex.Message);
+            LadefehlerMelden(Fehlertext.BereitsProtokolliert(ex));
         }
     }
 
@@ -173,7 +174,7 @@ public partial class StatistikViewModel : ViewModelBase, IMannschaftsAnzeige
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "Turnierausgang nicht ermittelbar (Instanz {InstanzId}).", instanzId);
-            FehlerSetzen($"Turniersieger nicht ermittelbar: {ex.Message}", _ladeFehler);
+            FehlerSetzen($"Turniersieger nicht ermittelbar: {Fehlertext.BereitsProtokolliert(ex)}", _ladeFehler);
             return Turnierausgang.Keiner;
         }
     }

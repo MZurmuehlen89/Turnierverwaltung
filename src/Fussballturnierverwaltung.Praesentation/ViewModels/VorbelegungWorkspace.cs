@@ -7,6 +7,7 @@ using Fussballturnierverwaltung.Application.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Microsoft.Extensions.Logging;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -139,7 +140,7 @@ public partial class VorbelegungWorkspace : ObservableObject
                     platzhalter ?? await _teilnehmerpool.TeilnehmerOhneVorgaengerAsync(Runde), teamsBenoetigt);
             if (!_darfAendern) Belegung.Sperren();
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 
     // ── Abschließen / Zurücksetzen ───────────────────────────────────────────
@@ -170,7 +171,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             Geaendert?.Invoke();
         }
         catch (KonfliktException ex) { await _konflikt.ZeigenAsync(ex.Konflikt, "Deine Paarungen sind nicht gespeichert."); }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 
     [RelayCommand(CanExecute = nameof(KannZuruecksetzen))]
@@ -193,7 +194,7 @@ public partial class VorbelegungWorkspace : ObservableObject
             Geaendert?.Invoke();
         }
         catch (KonfliktException ex) { await _konflikt.ZeigenAsync(ex.Konflikt); }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 
     private void MeldungenSchliessen()

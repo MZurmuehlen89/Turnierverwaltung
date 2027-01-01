@@ -210,7 +210,7 @@ public partial class VorbelegungViewModel : ViewModelBase, IRibbonAware
             // Sonst blieben die Runden des vorigen Turniers stehen und bedienbar (#822).
             TurnierstandVerwerfen();
             IstLadenGescheitert = true;
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally { IstLadend = false; }
     }

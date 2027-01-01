@@ -390,7 +390,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 
@@ -419,7 +419,7 @@ public partial class MannschaftenViewModel : ViewModelBase, IRibbonAware, IHatUn
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

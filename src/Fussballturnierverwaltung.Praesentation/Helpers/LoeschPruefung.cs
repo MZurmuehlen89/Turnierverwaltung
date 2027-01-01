@@ -17,7 +17,7 @@ internal static class LoeschPruefung
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return Fehlertext.Fuer(ex);
         }
     }
 }

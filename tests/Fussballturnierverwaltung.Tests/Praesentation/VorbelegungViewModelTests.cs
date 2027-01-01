@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
@@ -256,7 +257,7 @@ public class VorbelegungViewModelTests
 
         await vm.InstanzSetzenAsync(anderes);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.Runden.Should().BeEmpty();
         vm.AusgewaehlteRunde.Should().BeNull();
         vm.Workspace.Should().BeNull();

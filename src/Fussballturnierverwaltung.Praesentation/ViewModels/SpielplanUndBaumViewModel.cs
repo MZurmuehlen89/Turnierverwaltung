@@ -1,5 +1,6 @@
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -127,7 +128,7 @@ public partial class SpielplanUndBaumViewModel : ViewModelBase, IRibbonAware, IH
             _logger.LogError(ex, "Fortschritt laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
             FortschrittAnzeige = null;
             OnPropertyChanged(nameof(FortschrittAnzeige));
-            SpielplanVm.Fehlermeldung ??= ex.Message;
+            SpielplanVm.Fehlermeldung ??= Fehlertext.BereitsProtokolliert(ex);
         }
     }
 

@@ -6,6 +6,7 @@ using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using System.Collections.ObjectModel;
@@ -151,7 +152,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -208,7 +209,7 @@ public partial class ImportExportViewModel : ViewModelBase, IRibbonAware, IHatBe
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {

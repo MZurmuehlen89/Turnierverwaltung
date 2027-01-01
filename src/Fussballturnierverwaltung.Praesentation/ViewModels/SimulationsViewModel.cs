@@ -220,7 +220,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
             // Sonst blieben die Spiele des vorigen Turniers stehen und ließen sich simulieren (#836).
             _logger.LogError(ex, "Simulation laden fehlgeschlagen (Instanz {InstanzId}).", instanz?.Id);
             StandVerwerfen(instanz);
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         }
     }
 
@@ -288,13 +288,13 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
                 // (Ruckel-Fund aus #338-Test).
                 var erwarteteRundeId = AusgewaehlteRunde?.Id;
                 _ = DbContextSchutz.AusfuehrenAsync(
-                    BeiRundeAenderungAsync, ex => Fehlermeldung = ex.Message,
+                    BeiRundeAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex),
                     istNochAktuell: () => AusgewaehlteRunde?.Id == erwarteteRundeId);
                 break;
             case nameof(AusgewaehlteSpiel):
                 var erwarteteSpielId = AusgewaehlteSpiel?.Id;
                 _ = DbContextSchutz.AusfuehrenAsync(
-                    BeiSpielAuswahlAsync, ex => Fehlermeldung = ex.Message,
+                    BeiSpielAuswahlAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex),
                     istNochAktuell: () => AusgewaehlteSpiel?.Id == erwarteteSpielId);
                 AktualisiereBefehle();
                 break;
@@ -463,7 +463,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {
@@ -496,7 +496,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
         }
         catch (Exception ex)
         {
-            Fehlermeldung = ex.Message;
+            Fehlermeldung = Fehlertext.Fuer(ex);
         }
         finally
         {

@@ -95,7 +95,8 @@ public class MannschaftenCsvService(
         }
         catch (Exception ex)
         {
-            bilanz.FehlerMeldungen.Add($"Zeile {zeilennummer}: {ex.Message}");
+            if (Nutzermeldung.Aus(ex) is null) logger.LogError(ex, "CSV-Import: Zeile {Zeile} fehlgeschlagen.", zeilennummer);
+            bilanz.FehlerMeldungen.Add($"Zeile {zeilennummer}: {Nutzermeldung.Anzeige(ex)}");
         }
     }
 

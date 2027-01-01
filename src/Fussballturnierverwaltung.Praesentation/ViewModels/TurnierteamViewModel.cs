@@ -94,7 +94,7 @@ public sealed partial class TurnierteamViewModel : ViewModelBase, IRibbonAware, 
         }
         catch (Exception ex)
         {
-            Liste.Fehlermeldung = ex.Message;
+            Liste.Fehlermeldung = Fehlertext.Fuer(ex);
         }
     }
 

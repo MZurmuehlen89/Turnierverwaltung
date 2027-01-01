@@ -237,7 +237,7 @@ public partial class TabellenVerlaufViewModel : ObservableObject
     /// <summary>Wie <see cref="AnzeigenAsync"/>, aus einer Nutzeraktion heraus — unter dem
     /// <see cref="DbContextSchutz"/>.</summary>
     public void Anzeigen() =>
-        _ = DbContextSchutz.AusfuehrenAsync(AnzeigenAsync, ex => FehlerGemeldet?.Invoke(ex.Message));
+        _ = DbContextSchutz.AusfuehrenAsync(AnzeigenAsync, ex => FehlerGemeldet?.Invoke(Fehlertext.Fuer(ex)));
 
     private async Task LadenAsync()
     {
@@ -263,7 +263,7 @@ public partial class TabellenVerlaufViewModel : ObservableObject
             Verlaeufe = [];
             VerlaufGewechselt();
             await Tabellen.FokusRundeSetzenAsync(null, Runden);
-            FehlerGemeldet?.Invoke(ex.Message);
+            FehlerGemeldet?.Invoke(Fehlertext.Fuer(ex));
         }
         finally
         {

@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
@@ -33,7 +34,7 @@ public class LadefehlerTests
 
         await vm.InstanzSetzenAsync(anderes);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.IstLadenGescheitert.Should().BeTrue();
         vm.Runden.Should().BeEmpty();
         vm.AusgewaehlteRunde.Should().BeNull();
@@ -70,7 +71,7 @@ public class LadefehlerTests
 
         await vm.InstanzSetzenAsync(anderes);
 
-        vm.Fehlermeldung.Should().Be(AusfallendeAbfrage.MELDUNG);
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.UNERWARTET);
         vm.FormularAktiv.Should().BeFalse();
         vm.ZeigtAuswahlHinweis.Should().BeFalse("das Turnier ist ja gewählt");
 

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -70,7 +71,7 @@ public partial class AusVorlageErstellenViewModel : ObservableObject
                 alle.Where(i => i.Status == TurnierStatus.Vorlage).OrderBy(i => i.Name).ThenBy(i => i.Variante));
             AusgewaehlteVorlage = Vorlagen.FirstOrDefault();
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
         finally { IstLadend = false; OnPropertyChanged(nameof(KeineVorlagenVorhanden)); }
     }
 
@@ -99,6 +100,6 @@ public partial class AusVorlageErstellenViewModel : ObservableObject
             var zielStatus = AlsVorlageAnlegen ? TurnierStatus.Vorlage : TurnierStatus.Geplant;
             ErstellteInstanz = await _klonService.KlonenAsync(AusgewaehlteVorlage.Id, Name, SaisonOderJahr, zielStatus);
         }
-        catch (Exception ex) { Fehlermeldung = ex.Message; }
+        catch (Exception ex) { Fehlermeldung = Fehlertext.Fuer(ex); }
     }
 }

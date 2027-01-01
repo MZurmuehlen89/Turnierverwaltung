@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 
 namespace Fussballturnierverwaltung.Praesentation.ViewModels;
 
@@ -37,7 +38,7 @@ public sealed class NeuGenerierungsRueckfrage(AuslosungService auslosungService,
         }
         catch (Exception ex)
         {
-            fehlerMelden(ex.Message);
+            fehlerMelden(Fehlertext.Fuer(ex));
             return null;
         }
     }

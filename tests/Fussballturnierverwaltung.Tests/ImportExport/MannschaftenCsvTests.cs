@@ -8,6 +8,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Repositories;
+using Fussballturnierverwaltung.Tests.Praesentation;
 using Fussballturnierverwaltung.Tests.Simulation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -78,6 +79,24 @@ public sealed class MannschaftenCsvTests : IDisposable
         ergebnis.Aktualisiert.Should().Be(1);
         var neu = await Neugeladen(team.Id);
         (neu.Grundausrichtung, neu.Flexibilitaet).Should().Be((Grundausrichtung.SehrOffensiv, Flexibilitaet.Starr));
+    }
+
+    /// <summary>#843 K10: Die Meldungen je Zeile stehen auch im Browser.</summary>
+    [Fact]
+    public async Task Import_TechnischerFehlerJeZeile_NenntKeinenAusnahmetext()
+    {
+        TeamAnlegen(Grundausrichtung.Ausgeglichen, Flexibilitaet.Normal);
+        await Service().MannschaftenExportierenCsvAsync(_datei);
+        var ausfallend = AusfallendeAbfrage.Als<IMannschaftRepository>();
+        var service = new MannschaftenCsvService(
+            ausfallend, new LandRepository(_ctx),
+            new MannschaftService(ausfallend, new MannschaftValidator(), new HostBenutzer(), NullLogger<MannschaftService>.Instance),
+            new ImportValidator(), new HostBenutzer(), NullLogger<MannschaftenCsvService>.Instance);
+        _datei.Position = 0;
+
+        var ergebnis = await service.MannschaftenImportierenAsync(_datei);
+
+        ergebnis.FehlerMeldungen.Should().Equal($"Zeile 2: {Nutzermeldung.UNERWARTET}");
     }
 
     /// <summary>Rundlauf wie im GUI-Test <c>ImportExportTests</c> (#776): Eine Mannschaft wird exportiert, gelöscht und aus

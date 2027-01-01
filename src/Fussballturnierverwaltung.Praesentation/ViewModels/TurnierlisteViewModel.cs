@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -161,7 +162,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             ex =>
             {
                 _logger.LogError(ex, "Turnierliste neu laden fehlgeschlagen (Instanz {InstanzId}).", instanzId);
-                TurnierkopfVm.Fehlermeldung = ex.Message;
+                TurnierkopfVm.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
             });
     }
 
@@ -186,7 +187,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             ex =>
             {
                 _logger.LogError(ex, "Fremden Stand laden fehlgeschlagen.");
-                TurnierkopfVm.Fehlermeldung = RundenVm.Fehlermeldung = ex.Message;
+                TurnierkopfVm.Fehlermeldung = RundenVm.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
             });
         // Die Reiter lädt die Auswahlmeldung, eingereiht hinter die Liste.
         await TabKoordinator.SequenziellMitDbContextSchutzAsync(() => Task.CompletedTask);
@@ -250,7 +251,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
             ex =>
             {
                 _logger.LogError(ex, "Vorbelegung neu laden fehlgeschlagen (Instanz {InstanzId}).", instanz.Id);
-                VorbelegungVm.Fehlermeldung = ex.Message;
+                VorbelegungVm.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
             });
     }
 
@@ -259,7 +260,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         ex =>
         {
             _logger.LogError(ex, "Angaben zum Turnier neu laden fehlgeschlagen.");
-            TurnierkopfVm.Fehlermeldung = ex.Message;
+            TurnierkopfVm.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex);
         });
 
     private async Task InstanzAnKindViewModelsWeiterreichenAsync(TurnierInstanz? instanz, string ausloeser)
@@ -285,10 +286,10 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
                 _logger.LogError(ex, "Reiter laden fehlgeschlagen (Instanz {InstanzId}, {Ausloeser}).", instanz?.Id, ausloeser);
                 switch (TabKoordinator.AktivesTab)
                 {
-                    case TurnierkopfViewModel t: t.Fehlermeldung = ex.Message; break;
-                    case RundenViewModel r: r.Fehlermeldung = ex.Message; break;
-                    case VorbelegungViewModel v: v.Fehlermeldung = ex.Message; break;
-                    case TurnierteamViewModel m: m.Liste.Fehlermeldung = ex.Message; break;
+                    case TurnierkopfViewModel t: t.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case RundenViewModel r: r.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case VorbelegungViewModel v: v.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case TurnierteamViewModel m: m.Liste.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
                 }
             });
     }

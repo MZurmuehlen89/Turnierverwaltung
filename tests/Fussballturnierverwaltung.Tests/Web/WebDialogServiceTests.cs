@@ -1,5 +1,6 @@
 using Bunit;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -115,7 +116,7 @@ public class WebDialogServiceTests
 
         await anbieter.WaitForAssertionAsync(() =>
         {
-            anbieter.Find("[data-testid='AusVorlage.Fehler']").TextContent.Should().Contain("Speichern gescheitert");
+            anbieter.Find("[data-testid='AusVorlage.Fehler']").TextContent.Should().Contain(Nutzermeldung.UNERWARTET);
             Optionen().CloseOnEscapeKey.Should().BeTrue();
         });
     }

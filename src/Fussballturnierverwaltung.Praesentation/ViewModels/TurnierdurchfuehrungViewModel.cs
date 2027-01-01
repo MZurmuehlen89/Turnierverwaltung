@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using Fussballturnierverwaltung.Praesentation.Navigation;
 using Fussballturnierverwaltung.Praesentation.Ribbon;
 using Microsoft.Extensions.Logging;
@@ -204,10 +205,10 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
                 _logger.LogError(ex, "Reiter laden fehlgeschlagen (Instanz {InstanzId}, {Ausloeser}).", instanz?.Id, ausloeser);
                 switch (TabKoordinator.AktivesTab)
                 {
-                    case AuslosungViewModel a: a.Fehlermeldung = ex.Message; break;
-                    case SpielplanUndBaumViewModel s: s.SpielplanVm.Fehlermeldung = ex.Message; break;
-                    case SimulationsViewModel sim: sim.Fehlermeldung = ex.Message; break;
-                    case StatistikViewModel stat: stat.LadefehlerMelden(ex.Message); break;
+                    case AuslosungViewModel a: a.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case SpielplanUndBaumViewModel s: s.SpielplanVm.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case SimulationsViewModel sim: sim.Fehlermeldung = Fehlertext.BereitsProtokolliert(ex); break;
+                    case StatistikViewModel stat: stat.LadefehlerMelden(Fehlertext.BereitsProtokolliert(ex)); break;
                 }
             });
 

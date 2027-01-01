@@ -1,6 +1,7 @@
 using System.Text;
 using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
@@ -56,7 +57,7 @@ public sealed class ImportExportViewModelTests : IDisposable
 
         await Importieren(vm);
 
-        vm.Fehlermeldung.Should().StartWith("Datei nicht gefunden: ");
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.DATEI_FEHLT);
         vm.StatusMeldung.Should().BeNull();
         vm.IstLadend.Should().BeFalse();
     }
@@ -69,7 +70,7 @@ public sealed class ImportExportViewModelTests : IDisposable
 
         await Importieren(vm);
 
-        vm.Fehlermeldung.Should().Be("Datei ist gesperrt.");
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.DATEI);
         vm.StatusMeldung.Should().BeNull();
     }
 
@@ -132,7 +133,7 @@ public sealed class ImportExportViewModelTests : IDisposable
 
         await MannschaftenExportieren(vm);
 
-        vm.Fehlermeldung.Should().Be("Ziel ist gesperrt.");
+        vm.Fehlermeldung.Should().Be(Nutzermeldung.DATEI);
         vm.StatusMeldung.Should().BeNull();
         vm.IstLadend.Should().BeFalse();
     }

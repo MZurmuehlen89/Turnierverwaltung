@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Praesentation.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -186,7 +187,7 @@ public partial class RundenTabellenViewModel : ObservableObject
     private void TabelleNeuLadenMitSchutz()
     {
         if (_fokusRunde is null) return;
-        _ = DbContextSchutz.AusfuehrenAsync(TabelleLadenAsync, ex => FehlerGemeldet?.Invoke(ex.Message));
+        _ = DbContextSchutz.AusfuehrenAsync(TabelleLadenAsync, ex => FehlerGemeldet?.Invoke(Fehlertext.Fuer(ex)));
     }
 
     private async Task TabelleLadenAsync()
@@ -208,7 +209,7 @@ public partial class RundenTabellenViewModel : ObservableObject
         catch (Exception ex)
         {
             TabellenLeeren();
-            FehlerGemeldet?.Invoke(ex.Message);
+            FehlerGemeldet?.Invoke(Fehlertext.Fuer(ex));
         }
     }
 
