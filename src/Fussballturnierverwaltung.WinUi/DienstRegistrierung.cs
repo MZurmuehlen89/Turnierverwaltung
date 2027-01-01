@@ -55,6 +55,7 @@ public static class DienstRegistrierung
         // "Turnierdurchführung" — zwingend Singleton, da NavigationService bei jeder Navigation den Scope
         // disposed und ein Scoped-Service die Auswahl beim Menüwechsel sofort verlieren würde.
         services.AddSingleton<AusgewaehlteTurnierInstanzService>();
+        services.AddSingleton<TurnierGruppenzustand>();
         services.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
         services.AddSingleton<IServerAdresse, WebServerAdresse>();
         services.AddSingleton(zufallsquelle);

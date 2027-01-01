@@ -45,6 +45,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
     public TurnierdurchfuehrungViewModel(
         TurnierInstanzService service,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
+        TurnierGruppenzustand gruppenzustand,
         AuslosungViewModel auslosungTab,
         SpielplanUndBaumViewModel spielplanUndBaumTab,
         SimulationsViewModel simulationTab,
@@ -60,7 +61,7 @@ public partial class TurnierdurchfuehrungViewModel : ViewModelBase, IRibbonAware
         SimulationTab = simulationTab;
         StatistikTab = statistikTab;
 
-        TabKoordinator = new TurnierTabKoordinator(service, [AuslosungTab, SpielplanUndBaumTab, SimulationTab, StatistikTab], turnierAuswahlService);
+        TabKoordinator = new TurnierTabKoordinator(service, [AuslosungTab, SpielplanUndBaumTab, SimulationTab, StatistikTab], turnierAuswahlService, gruppenzustand: gruppenzustand);
 
         AuslosungTab.PropertyChanged += (_, e) =>
         {

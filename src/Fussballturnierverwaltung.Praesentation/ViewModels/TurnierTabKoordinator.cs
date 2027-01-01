@@ -27,6 +27,9 @@ public partial class TurnierTabKoordinator : ObservableObject
 
     public ViewModelBase[] Tabs { get; }
 
+    /// <summary>Die gruppierte Liste, wie die Oberflächen sie zeigen (#551).</summary>
+    public TurnierGruppenliste Gruppenliste { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InstanzenGefiltert))]
     private ObservableCollection<TurnierInstanz> _instanzen = [];
@@ -87,13 +90,18 @@ public partial class TurnierTabKoordinator : ObservableObject
 
     public TurnierTabKoordinator(
         TurnierInstanzService service, ViewModelBase[] tabs, AusgewaehlteTurnierInstanzService? turnierAuswahlService = null,
-        bool vorlagenUmschaltbar = false)
+        bool vorlagenUmschaltbar = false, TurnierGruppenzustand? gruppenzustand = null)
     {
         _service = service;
         Tabs = tabs;
         _turnierAuswahlService = turnierAuswahlService;
         _vorlagenUmschaltbar = vorlagenUmschaltbar;
+        Gruppenliste = new TurnierGruppenliste(this, gruppenzustand ?? new TurnierGruppenzustand());
     }
+
+    partial void OnSuchbegriffChanged(string? value) => Gruppenliste.Aktualisieren();
+
+    partial void OnNurVorlagenAnzeigenChanged(bool value) => Gruppenliste.Aktualisieren();
 
     private bool _initialisierungAktiv;
 
@@ -139,6 +147,8 @@ public partial class TurnierTabKoordinator : ObservableObject
                 else instanz = null;
             }
             AusgewaehlteInstanz = instanz;
+            if (instanz is not null) Gruppenliste.PfadAufklappen(instanz);
+            Gruppenliste.Aktualisieren();
             // Blendet die Suche das Turnier aus, hat die ListView die Auswahl gleich wieder geleert.
             NeuGeladeneAuswahlMelden(AusgewaehlteInstanz ?? (BeiLeererAuswahlHalten?.Invoke() == true ? instanz : null));
         }
@@ -187,6 +197,7 @@ public partial class TurnierTabKoordinator : ObservableObject
 
     partial void OnAusgewaehlteInstanzChanged(TurnierInstanz? oldValue, TurnierInstanz? newValue)
     {
+        Gruppenliste.AuswahlNachfuehren();
         if (_instanzRuecksprungAktiv || _instanzenWerdenNeuGeladen) return;
         _ = InstanzWechselAbschliessenAsync(oldValue, newValue);
     }

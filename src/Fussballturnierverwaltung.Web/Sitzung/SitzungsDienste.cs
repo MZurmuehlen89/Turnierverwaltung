@@ -22,7 +22,7 @@ public static class SitzungsDienste
     internal static readonly Type[] TYPEN =
     [
         typeof(INavigationService), typeof(IDialogService), typeof(WebDialogService),
-        typeof(AusgewaehlteTurnierInstanzService), typeof(ThemeService), typeof(IThemeSpeicher), typeof(MainViewModel),
+        typeof(AusgewaehlteTurnierInstanzService), typeof(TurnierGruppenzustand), typeof(ThemeService), typeof(IThemeSpeicher), typeof(MainViewModel),
         typeof(IAktuellerBenutzer), typeof(SitzungsBenutzer), typeof(IServerAdresse),
     ];
 
@@ -46,6 +46,7 @@ public static class SitzungsDienste
         Sitzungsdienst(services, _ => new SitzungsBenutzer());
         Sitzungsdienst<IAktuellerBenutzer>(services, sp => sp.GetRequiredService<SitzungsBenutzer>());
         Sitzungsdienst(services, _ => new AusgewaehlteTurnierInstanzService());
+        Sitzungsdienst(services, _ => new TurnierGruppenzustand());
         // NavigationManager gibt es nur im Circuit-Scope, die Seiten liegen in eigenen Scopes (#658)
         Sitzungsdienst<IServerAdresse>(services, sp => new BrowserAdresse(sp.GetRequiredService<NavigationManager>(), sp.GetService<Netzzugang>()));
         Sitzungsdienst(services, sp => new BrowserThemeSpeicher(sp.GetRequiredService<IJSRuntime>()));

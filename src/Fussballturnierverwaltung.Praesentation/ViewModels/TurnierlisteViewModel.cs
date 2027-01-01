@@ -53,6 +53,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
         VorbelegungViewModel vorbelegungVm,
         TurnierteamViewModel teamVm,
         AusgewaehlteTurnierInstanzService turnierAuswahlService,
+        TurnierGruppenzustand gruppenzustand,
         IDialogService dialogService,
         ILogger<TurnierlisteViewModel> logger)
 #pragma warning restore S107
@@ -66,7 +67,7 @@ public class TurnierlisteViewModel : ViewModelBase, IRibbonAware, IHatUngespeich
 
         // Geteilter Kontext-Service (#299) — hält die Auswahl über den Wechsel zu "Turnierdurchführung"
         // hinweg, da beide ViewModels per Transient-Scope bei jeder Navigation neu erzeugt werden.
-        TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm, TeamVm], turnierAuswahlService, vorlagenUmschaltbar: true);
+        TabKoordinator = new TurnierTabKoordinator(service, [TurnierkopfVm, RundenVm, VorbelegungVm, TeamVm], turnierAuswahlService, vorlagenUmschaltbar: true, gruppenzustand: gruppenzustand);
         _ungespeichert = new UngespeicherteReiter(TurnierkopfVm, RundenVm, TeamVm, VorbelegungVm, dialogService,
             reiter => TabKoordinator.AktiverTabIndex = Array.IndexOf(TabKoordinator.Tabs, reiter));
 

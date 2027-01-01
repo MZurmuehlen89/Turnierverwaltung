@@ -50,6 +50,7 @@ internal sealed class ViewModelUmgebung : IDisposable
         dienste.AddPraesentation();
         // Die Dienste, die in der App DienstRegistrierung (WinUi) beisteuert.
         dienste.AddSingleton<AusgewaehlteTurnierInstanzService>();
+        dienste.AddSingleton<TurnierGruppenzustand>();
         dienste.AddSingleton<IAktuellerBenutzer, HostBenutzer>();
         dienste.AddSingleton(TestZufall.Folge());
         dienste.AddSingleton<IDialogService>(Dialog);
