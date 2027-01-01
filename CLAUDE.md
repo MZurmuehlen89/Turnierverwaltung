@@ -36,6 +36,8 @@ Earlier UIs (Console, WPF, Avalonia spike) are removed; archive and reasons: Iss
 **Anmeldung und Rechte (#658, #659):** every UI registers `IAktuellerBenutzer` – without it no DbContext. Services check
 the right (`Rechtetabelle`); a new public service method goes into `Dienstaufrufe` (tests). Details: `src/Fussballturnierverwaltung.Web/CLAUDE.md`.
 
+**Fehlertexte (#843 K10):** throw `FachlicheException` for a message the user should read; any other exception text never reaches the screen. ViewModels use `Fehlertext.Fuer` (already logged: `BereitsProtokolliert`), allow-list: `Nutzermeldung`.
+
 **Data folder**: settings (`einstellungen.json`) and logs (`logs\`) live under `%APPDATA%\Turnierverwaltung`. The environment variable `TURNIERVERWALTUNG_DATENPFAD` redirects that folder (meant for automated GUI tests, #518/#494). Always get these paths from `Datenpfade` (Application/Einstellungen), never build them from `SpecialFolder.ApplicationData` yourself.
 
 ## WinUi Patterns
