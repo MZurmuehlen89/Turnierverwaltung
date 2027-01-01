@@ -262,6 +262,7 @@
         const pfeile = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
         const inGruppe = ereignis.target.closest('[role="radiogroup"], [role="tablist"]') !== null;
         if ((ereignis.target.matches('[role="listbox"]') && ["ArrowUp", "ArrowDown", "Home", "End"].includes(ereignis.key))
+            || (ereignis.target.matches('[role="tree"]') && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(ereignis.key))
             || (ereignis.target.matches('[role="combobox"]') && ["ArrowUp", "ArrowDown"].includes(ereignis.key))
             || (ereignis.target.matches('[role="grid"][aria-multiselectable]') && ["ArrowUp", "ArrowDown", "Home", "End", " "].includes(ereignis.key))
             || (ereignis.target.closest(".kontextmenue") !== null && [...pfeile, "Tab"].includes(ereignis.key))

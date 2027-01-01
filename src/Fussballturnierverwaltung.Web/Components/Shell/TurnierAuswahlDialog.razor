@@ -1,5 +1,4 @@
-@using Fussballturnierverwaltung.Domain.Entitaeten.Turniere
-@using Fussballturnierverwaltung.Praesentation.Anzeige
+@using Fussballturnierverwaltung.Web.Components.Seiten.Turniere
 @using Fussballturnierverwaltung.Praesentation.ViewModels
 @using Fussballturnierverwaltung.Web.Components.Formular
 @using MudBlazor
@@ -11,13 +10,14 @@
         <div class="dialog-formular">
             <TextFeld Bezeichnung="Suchen" Kennung="TurnierAuswahl.Suche" Platzhalter="Suchen …"
                       Wert="@(Koordinator.Suchbegriff ?? "")" WertChanged="Suchen" />
-            <AuswahlListe T="TurnierInstanz" Kennung="TurnierAuswahl.Liste" Bezeichnung="Turniere"
-                          Eintraege="Koordinator.InstanzenGefiltert.ToList()" Zeilenhoehe="54"
-                          Ausgewaehlt="Koordinator.AusgewaehlteInstanz" AusgewaehltChanged="Waehlen"
+            <AuswahlListe T="TurnierListenzeile" Kennung="TurnierAuswahl.Liste" Bezeichnung="Turniere"
+                          Eintraege="Koordinator.Gruppenliste.Zeilen.ToList()" Zeilenhoehe="54"
+                          Ausgewaehlt="Koordinator.Gruppenliste.MarkierteZeile" AusgewaehltChanged="Waehlen"
+                          Stufe="z => new(z.Ebene, z.IstGruppe ? z.Aufgeklappt : null)"
+                          Aufklappen="e => Koordinator.Gruppenliste.Aufklappen(e.Eintrag, e.Offen)"
                           Aktiviert="Aktivieren" LeerText="Kein Turnier passt zur Suche.">
-                <EintragVorlage Context="instanz">
-                    <div data-testid="TurnierAuswahl.Name">@instanz.Name</div>
-                    <div class="nebentext">@TurnierTexte.ListenUntertitel(instanz)</div>
+                <EintragVorlage Context="zeile">
+                    <TurnierZeile Zeile="zeile" Kennung="TurnierAuswahl." />
                 </EintragVorlage>
             </AuswahlListe>
         </div>
@@ -34,11 +34,13 @@
 
     private void Suchen(string begriff) => Koordinator.Suchbegriff = begriff;
 
-    private void Waehlen(TurnierInstanz instanz) => Koordinator.AusgewaehlteInstanz = instanz;
+    private void Waehlen(TurnierListenzeile zeile) => Koordinator.Gruppenliste.MarkierteZeile = zeile;
 
-    private void Aktivieren(TurnierInstanz instanz)
+    // Ein Gruppenkopf klappt nur, er schließt den Dialog nicht (#551)
+    private void Aktivieren(TurnierListenzeile zeile)
     {
-        Waehlen(instanz);
+        if (zeile.IstGruppe) return;
+        Waehlen(zeile);
         Dialog.Close();
     }
 }

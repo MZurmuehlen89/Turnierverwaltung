@@ -29,18 +29,14 @@ public sealed class EingabeVerzoegertTests(WebServer server, ChromiumBrowser bro
         const int SCHRITTE = 12;
         var turniere = new TurniereSeite(Seite);
         await turniere.OeffnenAsync();
-        var ansicht = Seite.GetByTestId("Turniere.AnsichtVorlagen");
-        await ansicht.ClickAsync();
-        await Expect(ansicht).ToHaveAttributeAsync("aria-checked", "true");
-        var zeilen = turniere.Liste.GetByRole(AriaRole.Option);
-        await zeilen.First.ClickAsync();
-        await Expect(turniere.Feld("Name")).ToHaveValueAsync(await turniere.ListeNamen.First.InnerTextAsync());
+        var erste = await turniere.ErsteVorlageWaehlenAsync();
+        var ziel = await turniere.ErstesTurnierAbAsync(erste + SCHRITTE);
 
         _verbindung.VerzoegerungMs = 2 * LangsameVerbindung.LANGSAM_MS;
-        for (var i = 0; i < SCHRITTE; i++) await turniere.Liste.PressAsync("ArrowDown");
+        for (var i = erste; i < ziel; i++) await turniere.Liste.PressAsync("ArrowDown");
 
-        await Expect(zeilen.Nth(SCHRITTE)).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(turniere.Feld("Name")).ToHaveValueAsync(await turniere.ListeNamen.Nth(SCHRITTE).InnerTextAsync());
+        await Expect(turniere.Zeilen.Nth(ziel)).ToHaveAttributeAsync("aria-selected", "true");
+        await turniere.ErwarteGezeigtAsync(turniere.Zeilen.Nth(ziel));
     }
 
     [Fact]

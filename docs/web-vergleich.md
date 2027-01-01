@@ -25,6 +25,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Administration | Anmeldeprotokoll: neueste zuerst, ältere nachladen (#846) | gleich, nur für den App-Administrator | `AnmeldeprotokollTests`, bUnit `AnmeldeprotokollSeiteTests` |
 | Turniere | Reiter „Turnierteam“: mehrere Benutzer mit einer Rolle hinzufügen, Rolle ändern, entfernen (#847) | gleich; im Browser vergibt auch die Turnierleitung Zuschauer und Turnierhelfer (#659) | `HelferTests`, `RechteTests` |
 | Turniere | Turnierliste und Turnierkopf, Titelverteidiger, Gastgeber, Quoten | gleich | `TurnierkopfTests`, `KontingenteTests` |
+| Turniere | Turnierliste und Auswahldialog gruppiert nach Kategorie und Wettbewerb, auf- und zuklappbar (#551) | gleich; im Browser ein ARIA-„tree“ | bUnit `TurniereSeiteTests`, `TurnierAuswahlDialogTests` |
 | Turniere | „Aus Vorlage erstellen“ | gleich | `AusVorlageTests` |
 | Turniere | Runden, Regeln, Tabellenbereiche, Übergänge mit Vorschlag | gleich; gesperrte Turniere bleiben ansehbar (A1) | `RundenTests`, `RundenFelderTests`, `UebergangsVorschlagTests` |
 | Turniere | Vorbelegung: Ziehen, Doppelklick, Entfernen, Abschließen, Zurücksetzen | gleich, anderer Weg zum Entfernen (A2) | `VorbelegungTests` |

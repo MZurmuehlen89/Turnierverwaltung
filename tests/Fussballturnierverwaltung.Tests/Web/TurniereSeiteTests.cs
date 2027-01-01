@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
@@ -63,13 +64,38 @@ public class TurniereSeiteTests
         seite.WaitForAssertion(() => seite.Find(".auswahlliste-leer").TextContent.Should().Be("Kein Turnier passt zur Suche."));
     }
 
+    /// <summary>#551 K8: Auf- und Zuklappen per Klick auf den Kopf und per Pfeil rechts/links.</summary>
+    [Fact]
+    public async Task Gruppenkopf_KlapptPerKlickUndPfeiltasten()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
+        IElement Kopf() => seite.Find("[data-testid='Turniere.Liste'] [role='treeitem'][aria-level='1']");
+        IElement Liste() => seite.Find("[data-testid='Turniere.Liste']");
+        Liste().GetAttribute("role").Should().Be("tree");
+        Kopf().GetAttribute("aria-expanded").Should().Be("true");
+
+        await seite.InvokeAsync(() => Kopf().Click());
+
+        seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Should().BeEmpty());
+        Kopf().GetAttribute("aria-expanded").Should().Be("false");
+        Kopf().GetAttribute("aria-selected").Should().Be("true");
+        vm.TabKoordinator.AusgewaehlteInstanz.Should().BeNull("ein Gruppenkopf wählt kein Turnier");
+
+        await seite.InvokeAsync(() => Liste().KeyDown("ArrowRight"));
+        seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Should().ContainSingle());
+
+        await seite.InvokeAsync(() => Liste().KeyDown("ArrowLeft"));
+        seite.WaitForAssertion(() => seite.FindAll(EINTRAEGE).Should().BeEmpty());
+    }
+
     [Fact]
     public async Task Auswahl_FuelltDenTurnierkopf()
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, _) = await RendernAsync(kontext, Turnier("Stadtpokal"));
 
-        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='treeitem'][aria-level='2']").Click());
 
         seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal"));
         seite.FindAll(FORMULAR_HINWEIS).Should().BeEmpty();
@@ -140,7 +166,7 @@ public class TurniereSeiteTests
         seite.Find("[data-testid='Turniere.Reiter.RundenGrund']").TextContent
             .Should().Be("Runden, Vorbelegung und Turnierteam gibt es, sobald das Turnier gespeichert ist.");
 
-        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='treeitem'][aria-level='2']").Click());
         seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
 
         await seite.InvokeAsync(() => vm.TurnierkopfVm.NeuCommand.Execute(null));
@@ -153,7 +179,7 @@ public class TurniereSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
-        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='treeitem'][aria-level='2']").Click());
         seite.WaitForAssertion(() => seite.Find("[data-testid='Turnierkopf.Name']").GetAttribute("value").Should().Be("Stadtpokal"));
         await seite.InvokeAsync(() => seite.Find("[data-testid='Turnierkopf.Name']").Input("Stadtpokal neu"));
 
@@ -173,7 +199,7 @@ public class TurniereSeiteTests
     {
         await using var kontext = KomponentenUmgebung.Erstellen();
         var (seite, vm) = await RendernAsync(kontext, Turnier("Stadtpokal"));
-        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='option']").Click());
+        await seite.InvokeAsync(() => seite.Find("[data-testid='Turniere.Liste'] [role='treeitem'][aria-level='2']").Click());
         seite.WaitForAssertion(() => seite.Find(RUNDEN_REITER).HasAttribute("disabled").Should().BeFalse());
         await seite.InvokeAsync(() => seite.Find(RUNDEN_REITER).Click());
 

@@ -28,7 +28,7 @@ public class TurnierAuswahlDialogTests
 
         await anbieter.InvokeAsync(() => anbieter.Find("[data-testid='TurnierAuswahl.Suche']").Input("berg"));
         anbieter.WaitForAssertion(() => Eintraege(anbieter).Should().Equal("Bergpokal"));
-        await anbieter.InvokeAsync(() => anbieter.Find($"{LISTE} [role='option']").Click());
+        await anbieter.InvokeAsync(() => anbieter.Find($"{LISTE} [role='treeitem'][aria-level='2']").Click());
 
         koordinator.AusgewaehlteInstanz!.Name.Should().Be("Bergpokal", "die Auswahl wirkt sofort");
         dialog.IsCompleted.Should().BeFalse();
@@ -46,13 +46,29 @@ public class TurnierAuswahlDialogTests
         var koordinator = await KoordinatorAsync(kontext);
         Task dialog = Task.CompletedTask;
         await anbieter.InvokeAsync(() => { dialog = kontext.Services.GetRequiredService<WebDialogService>().TurnierAuswahlAnzeigenAsync(koordinator); });
-        anbieter.WaitForAssertion(() => anbieter.FindAll($"{LISTE} [role='option']").Should().HaveCount(2), TimeSpan.FromSeconds(10));
+        anbieter.WaitForAssertion(() => anbieter.FindAll($"{LISTE} [role='treeitem'][aria-level='2']").Should().HaveCount(2), TimeSpan.FromSeconds(10));
 
-        await anbieter.InvokeAsync(() => anbieter.FindAll($"{LISTE} [role='option']")[0].Click());
-        await anbieter.InvokeAsync(() => anbieter.FindAll($"{LISTE} [role='option']")[0].DoubleClick());
+        await anbieter.InvokeAsync(() => anbieter.FindAll($"{LISTE} [role='treeitem'][aria-level='2']")[0].Click());
+        await anbieter.InvokeAsync(() => anbieter.FindAll($"{LISTE} [role='treeitem'][aria-level='2']")[0].DoubleClick());
 
         await dialog.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
         koordinator.AusgewaehlteInstanz!.Name.Should().Be("Alpenpokal");
+    }
+
+    /// <summary>#551 K9: Doppelklick auf einen Gruppenkopf schließt den Dialog nicht.</summary>
+    [Fact]
+    public async Task DoppelklickAufGruppenkopf_LaesstDenDialogOffen()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var anbieter = kontext.Render<MudDialogProvider>();
+        var koordinator = await KoordinatorAsync(kontext);
+        Task dialog = Task.CompletedTask;
+        await anbieter.InvokeAsync(() => { dialog = kontext.Services.GetRequiredService<WebDialogService>().TurnierAuswahlAnzeigenAsync(koordinator); });
+        anbieter.WaitForAssertion(() => Eintraege(anbieter).Should().HaveCount(2), TimeSpan.FromSeconds(10));
+
+        await anbieter.InvokeAsync(() => anbieter.Find($"{LISTE} [data-testid='TurnierAuswahl.Gruppe']").ParentElement!.ParentElement!.DoubleClick());
+
+        dialog.IsCompleted.Should().BeFalse();
     }
 
     private static IReadOnlyList<string> Eintraege(IRenderedComponent<MudDialogProvider> anbieter) =>

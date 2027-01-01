@@ -190,22 +190,14 @@ public sealed class TurnierkopfTests(WebServer server, ChromiumBrowser browser) 
     public async Task Pfeiltasten_DurchDieVorlagen_ZeigenAmEndeDasGewaehlteTurnierOhneFehler()
     {
         var seite = _sitzung.Seite;
-        var ansicht = seite.GetByTestId("Turniere.AnsichtVorlagen");
-        await ansicht.ClickAsync();
-        // Erst dann steht die Vorlagenliste da: vorher läse InnerText unten noch die Turniere anderer Tests
-        await Expect(ansicht).ToHaveAttributeAsync("aria-checked", "true");
-        var zeilen = _seite.Liste.GetByRole(AriaRole.Option);
-        await zeilen.First.ClickAsync();
-        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.First.InnerTextAsync());
+        var erste = await _seite.ErsteVorlageWaehlenAsync();
+        var stelle = await _seite.ErstesTurnierAbAsync(erste + 12);
 
-        for (var i = 0; i < 12; i++) await _seite.Liste.PressAsync("ArrowDown");
+        for (var i = erste; i < stelle; i++) await _seite.Liste.PressAsync("ArrowDown");
 
-        var ziel = zeilen.Nth(12);
+        var ziel = _seite.Zeilen.Nth(stelle);
         await Expect(ziel).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(_seite.Feld("Name")).ToHaveValueAsync(await _seite.ListeNamen.Nth(12).InnerTextAsync());
-        // Gleichnamige Vorlagen unterscheidet die zweite Zeile: die Variante, ohne sie „Vorlage“
-        var zweiteZeile = await ziel.Locator(".nebentext").InnerTextAsync();
-        await Expect(_seite.Feld("Variante")).ToHaveValueAsync(zweiteZeile == "Vorlage" ? "" : zweiteZeile);
+        await _seite.ErwarteGezeigtAsync(ziel);
         await Expect(seite.GetByTestId("Hauptfenster.Ladezustand")).ToHaveAttributeAsync("data-status", "Bereit");
         await Expect(seite.GetByTestId("Turnierkopf.Fehlermeldung")).ToHaveCountAsync(0);
         await Expect(seite.Locator("#blazor-error-ui")).ToBeHiddenAsync();

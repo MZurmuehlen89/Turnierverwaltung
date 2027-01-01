@@ -1,0 +1,28 @@
+@using Fussballturnierverwaltung.Praesentation.ViewModels
+@using MudBlazor
+
+@* Eine Zeile der gruppierten Turnierliste (#551): Gruppenkopf mit Pfeil und Anzahl oder Turnier mit Untertitel. Gemeinsam
+   für die Seite Turniere und den Dialog „Turnier auswählen“; "Kennung" ist das Präfix der Testkennungen. *@
+<div class="turnier-zeile" style="padding-left: @(Zeile.Ebene * 16)px">
+    @if (Zeile.IstGruppe)
+    {
+        <div class="turnier-gruppe" data-testid="@($"{Kennung}Gruppe")">
+            <MudIcon Icon="@(Zeile.Aufgeklappt ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+            <span>@Zeile.Titel</span>
+            <span class="nebentext">(@Zeile.Anzahl)</span>
+        </div>
+    }
+    else
+    {
+        <div data-testid="@($"{Kennung}Name")">@Zeile.Titel</div>
+        @if (Zeile.Untertitel.Length > 0)
+        {
+            <div class="nebentext">@Zeile.Untertitel</div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TurnierListenzeile Zeile { get; set; } = null!;
+    [Parameter, EditorRequired] public string Kennung { get; set; } = "";
+}

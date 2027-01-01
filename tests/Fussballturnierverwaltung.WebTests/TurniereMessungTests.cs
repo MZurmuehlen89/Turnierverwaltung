@@ -19,7 +19,7 @@ public sealed class TurniereMessungTests(WebServer server, ChromiumBrowser brows
         () => new Promise(fertig => {
             const pruefen = () => {
                 if (window.__t0 && document.querySelector('[data-testid="Turnierkopf.Formular"]')
-                    && document.querySelector('[data-testid="Turniere.Liste"] [role="option"]'))
+                    && document.querySelector('[data-testid="Turniere.Liste"] [role="treeitem"]'))
                     requestAnimationFrame(() => requestAnimationFrame(() => fertig(performance.now() - window.__t0)));
                 else requestAnimationFrame(pruefen);
             };

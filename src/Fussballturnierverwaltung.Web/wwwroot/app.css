@@ -326,6 +326,7 @@ textarea.feld-eingabe { resize: vertical; }
     font-weight: 500;
 }
 
+.turnier-gruppe { display: flex; align-items: center; gap: 4px; font-weight: 600; }
 .auswahlliste-leer { padding: 8px 10px; color: var(--mud-palette-text-secondary); }
 
 /* Suchbox mit Vorschlägen (SuchAuswahl, #798): die Liste liegt unter der Eingabe über dem Formular */

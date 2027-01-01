@@ -29,6 +29,41 @@ public sealed class TurniereSeite(IPage seite)
 
     public ILocator ListeNamen => Liste.GetByTestId("Turniere.ListeName");
 
+    /// <summary>Alle Zeilen des Baums (#551), Gruppenköpfe und Turniere.</summary>
+    public ILocator Zeilen => Liste.GetByRole(AriaRole.Treeitem);
+
+    /// <summary>Öffnet die Vorlagen mit allen Gruppen (eine Suche klappt alles auf) und wählt die erste.</summary>
+    public async Task<int> ErsteVorlageWaehlenAsync()
+    {
+        var ansicht = seite.GetByTestId("Turniere.AnsichtVorlagen");
+        await ansicht.ClickAsync();
+        // Erst dann steht die Vorlagenliste da: vorher läse man noch die Turniere anderer Tests
+        await Expect(ansicht).ToHaveAttributeAsync("aria-checked", "true");
+        await seite.GetByTestId("Turniere.Suche").FillAsync("Teams");
+        await Expect(Liste.Locator("[aria-expanded='false']")).ToHaveCountAsync(0);
+        var erste = await ErstesTurnierAbAsync(0);
+        await Zeilen.Nth(erste).ClickAsync();
+        await ErwarteGezeigtAsync(Zeilen.Nth(erste));
+        return erste;
+    }
+
+    /// <summary>Stelle der ersten Turnierzeile (kein Gruppenkopf) ab <paramref name="ab"/>.</summary>
+    public async Task<int> ErstesTurnierAbAsync(int ab)
+    {
+        var anzahl = await Zeilen.CountAsync();
+        for (var i = ab; i < anzahl; i++)
+            if (await Zeilen.Nth(i).GetAttributeAsync("aria-expanded") is null) return i;
+        throw new InvalidOperationException($"Keine Turnierzeile ab Stelle {ab} von {anzahl}.");
+    }
+
+    /// <summary>Unter seinem Wettbewerb (Ebene 3) heißt eine Vorlage wie ihre Variante, sonst wie ihr Name.</summary>
+    public async Task ErwarteGezeigtAsync(ILocator zeile)
+    {
+        var titel = await zeile.GetByTestId("Turniere.ListeName").InnerTextAsync();
+        var ebene = await zeile.GetAttributeAsync("aria-level");
+        await Expect(Feld(ebene == "3" ? "Variante" : "Name")).ToHaveValueAsync(titel);
+    }
+
     public ILocator Feld(string name) => seite.GetByTestId($"Turnierkopf.{name}");
 
     /// <summary>Der gewählte Text eines Auswahlfelds.</summary>
@@ -41,7 +76,7 @@ public sealed class TurniereSeite(IPage seite)
 
     public ILocator Meldung(string text) => Feld("Fehler").Filter(new LocatorFilterOptions { HasText = text });
 
-    public ILocator Zeile(string name) => Liste.GetByRole(AriaRole.Option).Filter(
+    public ILocator Zeile(string name) => Liste.GetByRole(AriaRole.Treeitem).Filter(
         new LocatorFilterOptions { Has = seite.GetByTestId("Turniere.ListeName").GetByText(name, new LocatorGetByTextOptions { Exact = true }) });
 
     public async Task OeffnenAsync()

@@ -6,13 +6,14 @@
    hoch/runter, Pos1 und Ende wählen um; die Auswahl folgt dem Fokus wie in der WinUI-ListView. Der aktive Eintrag
    steht in aria-activedescendant. Dass die Pfeiltasten nicht zugleich die Seite rollen und der neue Eintrag sichtbar
    wird, erledigt turnierverwaltung.js. Wahlweise (#800): Doppelklick und Eingabetaste lösen "Aktiviert" aus, und mit
-   "ZiehenBeginnt" lassen sich die Zeilen ziehen. Ohne diese Parameter bleibt das Markup gleich. *@
+   "ZiehenBeginnt" lassen sich die Zeilen ziehen. Mit "Stufe" (#551) wird aus der Liste ein ARIA-"tree": Gruppenköpfe
+   klappen per Klick und Pfeil rechts/links auf und zu. Ohne diese Parameter bleibt das Markup gleich. *@
 @if (Kopf is not null)
 {
     @* Spaltenköpfe über der Liste (#797): rein optisch, die Liste selbst bleibt eine Listbox aus Optionen *@
     <div class="auswahlliste-kopf" aria-hidden="true">@Kopf</div>
 }
-<div role="listbox" tabindex="0" class="auswahlliste" id="@_id" aria-label="@Bezeichnung"
+<div role="@(Stufe is null ? "listbox" : "tree")" tabindex="0" class="auswahlliste" id="@_id" aria-label="@Bezeichnung"
      aria-activedescendant="@(_index >= 0 ? EintragId(_index) : null)"
      aria-invalid="@(FehlerId is null ? null : "true")" aria-describedby="@FehlerId"
      data-testid="@Kennung" @onkeydown="TasteAsync">
@@ -45,6 +46,12 @@
     [Parameter, EditorRequired] public RenderFragment<T> EintragVorlage { get; set; } = null!;
     [Parameter] public T? Ausgewaehlt { get; set; }
     [Parameter] public EventCallback<T> AusgewaehltChanged { get; set; }
+
+    /// <summary>Gesetzt ist die Liste ein Baum: Ebene und Aufklappzustand je Eintrag.</summary>
+    [Parameter] public Func<T, ListenStufe>? Stufe { get; set; }
+
+    /// <summary>Ein Gruppenkopf soll auf- bzw. zuklappen.</summary>
+    [Parameter] public EventCallback<(T Eintrag, bool Offen)> Aufklappen { get; set; }
     [Parameter] public string? LeerText { get; set; }
     /// <summary>Doppelklick oder Eingabetaste auf den gewählten Eintrag.</summary>
     [Parameter] public EventCallback<T> Aktiviert { get; set; }
@@ -100,7 +107,7 @@
     private RenderFragment Zeile(int i, T eintrag, string klasse) => builder =>
     {
         builder.OpenElement(0, "div");
-        builder.AddAttribute(1, "role", "option");
+        builder.AddAttribute(1, "role", Stufe is null ? "option" : "treeitem");
         builder.AddAttribute(2, "id", EintragId(i));
         builder.AddAttribute(3, "class", klasse);
         if (_virtuell is not null) builder.AddAttribute(9, "style", $"height:{Zeilenhoehe}px");
@@ -109,6 +116,12 @@
         {
             builder.AddAttribute(5, "aria-setsize", Eintraege.Count);
             builder.AddAttribute(6, "aria-posinset", i + 1);
+        }
+        if (Stufe is not null)
+        {
+            var stufe = Stufe(eintrag);
+            builder.AddAttribute(15, "aria-level", stufe.Ebene + 1);
+            if (stufe.Aufgeklappt is { } offen) builder.AddAttribute(16, "aria-expanded", offen ? "true" : "false");
         }
         builder.AddAttribute(7, "onclick", KlickFuer(i));
         if (Aktiviert.HasDelegate) builder.AddAttribute(10, "ondblclick", DoppelklickFuer(i));
@@ -138,7 +151,13 @@
     private readonly List<Func<Task>> _zuege = [];
     private Func<Task>? _zugEnde;
 
-    private Func<Task> KlickFuer(int index) => JeZeile(_klicks, index, WaehlenAsync);
+    private Func<Task> KlickFuer(int index) => JeZeile(_klicks, index, AngeklicktAsync);
+
+    private async Task AngeklicktAsync(T eintrag)
+    {
+        await WaehlenAsync(eintrag);
+        if (Stufe?.Invoke(eintrag).Aufgeklappt is { } offen) await Aufklappen.InvokeAsync((eintrag, !offen));
+    }
 
     private Func<Task> DoppelklickFuer(int index) => JeZeile(_doppelklicks, index, e => Aktiviert.InvokeAsync(e));
 
@@ -159,6 +178,8 @@
     private async Task TasteAsync(KeyboardEventArgs e)
     {
         if (e.Key == "Enter" && _index >= 0) await Aktiviert.InvokeAsync(Eintraege[_index]);
+        if (e.Key is "ArrowRight" or "ArrowLeft" && _index >= 0 && Stufe?.Invoke(Eintraege[_index]).Aufgeklappt is not null)
+            await Aufklappen.InvokeAsync((Eintraege[_index], e.Key == "ArrowRight"));
         if (Eintraege.Count == 0 || Zielindex(e.Key) is not { } ziel || ziel == _index) return;
         // Sofort nachführen, nicht erst mit dem Zeichnen der Seite: Das stellt Blazor zurück, solange zu viele
         // Render-Pakete unbestätigt sind, und die nächste Taste rechnete vom alten Stand (#855). Gilt die Wahl nicht

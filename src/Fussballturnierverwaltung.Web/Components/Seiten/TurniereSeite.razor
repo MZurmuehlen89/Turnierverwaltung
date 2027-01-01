@@ -49,12 +49,13 @@
         }
         else
         {
-            <AuswahlListe T="TurnierInstanz" Kennung="Turniere.Liste" Bezeichnung="Turniere" Eintraege="_liste"
-                          Zeilenhoehe="54" @bind-Ausgewaehlt="koordinator.AusgewaehlteInstanz"
+            <AuswahlListe T="TurnierListenzeile" Kennung="Turniere.Liste" Bezeichnung="Turniere" Eintraege="_liste"
+                          Zeilenhoehe="54" @bind-Ausgewaehlt="koordinator.Gruppenliste.MarkierteZeile"
+                          Stufe="z => new(z.Ebene, z.IstGruppe ? z.Aufgeklappt : null)"
+                          Aufklappen="e => koordinator.Gruppenliste.Aufklappen(e.Eintrag, e.Offen)"
                           LeerText="Kein Turnier passt zur Suche.">
-                <EintragVorlage Context="instanz">
-                    <div data-testid="Turniere.ListeName">@instanz.Name</div>
-                    <div class="nebentext">@TurnierTexte.ListenUntertitel(instanz)</div>
+                <EintragVorlage Context="zeile">
+                    <TurnierZeile Zeile="zeile" Kennung="Turniere.Liste" />
                 </EintragVorlage>
             </AuswahlListe>
         }
@@ -100,11 +101,11 @@
     private static readonly string[] _platzhalterBreiten = ["80%", "65%", "90%", "70%", "75%"];
     private static readonly IReadOnlyList<bool> _ansichten = [false, true];
 
-    private IReadOnlyList<TurnierInstanz> _liste = [];
+    private IReadOnlyList<TurnierListenzeile> _liste = [];
 
     // Je Zeichnen einmal gelesen: Diese Listen des ViewModels entstehen bei jedem Zugriff neu
     private void Ableiten()
     {
-        _liste = [.. ViewModel.TabKoordinator.InstanzenGefiltert];
+        _liste = [.. ViewModel.TabKoordinator.Gruppenliste.Zeilen];
     }
 }
