@@ -20,7 +20,8 @@ public class TurnierBaumRepository(TurnierverwaltungDbContext context)
             .ToListAsync(ct)).ToHashSet();
         await Context.SpieleAuffrischenAsync(s => imBaum.Contains(s.Id), ct: ct);
         return await Context.TurnierBaeume
-            .Include(b => b.Knoten.OrderBy(k => k.Runde))
+            // Platzhalter-Knoten haben kein Spiel: Ihre Nummer („AF7“) folgt allein aus der Anlagereihenfolge (#468).
+            .Include(b => b.Knoten.OrderBy(k => k.Runde).ThenBy(k => k.Id))
                 .ThenInclude(k => k.Spiel)
                     .ThenInclude(s => s!.HeimMannschaft)
                         .ThenInclude(m => m!.Land)

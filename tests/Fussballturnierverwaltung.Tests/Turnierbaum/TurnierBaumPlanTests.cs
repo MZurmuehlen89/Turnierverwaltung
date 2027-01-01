@@ -4,6 +4,7 @@ using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Seed.Daten;
 
 namespace Fussballturnierverwaltung.Tests.Turnierbaum;
 
@@ -67,6 +68,53 @@ public class TurnierBaumPlanTests
 
         plan.Ebenen[1].Should().ContainSingle().Which.SpielId.Should().BeNull();
         plan.HatSpiele.Should().BeTrue("das Halbfinale hat Spiele");
+    }
+
+    // ── Achtelfinale noch nicht ausgelost: Platzhalter und Topfraster (#468) ──
+
+    /// <summary>Champions League nach der Playoff-Auslosung: Das Achtelfinale hat noch keine Spiele, Viertelfinale bis
+    /// Finale stehen mit den Platzhaltern der Vorlage.</summary>
+    private static TurnierBaumPlan ChampionsLeagueVorDerAchtelfinalAuslosung()
+    {
+        var vorlage = TurnierVorlagenSeedDaten.Erstellen()
+            .Single(v => v.Name == "UEFA Champions League" && v.Variante == "36 Teams · ab 2024/25");
+        var runden = TurnierBaumPlan.KoRunden(vorlage.Runden);
+        for (int i = 0; i < runden.Count; i++) runden[i].Id = i + 1;
+
+        return TurnierBaumPlan.Erstellen(runden,
+        [
+            [.. Enumerable.Range(1, 8).Select(n => new Spiel { Id = 100 + n, Spielnummer = n })],
+            [],
+            .. runden.Skip(2).Select((runde, r) => vorlage.Auslosungen.Single(a => a.TurnierRunde == runde).Ergebnisse
+                .Select(e => new Spiel
+                {
+                    Id = 1000 * (r + 1) + e.PaarungsNummer, Spielnummer = e.PaarungsNummer,
+                    HeimPlatzhalterName = e.HeimPlatzhalterName, AuswaertsPlatzhalterName = e.AuswaertsPlatzhalterName
+                }).ToList()),
+        ]);
+    }
+
+    private static int Nummer(IReadOnlyList<PlanKnoten> ebene, PlanKnoten? knoten) =>
+        ebene.Select((k, i) => (k, i)).Single(x => x.k == knoten).i + 1;
+
+    [Fact]
+    public void Erstellen_FolgtDenPlatzhaltern_WennDieVorrundeNochKeineSpieleHat()
+    {
+        var plan = ChampionsLeagueVorDerAchtelfinalAuslosung();
+
+        plan.Ebenen[2].Select(k => (Nummer(plan.Ebenen[1], k.Links), Nummer(plan.Ebenen[1], k.Rechts)))
+            .Should().Equal((7, 1), (5, 3), (6, 4), (8, 2));
+    }
+
+    [Fact]
+    public void Erstellen_HaengtPlayoffsNachDemTopfrasterAnDasUnausgelosteAchtelfinale()
+    {
+        var plan = ChampionsLeagueVorDerAchtelfinalAuslosung();
+
+        plan.Ebenen[1].Should().OnlyContain(k => k.Links == null != (k.Rechts == null), "je Achtelfinale ein Playoff");
+        plan.Ebenen[1].Select(k => Nummer(plan.Ebenen[0], k.Links ?? k.Rechts)).Should().Equal(7, 8, 5, 6, 3, 4, 1, 2);
+        plan.Ebenen[0].GroupBy(k => k.Eltern!.Eltern!.Eltern).Select(g => g.Count())
+            .Should().Equal([4, 4], "jede Hälfte des Gesamtbaums hat vier Playoffs");
     }
 
     // ── Vergleich mit dem gespeicherten Baum (Issue #390) ─────────────────

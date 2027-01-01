@@ -1,3 +1,5 @@
+using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
@@ -78,8 +80,12 @@ public sealed class TurnierBaumPlan
         for (int e = 0; e < ebenen.Count; e++)
         {
             if (koRunden[e].Rundenart == Rundenart.SpielUmPlatzDrei) continue;
-            if (kindIndex is int i)
-                EbenenVerknuepfen(ebenen[i], KnotenJeSpielId(ebenen[i], spieleProRunde[i]), ebenen[e], knotenSpieleProRunde[e]);
+            if (kindIndex is int i &&
+                !PerQuellspielVerknuepfen(KnotenJeSpielId(ebenen[i], spieleProRunde[i]), ebenen[e], knotenSpieleProRunde[e]) &&
+                !PerPlatzhalterVerknuepfen(
+                    ebenen[i], ebenen[e], PlatzhalterJePaarung(koRunden[e], knotenSpieleProRunde[e]),
+                    name => NummerInVorrunde(name, koRunden[i], koRunden[e], koRunden)))
+                SequentiellVerknuepfen(ebenen[i], ebenen[e]);
             kindIndex = e;
         }
 
@@ -150,16 +156,11 @@ public sealed class TurnierBaumPlan
 
     /// <summary>Issue #241: direkt aus Spiel.HeimQuellSpielId/AuswaertsQuellSpielId statt Text-Platzhalter zu
     /// erraten — pro Slot, nicht pro Übergang, damit gemischte Ebenen aus K.o.-Siegern und Direkteinstiegen nicht
-    /// mehr teilweise unverknüpft bleiben.</summary>
-    private static void EbenenVerknuepfen(
-        List<PlanKnoten> kindEbene, Dictionary<int, PlanKnoten> kindKnotenJeSpielId,
-        List<PlanKnoten> elternEbene, List<Spiel> elternSpiele)
+    /// mehr teilweise unverknüpft bleiben. <c>false</c>, wenn kein Spiel der Ebene eine Quell-ID hat.</summary>
+    private static bool PerQuellspielVerknuepfen(
+        Dictionary<int, PlanKnoten> kindKnotenJeSpielId, List<PlanKnoten> elternEbene, List<Spiel> elternSpiele)
     {
-        if (!elternSpiele.Any(s => s.HeimQuellSpielId.HasValue || s.AuswaertsQuellSpielId.HasValue))
-        {
-            SequentiellVerknuepfen(kindEbene, elternEbene);
-            return;
-        }
+        if (!elternSpiele.Any(s => s.HeimQuellSpielId.HasValue || s.AuswaertsQuellSpielId.HasValue)) return false;
 
         for (int j = 0; j < elternEbene.Count && j < elternSpiele.Count; j++)
         {
@@ -170,9 +171,48 @@ public sealed class TurnierBaumPlan
                 kindKnotenJeSpielId.TryGetValue(auswaertsQuellId, out var rechts))
                 elternEbene[j].RechtsAnhaengen(rechts);
         }
+        return true;
     }
 
-    /// <summary>Fallback für Alt-Turniere ohne jegliche Quell-ID in dieser Übergangs-Ebene: Elternknoten j
+    /// <summary>#468: Ohne Spiele in der Vorrunde gibt es keine Quell-IDs, aber die Platzhalter nennen die Paarung
+    /// („Sieger Achtelfinale 7“). <c>false</c>, wenn kein Platzhalter in die Vorrunde führt.</summary>
+    private static bool PerPlatzhalterVerknuepfen(
+        List<PlanKnoten> kindEbene, List<PlanKnoten> elternEbene,
+        IReadOnlyList<(string? Heim, string? Auswaerts)> platzhalter, Func<string?, int?> nummerInVorrunde)
+    {
+        PlanKnoten? Kind(string? name) =>
+            nummerInVorrunde(name) is int nr && nr >= 1 && nr <= kindEbene.Count ? kindEbene[nr - 1] : null;
+
+        bool verknuepft = false;
+        foreach (var (eltern, (heim, auswaerts)) in elternEbene.Zip(platzhalter))
+        {
+            if (Kind(heim) is { } links) { eltern.LinksAnhaengen(links); verknuepft = true; }
+            if (Kind(auswaerts) is { } rechts) { eltern.RechtsAnhaengen(rechts); verknuepft = true; }
+        }
+        return verknuepft;
+    }
+
+    /// <summary>Die Platzhalter je Paarung: aus den Spielen, vor der Auslosung aus dem Topfraster der Runde. Dort steht
+    /// das Topfpaar fest, aber noch nicht, welche seiner Paarungen welchen Platz bekommt — bis zur Auslosung gilt die
+    /// Reihenfolge im Topf (Nutzerentscheid #468).</summary>
+    private static IReadOnlyList<(string? Heim, string? Auswaerts)> PlatzhalterJePaarung(TurnierRunde runde, List<Spiel> spiele)
+    {
+        if (spiele.Count > 0) return [.. spiele.Select(s => (s.HeimPlatzhalterName, s.AuswaertsPlatzhalterName))];
+        if (Topfraster.Wirksam(runde, Auslosungsart.NachToepfen) is not { } raster) return [];
+
+        return [.. raster.Toepfe.Chunk(2).Where(paar => paar.Length == 2)
+            .SelectMany(paar => paar[0].Zip(paar[1], (a, b) => ((string?)a, (string?)b)))];
+    }
+
+    private static int? NummerInVorrunde(
+        string? platzhalter, TurnierRunde vorrunde, TurnierRunde runde, IReadOnlyList<TurnierRunde> koRunden) =>
+        platzhalter is not null
+        && PlatzhalterNamen.KoSpielErkennen(platzhalter) is { Verlierer: false } bezug
+        && PlatzhalterNamen.KoQuellrunde(bezug, runde, koRunden) == vorrunde
+            ? bezug.SpielNummer
+            : null;
+
+    /// <summary>Fallback für Alt-Turniere ohne Quell-ID und ohne Platzhalter in dieser Übergangs-Ebene: Elternknoten j
     /// bekommt die Kindknoten 2j und 2j+1.</summary>
     private static void SequentiellVerknuepfen(List<PlanKnoten> kindEbene, List<PlanKnoten> elternEbene)
     {
