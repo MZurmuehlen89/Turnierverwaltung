@@ -6,7 +6,7 @@
     Sucht unter -Ordner nach Läufen von build/Mutation-Ausfuehren.ps1 (je ein Ordner mit reports/mutation-report.json,
     stryker-konsole.log und lauf.json) und gibt eine Markdown-Zusammenfassung aus: Anzahl je Status, Score aus den
     Summen (nicht aus Mittelwerten), dasselbe je Bereich, Dauer je Teil und die Warnzeichen für verfälschte Läufe
-    (siehe tests/Fussballturnierverwaltung.Tests/CLAUDE.md).
+    (siehe tests/Fussballturnierverwaltung.Tests/Mutationstests.md).
 
     Exitcode 1: weniger oder mehr Berichte als erwartet, eine Datei in mehreren Teilen oder eine mutierte Datei, die
     laut stryker-config.json nicht dazugehört. Warnzeichen ändern den Exitcode nicht.

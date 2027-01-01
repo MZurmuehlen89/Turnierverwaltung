@@ -9,7 +9,7 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an Workflows und CI.
 | `.github/workflows/unit-tests.yml` | `ubuntu-latest`; job `eigener-server`: `windows-2025` | push to `main`/`ci/**`, pull request, manual; not for changes only to `*.md`/`docs/` | `Fussballturnierverwaltung.Tests` (incl. architecture tests); the Windows job runs only the namespace `Datenbankserver` (#52) against the runner's `initdb`/`pg_ctl` (`$env:PGBIN`) and uploads nothing |
 | `.github/workflows/web-tests.yml` | `ubuntu-latest` + `postgres:17` | same as the unit tests | `Fussballturnierverwaltung.WebTests` (Playwright, real Web server process, headless Chromium, #796); evidence (trace, screenshot, server log) as artifact `web-tests-belege` **only on failure** |
 | `.github/workflows/gui-tests.yml` | `windows-2025` | same as the unit tests; manual with a filter (`gh workflow run gui-tests.yml --ref <branch>`) | `GuiTest.Framework.Tests` + GUI tests via `build/GuiTests-Ausfuehren.ps1` against the runner's PostgreSQL |
-| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | Stryker run in 8 jobs or targeted (see above) |
+| `.github/workflows/mutation-tests.yml` | `ubuntu-latest` | manual only | Stryker run in 8 jobs or targeted (`tests/Fussballturnierverwaltung.Tests/Mutationstests.md`) |
 
 - The repo is public, so Actions minutes are free (#636). The unit tests stay on Linux: faster feedback, and it
   catches Windows assumptions (next point).
@@ -35,12 +35,8 @@ Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an Workflows und CI.
   uploaded as artifact `gui-tests-belege-<Teil>` (screenshots, log tails, app log). The job logs the screen resolution and
   tries to raise it to 1920×1080.
 
-- **Fixed part per GUI job (#781, measured):** checkout 5–7 s, PostgreSQL 4–22 s, resolution 4–11 s, `dotnet restore` of
-  the WinUi variant 46–59 s, build 43–87 s (csc ~30 s, XAML compiler ~20 s), test project 9–13 s. The GUI job has **no
-  `setup-dotnet`** (the image brings SDK 8–11; `dotnet` picks 11.0.100 with and without it; saved 24–36 s) and **no
-  NuGet cache** (restoring ~1 GB took 28–37 s and saved 38 s of restore: net ≤ 10 s, not worth it). Do not re-add
-  either without a new measurement; `-bl` and `-clp:PerformanceSummary` on the `dotnet build` in
-  `GuiTests-Ausfuehren.ps1` show where build time goes. Build once and distribute as an artifact: option after #609.
+- The GUI job has **no `setup-dotnet`** and **no NuGet cache**: do not re-add either without a new measurement (numbers
+  in #781).
 
 ### No self-hosted runner (#609 dropped in #636)
 

@@ -16,7 +16,7 @@ changed files are read before the review: `pwsh build/Analyse-Auswerten.ps1 -Sei
 | `build/SonarLint.xml` | Sonar thresholds (rule parameters cannot be set in `.globalconfig`) and the exclusion of EF migrations |
 | `.editorconfig` (last section) | path-specific deviations for `tests/`, the migrations and the seed data files (`Seed/Daten`: S138/S107/S3776 off, #515) |
 
-**Warnings are the Clean Code thresholds above**: S3776 (cognitive complexity > 15), S138 (method > 40 lines),
+**Warnings are the Clean Code thresholds (root `CLAUDE.md`)**: S3776 (cognitive complexity > 15), S138 (method > 40 lines),
 S107 (more than 5 parameters). When an issue touches a flagged method, consider the split as described under
 Clean Code — the warning is a prompt, not a mandate. Everything else that stays on is either a likely bug or
 cheap to fix; fix new findings instead of suppressing them. A deliberate exception gets a scoped

@@ -1,10 +1,8 @@
 # CLAUDE.md — GUI-Tests
 
-Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
-
 ## GUI tests (#494, #521)
 
-Three more projects live under `tests/`:
+Three projects belong to them:
 
 | Project | Role |
 |---|---|
@@ -49,7 +47,7 @@ xunit runner, e.g. `-class …`). The script builds an **unpackaged, self-contai
   misses the bar rebuild (120 ms): wait for its buttons (#704).
   AutomationId convention: see `src/Fussballturnierverwaltung.WinUi/CLAUDE.md`.
 
-**Where to run** (user decision 27.10.2026): GUI test runs go to **GitHub Actions by default** (see CI below) — they
+**Where to run** (user decision 27.10.2026): GUI test runs go to **GitHub Actions by default** (`.github/CLAUDE.md`) — they
 do not block the user's machine and need no prior announcement. Local runs (`build/GuiTests-Ausfuehren.ps1`) only
 when the user asks for one; those take over mouse and keyboard and must be announced first.
 

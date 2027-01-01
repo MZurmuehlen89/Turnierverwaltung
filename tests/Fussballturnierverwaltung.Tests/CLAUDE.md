@@ -1,96 +1,30 @@
 # CLAUDE.md — Tests
 
-Gilt zusätzlich zur Root-`CLAUDE.md` bei Arbeit an diesem Projekt.
-
 ## Testing
 
-No mocking framework is used — generators and validators are instantiated directly. Integration tests use the EF Core InMemory provider. What only a real
-PostgreSQL shows (German collation, umlaut search, connection errors) is tested in `Persistenz/` against a database of
-its own per class (`PostgresDatenbank`, #49): in CI a `postgres:17` service container (`TURNIERVERWALTUNG_TEST_POSTGRES`
-set = the tests must run), locally the PostgreSQL set up by `build/PostgreSQL-Einrichten.ps1`; without one they are skipped. Own databases: `Testdatenbanken` (#787).
+- No mocking framework; generators and validators are instantiated directly. Integration tests use EF Core InMemory.
+- What only PostgreSQL shows (collation, umlaut search, connection errors) goes to `Persistenz/`, one database per class
+  (`PostgresDatenbank`, `Testdatenbanken` #49/#787): CI uses a service container (`TURNIERVERWALTUNG_TEST_POSTGRES` set =
+  must run), locally the one from `build/PostgreSQL-Einrichten.ps1`, otherwise skipped. Own database server (#52):
+  `src/Fussballturnierverwaltung.Infrastructure/Datenbankserver.md`.
+- **Runner:** xunit.v3 on Microsoft Testing Platform v2 (`global.json`, #497; every test project must use MTP). Project via
+  `--project`, filters `--filter-class`/`--filter-method`, coverage `--coverage --coverage-output-format cobertura`
+  (no coverlet). Results in `TestResults\`.
 
-**Own database server (#52):** see `src/Fussballturnierverwaltung.Infrastructure/CLAUDE.md`.
+**ViewModel tests (#610):** `Praesentation/` tests ViewModels, `NavigationService` and helpers without UI. "Later" code goes through `OberflaechenTakt`; collect it with `SammelKontext`, never call `OberflaechenTakt.Hinterlegen` (static, classes run in parallel). Dialogs are hand-written fakes of `IDialogService`.
 
-**Runner:** xunit.v3 on the Microsoft Testing Platform (MTP v2), fixed repo-wide in `global.json` (#497). Every test project in this repo must use MTP too — `dotnet test` cannot mix runners. MTP syntax differs from VSTest: the project is passed with `--project`, filters use `--filter-class`/`--filter-method` (xunit options) instead of `--filter`, coverage is `--coverage --coverage-output-format cobertura` (`Microsoft.Testing.Extensions.CodeCoverage`; coverlet does not run under MTP). Results land in `TestResults\` of the current directory (git-ignored).
+**ViewModel environment (#782):** `Praesentation/ViewModelUmgebung` builds the app's object graph on EF InMemory with `DialogAttrappe` and `TestZufall.Folge()`; `Erzeugen<T>()` returns a ViewModel, `Vorbereiten(ctx => …)` seeds in its own scope. Each test builds its own small data. **A GUI test is cut or dropped only if** its ViewModel part is a ViewModel test here **and** the same binding/dialog/jump is covered by a remaining scenario (`grep` the page-object method); otherwise shorten it and give the reason in the closing comment. What only PostgreSQL shows stays in the GUI round trip.
 
-**ViewModel tests (#610):** `Praesentation/` tests ViewModels, `NavigationService` and helpers without a UI. Code that must run "later" goes through `OberflaechenTakt`; tests collect it with `SammelKontext` (own `SynchronizationContext`, restored on dispose) and never call `OberflaechenTakt.Hinterlegen` (static, test classes run in parallel). Dialogs are hand-written fakes of `IDialogService`.
+**bUnit tests (`Web/`, #823):** never fire an event from the test thread on an element found before (a re-render in between throws `UnknownEventHandlerIdException` under load): use `AusloesenAsync(…)` or search and fire in one `InvokeAsync`, never inside `WaitForAssertion`. Assertions on async ViewModel work wait; on JS calls use `AbwartenAsync`.
 
-**ViewModel environment (#782):** `Praesentation/ViewModelUmgebung` builds the app's object graph (`AddRepositories`, `AddFachdienste`, `AddPraesentation`, same registrations as the app) on EF InMemory with `DialogAttrappe` (fixed answers, records questions) and `TestZufall.Folge()`; `Erzeugen<T>()` returns a ViewModel from one scope per environment, `Vorbereiten(ctx => …)` seeds data in its own scope so the ViewModel has to load it. Each test builds its small data itself, no seed. `ViewModelUmgebungTests` resolves every ViewModel registered in `AddPraesentation` (DI smoke test). **A GUI test is cut or dropped only if** its ViewModel part is a ViewModel test here **and** the same binding/dialog/jump is covered by a remaining scenario (check: `grep` the page-object method in the other scenarios); otherwise it is shortened and the reason goes into the closing comment. What only PostgreSQL shows (save + reload, cascades, sorting) stays in the GUI round trip.
+**Spielplan-Dienste:** Dienste über `Spielplan/SpielplanDienste`, Turniere über `Spielplan/SpielplanTestdaten`.
 
-**bUnit tests (`Web/`, #823):** never fire an event from the test thread on an element found before (a re-render in
-between throws `UnknownEventHandlerIdException` under load): use `AusloesenAsync(selector | Func<IElement>, e => …)` or
-search and fire in one `InvokeAsync`, never inside `WaitForAssertion`. Assertions on async ViewModel work wait;
-on JS calls with `AbwartenAsync` (`WaitForAssertion` checks before `OnAfterRender`).
+**Zufall (#755):** `TestZufall.Folge()`, nie `new Zufallsquelle()` (Ausnahme `ZufallsquelleTests`). Breite Zufallssuche gehört in ein `Explicit`-Messwerkzeug.
 
-Die Tests der Spielplan-Dienste bauen ihre Dienste über `Spielplan/SpielplanDienste` (ein Objektgraph wie in der App) und ihre Turniere über `Spielplan/SpielplanTestdaten` auf.
+**Architecture tests** (`Architektur/`, #540): `SchichtabhaengigkeitenTests` (dependency direction), `KonventionenTests` (placement and naming). A new rule goes through `Schichten.SollteErfuelltSein()` (fails on an empty selection) and uses `Genau()`/`Darunter()`, not `ResideInNamespace`; add it only when the codebase already follows it, name exceptions in the test. Red means: fix the code, not the rule.
 
-**Zufall (#755):** Tests ziehen über `TestZufall.Folge()` (feste Seed-Folge: jeder Vorgang anders, jeder Lauf gleich),
-nie `new Zufallsquelle()` (Ausnahme `ZufallsquelleTests`): ungesäter Zufall machte Ausgang und Stryker-Abdeckung vom
-Lauf abhängig. Breite Zufallssuche gehört in ein `Explicit`-Messwerkzeug, nicht in Unit-Tests.
+## Weitere Themen (vor Arbeit daran lesen)
 
-**Architecture tests** (`Architektur/`, #540, NetArchTest.eNhancedEdition): `SchichtabhaengigkeitenTests` enforce the
-dependency direction of the root `CLAUDE.md` (Domain without other layers, EF Core or `Microsoft.Extensions`;
-Application without Infrastructure and EF Core; Praesentation (#610) without Infrastructure, `Microsoft.UI`/`Windows`/WinRT and with `net10.0` and only Domain/Application as project references; nothing on Praesentation or WinUi; WinUi itself the test project cannot load).
-`KonventionenTests` enforce placement and naming: repository interfaces in Application, classes in
-`Infrastructure.Repositories`; EF configurations end on `Konfiguration` under `Persistenz.Konfigurationen`; entities
-(`BasisEntitaet`) under `Domain.Entitaeten`, Domain enums in `Domain.Enums`; `…Validator` in `Application.Validierung`;
-interfaces start with `I`. A new rule goes through `Schichten.SollteErfuelltSein()` (fails on an empty selection, so a
-rename cannot silently disable it) and uses `Genau()`/`Darunter()` for namespaces — `ResideInNamespace` leaves open
-whether sub-namespaces count. A rule is only added when the codebase already follows it throughout; exceptions are
-named in the test, not defined away. A red test means: fix the code, not the rule — unless the rule itself changes.
-
-**Mutation testing** (#541, Stryker.NET 5 as local tool in `.config/dotnet-tools.json`, `--test-runner mtp`).
-Scope in `stryker-config.json` next to this file: Auslosungen, Spielplan, Tabelle, Simulation in Application, without
-`*Service` classes.
-- **Full run on GitHub** (#753): `gh workflow run mutation-tests.yml --ref main`, manual, no threshold, ~2.5 h, 8 jobs
-  (split, weights and summary: `build/Mutation-Aufteilen.ps1`/`-Zusammenfassen.ps1`, workflow comments). Artifacts
-  `mutation-teil-<n>`. 5 GB heap cap: some `Timeout`s become `Killed`.
-- **False kills (#755)**: the test host is reused across mutants. If a new host initializes a `static readonly` field
-  (Regex, array) under a mutant, it stays active until the next restart: mutants tested there meanwhile are
-  `Killed` (test state `error`). Recheck with a targeted run.
-- **Targeted run** (#758): `gh workflow run mutation-tests.yml --ref <branch> -f mutieren="**/Tabelle/X.cs"`: 1 job, ~15 min, for test gaps.
-- **When to run** (reduced 28.12.2026, cost/benefit in #541): only (a) a **targeted** run (`-Mutieren`) on files with
-  new or substantially changed logic, not for renames, moves, texts or small edits; (b) the **full** run before a larger
-  refactoring inside the scope and after a Stryker update. No run at the end of a phase, no routine `-Seit` per issue
-  (changed test files blow it up, #805). Raising the score is not a goal of its own.
-- **Local**: `pwsh build/Mutation-Ausfuehren.ps1` (`-Seit`, `-Mutieren "<glob>"` keeps the config's exclusions, several
-  globs only from within PowerShell). A span narrows a glob:
-  `"**/X.cs{5914..5981}"` = **character positions** as checked out (CRLF locally, LF on GitHub, #755), not lines. Fixed cost ~11 min/job. Report: `artifacts/stryker/<timestamp>/reports/`.
-- Limit: a condition with a pattern variable (`x is { } wert && …`) gives CS0165; Stryker then drops *all* mutants of
-  that method ("Safe Mode", CompileError); accepted.
-- `Timeout` counts as detected (endless loop).
-- `ignore-methods` (`stryker-config.json`) skips log calls and exception constructors; other texts stay in.
-- Baseline (25.12.2026, GitHub run 51784881219, Stryker 5.2.0): score 92.33 %.
-- **Verify results — the MTP runner is still "preview"**. Stryker issue #3871: a test that exceeds the timeout during
-  per-test coverage capture is marked `Dubious` and attached to almost every mutant; a surviving mutant then runs into
-  the timeout (or stays `Pending`) and is not reported as survived. Signs: 0 Survived, many Timeouts, `Dubious` in the log.
-- Countermeasures: `additional-timeout` 120 s in `stryker-config.json`, and tests skip themselves via
-  `Mutationslauf.Aktiv` (the script sets `TURNIERVERWALTUNG_MUTATIONSLAUF=1`; `[Fact(Skip = …, SkipWhen =
-  nameof(Mutationslauf.Aktiv), SkipType = typeof(Mutationslauf))]`): tests too slow under instrumentation, all of
-  `SimulationsRealismusTests`, and **every `Explicit` test** (`Skip = Mutationslauf.MESSWERKZEUG`, enforced by
-  `MutationslaufTests`) — Stryker runs them during coverage capture, which made runs worthless (#753). Clock asserts
-  skip too, not the test (`ManuelleZiehungTests.DauerPruefen`): kills differed by machine.
-
-**Realism tests** (#678, `Simulation/SimulationsRealismusTests`, helpers in `Simulation/Realismus/`): distribution tests
-of the detailed simulation against real target values (result distribution, Dixon-Coles, goal minutes, protecting a
-lead, draw rate per favourite class, red cards). One shared Monte-Carlo sample per class fixture (100 Bundesliga
-seasons, seed 678, ~3 s); targets and their sources are in the class comment and in `tools/Realismus-Zielwerte/`. They
-are not meant to kill mutants. **Noise margin (#683):** every band lives once in the catalog `Realismus/Realismuskennzahlen`
-(name, band, target text, measurement); a test estimates the Monte-Carlo noise of each metric from its own sample
-(`Rauschschaetzung`, jackknife leaving out one of the 100 seasons at a time) and turns red only when the metric exceeds the band by more than 2 standard
-errors (`Bandpruefung`). Exception: the draw rate per favourite class is a maximum over classes, which the jackknife
-cannot estimate (it overstated the noise by 1.7×); it is checked against its band without margin (`MitRauschzuschlag: false`).
-**Block choice per metric (#685):** a metric that measures only half B (`Realismuskennzahl.NurHaelfteB`) leaves out only
-the 50 blocks of half B (k = 50), because a block of half A leaves θᵢ unchanged; all others use all 100 blocks.
-The jackknife runs only for a metric outside its band; the report line shows
-value ± SE where one was estimated.
-**Measurement series** (`Realismus/RealismusMessreihe`, `Explicit`): call and interpretation are in the skill `realismus-messreihe` (`.claude/skills/`). **Design rules that stay here:** a metric the simulation misses is **not** loosened — its test carries an unconditional `Skip` naming the measured value and the fixing issue; a class built from a noisy per-pairing estimate (half A) must not use it as the prediction as well (group by A, measure in B; draw-rate classes use cross estimation, #679); never move bands or the seed by hand after a simulation change — run the series.
-
-## GUI tests (#494, #521)
-
-Regeln, Aufruf, Szenarioaufbau und Fallstricke: `tests/Fussballturnierverwaltung.GuiTests/CLAUDE.md` (wird beim Anfassen
-dieses Projekts geladen – vor Arbeit an `GuiTest.Framework` oder an GUI-Testläufen direkt lesen).
-
-## CI (GitHub Actions, #525)
-
-Workflows, Jobs, Wiederholung roter Jobs und Laufzeiten: `.github/CLAUDE.md` (wird beim Anfassen von `.github/` geladen – bei CI-Fragen direkt lesen).
+- `Mutationstests.md`: Stryker – wann ein Lauf fällig ist (**„When to run“**), Aufrufe, Auswertung, Fallstricke.
+- `Realismustests.md`: Verteilungstests der Simulation, Rauschzuschlag. **Nach einer Simulationsänderung nie Bänder oder Seed von Hand verschieben**, sondern die Messreihe laufen lassen (Skill `realismus-messreihe`); eine verfehlte Kennzahl bekommt `Skip` mit Messwert und Issue.
+- GUI-Tests: `tests/Fussballturnierverwaltung.GuiTests/CLAUDE.md`. CI: `.github/CLAUDE.md`.
