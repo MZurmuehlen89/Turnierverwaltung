@@ -12,7 +12,7 @@ public class FehlertextTests : ILogEventSink
 {
     private readonly List<LogEvent> _ereignisse = [];
 
-    public void Emit(LogEvent logEvent) => _ereignisse.Add(logEvent);
+    void ILogEventSink.Emit(LogEvent logEvent) => _ereignisse.Add(logEvent);
 
     private string Anzeigen(Exception ausnahme)
     {

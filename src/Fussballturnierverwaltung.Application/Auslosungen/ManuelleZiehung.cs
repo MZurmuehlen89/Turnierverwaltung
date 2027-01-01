@@ -172,7 +172,7 @@ public sealed class ManuelleZiehung
                 vorbereitung.Gruppenkoepfe, vorbereitung.GruppenbezeichnungFuer(runde)),
             Rundenart.Liga => () => new ReihenfolgeZiehung(kontext),
             Rundenart.TopfLiga => throw new FachlicheException(
-                AuslosungsKompatibilitaet.InkompatibilitaetsGrund(runde.Rundenart, Auslosungsart.Manuell)),
+                AuslosungsKompatibilitaet.InkompatibilitaetsGrund(runde.Rundenart, Auslosungsart.Manuell)!), // Topf-Liga hat immer einen Grund
             _ => () => new PaarungsZiehung(kontext)
         };
 

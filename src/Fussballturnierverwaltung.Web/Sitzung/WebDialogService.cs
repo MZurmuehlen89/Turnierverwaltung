@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Praesentation.Dialoge;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Fussballturnierverwaltung.Web.Components.Shell;
@@ -93,7 +94,7 @@ public sealed class WebDialogService(
             await js.InvokeVoidAsync("turnierverwaltung.dateiHerunterladen", name, referenz);
         });
         // Nicht stumm: Sonst gälte der Export als gelungen
-        if (!heruntergeladen) throw new IOException(DateiUebertragung.LAEUFT_SCHON);
+        if (!heruntergeladen) throw new FachlicheException(DateiUebertragung.LAEUFT_SCHON);
     }
 
     public async Task AusVorlageErstellenAnzeigenAsync(AusVorlageErstellenViewModel viewModel)

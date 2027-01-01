@@ -257,7 +257,7 @@ public class WebDialogServiceTests
         var erste = kontext.Services.GetRequiredService<DateiUebertragung>().AusfuehrenAsync(() => laufend.Task);
 
         await ziel!.Invoking(z => z.SchreibenAsync(new MemoryStream([1])))
-            .Should().ThrowAsync<IOException>().WithMessage(DateiUebertragung.LAEUFT_SCHON);
+            .Should().ThrowAsync<FachlicheException>().WithMessage(DateiUebertragung.LAEUFT_SCHON);
 
         kontext.JSInterop.Invocations["turnierverwaltung.dateiHerunterladen"].Should().BeEmpty();
         laufend.SetResult();

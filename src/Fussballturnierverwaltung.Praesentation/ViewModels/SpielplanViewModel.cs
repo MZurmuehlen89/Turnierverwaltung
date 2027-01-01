@@ -1393,7 +1393,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         }
         catch (Exception ex)
         {
-            fehler ??= Fehlertext.Fuer(ex);
+            var beimNeuladen = Fehlertext.Fuer(ex); // immer aufrufen: Ein zweiter Fehler gehört auch ins Log
+            fehler ??= beimNeuladen;
         }
 
         // Erst jetzt: Das Neuladen leert die Meldung, wenn es die Auswahl wiederherstellt.

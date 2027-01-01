@@ -36,7 +36,7 @@ vom Arbeitsordner (`ContentRootPath` = Programmordner). `Program` ist nur der In
   braucht den Einmalwert; die Web-Tests fallen bei jedem Verstoß.
 - **Grenzen:** Anfragen und offene Sitzungen je Gerät und gesamt (`Betrieb/Anfragegrenzen`), eine Datei-Übertragung je
   Sitzung (`Sitzung/DateiUebertragung`), Code-Länge und Anfragegröße vor jeder Prüfung. Unerwartete Fehler zeigt die
-  Oberfläche ohne Ausnahmetext.
+  Oberfläche ohne Ausnahmetext (Root-`CLAUDE.md`, „Fehlertexte“).
 - **Tests:** `WebStartProzessTests` startet die echte `Web.dll` als Prozess (Exit-Code, Log im Datenordner), `LokalerZugriffTests`
   einen echten Kestrel auf 127.0.0.1 mit selbst gesetzten Kopfzeilen, `WebZugriffNetzTests` die Freigabe mit
   Testzertifikat auf 127.0.0.2. Eine Prüfung entfernt macht die Tests rot (belegt).
