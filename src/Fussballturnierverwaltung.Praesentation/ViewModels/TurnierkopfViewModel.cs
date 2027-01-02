@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Diagnose;
 using Fussballturnierverwaltung.Application.Konflikte;
+using Fussballturnierverwaltung.Application.Stammdaten;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
@@ -151,8 +152,17 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         SammlungsAbgleich.Verzoegert(TitelGastgeberFilterAnwenden);
     }
 
+    // Eine Gastquote lässt Gastgeber und Titelverteidiger ihres Verbands zu; entfällt sie, entfallen diese (#373).
+    private void OnQuotenGeaendert()
+    {
+        AenderungMerken();
+        SammlungsAbgleich.Verzoegert(TitelGastgeberFilterAnwenden);
+    }
+
     // Der Filter wird erst beim Ausführen gelesen — bis der verzögerte Abgleich läuft, kann er sich noch ändern.
-    private void TitelGastgeberFilterAnwenden() => TitelGastgeber.FilterAnwenden(Filter.Wert);
+    private void TitelGastgeberFilterAnwenden() => TitelGastgeber.FilterAnwenden(TitelGastgeberFilter);
+
+    private Auslosungsfilter TitelGastgeberFilter => Filter.Wert with { Gastverbaende = Quoten.Gastverbaende };
 
     // ── Status-Anzeige/-Auswahl ───────────────────────────────────────────────
     public TurnierStatusViewModel Status { get; }
@@ -188,12 +198,10 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     // ── Quoten (Issue #161/#154/#189, hier #297) ─────────────────────────────
     public TurnierQuotenViewModel Quoten { get; }
 
-    // "Verband" ist ausschließlich die Kontinentalebene — ist Verbands- oder Länderfilter gesetzt, gehören
-    // zwangsläufig alle zugelassenen Teams zu genau einem Kontinentalverband, eine Verband-Quote kann dann
-    // nie etwas Sinnvolles ausdrücken (Issue #154). FIFA-Ausnahme (Issue #211): "weltweit" lässt wieder alle
-    // Kontinentalverbände zu. Nur für bereits gespeicherte Instanzen sichtbar (Quoten brauchen eine Id).
-    private bool VerbandsQuotenSichtbar => FormularAktiv && !IstNeuModus
-        && Filter.Wert is { VerbandId: null, LandId: null };
+    // "Verband" ist ausschließlich die Kontinentalebene — mit Länderfilter gehören alle zugelassenen Teams zu einem
+    // Land, eine Verband-Quote kann dann nie etwas Sinnvolles ausdrücken (Issue #154). Mit Verbandsfilter drückt sie
+    // dagegen Gäste aus (#373, Gastregel). Nur für bereits gespeicherte Instanzen sichtbar (Quoten brauchen eine Id).
+    private bool VerbandsQuotenSichtbar => FormularAktiv && !IstNeuModus && Filter.Wert.LandId is null;
 
     // Landesquote ist unabhängig vom Verbandsfilter sichtbar (orthogonal zur Verband-Quote, nicht
     // exklusiv) — reales Vorbild Klub-WM hat Konföderations-Slots (Verband-Quote) UND eine Landes-Quote
@@ -203,7 +211,11 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
     private bool LandesQuotenSichtbar => FormularAktiv && !IstNeuModus
         && Filter.Wert.Art == MannschaftsartFilter.Verein;
 
-    private void QuotenSichtbarkeitMelden() => Quoten.SichtbarkeitSetzen(VerbandsQuotenSichtbar, LandesQuotenSichtbar);
+    private void QuotenSichtbarkeitMelden()
+    {
+        Quoten.SichtbarkeitSetzen(VerbandsQuotenSichtbar, LandesQuotenSichtbar);
+        Quoten.GaesteKennzeichnen();
+    }
 
     // ── Aufklappbare Bereiche (Issue #399) ────────────────────────────────────
     // Titelverteidiger + Gastgeber und die Quoten sind selten genutzt und liegen deshalb in aufklappbaren
@@ -288,7 +300,8 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
         Filter = filter;
         Filter.Geaendert += OnFilterGeaendert;
         Quoten = quoten;
-        Quoten.Geaendert += AenderungMerken;
+        Quoten.GastregelSetzen(id => Gastregel.IstGast(Filter.VerbandFilter?.Wert, Filter.LandId, id));
+        Quoten.Geaendert += OnQuotenGeaendert;
         TitelGastgeber = titelGastgeber;
         TitelGastgeber.Geaendert += AenderungMerken;
         _sperre = new(SperreMelden);
@@ -456,9 +469,10 @@ public partial class TurnierkopfViewModel : ViewModelBase, IRibbonAware, IHatUng
             await Protokoll.NamenLadenAsync();
             Protokoll.Zeigen(detail);
             var ersteRundeEingang = detail?.Runden.OrderBy(r => r.Reihenfolge).FirstOrDefault()?.EingangsMannschaftsanzahl;
-            TitelGastgeber.TitelverteidigerSetzen(Filter.Wert, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? [], vollstaendig: detail is not null);
-            TitelGastgeber.GastgeberSetzen(Filter.Wert, detail?.Gastgeber.Select(g => g.MannschaftId).ToList() ?? []);
+            // Erst die Quoten: Gastquoten entscheiden, wen die Auswahllisten zeigen (#373).
             await Quoten.LadenAsync(instanz.Id, ersteRundeEingang);
+            TitelGastgeber.TitelverteidigerSetzen(TitelGastgeberFilter, detail?.Titelverteidiger.OrderBy(t => t.Id).Select(t => t.MannschaftId).ToList() ?? [], vollstaendig: detail is not null);
+            TitelGastgeber.GastgeberSetzen(TitelGastgeberFilter, detail?.Gastgeber.Select(g => g.MannschaftId).ToList() ?? []);
         }
         catch (Exception ex)
         {

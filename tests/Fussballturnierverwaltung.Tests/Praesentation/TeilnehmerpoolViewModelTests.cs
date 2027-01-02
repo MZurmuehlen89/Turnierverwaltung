@@ -145,6 +145,44 @@ public class TeilnehmerpoolViewModelTests
         pool.WeitereVerfuegbar.Should().Contain(z => z.Teilnehmer.LandName == SCHOTTLAND);
     }
 
+    [Fact]
+    public async Task Gastquote_IstAlsGaesteBeschriftet_UndUeberzaehligeStehenNichtAufFreiemPlatz()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var heim = new Verband { Name = "Südamerika", Kurzname = "CONMEBOL" };
+        var gast = new Verband { Name = "Nordamerika", Kurzname = "CONCACAF" };
+        var brasilien = new Land { Name = "Brasilien", Verband = heim };
+        var usa = new Land { Name = "USA", Verband = gast };
+        List<Mannschaft> teams =
+        [
+            new() { Name = "Brasilien", Land = brasilien }, new() { Name = "USA", Land = usa }, new() { Name = "Mexiko", Land = usa },
+        ];
+        TurnierInstanz turnier = null!;
+        TurnierRunde runde = null!;
+        umgebung.Vorbereiten(ctx =>
+        {
+            ctx.Mannschaften.AddRange(teams);
+            turnier = ViewModelTestdaten.Turnier(ctx);
+            turnier.Verband = heim;
+            runde = new TurnierRunde { Name = "Gruppenphase", Reihenfolge = 1, EingangsMannschaftsanzahl = 3 };
+            turnier.Runden.Add(runde);
+            turnier.VerbandsQuoten.Add(new VerbandsQuote { Verband = gast, Anzahl = 1 });
+        });
+        var auslosung = new Auslosung { Id = 1, TurnierInstanzId = turnier.Id, TurnierRundeId = runde.Id, TurnierRunde = runde };
+        var pool = new TeilnehmerpoolViewModel(new Eltern(), umgebung.Erzeugen<TeilnehmerpoolVorbelegung>());
+        pool.BearbeitbarSetzen(true);
+        await pool.ZeigenAsync(
+            auslosung,
+            [.. teams.Select(t => TeilnehmerAnzeige.AusMannschaft(t) with { VerbandName = t.Land.Verband.Name })],
+            null, MannschaftsartFilter.Alle);
+
+        await pool.AufnehmenAsync([.. pool.WeitereVerfuegbar.Select(z => z.Teilnehmer)]);
+
+        pool.Gruppen.Select(g => g.Kopf).Should().Contain("Nordamerika (Gäste)  ·  2/1");
+        Stand(pool, "Nordamerika (Gäste)").Should().Be("2 / 1");
+        pool.Stand!.Maengel.Should().Equal("Nordamerika (Gäste): 1 Mannschaft zu viel");
+    }
+
     private static QuoteAnzeige Quote(TeilnehmerpoolViewModel pool, string name) =>
         pool.Quoten.Eintraege.Single(q => q.Name == name);
 

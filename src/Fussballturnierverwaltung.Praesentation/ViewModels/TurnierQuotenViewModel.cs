@@ -18,6 +18,10 @@ public partial class VerbandsQuoteZeile : ObservableObject
     [ObservableProperty] private Verband? _verband;
     [ObservableProperty] private int _anzahl = 1;
 
+    /// <summary>Gastquote (#373): fremder Verband trotz Verbandsfilter, die Anzahl ist eine Höchstzahl. Setzt
+    /// <see cref="TurnierQuotenViewModel"/> nach der Regel des Elternteils.</summary>
+    [ObservableProperty] private bool _istGast;
+
     /// <summary>Prüffehler dieser Zeile für die Feldmarkierung (#595); setzt <see cref="TurnierQuotenViewModel"/>.</summary>
     public IReadOnlyList<Feldfehler> Meldungen { get; private set => SetProperty(ref field, value); } = [];
 
@@ -43,6 +47,7 @@ public partial class TurnierQuotenViewModel : ObservableObject
     /// nichts.</summary>
     public event Action? Geaendert;
 
+    private Func<int, bool> _istGastverband = _ => false;
     private bool _befuelltGerade;
 
     // Läuft der Abgleich der Landes-Auswahl, lösen seine eigenen Änderungen keinen weiteren aus.
@@ -58,6 +63,27 @@ public partial class TurnierQuotenViewModel : ObservableObject
 
     [RelayCommand]
     private void VerbandsQuoteEntfernen(VerbandsQuoteZeile zeile) => VerbandsQuotenZeilen.Remove(zeile);
+
+    // ── Gastquoten (#373) ─────────────────────────────────────────────────────
+    public bool HatGastquoten => VerbandsQuotenZeilen.Any(z => z.IstGast);
+
+    public IReadOnlySet<int> Gastverbaende =>
+        VerbandsQuotenZeilen.Where(z => z.IstGast).Select(z => z.Verband!.Id).ToHashSet();
+
+    /// <summary>Welcher Verband ein Gastverband ist, weiß der Auslosungsfilter des Elternteils.</summary>
+    public void GastregelSetzen(Func<int, bool> istGastverband)
+    {
+        _istGastverband = istGastverband;
+        GaesteKennzeichnen();
+    }
+
+    /// <summary>Nach einer Änderung des Filters oder einer Zeile.</summary>
+    public void GaesteKennzeichnen()
+    {
+        foreach (var zeile in VerbandsQuotenZeilen)
+            zeile.IstGast = zeile.Verband is { } verband && _istGastverband(verband.Id);
+        OnPropertyChanged(nameof(HatGastquoten));
+    }
 
     // ── Landes-Quoten (Issue #189) ────────────────────────────────────────────
     public ObservableCollection<LandesQuoteZeile> LandesQuotenZeilen { get; } = [];
@@ -280,14 +306,16 @@ public partial class TurnierQuotenViewModel : ObservableObject
         }
     }
 
-    // Die Meldungen einer Zeile sind keine Nutzeränderung – sie entstehen erst aus ihr.
+    // Meldungen und Gast-Kennzeichen einer Zeile sind keine Nutzeränderung – sie entstehen erst aus ihr.
     private void OnZeileGeaendert(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(VerbandsQuoteZeile.Meldungen)) ZeilenAenderungMelden();
+        if (e.PropertyName is not (nameof(VerbandsQuoteZeile.Meldungen) or nameof(VerbandsQuoteZeile.IstGast)))
+            ZeilenAenderungMelden();
     }
 
     private void ZeilenAenderungMelden()
     {
+        GaesteKennzeichnen();
         OnPropertyChanged(nameof(Kopf));
         OnPropertyChanged(nameof(VerbandsFreiePlaetze));
         OnPropertyChanged(nameof(LandesFreiePlaetze));

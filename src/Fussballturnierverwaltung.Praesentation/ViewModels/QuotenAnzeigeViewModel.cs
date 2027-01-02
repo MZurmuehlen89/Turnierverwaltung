@@ -49,8 +49,8 @@ public partial class QuotenAnzeigeViewModel : ObservableObject
 
     private static IEnumerable<QuoteAnzeige> Zeilen(IReadOnlyList<QuotenStand> staende, int? aktiv, Action<int> gewaehlt) =>
         staende.Select(s => new QuoteAnzeige(
-            s.Name,
-            $"{s.Besetzt} / {s.Anzahl}",
+            s.Anzeigename,
+            $"{(s.IstGast ? s.Aktuell : s.Besetzt)} / {s.Anzahl}",
             s.Schluessel is int id ? new RelayCommand(() => gewaehlt(id)) : null,
             s.Schluessel is not null && s.Schluessel == aktiv,
             Teilnehmerpool.Mangel(s) ?? (s.Ueberzaehlig > 0 ? $"+ {s.Ueberzaehlig} auf freiem Platz" : null),

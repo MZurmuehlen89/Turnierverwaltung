@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Application.Zugaenge;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -163,6 +164,45 @@ public class TurnierkopfViewModelTests
 
         kopf.FormularFehler.Should().ContainSingle(f => f.Feld == nameof(TurnierInstanz.ZielMannschaftsanzahl));
         kopf.SpeichernCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    // ── Gastteilnehmer (#373) ─────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Gastquote_WirdTrotzVerbandsfilterGezeigt_UndLaesstGastgeberAusDemGastverbandZu()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var conmebol = new Verband { Name = "Südamerika", Kurzname = "CONMEBOL" };
+        var concacaf = new Verband { Name = "Nordamerika", Kurzname = "CONCACAF" };
+        var usa = new Mannschaft { Name = "USA", Land = new Land { Name = "USA", Verband = concacaf } };
+        umgebung.Vorbereiten(ctx =>
+        {
+            ctx.Verbaende.Add(conmebol);
+            ctx.Mannschaften.Add(usa);
+            var turnier = Turnier(ctx, RegelwerkMitVerfahren(ctx, "Standard"));
+            turnier.Verband = conmebol;
+            turnier.Gastgeber.Add(new TurnierGastgeber { Mannschaft = usa });
+            turnier.VerbandsQuoten.Add(new VerbandsQuote { Verband = concacaf, Anzahl = 6 });
+        });
+        var kopf = await KopfOeffnenAsync(umgebung);
+
+        await kopf.InstanzSetzenAsync(umgebung.Kontext.TurnierInstanzen.Single(i => i.Name == TURNIERNAME));
+
+        kopf.Quoten.VerbandsQuotenSichtbar.Should().BeTrue();
+        kopf.Quoten.VerbandsQuotenZeilen.Should().ContainSingle().Which.IstGast.Should().BeTrue();
+        kopf.TitelGastgeber.GastgeberIds().Should().Equal(usa.Id);
+        kopf.IsDirty.Should().BeFalse("das Kennzeichen ist keine Änderung");
+
+        kopf.Filter.Setzen(null, null, MannschaftsartFilter.Alle);
+        kopf.Quoten.VerbandsQuotenZeilen[0].IstGast.Should().BeFalse("ohne Verbandsfilter ist es eine Mindestzahl");
+        kopf.Filter.Setzen(conmebol.Id, null, MannschaftsartFilter.Alle);
+        kopf.Quoten.VerbandsQuotenZeilen[0].IstGast.Should().BeTrue();
+
+        using var takt = new SammelKontext();
+        kopf.Quoten.VerbandsQuoteEntfernenCommand.Execute(kopf.Quoten.VerbandsQuotenZeilen[0]);
+        takt.AllesAusfuehren();
+
+        kopf.TitelGastgeber.GastgeberIds().Should().BeEmpty("ohne Gastquote passt die Mannschaft nicht mehr zum Filter");
     }
 
     private static async Task<TurnierkopfViewModel> KopfOeffnenAsync(ViewModelUmgebung umgebung)

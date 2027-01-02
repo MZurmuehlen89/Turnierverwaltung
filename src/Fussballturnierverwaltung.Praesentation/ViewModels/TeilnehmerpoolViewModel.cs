@@ -250,7 +250,8 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
         foreach (var gruppe in Gruppen)
         {
             var teams = soll.First(g => g.Key == gruppe.Schluessel).ToList();
-            gruppe.Kopf = GruppenKopf(GruppenName(teams[0], nachLand), teams.Count, quoten.FirstOrDefault(q => q.Schluessel == gruppe.Schluessel));
+            var quote = quoten.FirstOrDefault(q => q.Schluessel == gruppe.Schluessel);
+            gruppe.Kopf = GruppenKopf(GruppenName(teams[0], nachLand), teams.Count, quote, IstGastgruppe(teams));
             SammlungsAbgleich.Abgleichen(
                 gruppe,
                 [.. teams.Select(t => Zeile(t, _topfJeMannschaft.GetValueOrDefault(t.MannschaftId!.Value, "")))],
@@ -262,11 +263,19 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
     private static string GruppenName(TeilnehmerAnzeige t, bool nachLand) =>
         (nachLand ? t.LandName : t.VerbandName) ?? "Ohne Zuordnung";
 
-    /// <summary>„Deutschland · 4/4 + 1 auf freiem Platz“, ohne Quote „Schottland · 1 auf freiem Platz“.</summary>
-    private static string GruppenKopf(string name, int anzahl, QuotenStand? quote) =>
-        quote is null
-            ? $"{name}  ·  {anzahl} auf freiem Platz"
-            : $"{name}  ·  {quote.Besetzt}/{quote.Anzahl}" + (quote.Ueberzaehlig > 0 ? $" + {quote.Ueberzaehlig} auf freiem Platz" : "");
+    // Gäste belegen keinen freien Platz (#373), auch in der Gruppierung nach Land.
+    private bool IstGastgruppe(IReadOnlyList<TeilnehmerAnzeige> teams) =>
+        Stand?.Verbandsquoten.Any(q => q.IstGast && q.Schluessel == teams[0].VerbandId) == true;
+
+    /// <summary>„Deutschland · 4/4 + 1 auf freiem Platz“, ohne Quote „Schottland · 1 auf freiem Platz“, Gäste
+    /// „CONCACAF (Gäste) · 2/6“.</summary>
+    private static string GruppenKopf(string name, int anzahl, QuotenStand? quote, bool gaeste) => quote switch
+    {
+        null when gaeste => $"{name} (Gäste)  ·  {anzahl}",
+        null => $"{name}  ·  {anzahl} auf freiem Platz",
+        { IstGast: true } => $"{name} (Gäste)  ·  {quote.Aktuell}/{quote.Anzahl}",
+        _ => $"{name}  ·  {quote.Besetzt}/{quote.Anzahl}" + (quote.Ueberzaehlig > 0 ? $" + {quote.Ueberzaehlig} auf freiem Platz" : ""),
+    };
 
     private TeilnehmerpoolZeile Zeile(TeilnehmerAnzeige t, string zusatz) =>
         new(t, _grundlage?.RangVon(t.MannschaftId!.Value) is int rang ? $"{rang}." : "", zusatz);

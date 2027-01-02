@@ -47,6 +47,25 @@ public class TurnierQuotenTests
         bereich.Find(".klappbereich-inhalt").HasAttribute("hidden").Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Gastquote_TraegtIhreKennzeichnung_UndVerliertSieMitDemFilter()
+    {
+        await using var kontext = KomponentenUmgebung.Erstellen();
+        var vm = await VorbereitenAsync(kontext);
+        vm.VerbandsQuotenZeilen.Add(new VerbandsQuoteZeile { Verband = vm.AlleVerbaende[0] });
+        var bereich = kontext.Render<TurnierQuoten>(p => p.Add(s => s.ViewModel, vm));
+        bereich.FindAll("[data-testid='Turnierkopf.VerbandsQuoteGast']").Should().BeEmpty();
+
+        await bereich.InvokeAsync(() => vm.GastregelSetzen(_ => true));
+
+        bereich.WaitForAssertion(() => bereich.Find("[data-testid='Turnierkopf.VerbandsQuoteGast']")
+            .TextContent.Should().Be("Gäste, höchstens"));
+
+        await bereich.InvokeAsync(() => vm.GastregelSetzen(_ => false));
+
+        bereich.WaitForAssertion(() => bereich.FindAll("[data-testid='Turnierkopf.VerbandsQuoteGast']").Should().BeEmpty());
+    }
+
     private static async Task<TurnierQuotenViewModel> VorbereitenAsync(BunitContext kontext)
     {
         var db = kontext.Services.GetRequiredService<TurnierverwaltungDbContext>();

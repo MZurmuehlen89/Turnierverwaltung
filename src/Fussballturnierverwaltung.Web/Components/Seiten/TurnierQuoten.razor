@@ -30,10 +30,18 @@
                     <ZahlFeld Bezeichnung="@($"Anzahl Verband {i + 1}")" BezeichnungVerborgen="true"
                               Kennung="Turnierkopf.VerbandsQuoteAnzahl" ElementId="@($"Turnierkopf-VerbandsQuoteAnzahl-{i}")"
                               @bind-Wert="zeile.Anzahl" Feld="Anzahl" Fehler="zeile.Meldungen" />
+                    @if (zeile.IstGast)
+                    {
+                        <span class="nebentext" data-testid="Turnierkopf.VerbandsQuoteGast">Gäste, höchstens</span>
+                    }
                     <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@($"Verband {i + 1} entfernen")"
                                    data-testid="Turnierkopf.VerbandsQuoteEntfernen"
                                    OnClick="() => AusfuehrenAsync(ViewModel.VerbandsQuoteEntfernenCommand, zeile)" />
                 </div>
+            }
+            @if (ViewModel.HatGastquoten)
+            {
+                <p class="nebentext">Quoten anderer Verbände lassen Gäste zu; ihre Anzahl ist eine Höchstzahl.</p>
             }
             <MudButton Variant="Variant.Outlined" data-testid="Turnierkopf.VerbandsQuoteHinzufuegen"
                        OnClick="() => AusfuehrenAsync(ViewModel.VerbandsQuoteHinzufuegenCommand)">Verband hinzufügen</MudButton>

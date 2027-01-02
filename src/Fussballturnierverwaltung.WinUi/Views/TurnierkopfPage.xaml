@@ -247,20 +247,27 @@
                             <ItemsControl ItemsSource="{Binding Quoten.VerbandsQuotenZeilen}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid ColumnDefinitions="*,90,Auto" Margin="0,0,0,6">
+                                        <Grid ColumnDefinitions="*,90,Auto,Auto" Margin="0,0,0,6">
                                             <ComboBox Grid.Column="0" ItemsSource="{Binding ElementName=Root, Path=DataContext.Quoten.AlleVerbaende}"
                                                       SelectedItem="{Binding Verband, Mode=TwoWay}"
                                                       DisplayMemberPath="Name" HorizontalAlignment="Stretch" />
                                             <NumberBox Grid.Column="1" Value="{Binding Anzahl, Mode=TwoWay}"
                                                        views:Feldmarkierung.Meldungen="{Binding Meldungen}" views:Feldmarkierung.Feld="Anzahl"
                                                        Minimum="1" SpinButtonPlacementMode="Inline" Margin="8,0,8,0" />
-                                            <Button Grid.Column="2" Content="✕"
+                                            <TextBlock Grid.Column="2" Text="Gäste, höchstens" FontSize="11" Opacity="0.6"
+                                                       AutomationProperties.AutomationId="Turnierkopf.VerbandsQuoteGast"
+                                                       Visibility="{Binding IstGast, Converter={StaticResource BoolToVisibility}}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <Button Grid.Column="3" Content="✕"
                                                     Command="{Binding ElementName=Root, Path=DataContext.Quoten.VerbandsQuoteEntfernenCommand}"
                                                     CommandParameter="{Binding}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <TextBlock Text="Quoten anderer Verbände lassen Gäste zu; ihre Anzahl ist eine Höchstzahl."
+                                       Visibility="{Binding Quoten.HatGastquoten, Converter={StaticResource BoolToVisibility}}"
+                                       TextWrapping="Wrap" FontSize="11" Opacity="0.6" Margin="0,0,0,6" />
                             <Button Content="Verband hinzufügen" Command="{Binding Quoten.VerbandsQuoteHinzufuegenCommand}"
                                     HorizontalAlignment="Left" />
                             <TextBlock Text="{Binding Quoten.VerbandsFreiePlaetze}"
