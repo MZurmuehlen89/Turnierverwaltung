@@ -157,7 +157,7 @@ public static class StatistikBerechnung
         int heim = ergebnis.HeimToreWiederholung!.Value + (ergebnis.HeimToreWiederholungVerlaengerung ?? 0);
         int auswaerts = (ergebnis.AuswaertsToreWiederholung ?? 0) + (ergebnis.AuswaertsToreWiederholungVerlaengerung ?? 0);
         return new MannschaftsSpiel(
-            mannschaft, istHeim, spiel.TurnierRunde.NeutralerSpielort,
+            mannschaft, istHeim, spiel.AufNeutralemPlatz(spiel.TurnierRunde),
             istHeim ? heim : auswaerts, istHeim ? auswaerts : heim,
             null, null,
             KartenZaehlen(spiel, mannschaft, EreignisArt.GelbeKarte, imWiederholungsspiel: true),
@@ -176,7 +176,7 @@ public static class StatistikBerechnung
         return new MannschaftsSpiel(
             mannschaft,
             istHeim,
-            spiel.TurnierRunde.NeutralerSpielort,
+            spiel.AufNeutralemPlatz(spiel.TurnierRunde),
             istHeim ? ergebnis.HeimToreGesamt        : ergebnis.AuswaertsToreGesamt,
             istHeim ? ergebnis.AuswaertsToreGesamt   : ergebnis.HeimToreGesamt,
             istHeim ? ergebnis.HalbzeitHeimTore      : ergebnis.HalbzeitAuswaertsTore,

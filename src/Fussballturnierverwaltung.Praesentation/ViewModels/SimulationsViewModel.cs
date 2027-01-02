@@ -602,7 +602,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     private static string KontextZeile(Spiel spiel)
     {
         string bein = spiel.IstRueckspiel ? ", Rückspiel" : spiel.TurnierRunde?.MitRueckspiel == true ? ", Hinspiel" : "";
-        string ort = spiel.TurnierRunde?.NeutralerSpielort == true ? " (neutraler Platz)" : "";
+        string ort = spiel.AufNeutralemPlatz(spiel.TurnierRunde) ? " (neutraler Platz)" : "";
         // Issue #360: macht nachvollziehbar, warum hier ein Außenseiter öfter gewinnt.
         string ueberraschung = spiel.TurnierRunde?.Ueberraschungsfaktor is int f and > 0 ? $" · Überraschungsfaktor {f} %" : "";
         string bedeutung = SpielbedeutungOption.Zusatz(spiel.TurnierRunde?.Spielbedeutung);
@@ -650,7 +650,7 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
             var auswaertsSeite = new SpielSeite(spiel.AuswaertsMannschaft, auswaerts);
             var zeilen = Zeitleiste.Erstellen(ergebnis, ereignisse, heimSeite, auswaertsSeite).ToList();
             ProtokollWiederholung = SpielBeinAnsicht.Wiederholungsspiel(
-                ergebnis, ereignisse, heimSeite, auswaertsSeite, spiel.TurnierRunde?.NeutralerSpielort == true, untertitel);
+                ergebnis, ereignisse, heimSeite, auswaertsSeite, spiel.AufNeutralemPlatz(spiel.TurnierRunde), untertitel);
             Protokoll = new SpielBeinAnsicht(kopf, zeilen);
         }
     }

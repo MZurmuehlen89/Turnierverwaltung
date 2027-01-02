@@ -36,7 +36,8 @@ public class TurnierExportService(
         "HeimTore", "AuswaertsTore", "HeimToreNV", "AuswaertsToreNV",
         "HeimElf", "AuswaertsElf",
         "HeimWdh", "AuswaertsWdh", "HeimWdhNV", "AuswaertsWdhNV",
-        "Status", "Entscheidung"
+        "Status", "Entscheidung",
+        "EntscheidungsspielUmPlatz", "NeutralerPlatz"
     ];
 
     // ── Spielplan-CSV ─────────────────────────────────────────────────────
@@ -87,7 +88,9 @@ public class TurnierExportService(
             e?.HeimToreWiederholungVerlaengerung?.ToString()      ?? "",
             e?.AuswaertsToreWiederholungVerlaengerung?.ToString() ?? "",
             s.Status.ToString(),
-            e?.EntscheidungArt.ToString() ?? "");
+            e?.EntscheidungArt.ToString() ?? "",
+            s.EntscheidetPlatz?.ToString() ?? "",
+            s.AufNeutralemPlatz(runde) ? "ja" : "nein");
     }
 
     // ── Turnier-JSON ──────────────────────────────────────────────────────
@@ -129,10 +132,10 @@ public class TurnierExportService(
         rundenart   = runde.Rundenart.ToString(),
         anzahlSpiele = spiele.Count,
         abgeschlossen = spiele.Count(s => s.Status == SpielStatus.Abgeschlossen),
-        spiele      = spiele.Select(JsonSpiel).ToList()
+        spiele      = spiele.Select(s => JsonSpiel(runde, s)).ToList()
     };
 
-    private static object JsonSpiel(Spiel s)
+    private static object JsonSpiel(TurnierRunde runde, Spiel s)
     {
         var e = s.Ergebnis;
         return new
@@ -154,7 +157,9 @@ public class TurnierExportService(
             auswaertsToreWdhNV = e?.AuswaertsToreWiederholungVerlaengerung,
             status          = s.Status.ToString(),
             entscheidung    = e?.EntscheidungArt.ToString(),
-            sieger          = e?.SiegerMannschaft?.Name
+            sieger          = e?.SiegerMannschaft?.Name,
+            entscheidungsspielUmPlatz = s.EntscheidetPlatz,
+            neutralerPlatz  = s.AufNeutralemPlatz(runde)
         };
     }
 

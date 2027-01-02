@@ -204,13 +204,13 @@ public sealed class ImportExportAusgabeTests : IDisposable
 
         anzahl.Should().Be(6);
         Gelesen().Should().Be(
-            "Turnier;Saison;Runde;SpielNr;Spieltag;Heim;Auswaerts;HeimTore;AuswaertsTore;HeimToreNV;AuswaertsToreNV;HeimElf;AuswaertsElf;HeimWdh;AuswaertsWdh;HeimWdhNV;AuswaertsWdhNV;Status;Entscheidung\n" +
-            "\"Test;Cup\";2026;Vorrunde;1;1;\"Alpha;Beta\";Gamma;2;1;;;;;;;;;Abgeschlossen;RegulaereSpielzeit\n" +
-            "\"Test;Cup\";2026;Vorrunde;2;2;Gamma;Sieger A;;;;;;;;;;;Geplant;\n" +
-            "\"Test;Cup\";2026;Vorrunde;3;3;\"Auswahl \"\"Delta\"\"\";\"Alpha;Beta\";1;1;1;0;;;;;;;Abgeschlossen;Verlaengerung\n" +
-            "\"Test;Cup\";2026;Vorrunde;4;4;Gamma;\"Auswahl \"\"Delta\"\"\";0;0;0;0;4;3;;;;;Abgeschlossen;Elfmeterschiessen\n" +
-            "\"Test;Cup\";2026;Finale;5;;\"Alpha;Beta\";Gamma;1;1;;;;;2;2;1;0;Abgeschlossen;Wiederholungsspiel\n" +
-            "\"Test;Cup\";2026;Finale;6;;ID ;ID ;;;;;;;;;;;Verschoben;\n");
+            "Turnier;Saison;Runde;SpielNr;Spieltag;Heim;Auswaerts;HeimTore;AuswaertsTore;HeimToreNV;AuswaertsToreNV;HeimElf;AuswaertsElf;HeimWdh;AuswaertsWdh;HeimWdhNV;AuswaertsWdhNV;Status;Entscheidung;EntscheidungsspielUmPlatz;NeutralerPlatz\n" +
+            "\"Test;Cup\";2026;Vorrunde;1;1;\"Alpha;Beta\";Gamma;2;1;;;;;;;;;Abgeschlossen;RegulaereSpielzeit;;nein\n" +
+            "\"Test;Cup\";2026;Vorrunde;2;2;Gamma;Sieger A;;;;;;;;;;;Geplant;;;nein\n" +
+            "\"Test;Cup\";2026;Vorrunde;3;3;\"Auswahl \"\"Delta\"\"\";\"Alpha;Beta\";1;1;1;0;;;;;;;Abgeschlossen;Verlaengerung;;nein\n" +
+            "\"Test;Cup\";2026;Vorrunde;4;4;Gamma;\"Auswahl \"\"Delta\"\"\";0;0;0;0;4;3;;;;;Abgeschlossen;Elfmeterschiessen;;nein\n" +
+            "\"Test;Cup\";2026;Finale;5;;\"Alpha;Beta\";Gamma;1;1;;;;;2;2;1;0;Abgeschlossen;Wiederholungsspiel;;nein\n" +
+            "\"Test;Cup\";2026;Finale;6;;ID ;ID ;;;;;;;;;;;Verschoben;;;nein\n");
     }
 
     [Fact]
@@ -280,7 +280,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": null,
           "status": "Abgeschlossen",
           "entscheidung": "RegulaereSpielzeit",
-          "sieger": "Alpha;Beta"
+          "sieger": "Alpha;Beta",
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         },
         {
           "nr": 2,
@@ -300,7 +302,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": null,
           "status": "Geplant",
           "entscheidung": null,
-          "sieger": null
+          "sieger": null,
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         },
         {
           "nr": 3,
@@ -320,7 +324,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": null,
           "status": "Abgeschlossen",
           "entscheidung": "Verlaengerung",
-          "sieger": "Auswahl \"Delta\""
+          "sieger": "Auswahl \"Delta\"",
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         },
         {
           "nr": 4,
@@ -340,7 +346,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": null,
           "status": "Abgeschlossen",
           "entscheidung": "Elfmeterschiessen",
-          "sieger": "Gamma"
+          "sieger": "Gamma",
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         }
       ]
     },
@@ -369,7 +377,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": 0,
           "status": "Abgeschlossen",
           "entscheidung": "Wiederholungsspiel",
-          "sieger": "Alpha;Beta"
+          "sieger": "Alpha;Beta",
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         },
         {
           "nr": 6,
@@ -389,7 +399,9 @@ public sealed class ImportExportAusgabeTests : IDisposable
           "auswaertsToreWdhNV": null,
           "status": "Verschoben",
           "entscheidung": null,
-          "sieger": null
+          "sieger": null,
+          "entscheidungsspielUmPlatz": null,
+          "neutralerPlatz": false
         }
       ]
     }

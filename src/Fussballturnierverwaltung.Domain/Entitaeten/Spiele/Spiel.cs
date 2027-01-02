@@ -54,6 +54,9 @@ public class Spiel : ProtokollierteEntitaet
 
     public bool IstEntscheidungsspiel => EntscheidetPlatz is not null;
 
+    /// <summary>Ob das Spiel auf neutralem Platz stattfindet: die eigene Angabe, sonst die der Runde.</summary>
+    public bool AufNeutralemPlatz(TurnierRunde? runde) => NeutralerSpielort ?? runde?.NeutralerSpielort ?? false;
+
     public SpielErgebnis? Ergebnis { get; set; }
     public ICollection<SpielEreignis> Ereignisse { get; set; } = new List<SpielEreignis>();
 }

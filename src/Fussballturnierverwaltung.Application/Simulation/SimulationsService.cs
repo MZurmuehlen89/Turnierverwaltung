@@ -160,7 +160,7 @@ public class SimulationsService(
                 $"Spiel #{spiel.Spielnummer} ist ein Rückspiel, dessen Hinspiel noch kein Ergebnis hat.");
 
         // Ein Entscheidungsspiel kann abweichend von der Runde auf neutralem Platz stattfinden (#484)
-        bool neutralerSpielort = spiel.NeutralerSpielort ?? runde.NeutralerSpielort;
+        bool neutralerSpielort = spiel.AufNeutralemPlatz(runde);
         var spielortvorteil = await SpielortvorteilErmittelnAsync(spiel, neutralerSpielort, ct);
         var hinspielstand = istRueckspiel
             ? Hinspielstand.AusHinspiel(
@@ -300,7 +300,7 @@ public class SimulationsService(
         Spielortvorteil spielortvorteil, Turnierform turnierform)
     {
         var runde = spiel.TurnierRunde;
-        bool neutralerSpielort = spiel.NeutralerSpielort ?? runde.NeutralerSpielort;
+        bool neutralerSpielort = spiel.AufNeutralemPlatz(runde);
         var hinspiel = spiel.Hinspiel!.Ergebnis!;
         bool noetig = HinRueckspielWertung.EntscheidungsverfahrenNoetig(
             HinRueckspielWertung.HinspielTore(hinspiel, heim: true),

@@ -209,6 +209,19 @@ public class StatistikBerechnungTests
             .Should().Be(new Bilanz(1, 0, 1, 0, 1, 1, 1));
     }
 
+    // #484: Ein Entscheidungsspiel kann abweichend von seiner Runde auf neutralem Platz stattfinden.
+    [Fact]
+    public void BilanzRangliste_NeutralNurAmSpiel_FehltInHeimUndAuswaerts()
+    {
+        var spiel = Spiel(_a, _b, 2, 0);
+        spiel.EntscheidetPlatz = 1;
+        spiel.NeutralerSpielort = true;
+
+        var rangliste = StatistikBerechnung.BilanzRangliste(Sicht(spiel), SpielortFilter.Heim);
+
+        rangliste.Should().BeEmpty();
+    }
+
     [Fact]
     public void BilanzRangliste_NeutralerSpielort_FehltInHeimUndAuswaerts()
     {
