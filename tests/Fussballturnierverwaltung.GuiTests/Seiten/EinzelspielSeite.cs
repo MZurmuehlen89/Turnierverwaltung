@@ -43,6 +43,11 @@ public sealed class EinzelspielSeite(Window fenster)
 
     public string AuswaertsVerband => fenster.AuswahlAnzeigeVon("Einzelspiel.AuswaertsVerband");
 
+    /// <summary>Wartet, bis der Verband-Filter <paramref name="erwartet"/> anzeigt, und liefert genau diesen Wert; nach
+    /// Ablauf den zuletzt gelesenen. UIA lieferte nach der Auswahl einmal nichts, obwohl die App den Verband zeigte (#883).</summary>
+    public string HeimVerbandAbwarten(string erwartet) =>
+        Wait.UntilExpected(() => HeimVerband, verband => verband == erwartet, Wait.DefaultTimeout);
+
     public void HeimVerbandWaehlen(string verband) =>
         fenster.FindById("Einzelspiel.HeimVerband").AsComboBox().SelectItem(verband);
 

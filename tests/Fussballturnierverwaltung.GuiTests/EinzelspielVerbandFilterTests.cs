@@ -18,7 +18,7 @@ public sealed class EinzelspielVerbandFilterTests(TurnierverwaltungApp app) : IC
         (seite.HeimVerband, seite.AuswaertsVerband).Should().Be((ALLE, ALLE), "erstes Öffnen");
 
         seite.HeimVerbandWaehlen("UEFA");
-        seite.HeimVerband.Should().Be("UEFA");
+        seite.HeimVerbandAbwarten("UEFA").Should().Be("UEFA");
         seite.HeimBietet("Deutschland").Should().BeTrue();
         seite.HeimBietet("Brasilien").Should().BeFalse("der Filter gilt");
 
