@@ -96,22 +96,7 @@ internal sealed class TurnierVorlagenNachruestung
             FilterErgaenzen(), "Turniervorlagen um Verband-/Land-/Mannschaftsartfilter ergänzt.", ct);
         await SpeichernUndProtokollieren(
             SchweizerLigaphaseAufTopfLigaKorrigieren(), "Vorlagen-Runden von SchweizerSystem auf TopfLiga korrigiert.", ct);
-        await SpeichernUndProtokollieren(
-            LigaphaseRegelwerkUmstellen(), "Vorlagen-Runden auf das Regelwerk der UEFA-Ligaphase umgestellt.", ct);
-        await SpeichernUndProtokollieren(
-            CopaRegelwerkUmstellen(), "Vorlagen-Runden der Copa América auf direktes Elfmeterschießen umgestellt.", ct);
-        // Vor dem Regelwerk: die Umstellung ordnet Runden über Reihenfolge + Name zu (Issue #375).
-        await SpeichernUndProtokollieren(
-            await Em8SpielUmPlatzDreiEntfernenAsync(ct),
-            "Spiel um Platz 3 aus der Vorlage „UEFA EM · 8 Teams · 1984–1992“ entfernt.", ct);
-        await SpeichernUndProtokollieren(
-            Em8RegelwerkUmstellen(),
-            "Vorlagen-Runden der EM mit 8 Teams auf das 2-Punkte-Regelwerk mit Verlängerung + Elfmeterschießen umgestellt.", ct);
-        await SpeichernUndProtokollieren(
-            Wm16RegelwerkUmstellen(),
-            "Vorlagen-Runden der WM 1934–1938 auf Verlängerung + Wiederholungsspiel + Los umgestellt.", ct);
-        await SpeichernUndProtokollieren(
-            ReglementeUmstellen(), "Vorlagen-Runden auf das Reglement ihres Wettbewerbs umgestellt.", ct);
+        await RegelwerkeUmstellenAsync(ct);
         // Vor den Beschreibungen: der alte Text zeigt, dass die Vorlage noch nicht umgestellt ist (#373).
         await SpeichernUndProtokollieren(
             CopaVerbandsfilterErgaenzen(), "Vorlagen der Copa América auf den Verbandsfilter CONMEBOL umgestellt.", ct);
@@ -133,6 +118,26 @@ internal sealed class TurnierVorlagenNachruestung
         await SpeichernUndProtokollieren(
             PokalToepfeUebernehmen(), "Pokalrunden von Vorlagen auf Profi- und Amateurtopf umgestellt.", ct);
         await SpeichernUndProtokollieren(QuotenErgaenzen(), "Turniervorlagen um Quoten und Kontingente ergänzt.", ct);
+    }
+
+    private async Task RegelwerkeUmstellenAsync(CancellationToken ct)
+    {
+        await SpeichernUndProtokollieren(
+            LigaphaseRegelwerkUmstellen(), "Vorlagen-Runden auf das Regelwerk der UEFA-Ligaphase umgestellt.", ct);
+        await SpeichernUndProtokollieren(
+            CopaRegelwerkUmstellen(), "Vorlagen-Runden der Copa América auf direktes Elfmeterschießen umgestellt.", ct);
+        // Vor dem Regelwerk: die Umstellung ordnet Runden über Reihenfolge + Name zu (Issue #375).
+        await SpeichernUndProtokollieren(
+            await Em8SpielUmPlatzDreiEntfernenAsync(ct),
+            "Spiel um Platz 3 aus der Vorlage „UEFA EM · 8 Teams · 1984–1992“ entfernt.", ct);
+        await SpeichernUndProtokollieren(
+            Em8RegelwerkUmstellen(),
+            "Vorlagen-Runden der EM mit 8 Teams auf das 2-Punkte-Regelwerk mit Verlängerung + Elfmeterschießen umgestellt.", ct);
+        await SpeichernUndProtokollieren(
+            Wm16RegelwerkUmstellen(),
+            "Vorlagen-Runden der WM 1934–1938 auf Verlängerung + Wiederholungsspiel + Los umgestellt.", ct);
+        await SpeichernUndProtokollieren(
+            ReglementeUmstellen(), "Vorlagen-Runden auf das Reglement ihres Wettbewerbs umgestellt.", ct);
     }
 
     // Je Ranglistenname die neueste Rangliste — Ranglistennamen sind nicht eindeutig erzwungen (Issue #393).
