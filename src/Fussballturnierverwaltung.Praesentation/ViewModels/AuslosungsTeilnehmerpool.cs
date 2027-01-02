@@ -91,7 +91,8 @@ public class AuslosungsTeilnehmerpool(
         var teams = await mannschaftService.AlleNachTurnierfilterAsync(
             instanz?.VerbandId,
             instanz?.LandId,
-            instanz?.MannschaftsartFilter ?? MannschaftsartFilter.Alle);
+            instanz?.MannschaftsartFilter ?? MannschaftsartFilter.Alle,
+            instanz?.Id);
         var verbandKurznamen = await VerbandKurznamenAsync();
         return teams
             .Select(TeilnehmerAnzeige.AusMannschaft)

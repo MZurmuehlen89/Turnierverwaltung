@@ -55,7 +55,7 @@ public class VorbelegungsTeilnehmerpool
                 .Select(i => TeilnehmerAnzeige.AusPlatzhalter($"Team {i}")).ToList();
 
         var teams = await _mannschaftService.AlleNachTurnierfilterAsync(
-            _instanz.VerbandId, _instanz.LandId, _instanz.MannschaftsartFilter);
+            _instanz.VerbandId, _instanz.LandId, _instanz.MannschaftsartFilter, _instanz.Id);
         return teams.Select(TeilnehmerAnzeige.AusMannschaft).ToList();
     }
 }

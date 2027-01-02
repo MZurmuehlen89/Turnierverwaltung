@@ -82,7 +82,7 @@ public class MannschaftRepository(TurnierverwaltungDbContext context)
     }
 
     public async Task<IReadOnlyList<Mannschaft>> AlleNachTurnierfilterAsync(
-        int? verbandId, int? landId, MannschaftsartFilter filter, CancellationToken ct = default)
+        int? verbandId, int? landId, MannschaftsartFilter filter, int? turnierInstanzId = null, CancellationToken ct = default)
     {
         var query = Context.Mannschaften.Include(m => m.Land).AsQueryable();
 
@@ -93,7 +93,11 @@ public class MannschaftRepository(TurnierverwaltungDbContext context)
         {
             var istFifa = await Context.Verbaende.AnyAsync(v => v.Id == verbandId.Value && v.Kurzname == "FIFA", ct);
             if (!istFifa)
-                query = query.Where(m => m.Land.VerbandId == verbandId.Value);
+            {
+                // Dazu die Gastverbände (#373): Verbände, für die das Turnier eine Quote hat.
+                query = query.Where(m => m.Land.VerbandId == verbandId.Value
+                    || Context.VerbandsQuoten.Any(q => q.TurnierInstanzId == turnierInstanzId && q.VerbandId == m.Land.VerbandId));
+            }
         }
 
         if (landId.HasValue)

@@ -28,8 +28,11 @@ public class MannschaftService(
     public Task<IReadOnlyList<Mannschaft>> AlleNachArtAbrufenAsync(Mannschaftsart art, CancellationToken ct = default)
         => repository.AlleNachArtFindenAsync(art, ct);
 
-    public Task<IReadOnlyList<Mannschaft>> AlleNachTurnierfilterAsync(int? verbandId, int? landId, MannschaftsartFilter filter, CancellationToken ct = default)
-        => repository.AlleNachTurnierfilterAsync(verbandId, landId, filter, ct);
+    /// <summary>Mit <paramref name="turnierInstanzId"/> lässt der Verbandsfilter auch die Gastverbände des Turniers zu
+    /// (#373).</summary>
+    public Task<IReadOnlyList<Mannschaft>> AlleNachTurnierfilterAsync(
+        int? verbandId, int? landId, MannschaftsartFilter filter, int? turnierInstanzId = null, CancellationToken ct = default)
+        => repository.AlleNachTurnierfilterAsync(verbandId, landId, filter, turnierInstanzId, ct);
 
     public async Task<Mannschaft?> FindenNachIdAsync(int id, CancellationToken ct = default)
         => await repository.FindenNachIdMitLandAsync(id, ct);
