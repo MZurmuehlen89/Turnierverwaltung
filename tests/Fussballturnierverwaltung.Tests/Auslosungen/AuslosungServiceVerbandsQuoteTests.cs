@@ -17,7 +17,8 @@ public class AuslosungServiceVerbandsQuoteTests
         new() { Id = id, Name = $"Team {id}", LandId = id, Land = new Land { Id = id, VerbandId = verbandId } };
 
     private static (AuslosungService Service, FakeAuslosungRepository AuslosungRepo, Auslosung Auslosung)
-        AufbauenMitVerletzterQuote(int turnierRundeId, params TurnierRunde[] alleRundenDerInstanz)
+        AufbauenMitVerletzterQuote(
+        int turnierRundeId, Verband? filterverband, params TurnierRunde[] alleRundenDerInstanz)
     {
         const int turnierInstanzId = 5;
         const int verbandId = 1;
@@ -45,7 +46,7 @@ public class AuslosungServiceVerbandsQuoteTests
         var auslosungRepo = new FakeAuslosungRepository();
         auslosungRepo.Speichern(auslosung);
 
-        var verbandsQuoteRepo = new FakeVerbandsQuoteRepository();
+        var verbandsQuoteRepo = new FakeVerbandsQuoteRepository { Filterverband = filterverband };
         verbandsQuoteRepo.Speichern(new VerbandsQuote { TurnierInstanzId = turnierInstanzId, VerbandId = verbandId, Anzahl = 3 });
 
         var rundeRepo = new FakeTurnierRundeRepository();
@@ -60,7 +61,7 @@ public class AuslosungServiceVerbandsQuoteTests
     public async Task AusfuehrenAsync_PrueftVerbandsQuote_FuerErsteRundeDerInstanz()
     {
         var runde = new TurnierRunde { Id = 10, TurnierInstanzId = 5, Reihenfolge = 1, Rundenart = Rundenart.Liga, RegelwerkId = 1 };
-        var (service, _, auslosung) = AufbauenMitVerletzterQuote(runde.Id, runde);
+        var (service, _, auslosung) = AufbauenMitVerletzterQuote(runde.Id, null, runde);
 
         var handeln = () => service.AusfuehrenAsync(auslosung.Id);
 
@@ -73,11 +74,24 @@ public class AuslosungServiceVerbandsQuoteTests
     {
         var ersteRunde = new TurnierRunde { Id = 9, TurnierInstanzId = 5, Reihenfolge = 1, Rundenart = Rundenart.Gruppenphase, RegelwerkId = 1 };
         var folgeRunde = new TurnierRunde { Id = 10, TurnierInstanzId = 5, Reihenfolge = 2, Rundenart = Rundenart.Liga, RegelwerkId = 1 };
-        var (service, _, auslosung) = AufbauenMitVerletzterQuote(folgeRunde.Id, ersteRunde, folgeRunde);
+        var (service, _, auslosung) = AufbauenMitVerletzterQuote(folgeRunde.Id, null, ersteRunde, folgeRunde);
 
         var ergebnisse = await service.AusfuehrenAsync(auslosung.Id);
 
         ergebnisse.Should().NotBeEmpty(
             "die Auslosung betrifft eine Folgerunde — die Verbandsquote der initialen Runde darf hier nicht greifen");
+    }
+
+    // #373: Bei anderem Verbandsfilter ist dieselbe Quote eine Gastquote — zwei Gäste bei höchstens drei sind erlaubt.
+    [Fact]
+    public async Task AusfuehrenAsync_Gastquote_ErlaubtWenigerGaeste()
+    {
+        var runde = new TurnierRunde { Id = 10, TurnierInstanzId = 5, Reihenfolge = 1, Rundenart = Rundenart.Liga, RegelwerkId = 1 };
+        var filterverband = new Verband { Id = 2, Kurzname = "CONMEBOL" };
+        var (service, _, auslosung) = AufbauenMitVerletzterQuote(runde.Id, filterverband, runde);
+
+        var ergebnisse = await service.AusfuehrenAsync(auslosung.Id);
+
+        ergebnisse.Should().NotBeEmpty();
     }
 }

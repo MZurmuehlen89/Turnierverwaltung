@@ -1,4 +1,5 @@
 using Fussballturnierverwaltung.Application.Turniere;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 
 namespace Fussballturnierverwaltung.Tests.Auslosungen;
@@ -10,6 +11,15 @@ public class FakeVerbandsQuoteRepository : IVerbandsQuoteRepository
     private readonly List<VerbandsQuote> _quoten = [];
 
     public void Speichern(params VerbandsQuote[] quoten) => _quoten.AddRange(quoten);
+
+    /// <summary>Verbandsfilter des Turniers, gegen den Gäste bestimmt werden (#373).</summary>
+    public Verband? Filterverband { get; set; }
+
+    public Task<IReadOnlySet<int>> GastVerbandIdsAsync(int turnierInstanzId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlySet<int>>(_quoten
+            .Where(q => q.TurnierInstanzId == turnierInstanzId && Gastregel.IstGast(Filterverband, null, q.VerbandId))
+            .Select(q => q.VerbandId)
+            .ToHashSet());
 
     public Task<VerbandsQuote?> FindenNachIdAsync(int id, CancellationToken ct = default) =>
         Task.FromResult(_quoten.FirstOrDefault(q => q.Id == id));

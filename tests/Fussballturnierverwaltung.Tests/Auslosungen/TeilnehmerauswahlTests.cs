@@ -345,4 +345,44 @@ public class TeilnehmerauswahlTests
         auswahl.Mannschaften.Should().Equal(101);
         auswahl.Fehlbestaende.Should().Equal("UEFA: 2 Plätze nicht besetzbar");
     }
+
+    // ── Gastquoten (#373) ─────────────────────────────────────────────────────
+
+    // Filter CONMEBOL: Die UEFA-Quote ist eine Gastquote.
+    private static VerbandsKontingent Suedamerika(int anzahl) => new(CONMEBOL, "CONMEBOL", anzahl, Liste(301, 302));
+
+    private static VerbandsKontingent Gaeste(int verbandId, int anzahl, Rangliste rangliste) =>
+        new(verbandId, "Gäste", anzahl, rangliste, IstGast: true);
+
+    [Fact]
+    public void Gastquote_NachRanglisteBisZurObergrenze_AuchNichtUeberFreiePlaetze()
+    {
+        var quoten = new Kontingentvorgabe([], [Suedamerika(1), Gaeste(UEFA, 2, Liste(103, 101, 102))]);
+
+        var auswahl = Waehlen(quoten, eingang: 5);
+
+        auswahl.Mannschaften.Should().Equal(301, 103, 101, 302);
+        auswahl.Fehlbestaende.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Gastquote_WenigerGaesteAlsErlaubt_KeinFehlbestandUndEigeneFuellenAuf()
+    {
+        var quoten = new Kontingentvorgabe([], [Suedamerika(1), Gaeste(99, 6, Liste())]);
+
+        var auswahl = Waehlen(quoten, eingang: 2, pool: _pool.Where(k => k.VerbandId == CONMEBOL).ToList());
+
+        auswahl.Mannschaften.Should().Equal(301, 302);
+        auswahl.Fehlbestaende.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Gastquote_UeberzaehligEingelegterGast_BelegtKeinenFreienPlatz()
+    {
+        var quoten = new Kontingentvorgabe([], [Suedamerika(1), Gaeste(UEFA, 1, Liste(101, 102))]);
+
+        var auswahl = Waehlen(quoten, eingang: 3, eingelegt: new HashSet<int> { 101, 102 });
+
+        auswahl.Mannschaften.Should().Equal(301, 302);
+    }
 }

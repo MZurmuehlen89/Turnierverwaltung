@@ -12,8 +12,9 @@ public sealed record AuswahlKandidat(int MannschaftId, string Name, int LandId, 
 public sealed record LandesKontingent(
     int LandId, string LandName, int Anzahl, int? Spielklasse, int? AbPlatz, Rangliste? Rangliste, bool Pokalsieger = false);
 
-/// <summary>Eine Verbandsquote samt der Rangliste des Verbands (#572).</summary>
-public sealed record VerbandsKontingent(int VerbandId, string Name, int Anzahl, Rangliste? Rangliste);
+/// <summary>Eine Verbandsquote samt der Rangliste des Verbands (#572). Bei <paramref name="IstGast"/> ist die Anzahl eine
+/// Obergrenze für die Gäste dieses Verbands (#373), sonst eine Mindestzahl.</summary>
+public sealed record VerbandsKontingent(int VerbandId, string Name, int Anzahl, Rangliste? Rangliste, bool IstGast = false);
 
 /// <summary>Die Landes- und Verbandsquoten eines Turniers samt Ranglisten (#573).</summary>
 public sealed record Kontingentvorgabe(IReadOnlyList<LandesKontingent> Landesquoten, IReadOnlyList<VerbandsKontingent> Verbandsquoten)
@@ -26,7 +27,8 @@ public sealed record Kontingentvorgabe(IReadOnlyList<LandesKontingent> Landesquo
 /// freien Plätze nach der Rangliste der Automatik.
 /// <see cref="Mannschaften"/> enthält nur neu gewählte, nicht die schon eingelegten; <see cref="Fehlbestaende"/>
 /// nennt jeden Quotenplatz, der sich nicht besetzen lässt. Ein offener Quotenplatz wird nicht über die freien Plätze
-/// aufgefüllt — nachgerückt wird von Hand im Teilnehmerpool (#576).</summary>
+/// aufgefüllt — nachgerückt wird von Hand im Teilnehmerpool (#576). Gastquoten (#373) sind Obergrenzen: kein
+/// Fehlbestand, und über die freien Plätze kommt kein Gast dazu.</summary>
 public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnlyList<string> Fehlbestaende)
 {
     /// <param name="pool">Alle zugelassenen Mannschaften, auch die schon eingelegten.</param>
@@ -40,7 +42,7 @@ public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnl
         int eingang,
         IReadOnlyDictionary<int, int> rangAutomatik)
     {
-        var lauf = new Lauf(pool, eingelegt);
+        var lauf = new Lauf(pool, eingelegt, [.. quoten.Verbandsquoten.Where(q => q.IstGast).Select(q => q.VerbandId)]);
         // Kontingente mit Spielklasse zuerst: sie verlangen feste Vereine. Der Pokalsieger danach, denn ob er nachrückt,
         // hängt daran, ob er schon über die Liga im Turnier ist; die übrigen nehmen, was danach übrig ist.
         foreach (var kontingent in quoten.Landesquoten.OrderBy(Bearbeitungsfolge))
@@ -58,7 +60,7 @@ public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnl
         _ => 2,
     };
 
-    private sealed class Lauf(IReadOnlyList<AuswahlKandidat> pool, IReadOnlySet<int> eingelegt)
+    private sealed class Lauf(IReadOnlyList<AuswahlKandidat> pool, IReadOnlySet<int> eingelegt, HashSet<int> gastverbaende)
     {
         private readonly Dictionary<int, AuswahlKandidat> _pool =
             pool.GroupBy(k => k.MannschaftId).ToDictionary(g => g.Key, g => g.First());
@@ -159,6 +161,7 @@ public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnl
                 : Reihenfolge(k.Rangliste, _ => true).Where(id => AusVerband(id, k.VerbandId));
             int besetzt = Besetzen(schonDrin.Concat(ausRangliste), k.Anzahl, AufQuote);
 
+            if (k.IstGast) return;
             if (besetzt < k.Anzahl && k.Rangliste is null)
                 Fehlt(k.Name, k.Anzahl - besetzt, "keine Rangliste");
             else
@@ -166,12 +169,13 @@ public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnl
         }
 
         /// <summary>Freie Plätze = Eingang ohne die über Quoten gewählten Teams und ohne die offenen Quotenplätze. Schon
-        /// eingelegte Teams ohne Quote belegen sie zuerst, danach zählt die Rangliste der Automatik, dann der Name.</summary>
+        /// eingelegte Teams ohne Quote belegen sie zuerst, danach zählt die Rangliste der Automatik, dann der Name. Gäste
+        /// belegen keinen freien Platz (#373), auch nicht eingelegte über ihrer Obergrenze.</summary>
         public void FreiePlaetzeBesetzen(int eingang, IReadOnlyDictionary<int, int> rangAutomatik)
         {
-            int frei = eingang - _aufQuote.Count - _offen - _drin.Count(id => !_aufQuote.Contains(id));
+            int frei = eingang - _aufQuote.Count - _offen - _drin.Count(id => !_aufQuote.Contains(id) && !IstGast(id));
             var kandidaten = _pool.Values
-                .Where(k => !_drin.Contains(k.MannschaftId))
+                .Where(k => !_drin.Contains(k.MannschaftId) && !IstGast(k.MannschaftId))
                 .OrderBy(k => rangAutomatik.TryGetValue(k.MannschaftId, out var rang) ? rang : int.MaxValue)
                 .ThenBy(k => k.Name, StringComparer.CurrentCulture)
                 .Take(Math.Max(0, frei))
@@ -195,6 +199,8 @@ public sealed record Teilnehmerauswahl(IReadOnlyList<int> Mannschaften, IReadOnl
 
         private static IEnumerable<int> Reihenfolge(Rangliste rangliste, Func<RanglistenEintrag, bool> filter) =>
             rangliste.Eintraege.Where(filter).OrderBy(e => e.Rang).Select(e => e.MannschaftId).Distinct();
+
+        private bool IstGast(int id) => _pool.TryGetValue(id, out var k) && k.VerbandId is int v && gastverbaende.Contains(v);
 
         private bool AusLand(int id, int landId) => _pool.TryGetValue(id, out var k) && k.LandId == landId;
 

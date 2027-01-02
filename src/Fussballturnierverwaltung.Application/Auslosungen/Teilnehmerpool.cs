@@ -65,9 +65,9 @@ public sealed record Teilnehmerpool(
     /// Auch für den Tooltip der Quotenliste (#593).</summary>
     public static string? Mangel(QuotenStand s) => !s.Verletzt
         ? null
-        : s.IstFreiePlaetze
-            ? ZuViel(s.Name, s.Aktuell - s.Anzahl)
-            : Fehlen(s.Name, s.Anzahl - s.Aktuell);
+        : s.Aktuell > s.Anzahl
+            ? ZuViel(s.Anzeigename, s.Aktuell - s.Anzahl)
+            : Fehlen(s.Anzeigename, s.Anzahl - s.Aktuell);
 
     /// <summary>Wie weit die Gesamtzahl des Pools von der Mannschaftszahl der Runde abweicht; <c>null</c>, wenn sie
     /// stimmt oder die Runde keine vorgibt.</summary>

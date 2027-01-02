@@ -19,6 +19,20 @@ public class VerbandsQuoteRepository(TurnierverwaltungDbContext context)
         return quoten;
     }
 
+    public async Task<IReadOnlySet<int>> GastVerbandIdsAsync(int turnierInstanzId, CancellationToken ct = default)
+    {
+        var turnier = await Context.TurnierInstanzen
+            .AsNoTracking()
+            .Where(i => i.Id == turnierInstanzId)
+            .Select(i => new { i.Verband, i.LandId })
+            .FirstOrDefaultAsync(ct);
+        var verbaende = await Context.VerbandsQuoten
+            .Where(q => q.TurnierInstanzId == turnierInstanzId)
+            .Select(q => q.VerbandId)
+            .ToListAsync(ct);
+        return verbaende.Where(id => Gastregel.IstGast(turnier?.Verband, turnier?.LandId, id)).ToHashSet();
+    }
+
     /// <summary>Synchronisiert per Schlüssel-Diff statt Löschen+Neuanlegen (Nutzer-Vorgabe: grundsätzlich
     /// Insert/Update statt Löschen+Neuanlegen, Delete nur für tatsächlich weggefallene Zeilen — analog
     /// TurnierVorlageRepository.RundenErsetzenAsync). VerbandId identifiziert die Zeile eindeutig je

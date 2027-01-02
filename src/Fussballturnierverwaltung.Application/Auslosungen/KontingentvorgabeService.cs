@@ -28,6 +28,7 @@ public class KontingentvorgabeService(
             ? await landesQuoteRepository.AlleNachTurnierInstanzIdAsync(instanz.Id, ct)
             : [];
         var verbandsquoten = await verbandsQuoteRepository.AlleNachTurnierInstanzIdAsync(instanz.Id, ct);
+        var gastverbaende = await verbandsQuoteRepository.GastVerbandIdsAsync(instanz.Id, ct);
         int? VerbandsRanglisteId(VerbandsQuote q) => vereinswettbewerb ? q.Verband?.VereinsRanglisteId : q.Verband?.RanglisteId;
 
         var ranglisten = await RanglistenAsync(
@@ -39,7 +40,7 @@ public class KontingentvorgabeService(
                 ranglisten.GetValueOrDefault(q.Land?.RanglisteId ?? 0), q.Pokalsieger))],
             [.. verbandsquoten.Select(q => new VerbandsKontingent(
                 q.VerbandId, q.Verband?.Name ?? $"Verband {q.VerbandId}", q.Anzahl,
-                ranglisten.GetValueOrDefault(VerbandsRanglisteId(q) ?? 0)))]);
+                ranglisten.GetValueOrDefault(VerbandsRanglisteId(q) ?? 0), gastverbaende.Contains(q.VerbandId)))]);
     }
 
     /// <summary>Jede Rangliste einmal, auch wenn mehrere Verbände auf dieselbe verweisen (FIFA-Weltrangliste).</summary>

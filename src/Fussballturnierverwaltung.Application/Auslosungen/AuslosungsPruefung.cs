@@ -24,13 +24,15 @@ public class AuslosungsPruefung(
         // separate K.o.-Auslosung nach der Gruppenphase) — siehe [[project_verbandsquote_scope]].
         IReadOnlyList<VerbandsQuote>? verbandsQuoten = null;
         IReadOnlyList<LandesQuote>? landesQuoten = null;
+        IReadOnlySet<int>? gastverbaende = null;
         if (QuotenBelegung.GeltenFuer(auslosung.TurnierRundeId, alleRunden))
         {
             verbandsQuoten = await verbandsQuoteRepository.AlleNachTurnierInstanzIdAsync(auslosung.TurnierInstanzId, ct);
             landesQuoten = await landesQuoteRepository.AlleNachTurnierInstanzIdAsync(auslosung.TurnierInstanzId, ct);
+            gastverbaende = await verbandsQuoteRepository.GastVerbandIdsAsync(auslosung.TurnierInstanzId, ct);
         }
 
         ValidationException.WerfenWennUngueltig(
-            validator.Validieren(auslosung, alleEintraege, verbandsQuoten, landesQuoten));
+            validator.Validieren(auslosung, alleEintraege, verbandsQuoten, landesQuoten, gastverbaende));
     }
 }

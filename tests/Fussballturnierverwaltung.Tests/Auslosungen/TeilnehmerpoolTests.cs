@@ -159,4 +159,30 @@ public class TeilnehmerpoolTests
     [InlineData(5, 0, null)]
     public void GesamtMangel_NenntDieAbweichungVonDerMannschaftszahl(int aktuell, int anzahl, string? erwartet) =>
         Teilnehmerpool.GesamtMangel(new QuotenStand("Gesamt", aktuell, anzahl)).Should().Be(erwartet);
+
+    // ── Gastquoten (#373) ─────────────────────────────────────────────────────
+
+    // Eingang 6: Brasilien mindestens 2, UEFA als Gäste höchstens 2.
+    private static readonly Kontingentvorgabe _mitGaesten = new(
+        [], [new VerbandsKontingent(CONMEBOL, "CONMEBOL", 2, null), new VerbandsKontingent(UEFA, "UEFA", 2, null, IstGast: true)]);
+
+    [Fact]
+    public void Stand_WenigerGaesteAlsErlaubt_IstKeinMangelUndDiePlaetzeSindFrei()
+    {
+        var stand = Pool(_mitGaesten).Stand([301, 302, 101]);
+
+        stand.Maengel.Should().Equal("Gesamt: 3 Mannschaften fehlen");
+        stand.Verbandsquoten.Select(q => (q.Anzeigename, q.Aktuell, q.Anzahl)).Should().Equal(
+            ("CONMEBOL", 2, 2), ("UEFA (Gäste)", 1, 2), ("Freie Plätze", 0, 3));
+    }
+
+    [Fact]
+    public void Stand_EinGastZuViel_IstEinMangelUndBelegtKeinenFreienPlatz()
+    {
+        var stand = Pool(_mitGaesten).Stand([301, 302, 101, 102, 103]);
+
+        stand.Maengel.Should().Equal("UEFA (Gäste): 1 Mannschaft zu viel");
+        stand.Verbandsquoten.Last().Aktuell.Should().Be(0);
+        stand.Verbandsquoten.Single(q => q.IstGast).Ueberzaehlig.Should().Be(0);
+    }
 }

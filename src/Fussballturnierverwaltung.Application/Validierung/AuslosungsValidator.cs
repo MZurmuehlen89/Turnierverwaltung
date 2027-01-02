@@ -14,7 +14,8 @@ public class AuslosungsValidator
         Auslosung auslosung,
         IReadOnlyList<LostopfEintrag> alleEintraege,
         IReadOnlyList<VerbandsQuote>? verbandsQuoten = null,
-        IReadOnlyList<LandesQuote>? landesQuoten = null)
+        IReadOnlyList<LandesQuote>? landesQuoten = null,
+        IReadOnlySet<int>? gastverbaende = null)
     {
         var lostoepfe = auslosung.Lostoepfe.ToList();
         var rundenart = auslosung.TurnierRunde?.Rundenart;
@@ -22,7 +23,7 @@ public class AuslosungsValidator
         string[] fehler =
         [
             .. TeilnehmerzahlPruefen(alleEintraege),
-            .. VerbandsQuotenPruefen(alleEintraege, verbandsQuoten),
+            .. VerbandsQuotenPruefen(alleEintraege, verbandsQuoten, gastverbaende),
             .. LandesQuotenPruefen(alleEintraege, landesQuoten),
             .. LostoepfePruefen(auslosung, lostoepfe, alleEintraege),
             .. TopfZuordnungPruefen(auslosung, lostoepfe, rundenart),
@@ -49,14 +50,17 @@ public class AuslosungsValidator
 
     // Verband-Quoten (Issue #146/#27, feste Anzahl seit #154): unabhängig von Auslosungsart/Lostopf-Struktur —
     // prüft nur die Gesamtzusammensetzung der zugewiesenen Teams gegen die konfigurierte Anzahl je Verband.
+    // Gastverbände (#373) haben eine Obergrenze statt einer Mindestzahl.
     private static IEnumerable<string> VerbandsQuotenPruefen(
-        IReadOnlyList<LostopfEintrag> alleEintraege, IReadOnlyList<VerbandsQuote>? verbandsQuoten) =>
+        IReadOnlyList<LostopfEintrag> alleEintraege, IReadOnlyList<VerbandsQuote>? verbandsQuoten,
+        IReadOnlySet<int>? gastverbaende) =>
         QuotenPruefen(
             verbandsQuoten,
             alleEintraege.Where(e => e.Mannschaft?.Land is not null).Select(e => e.Mannschaft!.Land.VerbandId),
             q => q.VerbandId,
             q => q.Anzahl,
-            q => $"Verband-Quote '{q.Verband?.Name ?? $"Verband {q.VerbandId}"}'");
+            q => $"Verband-Quote '{q.Verband?.Name ?? $"Verband {q.VerbandId}"}'",
+            id => gastverbaende?.Contains(id) == true);
 
     // Landes-Quoten (Issue #189): wie die Verband-Quoten, aber auf Land statt Kontinentalverband skaliert —
     // relevant für Vereinswettbewerbe mit gesetztem Verbandsfilter (dort ist die Verband-Quote immer trivial).
@@ -67,17 +71,20 @@ public class AuslosungsValidator
             alleEintraege.Where(e => e.Mannschaft is not null).Select(e => e.Mannschaft!.LandId),
             q => q.LandId,
             q => q.Anzahl,
-            q => $"Landes-Quote '{q.Land?.Name ?? $"Land {q.LandId}"}'");
+            q => $"Landes-Quote '{q.Land?.Name ?? $"Land {q.LandId}"}'",
+            _ => false);
 
     /// <summary>Jede Quote ist eine Mindestzahl (#572): mindestens so viele Teams mit dem Schlüssel (Verband bzw. Land),
     /// mehrere Quoten desselben Schlüssels (Kontingente eines Landes) zählen zusammen. Weitere Teams belegen freie
-    /// Plätze; dass die Gesamtzahl stimmt, prüft <see cref="RundenerwartungPruefen"/>.</summary>
+    /// Plätze; dass die Gesamtzahl stimmt, prüft <see cref="RundenerwartungPruefen"/>. Bei <paramref name="istObergrenze"/>
+    /// (Gastquote, #373) sind es dagegen höchstens so viele.</summary>
     private static IEnumerable<string> QuotenPruefen<TQuote>(
         IReadOnlyList<TQuote>? quoten,
         IEnumerable<int> zugewieseneSchluessel,
         Func<TQuote, int> schluessel,
         Func<TQuote, int> sollAnzahl,
-        Func<TQuote, string> bezeichnung)
+        Func<TQuote, string> bezeichnung,
+        Func<int, bool> istObergrenze)
     {
         if (quoten is not { Count: > 0 })
             yield break;
@@ -87,10 +94,11 @@ public class AuslosungsValidator
         foreach (var gruppe in quoten.GroupBy(schluessel))
         {
             var anzahl = anzahlProSchluessel.GetValueOrDefault(gruppe.Key);
-            var mindestens = gruppe.Sum(sollAnzahl);
-            if (anzahl < mindestens)
-                yield return $"{bezeichnung(gruppe.First())}: mindestens {mindestens} Team(s) erforderlich, " +
-                             $"aber {anzahl} zugewiesen.";
+            var soll = gruppe.Sum(sollAnzahl);
+            bool obergrenze = istObergrenze(gruppe.Key);
+            if (obergrenze ? anzahl > soll : anzahl < soll)
+                yield return $"{bezeichnung(gruppe.First())}: {(obergrenze ? "höchstens" : "mindestens")} {soll} Team(s) " +
+                             $"{(obergrenze ? "erlaubt" : "erforderlich")}, aber {anzahl} zugewiesen.";
         }
     }
 

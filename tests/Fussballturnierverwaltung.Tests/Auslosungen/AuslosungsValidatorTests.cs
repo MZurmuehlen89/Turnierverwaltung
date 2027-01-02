@@ -818,4 +818,29 @@ public class AuslosungsValidatorTests
         _validator.Validieren(a, AlleEintraege(a), landesQuoten: kontingente)
             .Fehler.Should().ContainSingle().Which.Should().Be("Landes-Quote 'Land 10': mindestens 3 Team(s) erforderlich, aber 2 zugewiesen.");
     }
+
+    // ── Gastquoten (#373) ─────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void Validieren_Gastquote_IstEineObergrenze(int gaeste, bool gueltig)
+    {
+        var teams = Enumerable.Range(1, gaeste)
+            .Select(i => new LostopfEintrag
+            {
+                Id = i, MannschaftId = i,
+                Mannschaft = new Mannschaft { Id = i, Name = $"Team {i}", Land = new Land { Id = i, VerbandId = 2 } },
+            })
+            .Concat([new LostopfEintrag { Id = 90, PlatzhalterName = "A" }, new LostopfEintrag { Id = 91, PlatzhalterName = "B" }])
+            .ToArray();
+        var a = Auslosung(Rundenart.Liga, Auslosungsart.Zufall, lostoepfe: [Topf(1, 1, teams)]);
+        var quoten = new[] { new VerbandsQuote { VerbandId = 2, Anzahl = 2 } };
+
+        var ergebnis = _validator.Validieren(a, AlleEintraege(a), quoten, gastverbaende: new HashSet<int> { 2 });
+
+        ergebnis.IstGueltig.Should().Be(gueltig);
+        if (!gueltig) ergebnis.Fehler.Should().ContainSingle().Which.Should().Contain("höchstens 2 Team(s) erlaubt");
+    }
 }
