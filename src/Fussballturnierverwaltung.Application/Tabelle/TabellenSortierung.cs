@@ -14,7 +14,11 @@ internal static class TabellenSortierung
     /// die Plätze in der Standard-Rangliste der Runde und ob die Mini-Tabelle wiederholt wird.</summary>
     internal sealed record Wertung(
         IReadOnlyDictionary<int, RohStats> Stats, IReadOnlyList<Spiel> Abgeschlossene, IReadOnlyList<Spiel> Spielplan,
-        TabellenRegeln Regeln);
+        TabellenRegeln Regeln, IReadOnlyList<EntscheidungsspielPaarung> Entscheidungen)
+    {
+        /// <summary>Team → Nummer seiner Stufe vor dem Entscheidungsspiel; füllt <see cref="Ordnen"/>.</summary>
+        public Dictionary<int, int> Gleichstandsstufen { get; } = [];
+    }
 
     internal static void SortierenUndRangZuweisen(List<TabellenEintrag> eintraege, Wertung wertung)
     {
@@ -24,7 +28,11 @@ internal static class TabellenSortierung
             NachReihenfolgeSortieren(eintraege, NachPunktenOrdnen([.. eintraege.Select(e => e.Mannschaft.Id)], wertung));
 
         for (int i = 0; i < eintraege.Count; i++)
+        {
             eintraege[i].Rang = i + 1;
+            if (wertung.Gleichstandsstufen.TryGetValue(eintraege[i].Mannschaft.Id, out int stufe))
+                eintraege[i].Gleichstandsstufe = stufe;
+        }
     }
 
     private static void NachReihenfolgeSortieren(List<TabellenEintrag> eintraege, IReadOnlyList<int> reihenfolge)
@@ -64,12 +72,37 @@ internal static class TabellenSortierung
         if (teams.Count < 2 || ab >= regeln.Count)
             return [.. teams.Order(Comparer<int>.Create(GleichstandAufloesen))];
 
+        if (regeln[ab].Regelart == RankingRegelArt.Entscheidungsspiel)
+            return NachEntscheidungsspielenOrdnen(teams, ab, wertung);
+
         if (!DirekterVergleich.IstKriterium(regeln[ab].Regelart))
             return [.. Abstufen(teams, NachRegel(regeln[ab], wertung)).SelectMany(stufe => Ordnen(stufe, ab + 1, wertung))];
 
         int danach = EndeDesDirektenVergleichs(regeln, ab);
         return [.. Abstufen(teams, NachMiniTabelle(teams, regeln, ab, danach, wertung))
             .SelectMany(stufe => Ordnen(stufe, WeiterNachMiniTabelle(stufe.Count, teams.Count, ab, danach, wertung), wertung))];
+    }
+
+    /// <summary>#484: Die Teams, die hier ankommen, sind nach allen vorigen Kriterien gleich. Die folgenden Kriterien
+    /// ordnen sie (auch bis zum Ergebnis), danach steht der Sieger jedes Entscheidungsspiels vor dem Verlierer.</summary>
+    private static List<int> NachEntscheidungsspielenOrdnen(IReadOnlyList<int> teams, int ab, Wertung wertung)
+    {
+        int stufe = wertung.Gleichstandsstufen.Count + 1;
+        foreach (int id in teams)
+            wertung.Gleichstandsstufen[id] = stufe;
+
+        var reihenfolge = Ordnen(teams, ab + 1, wertung);
+        foreach (var paarung in wertung.Entscheidungen)
+        {
+            if (paarung.SiegerId is not { } sieger) continue;
+            int verlierer = sieger == paarung.HeimId ? paarung.AuswaertsId : paarung.HeimId;
+            int platzSieger = reihenfolge.IndexOf(sieger), platzVerlierer = reihenfolge.IndexOf(verlierer);
+            if (platzVerlierer < 0 || platzSieger < platzVerlierer) continue;
+
+            reihenfolge.RemoveAt(platzSieger);
+            reihenfolge.Insert(platzVerlierer, sieger);
+        }
+        return reihenfolge;
     }
 
     /// <summary>Wo es nach der Mini-Tabelle weitergeht: hat sie nichts getrennt, beim Kriterium danach. Hat sie einen
@@ -203,6 +236,16 @@ internal static class TabellenSortierung
             RankingRegelArt.GegnerPunkte                       => x.GegnerPunkte.CompareTo(y.GegnerPunkte),
             RankingRegelArt.GegnerTordifferenz                 => x.GegnerTordifferenz.CompareTo(y.GegnerTordifferenz),
             RankingRegelArt.GegnerErzielteTore                 => x.GegnerTore.CompareTo(y.GegnerTore),
+            RankingRegelArt.Torquotient                        => TorquotientVergleichen(x, y),
             _                                                => 0
         };
+
+    /// <summary>Tore durch Gegentore (#484), über Kreuz multipliziert und damit ohne Rundung. Ohne Gegentore
+    /// unendlich; ohne jedes Tor wie ein ausgeglichenes Verhältnis.</summary>
+    private static int TorquotientVergleichen(RohStats x, RohStats y)
+    {
+        var (xTore, xGegentore) = x.Tore == 0 && x.Gegentore == 0 ? (1, 1) : (x.Tore, x.Gegentore);
+        var (yTore, yGegentore) = y.Tore == 0 && y.Gegentore == 0 ? (1, 1) : (y.Tore, y.Gegentore);
+        return ((long)xTore * yGegentore).CompareTo((long)yTore * xGegentore);
+    }
 }

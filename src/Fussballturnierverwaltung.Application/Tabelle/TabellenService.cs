@@ -40,7 +40,9 @@ public class TabellenService(
         // Issue #358: mögliche Ränge nur für den aktuellen Gesamtstand — Teilansichten und historische
         // Spieltage sind keine Wertung, aus der sich ein Weiterkommen ableiten ließe.
         if (ansicht == TabellenAnsicht.Gesamt && bisSpieltag is null)
-            RangPrognose.LigaRaengeSetzen(tabelle, daten.Runde, daten.Spiele, daten.Regeln.PunkteRegel);
+            RangPrognose.LigaRaengeSetzen(
+                tabelle, daten.Runde, daten.Spiele, daten.Regeln.PunkteRegel,
+                daten.Regeln.Entscheidungsspiele?.Grenzen(null, tabelle.Count));
         return tabelle;
     }
 
@@ -95,6 +97,26 @@ public class TabellenService(
             .Select(g => TabellenVerlaufRechner.Berechnen(g.Nummer, g.Spiele, daten.Regeln))];
     }
 
+    /// <summary>Je Tabelle der Runde (Gruppe oder ganze Runde) ihr Stand für die Entscheidungsspiele (#484);
+    /// leer, wenn ihr Regelset keine vorsieht.</summary>
+    public async Task<IReadOnlyList<EntscheidungsspielStand>> EntscheidungsspielStaendeAsync(
+        int turnierRundeId, CancellationToken ct = default)
+    {
+        var daten = await TabellenDatenLadenAsync(turnierRundeId, ct);
+        if (daten.Regeln.Entscheidungsspiele is not { } rahmen) return [];
+
+        var angesetzt = EntscheidungsspielTrennung.Paarungen(daten.Spiele);
+        EntscheidungsspielStand Stand(int? nummer, IReadOnlyList<TabellenEintrag> tabelle, IReadOnlyList<Spiel> spiele) =>
+            new(nummer, tabelle, rahmen.Grenzen(nummer, tabelle.Count), [.. angesetzt.Where(p => p.GruppenNummer == nummer)],
+                RangPrognose.AllesGespielt(daten.Runde, EntscheidungsspielTrennung.Regulaer(spiele)));
+
+        if (daten.Runde.Rundenart != Rundenart.Gruppenphase)
+            return [Stand(null, TabellenRechner.TabelleBerechnen(daten.Spiele, daten.Regeln, teilnehmer: daten.Teilnehmer), daten.Spiele)];
+
+        return [.. GruppenRechner.GruppenErmitteln(daten.Spiele).Select(g => Stand(
+            g.Nummer, GruppenRechner.GruppenTabelleBerechnen(g.Nummer, g.Spiele, bisSpieltag: null, daten.Regeln).Tabelle, g.Spiele))];
+    }
+
     // ── Laden ─────────────────────────────────────────────────────────────
 
     /// <summary>Alles, woraus die Tabellen einer Runde gerechnet werden - je Aufruf einmal geladen (#439).
@@ -130,8 +152,22 @@ public class TabellenService(
         var vortrag = await PunktevortragLadenAsync(runde, alleSpiele, ct);
         var regeln = new TabellenRegeln(
             punkteRegel, rankingRegeln, ranglistenPlaetze, regelwerk.RankingRegelSet?.DirektenVergleichWiederholen ?? false,
-            vortrag?.Vortraege, vortrag?.Plaetze);
+            vortrag?.Vortraege, vortrag?.Plaetze, await EntscheidungsspielrahmenLadenAsync(runde, regelwerk, rankingRegeln, ct));
         return new TabellenDaten(runde, regeln, alleSpiele, teilnehmer);
+    }
+
+    /// <summary>Wofür in der Runde Entscheidungsspiele stattfinden (#484); <c>null</c>, wenn ihr Regelset das Kriterium
+    /// nicht nutzt.</summary>
+    private async Task<Entscheidungsspielrahmen?> EntscheidungsspielrahmenLadenAsync(
+        TurnierRunde runde, Regelwerk regelwerk, IReadOnlyList<RankingRegel> rankingRegeln, CancellationToken ct)
+    {
+        if (regelwerk.RankingRegelSet is not { Entscheidungsspielregeln.Count: > 0 } set
+            || !rankingRegeln.Any(r => r.Regelart == RankingRegelArt.Entscheidungsspiel)) return null;
+
+        var ausgehend = await uebergangsregelRepository.AlleNachQuellRundeIdAsync(runde.Id, ct);
+        var zonen = await ZonenErmittelnAsync(runde.Id, ausgehend, ct);
+        return new Entscheidungsspielrahmen(
+            zonen, runde.Rundenart == Rundenart.Liga && ausgehend.Count == 0, [.. set.Entscheidungsspielregeln]);
     }
 
     /// <summary>Der Punktevortrag einer Runde (#355): je aufgelöstem Team seine Punkte aus der Abschlusstabelle der

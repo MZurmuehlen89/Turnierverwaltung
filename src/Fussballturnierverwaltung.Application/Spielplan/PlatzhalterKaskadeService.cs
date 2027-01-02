@@ -1,6 +1,7 @@
 using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Auslosungen;
 using Fussballturnierverwaltung.Application.Diagnose;
+using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Application.Zugaenge;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
@@ -108,7 +109,7 @@ public class PlatzhalterKaskadeService(
         TurnierRunde runde, IReadOnlyList<IReadOnlyList<GruppenSlot>> gruppen, IReadOnlyList<Spiel> spiele,
         Planung planung, CancellationToken ct)
     {
-        var spieleNachNummer = spiele.OrderBy(s => s.Spielnummer).ToList();
+        var spieleNachNummer = EntscheidungsspielTrennung.Regulaer(spiele).OrderBy(s => s.Spielnummer).ToList();
         var geplant = GruppenSpielplan.GespeichertenPlanFinden(gruppen, runde.MitRueckspiel, spieleNachNummer);
         if (geplant is null)
         {

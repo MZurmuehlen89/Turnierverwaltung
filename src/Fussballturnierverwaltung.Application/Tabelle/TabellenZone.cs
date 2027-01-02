@@ -22,7 +22,8 @@ public enum ZonenFarbe
 /// des Bereichs. Bei <see cref="AnzahlBeste"/> kommen nur die Besten dieses Platzes über alle Gruppen hinweg
 /// weiter — der Platz allein sichert das Weiterkommen dann nicht.</summary>
 public sealed record TabellenZone(
-    int? GruppeIndex, int PlatzVon, int PlatzBis, int? ZielRundeId, string Bezeichnung, ZonenFarbe Farbe, int? AnzahlBeste = null)
+    int? GruppeIndex, int PlatzVon, int PlatzBis, int? ZielRundeId, string Bezeichnung, ZonenFarbe Farbe, int? AnzahlBeste = null,
+    TabellenBereichArt? BereichArt = null)
 {
     public bool UnterVorbehalt => AnzahlBeste is not null;
 
@@ -84,7 +85,8 @@ public static class TabellenZonen
                 TabellenBereichArt.Abstieg => ZonenFarbe.Rot,
                 _ => QUALIFIKATIONS_FARBEN[(belegteFarben + weiterkommen++) % QUALIFIKATIONS_FARBEN.Length]
             };
-            bereichZonen.Add(new TabellenZone(null, bereich.PlatzVon, bereich.PlatzBis, null, bereich.Bezeichnung, farbe));
+            bereichZonen.Add(new TabellenZone(
+                null, bereich.PlatzVon, bereich.PlatzBis, null, bereich.Bezeichnung, farbe, BereichArt: bereich.Art));
         }
 
         return [.. regelZonen.Concat(bereichZonen).OrderBy(z => z.PlatzVon).ThenBy(z => !z.AusRegel)];

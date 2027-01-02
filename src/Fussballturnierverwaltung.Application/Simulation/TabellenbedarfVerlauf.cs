@@ -32,7 +32,8 @@ public sealed class TabellenbedarfVerlauf
         foreach (var rundenSpiele in spiele.GroupBy(s => s.TurnierRundeId))
         {
             if (!grundlagen.TryGetValue(rundenSpiele.Key, out var grundlage)) continue;
-            var liste = rundenSpiele.ToList();
+            // #484: Entscheidungsspiele haben keinen Spieltag und keinen Tabellenbedarf.
+            var liste = EntscheidungsspielTrennung.Regulaer([.. rundenSpiele]);
             if (!Vollstaendig(liste)) continue;
 
             foreach (var (nummer, gruppenSpiele) in Gruppen(liste))

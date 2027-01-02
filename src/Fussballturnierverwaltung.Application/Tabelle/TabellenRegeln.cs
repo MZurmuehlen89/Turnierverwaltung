@@ -9,14 +9,16 @@ namespace Fussballturnierverwaltung.Application.Tabelle;
 /// Mini-Tabelle noch gleichen Teams neu gerechnet wird (<see cref="RankingRegelSet.DirektenVergleichWiederholen"/>,
 /// #628). Gemeinsame Eingabe von Tabellen-, Gruppen-, Verlaufs- und Prognoserechnung (#505).
 /// Punktevortrag (#355): <paramref name="Vortraege"/> ist der Startwert je Team (fehlt ein Team, startet es bei null),
-/// <paramref name="VorrundenPlaetze"/> der Platz in der Quellrunde für <see cref="RankingRegelArt.PlatzVorrunde"/>.</summary>
+/// <paramref name="VorrundenPlaetze"/> der Platz in der Quellrunde für <see cref="RankingRegelArt.PlatzVorrunde"/>.
+/// <paramref name="Entscheidungsspiele"/> (#484) nur, wenn das Regelset das Kriterium nutzt.</summary>
 public sealed record TabellenRegeln(
     PunkteRegel PunkteRegel,
     IReadOnlyList<RankingRegel> RankingRegeln,
     IReadOnlyDictionary<int, int>? RanglistenPlaetze = null,
     bool DirektenVergleichWiederholen = false,
     IReadOnlyDictionary<int, Vortragswert>? Vortraege = null,
-    IReadOnlyDictionary<int, int>? VorrundenPlaetze = null)
+    IReadOnlyDictionary<int, int>? VorrundenPlaetze = null,
+    Entscheidungsspielrahmen? Entscheidungsspiele = null)
 {
     /// <summary>Der Vortrag eines Teams; ohne Eintrag <see cref="Vortragswert.Keiner"/>.</summary>
     public Vortragswert VortragVon(int mannschaftId) =>

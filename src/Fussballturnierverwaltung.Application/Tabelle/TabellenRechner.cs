@@ -40,11 +40,13 @@ public static class TabellenRechner
 
     private static IReadOnlyList<TabellenEintrag> Berechnen(Eingabe eingabe, TabellenRegeln regeln)
     {
-        var teams = TeamsSammeln(eingabe.Spiele, eingabe.Teilnehmer);
+        // #484: Entscheidungsspiele zählen in keiner Statistik, sie ordnen nur die gleichstehenden Teams.
+        var spiele = EntscheidungsspielTrennung.Regulaer(eingabe.Spiele);
+        var teams = TeamsSammeln(spiele, eingabe.Teilnehmer);
         if (teams.Count == 0) return [];
 
         // Statistik für alle Teams: die Gegner-Summen brauchen auch die Teams, die nicht in der Rangfolge stehen.
-        var abgeschlossene = MitErgebnis(eingabe.Spiele);
+        var abgeschlossene = MitErgebnis(spiele);
         var stats = teams.Keys.ToDictionary(
             id => id,
             id => TeamStatistik.Berechnen(id, abgeschlossene, regeln.PunkteRegel, eingabe.NurHeimspiele));
@@ -55,8 +57,9 @@ public static class TabellenRechner
             .Where(kv => eingabe.NurMannschaften?.Contains(kv.Key) ?? true)
             .Select(kv => EintragAus(kv.Value, stats[kv.Key], regeln.VortragOderNull(kv.Key)))
             .ToList();
-        TabellenSortierung.SortierenUndRangZuweisen(
-            eintraege, new TabellenSortierung.Wertung(stats, abgeschlossene, eingabe.Spielplan, regeln));
+        TabellenSortierung.SortierenUndRangZuweisen(eintraege, new TabellenSortierung.Wertung(
+            stats, abgeschlossene, EntscheidungsspielTrennung.Regulaer(eingabe.Spielplan), regeln,
+            EntscheidungsspielTrennung.Paarungen(eingabe.Spiele)));
         return eintraege;
     }
 
@@ -86,7 +89,12 @@ public static class TabellenRechner
         };
 
         // Der Vortrag gehört zum Gesamtstand: Hin-/Rückrunde sowie Heim- und Auswärtstabelle zählen nur ihre Spiele.
-        if (ansicht != TabellenAnsicht.Gesamt) regeln = regeln with { Vortraege = null };
+        // Dasselbe gilt für Entscheidungsspiele (#484).
+        if (ansicht != TabellenAnsicht.Gesamt)
+        {
+            regeln = regeln with { Vortraege = null };
+            spiele = EntscheidungsspielTrennung.Regulaer(spiele);
+        }
 
         return TabelleBerechnen(
             HaelfteDerAnsicht(spiele, ansicht), regeln, nurHeimspiele, teilnehmer,

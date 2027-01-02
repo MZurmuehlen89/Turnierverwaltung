@@ -217,7 +217,8 @@ internal static class Dienstaufrufe
         [typeof(TabellenService)] =
         [
             "ZonenErmittelnAsync", "TabelleBerechnenAsync", "LigaTabelleMitSicherheitBerechnenAsync", "GruppenTabellenBerechnenAsync",
-            "UebergreifendeRangfolgeBerechnenAsync", "VerlaeufeBerechnenAsync", "PunktevortragLadenAsync"
+            "UebergreifendeRangfolgeBerechnenAsync", "VerlaeufeBerechnenAsync", "PunktevortragLadenAsync",
+            "EntscheidungsspielStaendeAsync"
         ],
         [typeof(TabellenbedarfQuelle)] = ["AnlegenAsync"],
         [typeof(StatistikService)] = ["MannschaftsSpieleLadenAsync", "DirektvergleichAsync"],

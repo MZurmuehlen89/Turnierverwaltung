@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Tabelle;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 
 namespace Fussballturnierverwaltung.Application.Spielplan;
@@ -17,6 +18,7 @@ public sealed record SchweizerVerlauf(
     /// <summary>Wertet <paramref name="vorhandeneSpiele"/> der Runde aus; Spiele mit Platzhalter zählen nicht.</summary>
     public static SchweizerVerlauf AusSpielen(IReadOnlyList<Spiel> vorhandeneSpiele, IReadOnlyList<int> teilnehmerIds)
     {
+        vorhandeneSpiele = EntscheidungsspielTrennung.Regulaer(vorhandeneSpiele);
         int naechsterSpieltag = vorhandeneSpiele.Count > 0
             ? vorhandeneSpiele.Select(s => s.Spieltag ?? 0).Max() + 1
             : 1;

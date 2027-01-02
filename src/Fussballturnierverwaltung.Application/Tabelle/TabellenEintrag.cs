@@ -33,6 +33,13 @@ public sealed class TabellenEintrag
     /// (Issue #202). Ob nur die Zone feststeht, zeigt <see cref="PunktFarbe"/>.</summary>
     public bool SicherPositioniert { get; set; }
 
+    /// <summary>Teams mit derselben Zahl sind nach allen Kriterien vor dem Entscheidungsspiel gleich (#484);
+    /// <c>null</c> ohne dieses Kriterium.</summary>
+    public int? Gleichstandsstufe { get; set; }
+
+    /// <summary>Alle regulären Spiele sind gespielt, der Platz hängt noch an einem Entscheidungsspiel (#484).</summary>
+    public bool PlatzOffen { get; set; }
+
     /// <summary>Bester und schlechtester Rang, der mit den verbleibenden offenen Spielen noch möglich ist
     /// (Issue #358) — <c>null</c>, solange das nicht bestimmbar ist (offene Platzhalter, historischer
     /// Tabellenstand, Teilansichten).</summary>

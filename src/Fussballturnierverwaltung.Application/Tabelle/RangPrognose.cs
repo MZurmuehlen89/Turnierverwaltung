@@ -26,19 +26,45 @@ public static class RangPrognose
     /// Bleibt aus, solange der Rest der Runde unbekannt ist (noch unaufgelöste Platzhalter-Spiele, Schweizer
     /// System ohne Spieltag-Anzahl).</summary>
     public static void LigaRaengeSetzen(
-        IReadOnlyList<TabellenEintrag> tabelle, TurnierRunde runde, IReadOnlyList<Spiel> alleSpiele, PunkteRegel punkteRegel)
+        IReadOnlyList<TabellenEintrag> tabelle, TurnierRunde runde, IReadOnlyList<Spiel> alleSpiele, PunkteRegel punkteRegel,
+        IReadOnlyList<Platzgrenze>? grenzen = null)
     {
-        var verbleibend = VerbleibendeSpieleProTeam(runde, alleSpiele, tabelle);
+        var verbleibend = VerbleibendeSpieleProTeam(runde, EntscheidungsspielTrennung.Regulaer(alleSpiele), tabelle);
         if (verbleibend is null) return;
 
         if (verbleibend.Values.All(n => n == 0))
         {
-            // alles gespielt - jeder Rang ist final
-            foreach (var e in tabelle) e.BesterRang = e.SchlechtesterRang = e.Rang;
+            // alles gespielt - jeder Rang ist final, außer an einem ausstehenden Entscheidungsspiel (#484)
+            EndgueltigeRaengeSetzen(tabelle, grenzen ?? [], EntscheidungsspielTrennung.Paarungen(alleSpiele));
             return;
         }
 
+        // Punktgleichheit zählt hier ohnehin als „kann vorbeiziehen“ und schließt beide Plätze jeder Grenze ein.
         PunkteSchrankenAnwenden(tabelle, verbleibend, punkteRegel);
+    }
+
+    private static void EndgueltigeRaengeSetzen(
+        IReadOnlyList<TabellenEintrag> tabelle, IReadOnlyList<Platzgrenze> grenzen,
+        IReadOnlyList<EntscheidungsspielPaarung> angesetzt)
+    {
+        foreach (var e in tabelle)
+        {
+            (e.BesterRang, e.SchlechtesterRang) = EntscheidungsspielBedarf.Rangbereich(tabelle, grenzen, angesetzt, e.Rang);
+            e.PlatzOffen = e.BesterRang != e.SchlechtesterRang;
+        }
+    }
+
+    /// <summary>Ob alle regulären Spiele einer Runde oder Gruppe ein Ergebnis haben – auch alle Spieltage eines
+    /// Schweizer Systems (#484). Ohne ein Spiel ist nichts ausgespielt.</summary>
+    internal static bool AllesGespielt(TurnierRunde runde, IReadOnlyList<Spiel> regulaere)
+    {
+        if (regulaere.Count == 0 || regulaere.Any(s => s.HeimMannschaftId is null || s.AuswaertsMannschaftId is null
+                                                      || !TabellenRechner.HatErgebnis(s)))
+            return false;
+
+        return runde.Rundenart != Rundenart.SchweizerSystem
+            || (RundenKonfiguration.AusJson(runde.KonfigurationJson).AnzahlSpieltage is { } anzahl
+                && regulaere.Max(s => s.Spieltag ?? 0) >= anzahl);
     }
 
     /// <summary>Markiert die Einträge, deren Rang nach <see cref="LigaRaengeSetzen"/> feststeht: bester und
@@ -118,19 +144,25 @@ public static class RangPrognose
         // Rang-Prognose (Gegner unbekannt) — kein Rang darf dann als sicher gelten.
         if (gruppe.OffenePlaetze.Count > 0) return;
 
+        var regulaere = EntscheidungsspielTrennung.Regulaer(gruppenSpiele);
+        var grenzen = regeln.Entscheidungsspiele?.Grenzen(gruppe.GruppenNummer, gruppe.Tabelle.Count) ?? [];
         var stand = new GruppenStand(
-            TabellenRechner.MitErgebnis(gruppenSpiele),
-            [.. gruppenSpiele.Where(s => !TabellenRechner.HatErgebnis(s)
+            TabellenRechner.MitErgebnis(regulaere),
+            [.. regulaere.Where(s => !TabellenRechner.HatErgebnis(s)
                                       && s.HeimMannschaftId.HasValue && s.AuswaertsMannschaftId.HasValue)],
             [.. gruppe.Tabelle.Select(e => e.Mannschaft)],
             regeln,
+            grenzen,
             hoechstensKombinationen);
+
+        if (stand.Offen.Count == 0)
+            EndgueltigeRaengeSetzen(gruppe.Tabelle, grenzen, EntscheidungsspielTrennung.Paarungen(gruppenSpiele));
 
         foreach (var eintrag in gruppe.Tabelle)
         {
             int teamId = eintrag.Mannschaft.Id;
             var (bestRang, worstRang) = stand.Offen.Count == 0
-                ? (eintrag.Rang, eintrag.Rang)
+                ? (eintrag.BesterRang!.Value, eintrag.SchlechtesterRang!.Value)
                 : (ExtremRangErmitteln(stand, teamId, bestenfalls: true), ExtremRangErmitteln(stand, teamId, bestenfalls: false));
 
             // Sicher nur, wenn der feststehende Rang auch der aktuelle ist: die Platzhalter-Auflösung nimmt das Team
@@ -149,6 +181,7 @@ public static class RangPrognose
         IReadOnlyList<Spiel> Offen,
         IReadOnlyList<Mannschaft> Teams,
         TabellenRegeln Regeln,
+        IReadOnlyList<Platzgrenze> Grenzen,
         int HoechstensKombinationen);
 
     /// <summary>Ermittelt den best- bzw. schlechtestmöglichen Rang von <paramref name="teamId"/>: die eigenen offenen
@@ -190,21 +223,27 @@ public static class RangPrognose
         double kombinationen = Math.Pow(_fremdSpielVarianten.Length, fremde.Count);
         return kombinationen > stand.HoechstensKombinationen
             ? schranke
-            : ExtremRangSuchen(stand.Regeln, entschieden, fremde, new Suche(teamId, bestenfalls, schranke, (int)kombinationen));
+            : ExtremRangSuchen(stand, entschieden, fremde, new Suche(teamId, bestenfalls, schranke, (int)kombinationen));
     }
 
     /// <summary>Wessen Rang in welche Richtung gesucht wird, ab welchem Rang keine Kombination mehr etwas ändern kann
     /// und wie viele es gibt.</summary>
     private sealed record Suche(int TeamId, bool Bestenfalls, int Schranke, int Kombinationen);
 
-    private static int ExtremRangSuchen(TabellenRegeln regeln, List<Spiel> entschieden, List<Spiel> fremde, Suche suche)
+    private static int ExtremRangSuchen(GruppenStand stand, List<Spiel> entschieden, List<Spiel> fremde, Suche suche)
     {
         int extremRang = suche.Bestenfalls ? int.MaxValue : int.MinValue;
         for (int kombi = 0; kombi < suche.Kombinationen; kombi++)
         {
-            var tabelle = TabellenRechner.TabelleBerechnen([.. entschieden, .. FremdeErgebnisse(fremde, kombi)], regeln);
+            var tabelle = TabellenRechner.TabelleBerechnen([.. entschieden, .. FremdeErgebnisse(fremde, kombi)], stand.Regeln);
             // Fehlt das Team (nur Spiele gegen einen offenen Platz ohne Namen), bleibt sein Rang offen statt sicher.
             int rang = tabelle.FirstOrDefault(e => e.Mannschaft.Id == suche.TeamId)?.Rang ?? int.MaxValue;
+            // #484: Ein mögliches Entscheidungsspiel schließt beide Plätze seiner Grenze ein.
+            if (rang != int.MaxValue && stand.Grenzen.Count > 0)
+            {
+                var (von, bis) = EntscheidungsspielBedarf.Rangbereich(tabelle, stand.Grenzen, [], rang);
+                rang = suche.Bestenfalls ? von : bis;
+            }
             extremRang = suche.Bestenfalls ? Math.Min(extremRang, rang) : Math.Max(extremRang, rang);
 
             // #427/#863: Über die Punkte-Schranke (spätestens Platz 1 bzw. der letzte Platz) hinaus geht es nicht – ist
