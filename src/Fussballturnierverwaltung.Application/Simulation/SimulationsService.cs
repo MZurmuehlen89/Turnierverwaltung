@@ -352,13 +352,38 @@ public class SimulationsService(
 
     /// <summary>Gemeinsamer Ablauf der Massensimulationen: ist nichts offen, bleibt es bei 0 (ohne Seed zu ziehen);
     /// sonst ein <see cref="Random"/> für den ganzen Vorgang und ein Block über alle Spiele.</summary>
-    private async Task<int> OffeneSimulierenAsync(IReadOnlyCollection<Spiel> offene, int? seed, CancellationToken ct)
+    /// <param name="ausspielenRundeId">Die Runde, deren dabei entstehende Entscheidungsspiele mitgespielt werden (#484);
+    /// ohne Angabe werden sie nur angelegt.</param>
+    private async Task<int> OffeneSimulierenAsync(
+        IReadOnlyCollection<Spiel> offene, int? seed, CancellationToken ct, int? ausspielenRundeId = null)
     {
         if (offene.Count == 0) return 0;
 
         await koRegelwerkPruefung.SimulationPruefenAsync(offene.Select(s => s.TurnierRundeId), ct);
         var rng = new Random(seed ?? zufallsquelle.SeedZiehen());
-        return await MehrereSimulierenAsync(offene.Select(s => (s.Id, s.TurnierInstanzId)), rng, ct);
+        int simuliert = await MehrereSimulierenAsync(offene.Select(s => (s.Id, s.TurnierInstanzId)), rng, ct);
+        if (ausspielenRundeId is { } rundeId)
+            simuliert += await EntscheidungsspieleSimulierenAsync(rundeId, rng, ct);
+        return simuliert;
+    }
+
+    /// <summary>Spielt die offenen Entscheidungsspiele der Runde, bis keine mehr entstehen (#484): Nach dem ersten kann an
+    /// der nächsten Platzgrenze das nächste anstehen. Ohne Entscheidungsspiel wird kein Zufall gezogen.</summary>
+    private async Task<int> EntscheidungsspieleSimulierenAsync(int turnierRundeId, Random rng, CancellationToken ct)
+    {
+        int gesamt = 0, simuliert;
+        do
+        {
+            var offene = (await spielRepository.AlleNachRundeAsync(turnierRundeId, ct))
+                .Where(s => s.IstEntscheidungsspiel && s.Status != SpielStatus.Abgeschlossen)
+                .OrderBy(s => s.IstRueckspiel).ThenBy(s => s.Spielnummer)
+                .Select(s => (s.Id, s.TurnierInstanzId))
+                .ToList();
+            simuliert = offene.Count == 0 ? 0 : await MehrereSimulierenAsync(offene, rng, ct);
+            gesamt += simuliert;
+        }
+        while (simuliert > 0);
+        return gesamt;
     }
 
     // ── Eine freie Auswahl ────────────────────────────────────────────────
@@ -539,7 +564,7 @@ public class SimulationsService(
             .OrderBy(s => s.IstRueckspiel).ThenBy(s => s.Spielnummer)
             .ToList();
 
-        int simuliert = await OffeneSimulierenAsync(offene, seed, ct);
+        int simuliert = await OffeneSimulierenAsync(offene, seed, ct, ausspielenRundeId: turnierRundeId);
         if (simuliert == 0) return 0;
 
         logger.LogInformation("Runde {Id}: {Anz} Spiel(e) simuliert.", turnierRundeId, simuliert);
@@ -593,6 +618,8 @@ public class SimulationsService(
             // TurnierBaumService.SiegerFortsteiernAsync die Sieger fort — dieselbe Auflösung ein zweites Mal, und
             // ohne Turnierbaum mit einer Ausnahme, die ein leeres catch samt jedem anderen Fehler verschluckte.
             gesamtSimuliert += await MehrereSimulierenAsync(offene.Select(s => (s.Id, s.TurnierInstanzId)), rng, ct);
+            // Vor der Folgerunde: Erst die Entscheidungsspiele legen ihre Teilnehmer fest (#484)
+            gesamtSimuliert += await EntscheidungsspieleSimulierenAsync(runde.Id, rng, ct);
         }
 
         lauf.EndZeitpunkt = DateTime.UtcNow;

@@ -17,7 +17,7 @@ public class SimulationsServiceSpielortTests
 
     /// <summary>Eine Runde mit <see cref="SPIELE"/> Partien gleich starker Teams mit großem Abstand zwischen
     /// Heim- und Auswärtsstärke; optional sind alle Auswärtsteams Gastgeber des Turniers.</summary>
-    private static void SetupAnlegen(TurnierverwaltungDbContext ctx, bool neutral, bool gastIstGastgeber)
+    private static void SetupAnlegen(TurnierverwaltungDbContext ctx, bool neutral, bool gastIstGastgeber, bool? spielNeutral)
     {
         ctx.Verbaende.Add(new Verband { Id = 1, Name = "Verband", Kurzname = "V" });
         ctx.TurnierInstanzen.Add(new TurnierInstanz { Id = 1, Name = "Turnier" });
@@ -45,16 +45,18 @@ public class SimulationsServiceSpielortTests
             ctx.Spiele.Add(new Spiel
             {
                 Id = i + 1, TurnierInstanzId = 1, TurnierRundeId = 1, Spielnummer = i + 1, Spieltag = 1,
-                HeimMannschaftId = heim, AuswaertsMannschaftId = gast, Status = SpielStatus.Geplant
+                HeimMannschaftId = heim, AuswaertsMannschaftId = gast, Status = SpielStatus.Geplant,
+                NeutralerSpielort = spielNeutral
             });
         }
         ctx.SaveChanges();
     }
 
-    private static async Task<(int HeimTore, int GastTore)> RundeSimulierenAsync(bool neutral, bool gastIstGastgeber)
+    private static async Task<(int HeimTore, int GastTore)> RundeSimulierenAsync(
+        bool neutral, bool gastIstGastgeber, bool? spielNeutral = null)
     {
         await using var ctx = SimulationsDienste.NeuerContext();
-        SetupAnlegen(ctx, neutral, gastIstGastgeber);
+        SetupAnlegen(ctx, neutral, gastIstGastgeber, spielNeutral);
 
         await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(1, seed: 352);
 
@@ -69,6 +71,17 @@ public class SimulationsServiceSpielortTests
         var (heim, gast) = await RundeSimulierenAsync(neutral: false, gastIstGastgeber: true);
 
         heim.Should().BeGreaterThan((int)(gast * 1.5), "Gastgeber zählen nur auf neutralem Platz");
+    }
+
+    /// <summary>#484: Ein Entscheidungsspiel auf neutralem Platz in einer Runde mit Heimrecht, und umgekehrt.</summary>
+    [Fact]
+    public async Task AngabeAmSpiel_GehtDerRundeVor()
+    {
+        var (heim, gast) = await RundeSimulierenAsync(neutral: false, gastIstGastgeber: false, spielNeutral: true);
+        var (heimMitRecht, gastMitRecht) = await RundeSimulierenAsync(neutral: true, gastIstGastgeber: false, spielNeutral: false);
+
+        Math.Abs(heim - gast).Should().BeLessThan((int)(0.25 * (heim + gast) / 2));
+        heimMitRecht.Should().BeGreaterThan((int)(gastMitRecht * 1.5));
     }
 
     [Fact]

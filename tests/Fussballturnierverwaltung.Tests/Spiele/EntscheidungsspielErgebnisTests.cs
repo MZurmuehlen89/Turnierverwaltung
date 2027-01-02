@@ -113,6 +113,28 @@ public class EntscheidungsspielErgebnisTests
     }
 
     [Fact]
+    public async Task RundeSimulieren_SpieltDasEntstandeneEntscheidungsspielMit()
+    {
+        using var ctx = await MitOffenemLetztenSpielAsync();
+
+        int simuliert = await SimulationsDienste.Service(ctx, TestZufall.Folge()).RundeSimulierenAsync(RUNDE, ct: Ct);
+
+        var spiele = Entscheidungsspiele(ctx);
+        spiele.Should().OnlyContain(s => s.Ergebnis != null);
+        simuliert.Should().Be(1 + spiele.Count);
+    }
+
+    [Fact]
+    public async Task EinzelnesSpielSimulieren_LegtDasEntscheidungsspielNurAn()
+    {
+        using var ctx = await MitOffenemLetztenSpielAsync();
+
+        await SimulationsDienste.Service(ctx, TestZufall.Folge()).SpielSimulierenAsync(6, ct: Ct);
+
+        Entscheidungsspiele(ctx).Should().OnlyContain(s => s.Ergebnis == null);
+    }
+
+    [Fact]
     public void RegelwerkOhneVerfahren_IstNurZulaessig_WennDasSpielRemisEndenDarf()
     {
         var regelset = new RankingRegelSet
@@ -135,6 +157,17 @@ public class EntscheidungsspielErgebnisTests
     {
         var ctx = Aufbauen(format, remisErlaubt: remisErlaubt, verfahren: verfahren);
         await new SpielplanDienste(ctx).Entscheidungsspiele.AbgleichenAsync(INSTANZ, Ct);
+        return ctx;
+    }
+
+    /// <summary>Das letzte Spiel (3 gegen 4) offen: erst sein Ergebnis macht den Gleichstand oben amtlich.</summary>
+    private static async Task<TurnierverwaltungDbContext> MitOffenemLetztenSpielAsync()
+    {
+        var ctx = Aufbauen(EntscheidungsspielFormat.Einzelspiel, verfahren: VerfahrenArt.Elfmeterschiessen);
+        var letztes = ctx.Spiele.Single(s => s.Id == 6);
+        letztes.Status = SpielStatus.Geplant;
+        ctx.SpielErgebnisse.Remove(ctx.SpielErgebnisse.Single(e => e.SpielId == 6));
+        await ctx.SaveChangesAsync(Ct);
         return ctx;
     }
 
