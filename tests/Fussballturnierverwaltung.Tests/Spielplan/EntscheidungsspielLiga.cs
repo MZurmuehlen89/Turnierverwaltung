@@ -21,6 +21,16 @@ internal static class EntscheidungsspielLiga
         var ctx = new TurnierverwaltungDbContext(new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
+        Anlegen(ctx, format, ort, mitKriterium, remisErlaubt, verfahren);
+        ctx.SaveChanges();
+        return ctx;
+    }
+
+    public static void Anlegen(
+        TurnierverwaltungDbContext ctx, EntscheidungsspielFormat format,
+        EntscheidungsspielOrt ort = EntscheidungsspielOrt.Neutral, bool mitKriterium = true, bool remisErlaubt = false,
+        params VerfahrenArt[] verfahren)
+    {
         ctx.Regelwerke.Add(new Regelwerk
         {
             Id = 1, Name = "Liga", RankingRegelSet = Regelset(format, ort, mitKriterium, remisErlaubt),
@@ -58,8 +68,6 @@ internal static class EntscheidungsspielLiga
                 }
             });
         }
-        ctx.SaveChanges();
-        return ctx;
     }
 
     private static RankingRegelSet Regelset(

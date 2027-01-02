@@ -262,7 +262,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using (_spielWechsel.Betreten())
         {
             if (AusgewaehlteGruppe is { } gruppe && gruppe.GruppenNummer != zeile.GruppeNummer) AusgewaehlteGruppe = null;
-            Fokus.SpieltagZeigen(zeile.Spieltag);
+            Fokus.SpieltagZeigen(zeile.SpieltagSchluessel);
             AusgewaehlteSpiel = zeile;
         }
         await DbContextSchutz.AusfuehrenAsync(BeiSpielAenderungAsync, ex => Fehlermeldung = Fehlertext.Fuer(ex));

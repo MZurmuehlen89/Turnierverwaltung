@@ -804,7 +804,7 @@ html.vollbild .tv-paarung { font-size: 28px; }
 .blaettern-knopf:hover { background: var(--mud-palette-action-default-hover); }
 .blaettern-knopf[aria-disabled] { opacity: .4; cursor: default; }
 .spielliste-gesamt { --spalten: 60px 36px 44px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
-.spielliste-fokus { --spalten: 44px 36px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
+.spielliste-fokus { --spalten: 60px 36px minmax(0, 1fr) 120px minmax(0, 1fr) 90px; }
 .spielliste-mannschaft { --spalten: minmax(0, 3fr) 60px 32px minmax(0, 3fr) 100px minmax(0, 3fr) 70px; }
 .spiel-team { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .spiel-heim { font-weight: 600; }
@@ -816,6 +816,8 @@ html.vollbild .tv-paarung { font-size: 28px; }
 /* Beim Rollen zur gewählten Zeile Platz für die unten klebende Ergebnisleiste lassen */
 .spielliste .markierliste-zeile { scroll-margin-block: 8px 180px; }
 .spiel-gesamt { grid-column: 4 / span 3; text-align: center; }
+/* Ohne die Gruppenspalte steht das Heimteam eine Spalte früher */
+.spielliste-fokus .spiel-gesamt { grid-column: 3 / span 3; }
 @media (max-width: 760px) {
     /* In der Spalte wäre flex-basis eine Höhe; die Runden stehen nebeneinander */
     .spielplan-runden, .spielplan-spiele { flex: none; }
@@ -887,6 +889,9 @@ legend.tor-titel { float: left; }
 .pt-rang { position: relative; padding-left: 9px !important; font-weight: 600; }
 .pt-punkte { font-weight: 700; }
 .pt-offen { opacity: .6; }
+/* Platz, um den ein Entscheidungsspiel aussteht (#484) */
+.pt-platz-offen { background: var(--mud-palette-action-disabled-background); }
+.pt-hinweis { margin: 0; padding: 8px 12px; font-size: 12px; border-top: 1px solid var(--mud-palette-lines-default); }
 .zonen-balken { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; }
 .zonen-punkt { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 3px; }
 .zonen-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 11px; }

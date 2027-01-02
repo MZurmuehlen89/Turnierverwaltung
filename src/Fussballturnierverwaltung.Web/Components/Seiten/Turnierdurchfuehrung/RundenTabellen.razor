@@ -29,6 +29,7 @@
                     }
                 </h3>
                 <TabellenZeilen Eintraege="gruppe.Tabelle" OffenePlaetze="gruppe.OffenePlaetze" MenueAngefordert="MenueOeffnen"
+                                Hinweise="gruppe.Entscheidungshinweise"
                                 ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
             </section>
         }
@@ -58,6 +59,7 @@ else if (ViewModel.ZeigtLigaTabelle)
     {
         <section class="tabellen-karte">
             <TabellenZeilen Eintraege="ViewModel.LigaTabelleAnzeige" MenueAngefordert="MenueOeffnen"
+                            Hinweise="ViewModel.LigaEntscheidungshinweise"
                             ZeigtBuchholz="ViewModel.ZeigtBuchholzSpalte" ZeigtVortrag="ViewModel.ZeigtVortragSpalte" />
         </section>
     }

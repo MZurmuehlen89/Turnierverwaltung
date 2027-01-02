@@ -235,6 +235,32 @@ public sealed class SpielplanReiter(Window fenster, Hauptfenster hauptfenster)
         hauptfenster.WarteBisRuhig();
     }
 
+    /// <summary>Wählt <paramref name="eintrag"/> in der Spieltag-Auswahl, trägt das Ergebnis des einzigen Spiels darin ein
+    /// und wartet, bis die Liste es zeigt. Anders als <see cref="ErgebnisEintragen"/> auch, wenn dieselbe Paarung noch
+    /// einmal ansteht (Entscheidungsspiel, #484).</summary>
+    public void EinzigesSpielEintragen(string eintrag, (int Heim, int Auswaerts) regulaer)
+    {
+        if (fenster.TryFindById("Spielplan.Spieltag") is { } auswahl)
+        {
+            auswahl.AsComboBox().SelectItem(eintrag);
+            hauptfenster.WarteBisRuhig();
+        }
+        var spiel = SichtbareSpiele().Single();
+        SpielWaehlen(spiel.Heim, spiel.Auswaerts);
+        Leiste().ToreSetzen(Ergebnisleiste.TORE, regulaer);
+        fenster.ActivateById("Befehlsleiste.Speichern");
+        Wait.Until(() => SichtbareSpiele() is [var s] && s.Ergebnis == $"{regulaer.Heim}:{regulaer.Auswaerts}",
+            Wait.DefaultTimeout, $"Ergebnis {regulaer.Heim}:{regulaer.Auswaerts} unter „{eintrag}“");
+        hauptfenster.WarteBisRuhig();
+    }
+
+    /// <summary>Die Platznummern der Tabelle ohne Gruppen, wie vorgelesen („1, Platz offen“).</summary>
+    public IReadOnlyList<string> Raenge() => [.. fenster.FindAllById("Tabelle.Rang").Select(r => r.NameOrEmpty())];
+
+    /// <summary>Die Sätze unter den Tabellen zu den Entscheidungsspielen (#484).</summary>
+    public IReadOnlyList<string> Entscheidungshinweise() =>
+        [.. fenster.FindAllById("Tabelle.Entscheidung").Select(e => e.NameOrEmpty())];
+
     // ── Kontextmenü eines Spiels (#662) ───────────────────────────────────────
 
     /// <summary>Rechtsklick auf das Spiel <paramref name="heim"/> – <paramref name="auswaerts"/> der gewählten Runde und

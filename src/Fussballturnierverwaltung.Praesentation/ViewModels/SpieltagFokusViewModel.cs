@@ -42,7 +42,7 @@ public partial class SpieltagFokusViewModel : ObservableObject
     /// <c>null</c> beim Neuaufbau der Liste wird ignoriert.</summary>
     public SpieltagOption? AusgewaehlteOption
     {
-        get => Optionen.FirstOrDefault(o => o.Nummer == GewaehlterSpieltag);
+        get => Optionen.FirstOrDefault(o => o.Nummer == GezeigterSchluessel);
         set
         {
             if (value is null || _optionenImAufbau > 0) return;
@@ -51,8 +51,12 @@ public partial class SpieltagFokusViewModel : ObservableObject
         }
     }
 
-    /// <summary>Der gezeigte Spieltag; <c>null</c> = alle Spieltage.</summary>
-    public int? GewaehlterSpieltag => _alleAktiv ? null : _aktiverSpieltag;
+    /// <summary>Der gezeigte Spieltag; <c>null</c> = alle Spieltage oder die Entscheidungsspiele, die keinen haben
+    /// (#484).</summary>
+    public int? GewaehlterSpieltag =>
+        GezeigterSchluessel == SpieltagOption.ENTSCHEIDUNGSSPIELE ? null : GezeigterSchluessel;
+
+    private int? GezeigterSchluessel => _alleAktiv ? null : _aktiverSpieltag;
 
     public bool HatMehrereSpieltage => _spieltage.Count > 1;
 
@@ -67,12 +71,15 @@ public partial class SpieltagFokusViewModel : ObservableObject
         {
             var spiele = _alleAktiv
                 ? _betrachteteSpiele
-                : _betrachteteSpiele.Where(s => s.Spieltag == _aktiverSpieltag);
+                : _betrachteteSpiele.Where(s => s.SpieltagSchluessel == _aktiverSpieltag);
 
             // Issue #363: Gruppenphase ohne Gruppenfilter — ein Spieltag über alle Gruppen, nach Gruppe gegliedert.
-            var liste = _nachGruppeGegliedert
-                ? spiele.OrderBy(s => s.GruppeNummer ?? int.MaxValue).ToList()
-                : spiele.ToList();
+            // Entscheidungsspiele stehen am Ende der Runde (#484).
+            var liste = spiele
+                .OrderBy(s => s.IstEntscheidungsspiel)
+                .ThenBy(s => _nachGruppeGegliedert ? s.GruppeNummer ?? int.MaxValue : 0)
+                .ThenBy(s => s.EntscheidetPlatz)
+                .ToList();
             GruppenkoepfeSetzen(liste);
             return liste;
         }
@@ -81,7 +88,8 @@ public partial class SpieltagFokusViewModel : ObservableObject
     /// <summary>Der nächste Abgleich beginnt wieder beim Start-Spieltag (Rundenwechsel).</summary>
     public void AuswahlFreigeben() => _auswahlFestgelegt = false;
 
-    /// <summary>Zeigt den Spieltag eines Spiels, falls gerade ein anderer gezeigt wird (Sprung zu einem Spiel, #62).</summary>
+    /// <summary>Zeigt den Spieltag eines Spiels (<see cref="SpielZeile.SpieltagSchluessel"/>), falls gerade ein anderer
+    /// gezeigt wird (Sprung zu einem Spiel, #62).</summary>
     public void SpieltagZeigen(int? spieltag)
     {
         if (!_alleAktiv && spieltag is { } st && st != _aktiverSpieltag && _spieltage.Contains(st)) Zeigen(st);
@@ -89,7 +97,8 @@ public partial class SpieltagFokusViewModel : ObservableObject
 
     public void LetztenSpieltagZeigen()
     {
-        if (_spieltage.Count > 0) Zeigen(_spieltage[^1]);
+        var regulaere = _spieltage.Where(st => st != SpieltagOption.ENTSCHEIDUNGSSPIELE).ToList();
+        if (regulaere.Count > 0) Zeigen(regulaere[^1]);
     }
 
     /// <summary>Die Liste soll neu abgerufen werden, ohne dass sich die betrachteten Spiele geändert haben.</summary>
@@ -104,7 +113,7 @@ public partial class SpieltagFokusViewModel : ObservableObject
         _nachGruppeGegliedert = nachGruppeGegliedert;
 
         SpieltageUebernehmen(betrachteteSpiele
-            .Where(s => s.Spieltag.HasValue).Select(s => s.Spieltag!.Value).Distinct().Order().ToList());
+            .Where(s => s.SpieltagSchluessel.HasValue).Select(s => s.SpieltagSchluessel!.Value).Distinct().Order().ToList());
         AuswahlSicherstellen();
 
         OnPropertyChanged(nameof(HatMehrereSpieltage));
@@ -125,7 +134,8 @@ public partial class SpieltagFokusViewModel : ObservableObject
             if (spieltage.Count > 1)
                 Optionen.Add(new SpieltagOption(null, "Alle Spieltage"));
             foreach (var st in spieltage)
-                Optionen.Add(new SpieltagOption(st, $"{st}. Spieltag"));
+                Optionen.Add(new SpieltagOption(
+                    st, st == SpieltagOption.ENTSCHEIDUNGSSPIELE ? "Entscheidungsspiel" : $"{st}. Spieltag"));
         }
         finally
         {
@@ -140,7 +150,7 @@ public partial class SpieltagFokusViewModel : ObservableObject
         if (auswahlGueltig) return;
 
         var start = SpieltagFokus.StartSpieltag(
-            _betrachteteSpiele.Select(s => (s.Spieltag, s.Status == SpielStatus.Abgeschlossen)));
+            _betrachteteSpiele.Select(s => (s.SpieltagSchluessel, s.Status == SpielStatus.Abgeschlossen)));
         if (start is { } spieltag)
         {
             Zeigen(spieltag);
@@ -190,16 +200,26 @@ public partial class SpieltagFokusViewModel : ObservableObject
         _naechsterSpieltagBefehl.NotifyCanExecuteChanged();
     }
 
+    // Die Überschrift steht über der ersten Zeile, die sie trägt.
     private void GruppenkoepfeSetzen(List<SpielZeile> liste)
     {
-        int? vorigeGruppe = null;
-        for (int i = 0; i < liste.Count; i++)
+        string? voriger = null;
+        foreach (var zeile in liste)
         {
-            var zeile = liste[i];
-            zeile.GruppenKopf = _nachGruppeGegliedert && (i == 0 || zeile.GruppeNummer != vorigeGruppe)
-                ? (zeile.GruppeNummer is { } nr ? GruppenKennung.Name(nr, zeile.Gruppenart) : "Ohne Gruppe")
+            var kopf = zeile.IstEntscheidungsspiel ? EntscheidungsKopf(zeile)
+                : _nachGruppeGegliedert ? Gruppenname(zeile)
                 : null;
-            vorigeGruppe = zeile.GruppeNummer;
+            zeile.GruppenKopf = kopf != voriger ? kopf : null;
+            voriger = kopf;
         }
     }
+
+    private static string Gruppenname(SpielZeile zeile) =>
+        zeile.GruppeNummer is { } nr ? GruppenKennung.Name(nr, zeile.Gruppenart) : "Ohne Gruppe";
+
+    // Issue #484: „Entscheidungsspiel um Platz 2 · Gruppe A · neutraler Platz“
+    private static string EntscheidungsKopf(SpielZeile zeile) =>
+        $"Entscheidungsspiel um Platz {zeile.EntscheidetPlatz}"
+        + (zeile.GruppeNummer is { } nr ? $" · {GruppenKennung.Name(nr, zeile.Gruppenart)}" : "")
+        + (zeile.NeutralerPlatz ? " · neutraler Platz" : "");
 }

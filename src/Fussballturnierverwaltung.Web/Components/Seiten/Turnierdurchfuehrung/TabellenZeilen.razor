@@ -4,7 +4,8 @@
 @using Fussballturnierverwaltung.Web.Components.Formular
 
 @* Eine Tabelle (#803) mit denselben Spalten wie in WinUI; „Vortrag“ nur mit Punkteübernahme, Buchholz nur im
-   Schweizer System. Der Balken zeigt die Zone des Rangs, der Punkt das feststehende Ziel (#358). *@
+   Schweizer System. Der Balken zeigt die Zone des Rangs, der Punkt das feststehende Ziel (#358). Ein Platz, um den noch
+   ein Entscheidungsspiel aussteht, ist hinterlegt und trägt ein Fragezeichen; darunter steht der Satz dazu (#484). *@
 <table class="punktetabelle">
     <thead>
         <tr>
@@ -27,11 +28,19 @@
     <tbody>
         @foreach (var eintrag in Eintraege)
         {
-            <tr data-testid="Tabelle.Zeile">
+            <tr class="@(eintrag.PlatzOffen ? "pt-platz-offen" : null)" data-testid="Tabelle.Zeile">
                 <td class="pt-rang">
                     <span class="zonen-balken @Zone(eintrag.ZonenFarbe)" aria-hidden="true"></span>
                     <span class="zonen-punkt @Zone(eintrag.PunktFarbe)" aria-hidden="true"></span>
-                    @eintrag.Rang
+                    @if (eintrag.PlatzOffen)
+                    {
+                        <span aria-hidden="true">@eintrag.RangAnzeige</span>
+                        <span class="nur-vorlesen">@eintrag.RangBeschreibung</span>
+                    }
+                    else
+                    {
+                        @eintrag.Rang
+                    }
                 </td>
                 <td class="pt-team">
                     <span class="spiel-team">
@@ -79,6 +88,10 @@
         }
     </tbody>
 </table>
+@foreach (var hinweis in Hinweise)
+{
+    <p class="pt-hinweis" data-testid="Tabelle.Entscheidung">@hinweis</p>
+}
 
 @code {
     // Je Tabelle eigene Ids: Dieselbe Mannschaft steht auch in der gruppenübergreifenden Rangfolge
@@ -86,6 +99,7 @@
 
     [Parameter, EditorRequired] public IReadOnlyList<TabellenEintrag> Eintraege { get; set; } = [];
     [Parameter] public IReadOnlyList<string> OffenePlaetze { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Hinweise { get; set; } = [];
     [Parameter] public bool ZeigtBuchholz { get; set; }
     [Parameter] public bool ZeigtVortrag { get; set; }
 

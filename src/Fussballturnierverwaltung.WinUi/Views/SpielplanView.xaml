@@ -171,7 +171,7 @@
                                         ToolTipService.ToolTip="Nächster Spieltag" />
                             </StackPanel>
                         </Grid>
-                        <Grid Grid.Row="1" ColumnDefinitions="46,40,*,110,*,90" Padding="8,6"
+                        <Grid Grid.Row="1" ColumnDefinitions="62,40,*,110,*,90" Padding="8,6"
                               BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
                             <TextBlock Grid.Column="0" Text="ST" Style="{StaticResource SpielKopfzeileTextStyle}" />
                             <TextBlock Grid.Column="1" Text="Nr" Style="{StaticResource SpielKopfzeileTextStyle}" />
@@ -186,8 +186,9 @@
                                   ContextRequested="SpielListView_ContextRequested">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid ColumnDefinitions="46,40,*,110,*,90" RowDefinitions="Auto,Auto" Padding="8,4">
-                                        <!-- Issue #363: Gruppenphase — Zwischenüberschrift über der ersten Partie jeder Gruppe. -->
+                                    <Grid ColumnDefinitions="62,40,*,110,*,90" RowDefinitions="Auto,Auto,Auto" Padding="8,4">
+                                        <!-- Issue #363: Zwischenüberschrift über der ersten Partie jeder Gruppe; #484 auch
+                                             über den Entscheidungsspielen. -->
                                         <TextBlock Grid.Row="0" Grid.ColumnSpan="6" Text="{Binding GruppenKopf}"
                                                    FontSize="12" FontWeight="Bold" Margin="0,6,0,4"
                                                    Visibility="{Binding HatGruppenKopf, Converter={StaticResource BoolToVisibility}}" />
@@ -212,6 +213,10 @@
                                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <TextBlock Grid.Row="1" Grid.Column="5" Text="{Binding StatusAnzeige}" AutomationProperties.AutomationId="Spiel.Status" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
+                                        <!-- #484: Gesamtergebnis unter dem Rückspiel eines Entscheidungsspiels. -->
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Text="{Binding GesamtText}"
+                                                   FontSize="11" Opacity="0.7" HorizontalAlignment="Center" Margin="0,2,0,0"
+                                                   Visibility="{Binding HatGesamtText, Converter={StaticResource BoolToVisibility}}" />
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>

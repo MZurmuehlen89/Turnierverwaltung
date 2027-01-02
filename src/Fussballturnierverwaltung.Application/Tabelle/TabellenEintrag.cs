@@ -15,6 +15,12 @@ public sealed class TabellenEintrag
     public int Tordifferenz => Tore - Gegentore;
     public int Rang { get; set; }
 
+    /// <summary>Platznummer, bei offenem Platz mit Fragezeichen (#484).</summary>
+    public string RangAnzeige => PlatzOffen ? $"{Rang}?" : $"{Rang}";
+
+    /// <summary>Wie <see cref="RangAnzeige"/>, zum Vorlesen.</summary>
+    public string RangBeschreibung => PlatzOffen ? $"{Rang}, Platz offen" : $"{Rang}";
+
     /// <summary>Der übernommene Startwert aus der Quellrunde (#355); <c>null</c> ohne Punkteübernahme oder solange das Team noch
     /// nicht feststeht. Die Punkte stecken schon in <see cref="Punkte"/>.</summary>
     public Vortragswert? Vortrag { get; init; }

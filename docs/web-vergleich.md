@@ -34,7 +34,7 @@ in beiden Oberflächen dieselbe (`Praesentation`, `Application`).
 | Durchführung | Auslosung durchführen und zurücksetzen, Paarungen, Gegnermatrix | gleich, Paarungen ohne Blättern (A3) | `AuslosungTests`, bUnit `AuslosungErgebnisTests` |
 | Durchführung | Ziehung: TV-Ablauf und von Hand | gleich, zusätzlich Vollbild | `ZiehungTests` |
 | Durchführung | Spielplan: Filter, Blättern, Ergebnis eingeben, simulieren, Kontextmenü, Strg+S, Escape, Eingabetaste | gleich, zusätzlich „⋮“ je Zeile | `SpielplanTests` |
-| Durchführung | Tabellen, Platzhalter-Vorschau, Schweizer System | gleich | `SpielplanTests` |
+| Durchführung | Tabellen, Platzhalter-Vorschau, Schweizer System; Entscheidungsspiel in Liste und Tabelle (#484) | gleich | `SpielplanTests`, bUnit `SpielplanEntscheidungsspielTests` |
 | Durchführung | Turnierbaum rundenweise und gesamt, Zoom, Kartenmenü | gleich, andere Bedienung (A4) | `TurnierbaumTests` |
 | Durchführung | Simulation mit Spielbericht | gleich | `SimulationTests` |
 | Durchführung | Statistik mit Verlaufsdiagramm und Sprüngen | gleich | `StatistikTests` |

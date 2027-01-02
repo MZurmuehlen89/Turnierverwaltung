@@ -149,6 +149,13 @@ public partial class RundenTabellenViewModel : ObservableObject
     private ObservableCollection<TabellenEintrag> _ligaTabelleAnzeige = [];
     public bool HatLigaTabelleAnzeige => LigaTabelleAnzeige.Count > 0;
 
+    /// <summary>Sätze unter der Ligatabelle zu ihren Entscheidungsspielen (#484); die der Gruppen stehen an der
+    /// <see cref="GruppenTabelle"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HatLigaEntscheidungshinweise))]
+    private IReadOnlyList<string> _ligaEntscheidungshinweise = [];
+    public bool HatLigaEntscheidungshinweise => LigaEntscheidungshinweise.Count > 0;
+
     /// <summary>Legende der Tabellenzonen der fokussierten Runde (Issue #358) — leer, wenn die Runde keine
     /// ausgehenden Übergangsregeln hat oder eine Teilansicht (Heim, Hinrunde …) gezeigt wird.</summary>
     [ObservableProperty]
@@ -219,6 +226,7 @@ public partial class RundenTabellenViewModel : ObservableObject
         GruppenTabellenAnzeige = [];
         UebergreifendeRangfolgenAnzeige = [];
         LigaTabelleAnzeige = [];
+        LigaEntscheidungshinweise = [];
         ZonenLegende = [];
         Zonen = [];
     }
@@ -235,6 +243,11 @@ public partial class RundenTabellenViewModel : ObservableObject
             tabellen = [.. tabellen.Select(g => g.FuerAnzeige(runde, _alleRunden))];
         foreach (var gruppe in tabellen)
             TabellenZonen.Zuweisen(gruppe.Tabelle, zonen, gruppe.GruppenNummer, MitSicherPunkt);
+        var hinweise = await EntscheidungshinweiseLadenAsync(rundeId);
+        tabellen = [.. tabellen.Select(g => g with
+        {
+            Entscheidungshinweise = [.. hinweise.Where(h => h.GruppenNummer == g.GruppenNummer).Select(h => h.Text)]
+        })];
         GruppenTabellenAnzeige = new ObservableCollection<GruppenTabelle>(tabellen);
         await UebergreifendeRangfolgenLadenAsync(regeln, zonen);
         ZonenLegende = TabellenZonen.Legende(zonen);
@@ -248,8 +261,15 @@ public partial class RundenTabellenViewModel : ObservableObject
         var tabelle = await _tabellenService.TabelleBerechnenAsync(rundeId, AusgewaehlteLigaAnsicht, _bisSpieltag);
         TabellenZonen.Zuweisen(tabelle, zonen, gruppenNummer: null, MitSicherPunkt);
         LigaTabelleAnzeige = new ObservableCollection<TabellenEintrag>(tabelle);
+        LigaEntscheidungshinweise = AusgewaehlteLigaAnsicht == TabellenAnsicht.Gesamt
+            ? [.. (await EntscheidungshinweiseLadenAsync(rundeId)).Select(h => h.Text)]
+            : [];
         ZonenLegende = TabellenZonen.Legende(zonen);
     }
+
+    // Wie die offenen Plätze gehören die Sätze nur zum aktuellen Stand.
+    private async Task<IReadOnlyList<EntscheidungsspielHinweis>> EntscheidungshinweiseLadenAsync(int rundeId) =>
+        _bisSpieltag is null ? await _tabellenService.EntscheidungsspielHinweiseAsync(rundeId) : [];
 
     private async Task UebergreifendeRangfolgenLadenAsync(
         IReadOnlyList<Uebergangsregel> ausgehendeRegeln, IReadOnlyList<TabellenZone> zonen)

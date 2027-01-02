@@ -58,7 +58,7 @@ internal static class SpielZeilenMapper
             bool paarungsStart = nachPaarung && letztePaarung is not null && paarung != letztePaarung;
             letztePaarung = paarung;
 
-            var hinspielErgebnis = nachPaarung && s.IstRueckspiel && s.HinspielId is int hinId
+            var hinspielErgebnis = (nachPaarung || s.IstEntscheidungsspiel) && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
             zeilen.Add(Zeile(s, runde, kontext, new Paarungsstelle(paarung, paarungsStart), hinspielErgebnis));
@@ -80,7 +80,7 @@ internal static class SpielZeilenMapper
         return spiele.Select(s =>
         {
             bool istKo = s.TurnierRunde.Rundenart.IstKoRunde();
-            var hinspielErgebnis = istKo && s.IstRueckspiel && s.HinspielId is int hinId
+            var hinspielErgebnis = (istKo || s.IstEntscheidungsspiel) && s.IstRueckspiel && s.HinspielId is int hinId
                 ? hinspielErgebnisse.GetValueOrDefault(hinId)
                 : null;
             return Zeile(s, s.TurnierRunde, kontext, new Paarungsstelle(Nummer: 0), hinspielErgebnis);
@@ -102,7 +102,10 @@ internal static class SpielZeilenMapper
             Id = s.Id,
             Spielnummer = s.Spielnummer,
             Spieltag = s.Spieltag,
-            KoLabel = kontext.Mannschaftsansicht ? HinRueckLabel(s, runde) : KoSpielLabel.Fuer(s, runde, stelle.Nummer),
+            KoLabel = EntscheidungsLabel(s)
+                      ?? (kontext.Mannschaftsansicht ? HinRueckLabel(s, runde) : KoSpielLabel.Fuer(s, runde, stelle.Nummer)),
+            EntscheidetPlatz = s.EntscheidetPlatz,
+            NeutralerPlatz = s.NeutralerSpielort == true,
             HeimName = s.HeimMannschaft?.Name ?? (heimVorschau is not null ? $"({heimVorschau})" : null)
                        ?? Platzhalter(s.HeimPlatzhalterName) ?? "?",
             AuswaertsName = s.AuswaertsMannschaft?.Name ?? (auswaertsVorschau is not null ? $"({auswaertsVorschau})" : null)
@@ -139,6 +142,13 @@ internal static class SpielZeilenMapper
         runde is null || !runde.Rundenart.IstKoRunde() ? null
         : !runde.MitRueckspiel ? ""
         : s.IstRueckspiel ? "Rückspiel" : "Hinspiel";
+
+    /// <summary>Spalte „ST“ eines Entscheidungsspiels (#484); <c>null</c> bei regulären Spielen.</summary>
+    private static string? EntscheidungsLabel(Spiel s) =>
+        !s.IstEntscheidungsspiel ? null
+        : s.IstEntscheidungsHinspiel ? "Hinspiel"
+        : s.IstRueckspiel ? "Rückspiel"
+        : "Entsch.";
 
     private static string RundeAnzeige(TurnierRunde? runde, int? gruppenNummer, Gruppenbezeichnung art) =>
         (runde?.Name ?? "") + (gruppenNummer is int nr ? $" · Gr.{GruppenKennung.Kennung(nr, art)}" : "");

@@ -18,6 +18,9 @@ public record GruppenTabelle(int GruppenNummer, IReadOnlyList<TabellenEintrag> T
     /// ihres ersten Spiels — für die Anzeige unterhalb der Tabelle (Issue #397).</summary>
     public IReadOnlyList<string> OffenePlaetze { get; init; } = [];
 
+    /// <summary>Sätze unter der Tabelle zu den Entscheidungsspielen der Gruppe (#484).</summary>
+    public IReadOnlyList<string> Entscheidungshinweise { get; init; } = [];
+
     /// <summary>Die Tabelle für die Anzeige (#710): Gruppenbezeichnung und Platzhalter der offenen Plätze nach der
     /// Regel der Runde. Liefert ein neues Objekt – erst umwandeln, dann Auswahl und Listen füllen.</summary>
     public GruppenTabelle FuerAnzeige(TurnierRunde runde, IReadOnlyList<TurnierRunde> alleRunden) => this with

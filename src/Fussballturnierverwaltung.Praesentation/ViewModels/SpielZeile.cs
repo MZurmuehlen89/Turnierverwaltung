@@ -13,6 +13,13 @@ public partial class SpielZeile : ObservableObject
     public int Spielnummer { get; init; }
     public int? Spieltag { get; init; }
     public string? KoLabel { get; init; }
+    /// <summary>Obere Seite der Platzgrenze eines Entscheidungsspiels (#484); <c>null</c> bei regulären Spielen.</summary>
+    public int? EntscheidetPlatz { get; init; }
+    public bool NeutralerPlatz { get; init; }
+    public bool IstEntscheidungsspiel => EntscheidetPlatz is not null;
+    /// <summary>Schlüssel der Spieltag-Auswahl: Entscheidungsspiele haben keinen Spieltag und stehen dort als eigener
+    /// Eintrag hinter dem letzten (#484).</summary>
+    public int? SpieltagSchluessel => IstEntscheidungsspiel ? SpieltagOption.ENTSCHEIDUNGSSPIELE : Spieltag;
     public string SpieltagAnzeige => KoLabel ?? (Spieltag.HasValue ? $"ST {Spieltag}" : "-");
     public string HeimName { get; init; } = "";
     public string AuswaertsName { get; init; } = "";

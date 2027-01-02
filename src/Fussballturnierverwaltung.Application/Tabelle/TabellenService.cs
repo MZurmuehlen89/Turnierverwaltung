@@ -104,7 +104,21 @@ public class TabellenService(
     {
         // Läuft nach jedem Ergebnis: ohne das Kriterium nicht erst die Tabellendaten laden
         if (!await NutztEntscheidungsspieleAsync(turnierRundeId, ct)) return [];
+        return Staende(await TabellenDatenLadenAsync(turnierRundeId, ct));
+    }
+
+    /// <summary>Die Sätze unter den Tabellen der Runde zu ihren Entscheidungsspielen (#484); leer ohne das Kriterium
+    /// und solange noch reguläre Spiele offen sind.</summary>
+    public async Task<IReadOnlyList<EntscheidungsspielHinweis>> EntscheidungsspielHinweiseAsync(
+        int turnierRundeId, CancellationToken ct = default)
+    {
+        if (!await NutztEntscheidungsspieleAsync(turnierRundeId, ct)) return [];
         var daten = await TabellenDatenLadenAsync(turnierRundeId, ct);
+        return [.. Staende(daten).SelectMany(stand => EntscheidungsspielHinweise.Fuer(stand, daten.Spiele))];
+    }
+
+    private static IReadOnlyList<EntscheidungsspielStand> Staende(TabellenDaten daten)
+    {
         if (daten.Regeln.Entscheidungsspiele is not { } rahmen) return [];
 
         var angesetzt = EntscheidungsspielTrennung.Paarungen(daten.Spiele);

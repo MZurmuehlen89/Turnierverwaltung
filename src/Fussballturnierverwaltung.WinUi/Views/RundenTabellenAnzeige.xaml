@@ -23,11 +23,16 @@
              ihre Größe, damit die Spalten aller Zeilen fluchten. -->
         <DataTemplate x:Key="TabellenEintragZeileTemplate" x:DataType="tabelle:TabellenEintrag">
             <Grid ColumnDefinitions="Auto,*">
+                <!-- #484: Platz, um den ein Entscheidungsspiel aussteht -->
+                <Border Grid.ColumnSpan="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        Visibility="{Binding PlatzOffen, Converter={StaticResource BoolToVisibility}}" />
                 <views:ZonenMarke Grid.Column="0" Farbe="{Binding ZonenFarbe}" Width="4" CornerRadius="2" Margin="3,2,0,2" />
                 <Grid Grid.Column="1" views:TabellenSpalten.Anwenden="True" views:TabellenSpalten.MitVortrag="{Binding DataContext.ZeigtVortragSpalte, ElementName=Wurzel}" Padding="0,4,4,4">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <views:ZonenMarke Farbe="{Binding PunktFarbe}" Width="6" Height="6" CornerRadius="3" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Rang}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding RangAnzeige}" AutomationProperties.AutomationId="Tabelle.Rang"
+                                   AutomationProperties.Name="{Binding RangBeschreibung}"
+                                   FontSize="12" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
                                 Background="Transparent"
@@ -59,6 +64,12 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- Satz unter einer Tabelle zu einem Entscheidungsspiel (#484) -->
+        <DataTemplate x:Key="EntscheidungshinweisTemplate">
+            <TextBlock Text="{Binding}" AutomationProperties.AutomationId="Tabelle.Entscheidung" FontSize="12"
+                       TextWrapping="WrapWholeWords" Margin="12,8" />
+        </DataTemplate>
+
         <!-- Inhalt einer Gruppenkarte: Kopf, Tabelle und noch offene Plätze — für die schmale Karte und die breite
              Einzelansicht (#480). -->
         <DataTemplate x:Key="GruppenTabelleInhaltTemplate" x:DataType="tabelle:GruppenTabelle">
@@ -70,6 +81,7 @@
                 </Border>
                 <views:TabellenKopfZeile ZeigtBuchholz="{Binding DataContext.ZeigtBuchholzSpalte, ElementName=Wurzel}" ZeigtVortrag="{Binding DataContext.ZeigtVortragSpalte, ElementName=Wurzel}" />
                 <ItemsControl ItemsSource="{Binding Tabelle}" ItemTemplate="{StaticResource TabellenEintragZeileTemplate}" />
+                <ItemsControl ItemsSource="{Binding Entscheidungshinweise}" ItemTemplate="{StaticResource EntscheidungshinweisTemplate}" />
                 <!-- #397: noch nicht aufgelöste Plätze als eigene Zeile, damit die Gruppe vollständig wirkt -->
                 <ItemsControl ItemsSource="{Binding OffenePlaetze}">
                     <ItemsControl.ItemTemplate>
@@ -210,6 +222,8 @@
                             <StackPanel>
                                 <views:TabellenKopfZeile ZeigtBuchholz="{Binding ZeigtBuchholzSpalte}" ZeigtVortrag="{Binding ZeigtVortragSpalte}" />
                                 <ItemsControl ItemsSource="{Binding LigaTabelleAnzeige}" ItemTemplate="{StaticResource TabellenEintragZeileTemplate}" />
+                                <ItemsControl ItemsSource="{Binding LigaEntscheidungshinweise}" ItemTemplate="{StaticResource EntscheidungshinweisTemplate}"
+                                              Visibility="{Binding HatLigaEntscheidungshinweise, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </Border>
                         <ItemsControl ItemsSource="{Binding ZonenLegende}" ItemTemplate="{StaticResource ZonenLegendeTemplate}"

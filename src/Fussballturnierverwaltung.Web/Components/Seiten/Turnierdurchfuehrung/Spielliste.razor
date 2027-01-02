@@ -99,7 +99,7 @@
             @Team(spiel.AuswaertsWappen, spiel.AuswaertsName, "Spiel.Auswaerts",
                 ViewModel.IstMannschaftsansicht ? spiel.AuswaertsDeckkraft : 1, null)
             <span class="nebentext sp-neben" data-testid="Spiel.Status">@(ViewModel.IstMannschaftsansicht ? spiel.MannschaftsStatusAnzeige : spiel.StatusAnzeige)</span>
-            @if (!ViewModel.ZeigeFokusListe && spiel.HatGesamtText)
+            @if (spiel.HatGesamtText)
             {
                 <span class="nebentext spiel-gesamt">@spiel.GesamtText</span>
             }
