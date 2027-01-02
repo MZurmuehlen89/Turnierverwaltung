@@ -24,6 +24,8 @@ public class RegelwerkRepository(TurnierverwaltungDbContext context)
             .Include(r => r.RankingRegelSet)
                 .ThenInclude(s => s!.Eintraege.OrderBy(e => e.Reihenfolge))
                     .ThenInclude(e => e.RankingRegel)
+            .Include(r => r.RankingRegelSet)
+                .ThenInclude(s => s!.Entscheidungsspielregeln)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
 

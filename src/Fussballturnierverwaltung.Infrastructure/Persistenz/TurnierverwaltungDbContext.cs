@@ -46,6 +46,7 @@ public class TurnierverwaltungDbContext : DbContext
     public DbSet<RankingRegel> RankingRegeln => Set<RankingRegel>();
     public DbSet<RankingRegelSet> RankingRegelSets => Set<RankingRegelSet>();
     public DbSet<RankingRegelSetEintrag> RankingRegelSetEintraege => Set<RankingRegelSetEintrag>();
+    public DbSet<Entscheidungsspielregel> Entscheidungsspielregeln => Set<Entscheidungsspielregel>();
 
     // Turniere
     public DbSet<TurnierInstanz> TurnierInstanzen => Set<TurnierInstanz>();

@@ -37,6 +37,19 @@ public class Spiel : ProtokollierteEntitaet
     public Spiel? AuswaertsQuellSpiel { get; set; }
     public SpielQuellErgebnisTyp? AuswaertsQuellErgebnis { get; set; }
 
+    /// <summary>Nur bei einem Entscheidungsspiel (#484): der obere Platz der Grenze, um die gespielt wird
+    /// (Platz 17 bei der Grenze 17/18). <c>null</c> = reguläres Spiel.</summary>
+    public int? EntscheidetPlatz { get; set; }
+
+    /// <summary>Hinspiel eines Entscheidungsspiels mit Rückspiel – es darf remis enden (#484).</summary>
+    public bool IstEntscheidungsHinspiel { get; set; }
+
+    /// <summary>Spielort abweichend von der Runde (#484, Entscheidungsspiel auf neutralem Platz);
+    /// <c>null</c> = Angabe der Runde.</summary>
+    public bool? NeutralerSpielort { get; set; }
+
+    public bool IstEntscheidungsspiel => EntscheidetPlatz is not null;
+
     public SpielErgebnis? Ergebnis { get; set; }
     public ICollection<SpielEreignis> Ereignisse { get; set; } = new List<SpielEreignis>();
 }

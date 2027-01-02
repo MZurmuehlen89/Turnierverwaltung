@@ -17,7 +17,7 @@ public class TurnierzugehoerigkeitTests
     [
         typeof(Verband), typeof(Land), typeof(Mannschaft), typeof(Benutzerkonto), typeof(Anmeldeeintrag),
         typeof(Regelwerk), typeof(PunkteRegel), typeof(EntscheidungsVerfahren),
-        typeof(RankingRegel), typeof(RankingRegelSet), typeof(RankingRegelSetEintrag),
+        typeof(RankingRegel), typeof(RankingRegelSet), typeof(RankingRegelSetEintrag), typeof(Entscheidungsspielregel),
         typeof(Rangliste), typeof(RanglistenEintrag), typeof(LandRanglistenEintrag), typeof(RanglistenAbschnitt)
     ];
 

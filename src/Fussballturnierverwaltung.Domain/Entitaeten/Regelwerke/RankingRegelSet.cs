@@ -11,4 +11,8 @@ public class RankingRegelSet : BasisEntitaet
     public bool DirektenVergleichWiederholen { get; set; }
 
     public ICollection<RankingRegelSetEintrag> Eintraege { get; set; } = new List<RankingRegelSetEintrag>();
+
+    /// <summary>Für welche Plätze bei <see cref="Enums.RankingRegelArt.Entscheidungsspiel"/> gespielt wird und wie
+    /// (#484); je Anlass höchstens eine Zeile.</summary>
+    public ICollection<Entscheidungsspielregel> Entscheidungsspielregeln { get; set; } = new List<Entscheidungsspielregel>();
 }

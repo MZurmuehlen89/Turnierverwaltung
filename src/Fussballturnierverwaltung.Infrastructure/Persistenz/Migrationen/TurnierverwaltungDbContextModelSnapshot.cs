@@ -394,6 +394,37 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.ToTable("Entscheidungsverfahren", (string)null);
                 });
 
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.Entscheidungsspielregel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Anlass")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RankingRegelSetId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RemisErlaubt")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Spielort")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RankingRegelSetId", "Anlass")
+                        .IsUnique();
+
+                    b.ToTable("Entscheidungsspielregeln", (string)null);
+                });
+
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.PunkteRegel", b =>
                 {
                     b.Property<int>("Id")
@@ -618,6 +649,9 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<DateOnly?>("Datum")
                         .HasColumnType("date");
 
+                    b.Property<int?>("EntscheidetPlatz")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("GeaendertAm")
                         .HasColumnType("timestamp with time zone");
 
@@ -644,7 +678,13 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<int?>("HinspielId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IstEntscheidungsHinspiel")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IstRueckspiel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("NeutralerSpielort")
                         .HasColumnType("boolean");
 
                     b.Property<int>("Spielnummer")
@@ -1772,6 +1812,17 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Navigation("Regelwerk");
                 });
 
+            modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.Entscheidungsspielregel", b =>
+                {
+                    b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.RankingRegelSet", "RankingRegelSet")
+                        .WithMany("Entscheidungsspielregeln")
+                        .HasForeignKey("RankingRegelSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RankingRegelSet");
+                });
+
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.PunkteRegel", b =>
                 {
                     b.HasOne("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.Regelwerk", "Regelwerk")
@@ -2222,6 +2273,8 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.RankingRegelSet", b =>
                 {
                     b.Navigation("Eintraege");
+
+                    b.Navigation("Entscheidungsspielregeln");
                 });
 
             modelBuilder.Entity("Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke.Regelwerk", b =>
