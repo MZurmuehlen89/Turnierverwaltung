@@ -145,8 +145,11 @@ public class TeilnehmerpoolViewModelTests
         pool.WeitereVerfuegbar.Should().Contain(z => z.Teilnehmer.LandName == SCHOTTLAND);
     }
 
-    [Fact]
-    public async Task Gastquote_IstAlsGaesteBeschriftet_UndUeberzaehligeStehenNichtAufFreiemPlatz()
+    // Mit Landesquote für das Gastland gruppiert der Pool nach Land.
+    [Theory]
+    [InlineData(false, "Nordamerika (Gäste)  ·  2/1")]
+    [InlineData(true, "USA (Gäste)  ·  2/1")]
+    public async Task Gastquote_IstAlsGaesteBeschriftet_UndUeberzaehligeStehenNichtAufFreiemPlatz(bool mitLandesquote, string kopf)
     {
         using var umgebung = new ViewModelUmgebung();
         var heim = new Verband { Name = "Südamerika", Kurzname = "CONMEBOL" };
@@ -167,6 +170,11 @@ public class TeilnehmerpoolViewModelTests
             runde = new TurnierRunde { Name = "Gruppenphase", Reihenfolge = 1, EingangsMannschaftsanzahl = 3 };
             turnier.Runden.Add(runde);
             turnier.VerbandsQuoten.Add(new VerbandsQuote { Verband = gast, Anzahl = 1 });
+            if (mitLandesquote)
+            {
+                turnier.MannschaftsartFilter = MannschaftsartFilter.Verein; // sonst zählen Landesquoten nicht
+                turnier.LandesQuoten.Add(new LandesQuote { Land = usa, Anzahl = 1 });
+            }
         });
         var auslosung = new Auslosung { Id = 1, TurnierInstanzId = turnier.Id, TurnierRundeId = runde.Id, TurnierRunde = runde };
         var pool = new TeilnehmerpoolViewModel(new Eltern(), umgebung.Erzeugen<TeilnehmerpoolVorbelegung>());
@@ -178,7 +186,7 @@ public class TeilnehmerpoolViewModelTests
 
         await pool.AufnehmenAsync([.. pool.WeitereVerfuegbar.Select(z => z.Teilnehmer)]);
 
-        pool.Gruppen.Select(g => g.Kopf).Should().Contain("Nordamerika (Gäste)  ·  2/1");
+        pool.Gruppen.Select(g => g.Kopf).Should().Contain(kopf);
         Stand(pool, "Nordamerika (Gäste)").Should().Be("2 / 1");
         pool.Stand!.Maengel.Should().Equal("Nordamerika (Gäste): 1 Mannschaft zu viel");
     }

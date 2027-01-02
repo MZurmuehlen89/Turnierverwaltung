@@ -273,7 +273,8 @@ public partial class TeilnehmerpoolViewModel : ObservableObject
     {
         null when gaeste => $"{name} (Gäste)  ·  {anzahl}",
         null => $"{name}  ·  {anzahl} auf freiem Platz",
-        { IstGast: true } => $"{name} (Gäste)  ·  {quote.Aktuell}/{quote.Anzahl}",
+        // Auch mit Landesquote des Gastlands.
+        _ when gaeste => $"{name} (Gäste)  ·  {quote.Aktuell}/{quote.Anzahl}",
         _ => $"{name}  ·  {quote.Besetzt}/{quote.Anzahl}" + (quote.Ueberzaehlig > 0 ? $" + {quote.Ueberzaehlig} auf freiem Platz" : ""),
     };
 
