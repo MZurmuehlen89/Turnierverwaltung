@@ -39,12 +39,17 @@ public sealed class EinzelspielSeite(Window fenster)
     }
 
     /// <summary>Was der Verband-Filter neben dem Suchfeld anzeigt (#747); leer, wenn er nichts anzeigt.</summary>
-    public string HeimVerband => fenster.AuswahlAnzeigeVon("Einzelspiel.HeimVerband");
+    // Gegenprobe #883: die ersten zwei Lesungen nach der Auswahl sind künstlich leer
+    private int _leereLesungen;
+    public string HeimVerband => _leereLesungen-- > 0 ? string.Empty : fenster.AuswahlAnzeigeVon("Einzelspiel.HeimVerband");
 
     public string AuswaertsVerband => fenster.AuswahlAnzeigeVon("Einzelspiel.AuswaertsVerband");
 
-    public void HeimVerbandWaehlen(string verband) =>
+    public void HeimVerbandWaehlen(string verband)
+    {
         fenster.FindById("Einzelspiel.HeimVerband").AsComboBox().SelectItem(verband);
+        _leereLesungen = 2;
+    }
 
     /// <summary>Ob die Liste der Heimmannschaften <paramref name="mannschaft"/> anbietet. Das Suchfeld grenzt sie vorher
     /// ein, und gelesen wird aufgeklappt: Zugeklappt stehen die Einträge nicht im UIA-Baum.</summary>
