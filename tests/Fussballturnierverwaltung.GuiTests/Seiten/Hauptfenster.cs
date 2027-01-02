@@ -18,6 +18,7 @@ public sealed class Hauptfenster(Window fenster)
 
     /// <summary>Titel der aktuellen Seite – als Name der Befehlsleiste, weil der sichtbare Titel auf Seiten ohne
     /// Ribbon-Bereich ausgeblendet ist und dann im UIA-Baum fehlt.</summary>
+    public Window Fenster => fenster;
     public string Seitentitel => Befehlsleiste.NameOrEmpty();
 
     public string Ladezustand => Befehlsleiste.ItemStatus();
