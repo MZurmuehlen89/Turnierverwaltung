@@ -238,7 +238,7 @@ public class VorlagenAuslosungTests
         var kandidaten = new[] { verbaende["CONMEBOL"], verbaende["CONCACAF"] }
             .SelectMany(v => Enumerable.Range(1, 12).Select(i => new AuswahlKandidat(v * 100 + i, $"Team {v}-{i:00}", v * 100 + i, v)))
             .ToList();
-        Rangliste Liste(int verbandId) => new()
+        static Rangliste Liste(int verbandId) => new()
         {
             Eintraege = [.. Enumerable.Range(1, 12).Select(i => new RanglistenEintrag { MannschaftId = verbandId * 100 + i, Rang = i })],
         };

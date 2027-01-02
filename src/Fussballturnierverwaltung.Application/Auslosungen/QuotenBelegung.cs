@@ -36,11 +36,15 @@ public static class QuotenBelegung
         instanzRunden.OrderBy(r => r.Reihenfolge).FirstOrDefault()?.Id == turnierRundeId;
 
     /// <summary>Mannschaften ohne bekannten Verband zählen nicht.</summary>
-    public static IReadOnlyList<QuotenStand> JeVerband(IEnumerable<VerbandsKontingent> quoten, IEnumerable<AuswahlKandidat> pool) =>
-        Staende(quoten, pool.Select(k => k.VerbandId).OfType<int>(), q => q.VerbandId, q => q.Name, q => q.Anzahl, q => q.IstGast);
+    public static IReadOnlyList<QuotenStand> JeVerband(IEnumerable<VerbandsKontingent> quoten, IEnumerable<AuswahlKandidat> pool)
+    {
+        var gaeste = quoten.Where(q => q.IstGast).Select(q => q.VerbandId).ToHashSet();
+        return [.. Staende(quoten, pool.Select(k => k.VerbandId).OfType<int>(), q => q.VerbandId, q => q.Name, q => q.Anzahl)
+            .Select(s => s with { IstGast = gaeste.Contains(s.Schluessel!.Value) })];
+    }
 
     public static IReadOnlyList<QuotenStand> JeLand(IEnumerable<LandesKontingent> quoten, IEnumerable<AuswahlKandidat> pool) =>
-        Staende(quoten, pool.Select(k => k.LandId), q => q.LandId, q => q.LandName, q => q.Anzahl, _ => false);
+        Staende(quoten, pool.Select(k => k.LandId), q => q.LandId, q => q.LandName, q => q.Anzahl);
 
     /// <summary>Die freien Plätze (#572): der Eingang der Runde ohne die Summe der Quoten. Belegt sind sie von allen
     /// Mannschaften, die über ihre Quote hinausgehen oder aus einem Verband bzw. Land ohne Quote kommen. Gastquoten (#373)
@@ -52,12 +56,12 @@ public static class QuotenBelegung
 
     private static IReadOnlyList<QuotenStand> Staende<TQuote>(
         IEnumerable<TQuote> quoten, IEnumerable<int> belegteSchluessel,
-        Func<TQuote, int> schluessel, Func<TQuote, string> name, Func<TQuote, int> anzahl, Func<TQuote, bool> istGast)
+        Func<TQuote, int> schluessel, Func<TQuote, string> name, Func<TQuote, int> anzahl)
     {
         var aktuell = belegteSchluessel.GroupBy(s => s).ToDictionary(g => g.Key, g => g.Count());
         return quoten
             .GroupBy(schluessel)
-            .Select(g => new QuotenStand(name(g.First()), aktuell.GetValueOrDefault(g.Key), g.Sum(anzahl), g.Key, istGast(g.First())))
+            .Select(g => new QuotenStand(name(g.First()), aktuell.GetValueOrDefault(g.Key), g.Sum(anzahl), g.Key))
             .ToList();
     }
 }
