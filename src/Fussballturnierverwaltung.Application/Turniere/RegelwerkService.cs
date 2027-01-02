@@ -1,3 +1,4 @@
+using Fussballturnierverwaltung.Application.Abstraktionen;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
 using Fussballturnierverwaltung.Application.Zugaenge;
@@ -30,6 +31,7 @@ public class RegelwerkService(
     {
         benutzer.Verlangen(Berechtigung.StammdatenVerwalten);
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
+        await EntscheidungsspielePruefenAsync(eingabe.RankingRegelSetId, eingabe.EntscheidungsVerfahrenReihenfolge.Count, ct);
 
         var regelwerk = new Regelwerk
         {
@@ -69,6 +71,7 @@ public class RegelwerkService(
 
         ValidationException.WerfenWennUngueltig(validator.Validieren(eingabe));
         await koRegelwerkPruefung.RegelwerkAenderungPruefenAsync(id, eingabe.EntscheidungsVerfahrenReihenfolge.Count, ct);
+        await EntscheidungsspielePruefenAsync(eingabe.RankingRegelSetId, eingabe.EntscheidungsVerfahrenReihenfolge.Count, ct);
 
         regelwerk.Name            = eingabe.Name.Trim();
         regelwerk.Beschreibung    = eingabe.Beschreibung.Trim();
@@ -81,6 +84,15 @@ public class RegelwerkService(
 
         await repository.SpeichernAenderungenAsync(ct);
         logger.LogInformation("Regelwerk '{Name}' (ID {Id}) aktualisiert.", regelwerk.Name, regelwerk.Id);
+    }
+
+    private async Task EntscheidungsspielePruefenAsync(int? rankingRegelSetId, int verfahrenAnzahl, CancellationToken ct)
+    {
+        if (rankingRegelSetId is not { } regelsetId || verfahrenAnzahl > 0) return;
+
+        var regelset = await rankingRegelSetRepository.FindenNachIdMitEintraegenAsync(regelsetId, ct);
+        if (KoRegelwerk.EntscheidungsspielFehler(regelset, verfahrenAnzahl) is { } fehler)
+            throw new ValidationException(ValidationErgebnis.MitFehlern([fehler]));
     }
 
     // Unveränderte Teile bleiben stehen: Neu angelegt gälte jedes Speichern als Änderung des Regelwerks (#660).

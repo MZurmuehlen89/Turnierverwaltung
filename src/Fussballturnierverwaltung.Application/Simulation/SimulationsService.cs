@@ -147,27 +147,26 @@ public class SimulationsService(
     private async Task<SimulationsErgebnis> SimulierenUndSpeichernAsync(
         Spiel spiel, Random rng, Dictionary<int, TurnierVorgang> vorgaenge, CancellationToken ct)
     {
-        // Entscheidungsverfahren nur für KO-Runden: Liga/Gruppenphase erlaubt Unentschieden
-        bool istKoRunde = spiel.TurnierRunde?.Rundenart.IstKoRunde() == true;
-        var verfahren = istKoRunde ? EntscheidungsverfahrenDerRunde(spiel.TurnierRunde!) : [];
+        var runde = spiel.TurnierRunde!;
+        var verfahren = VerfahrenFuer(spiel, runde);
 
-        // Issue #346: in K.-o.-Paarungen mit Hin- und Rückspiel entscheidet erst das Gesamtergebnis, ob
+        // Issue #346: in Paarungen mit Hin- und Rückspiel entscheidet erst das Gesamtergebnis, ob
         // überhaupt ein Entscheidungsverfahren fällig ist — das Hinspiel läuft nie in die Verlängerung,
         // das Rückspiel nur bei ausgeglichenem Gesamtstand (analog zur freien Simulation aus #237).
-        var runde = spiel.TurnierRunde!;
-        bool istKoHinspiel   = istKoRunde && HinRueckspielWertung.IstKoHinspiel(spiel, runde);
-        bool istKoRueckspiel = istKoRunde && HinRueckspielWertung.IstKoRueckspiel(spiel, runde);
+        bool istRueckspiel = HinRueckspielWertung.IstRueckspiel(spiel, runde);
         var hinspielErgebnis = spiel.Hinspiel?.Ergebnis;
-        if (istKoRueckspiel && hinspielErgebnis is null)
+        if (istRueckspiel && hinspielErgebnis is null)
             throw new FachlicheException(
                 $"Spiel #{spiel.Spielnummer} ist ein Rückspiel, dessen Hinspiel noch kein Ergebnis hat.");
 
-        var spielortvorteil = await SpielortvorteilErmittelnAsync(spiel, runde, ct);
-        var hinspielstand = istKoRueckspiel
+        // Ein Entscheidungsspiel kann abweichend von der Runde auf neutralem Platz stattfinden (#484)
+        bool neutralerSpielort = spiel.NeutralerSpielort ?? runde.NeutralerSpielort;
+        var spielortvorteil = await SpielortvorteilErmittelnAsync(spiel, neutralerSpielort, ct);
+        var hinspielstand = istRueckspiel
             ? Hinspielstand.AusHinspiel(
                 HinRueckspielWertung.HinspielTore(hinspielErgebnis!, heim: true),
                 HinRueckspielWertung.HinspielTore(hinspielErgebnis!, heim: false),
-                runde.AuswaertstorRegelAktiv)
+                HinRueckspielWertung.AuswaertstorRegel(spiel, runde))
             : default;
 
         // Issue #171: Ereignisse werden unabhängig vom gewählten Modus immer berechnet und
@@ -184,10 +183,10 @@ public class SimulationsService(
         var gast = spiel.AuswaertsMannschaft!;
         var ergebnis = SimulationsEngine.Simulieren(
             heim, gast,
-            istKoHinspiel || istKoRueckspiel ? [] : verfahren, ausfuehrlich: true, rng, spielortvorteil,
-            runde.Ueberraschungsfaktor, hinspielstand, runde.Spielbedeutung, runde.NeutralerSpielort, turnierform, tabellenbedarf);
+            istRueckspiel ? [] : verfahren, ausfuehrlich: true, rng, spielortvorteil,
+            runde.Ueberraschungsfaktor, hinspielstand, runde.Spielbedeutung, neutralerSpielort, turnierform, tabellenbedarf);
 
-        if (istKoRueckspiel && verfahren.Count > 0)
+        if (istRueckspiel && verfahren.Count > 0)
             ergebnis = RueckspielEntscheiden(ergebnis, spiel, verfahren, rng, spielortvorteil, turnierform);
 
         await SpeichernAsync(spiel, ergebnis, ct);
@@ -229,7 +228,8 @@ public class SimulationsService(
     /// sonst <c>null</c>. Der Stand des Turniers wird je Vorgang einmal geladen, beim ersten solchen Spiel.</summary>
     private async Task<TabellenbedarfJeTeam?> TabellenbedarfAsync(Spiel spiel, TurnierRunde runde, TurnierVorgang vorgang, CancellationToken ct)
     {
-        if (!TabellenbedarfQuelle.KenntBedarf(runde.Rundenart)) return null;
+        // Ein Entscheidungsspiel braucht schlicht den Sieg, keine Tabellenlage (#484)
+        if (spiel.IstEntscheidungsspiel || !TabellenbedarfQuelle.KenntBedarf(runde.Rundenart)) return null;
 
         vorgang.Tabellenbedarf ??= await tabellenbedarfQuelle.AnlegenAsync(
             await spielRepository.AlleNachInstanzAsync(spiel.TurnierInstanzId, ct), ct);
@@ -264,14 +264,27 @@ public class SimulationsService(
         return spiel;
     }
 
-    private async Task<Spielortvorteil> SpielortvorteilErmittelnAsync(Spiel spiel, TurnierRunde runde, CancellationToken ct)
+    private async Task<Spielortvorteil> SpielortvorteilErmittelnAsync(Spiel spiel, bool neutralerSpielort, CancellationToken ct)
     {
         // Issue #352: auf neutralem Platz behält nur ein Gastgeber des Turniers seinen Heimvorteil.
-        IReadOnlyCollection<int> gastgeberIds = runde.NeutralerSpielort
+        IReadOnlyCollection<int> gastgeberIds = neutralerSpielort
             ? await instanzRepository.GastgeberIdsAsync(spiel.TurnierInstanzId, ct)
             : [];
         return SimulationsEngine.SpielortvorteilErmitteln(
-            runde.NeutralerSpielort, spiel.HeimMannschaftId, spiel.AuswaertsMannschaftId, gastgeberIds);
+            neutralerSpielort, spiel.HeimMannschaftId, spiel.AuswaertsMannschaftId, gastgeberIds);
+    }
+
+    /// <summary>Die Verfahren, die bei einem Gleichstand in diesem Spiel greifen: keine in Liga, Gruppe und Hinspiel;
+    /// darf ein Entscheidungsspiel remis enden, nur die Verlängerung (#484).</summary>
+    private static List<EntscheidungsVerfahren> VerfahrenFuer(Spiel spiel, TurnierRunde runde)
+    {
+        if (!HinRueckspielWertung.BrauchtEntscheidung(spiel, runde)) return [];
+
+        var verfahren = EntscheidungsverfahrenDerRunde(runde);
+        return spiel.EntscheidungsRemisErlaubt
+            ? [.. verfahren.Where(v => v.VerfahrenArt is VerfahrenArt.VerlaengerungKlassisch
+                or VerfahrenArt.GoldenGoal or VerfahrenArt.SilverGoal)]
+            : verfahren;
     }
 
     /// <summary>Die Entscheidungsverfahren der Runde in ihrer Reihenfolge — aus dem Regelwerk der Runde, sonst dem
@@ -287,12 +300,13 @@ public class SimulationsService(
         Spielortvorteil spielortvorteil, Turnierform turnierform)
     {
         var runde = spiel.TurnierRunde;
+        bool neutralerSpielort = spiel.NeutralerSpielort ?? runde.NeutralerSpielort;
         var hinspiel = spiel.Hinspiel!.Ergebnis!;
         bool noetig = HinRueckspielWertung.EntscheidungsverfahrenNoetig(
             HinRueckspielWertung.HinspielTore(hinspiel, heim: true),
             HinRueckspielWertung.HinspielTore(hinspiel, heim: false),
             ergebnis.HeimToreRegulaer, ergebnis.AuswaertsToreRegulaer,
-            runde.AuswaertstorRegelAktiv);
+            HinRueckspielWertung.AuswaertstorRegel(spiel, runde));
         if (!noetig)
             return ergebnis;
 
@@ -300,7 +314,7 @@ public class SimulationsService(
         return ergebnis.MitEntscheidung(SimulationsEngine.EntscheidungsverfahrenAnwenden(
             spiel.HeimMannschaft!, spiel.AuswaertsMannschaft!, verfahren, ausfuehrlich: true, rng, spielortvorteil,
             runde.Ueberraschungsfaktor, Platzverweise.AusEreignissen(ergebnis.Ereignisse), runde.Spielbedeutung,
-            runde.NeutralerSpielort, turnierform));
+            neutralerSpielort, turnierform));
     }
 
     /// <summary>Simuliert die übergebenen Spiele in dieser Reihenfolge und löst danach einmal die Platzhalter

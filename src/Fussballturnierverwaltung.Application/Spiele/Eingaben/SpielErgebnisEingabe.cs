@@ -17,6 +17,7 @@ public record SpielErgebnisEingabe(
     int? HalbzeitHeimTore = null,
     int? HalbzeitAuswaertsTore = null,
     bool IstGesamtwertung = false,
-    bool IstKoHinspiel = false,
+    bool IstHinspiel = false,
     Wiederholungsergebnis? Wiederholung = null,
-    bool SiegerErforderlich = false);
+    bool SiegerErforderlich = false,
+    bool RemisNachVerlaengerungErlaubt = false);

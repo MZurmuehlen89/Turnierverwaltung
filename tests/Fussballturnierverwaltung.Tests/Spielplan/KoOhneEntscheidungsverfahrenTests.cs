@@ -113,7 +113,7 @@ public class KoOhneEntscheidungsverfahrenTests
     [Fact]
     public void Formular_Remis_OhneVerfahren_ArtRegulaer_KeinFehler()
     {
-        var rahmen = new ErgebnisRahmen(IstKoRunde: true, IstKoHinspiel: false, null, false, []);
+        var rahmen = new ErgebnisRahmen(BrauchtEntscheidung: true, null, false, []);
         var tore = new TorEingabe(1, 1, null, null);
 
         ErgebnisEntscheidung.VerfahrenNoetig(rahmen, tore).Should().BeTrue();

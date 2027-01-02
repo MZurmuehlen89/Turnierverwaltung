@@ -83,7 +83,7 @@ public class SpielErgebnisValidator
             yield return "Bei Verlängerung müssen Verlängerungstore für beide Mannschaften angegeben werden.";
         else if (heim < 0 || auswaerts < 0)
             yield return "Verlängerungstore dürfen nicht negativ sein.";
-        else if (heim == auswaerts)
+        else if (heim == auswaerts && !eingabe.RemisNachVerlaengerungErlaubt)
             yield return "Die Verlängerung endete torgleich – das Spiel braucht noch eine Entscheidung (Elfmeterschießen oder Los).";
         else if (eingabe.EntscheidungArt == EntscheidungArt.GoldenGoal && heim + auswaerts > 1)
             yield return "Beim Golden Goal endet die Verlängerung mit dem ersten Tor – in ihr fällt genau ein Tor.";
@@ -153,20 +153,20 @@ public class SpielErgebnisValidator
             yield return "Der Sieger muss eine der beiden beteiligten Mannschaften sein.";
     }
 
-    /// <summary>Issue #346: ein K.-o.-Hinspiel entscheidet für sich allein nichts — Verlängerung/Elfmeterschießen
+    /// <summary>Issue #346: ein Hinspiel entscheidet für sich allein nichts — Verlängerung/Elfmeterschießen
     /// gibt es erst im Rückspiel, abhängig vom Gesamtergebnis beider Spiele.</summary>
     private static IEnumerable<string> KoHinspielPruefen(SpielErgebnisEingabe eingabe)
     {
-        if (eingabe.IstKoHinspiel && eingabe.EntscheidungArt != EntscheidungArt.RegulaereSpielzeit)
+        if (eingabe.IstHinspiel && eingabe.EntscheidungArt != EntscheidungArt.RegulaereSpielzeit)
             yield return "Im Hinspiel gibt es keine Verlängerung und kein Elfmeterschießen – die Entscheidung fällt erst im Rückspiel.";
     }
 
-    /// <summary>#624: Ein K.-o.-Einzel- oder -Rückspiel braucht einen Sieger – sonst bliebe die Folgerunde für immer offen
+    /// <summary>#624: Ein K.-o.-Einzel- oder -Rückspiel (und ein Entscheidungsspiel, #484) braucht einen Sieger – sonst bliebe die Folgerunde für immer offen
     /// (Bestand: Regelwerk ohne Entscheidungsverfahren, das die Konfigurationsprüfung nicht mehr nachträglich trifft).</summary>
     private static IEnumerable<string> SiegerErforderlichPruefen(SpielErgebnisEingabe eingabe)
     {
         if (eingabe.SiegerErforderlich && eingabe.SiegerMannschaftId is null)
-            yield return "Ein K.-o.-Spiel braucht einen Sieger. Das Regelwerk hat kein Entscheidungsverfahren, das ein Remis entscheidet – bitte dem Regelwerk eines hinzufügen.";
+            yield return "Dieses Spiel braucht einen Sieger. Das Regelwerk hat kein Entscheidungsverfahren, das ein Remis entscheidet – bitte dem Regelwerk eines hinzufügen.";
     }
 
     /// <summary>Bei regulärer Spielzeit muss ein angegebener Sieger zum Torverhältnis passen — nicht bei einem

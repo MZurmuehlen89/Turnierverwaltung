@@ -24,6 +24,16 @@ public static class KoRegelwerk
     public static bool KeinRegelwerkErlaubt(Rundenart rundenart, Regelwerk? standard) =>
         !rundenart.IstKoRunde() || HatVerfahren(standard);
 
+    /// <summary>#484: Spielt das Regelset um Plätze, braucht das Regelwerk ein Verfahren – außer die Spiele dürfen remis
+    /// enden. <c>null</c>, wenn nichts fehlt.</summary>
+    public static string? EntscheidungsspielFehler(RankingRegelSet? regelset, int verfahrenAnzahl) =>
+        verfahrenAnzahl == 0 && regelset is not null
+        && regelset.Eintraege.Any(e => e.RankingRegel.Regelart == RankingRegelArt.Entscheidungsspiel)
+        && regelset.Entscheidungsspielregeln.Any(r => !r.RemisErlaubt)
+            ? $"Das Ranking-Regelset '{regelset.Name}' sieht Entscheidungsspiele vor – dafür braucht das Regelwerk " +
+              "ein Entscheidungsverfahren."
+            : null;
+
     /// <summary>Fehlermeldung zu einer Runde, <c>null</c> wenn sie geeignet ist.</summary>
     public static string? Fehler(string rundenName, Rundenart rundenart, Regelwerk? eigenes, Regelwerk? standard)
     {

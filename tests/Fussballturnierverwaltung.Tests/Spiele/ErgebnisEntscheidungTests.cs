@@ -12,10 +12,10 @@ public class ErgebnisEntscheidungTests
         [VerfahrenArt.VerlaengerungKlassisch, VerfahrenArt.Elfmeterschiessen];
 
     private static ErgebnisRahmen KoSpiel(params VerfahrenArt[] verfahren) =>
-        new(IstKoRunde: true, IstKoHinspiel: false, HinspielTore: null, AuswaertstorRegelAktiv: false, verfahren);
+        new(BrauchtEntscheidung: true, HinspielTore: null, AuswaertstorRegelAktiv: false, verfahren);
 
     private static ErgebnisRahmen KoRueckspiel(int hinHeim, int hinAuswaerts, bool auswaertstorRegel = false) =>
-        new(IstKoRunde: true, IstKoHinspiel: false, (hinHeim, hinAuswaerts), auswaertstorRegel, _verlaengerungUndElfmeter);
+        new(BrauchtEntscheidung: true, (hinHeim, hinAuswaerts), auswaertstorRegel, _verlaengerungUndElfmeter);
 
     private static TorEingabe Tore(int? heim, int? auswaerts, int? heimV = null, int? auswaertsV = null) =>
         new(heim, auswaerts, heimV, auswaertsV);
@@ -32,14 +32,26 @@ public class ErgebnisEntscheidungTests
     [Fact]
     public void VerfahrenNoetig_KeineKoRunde_NieAuchNichtBeiRemis() =>
         ErgebnisEntscheidung.VerfahrenNoetig(
-                KoSpiel(_verlaengerungUndElfmeter) with { IstKoRunde = false }, Tore(1, 1))
+                KoSpiel(_verlaengerungUndElfmeter) with { BrauchtEntscheidung = false }, Tore(1, 1))
             .Should().BeFalse();
 
     [Fact]
     public void VerfahrenNoetig_KoHinspiel_NieAuchNichtBeiRemis() =>
         ErgebnisEntscheidung.VerfahrenNoetig(
-                KoSpiel(_verlaengerungUndElfmeter) with { IstKoHinspiel = true }, Tore(1, 1))
+                KoSpiel(_verlaengerungUndElfmeter) with { BrauchtEntscheidung = false }, Tore(1, 1))
             .Should().BeFalse();
+
+    [Fact]
+    public void RemisErlaubt_NachTorgleicherVerlaengerungFolgtNichts()
+    {
+        var rahmen = KoSpiel(_verlaengerungUndElfmeter) with { RemisErlaubt = true };
+        var tore = new TorEingabe(1, 1, 2, 2);
+
+        ErgebnisEntscheidung.VerlaengerungAktiv(rahmen, tore).Should().BeTrue();
+        ErgebnisEntscheidung.ElfmeterAktiv(rahmen, tore).Should().BeFalse();
+        ErgebnisEntscheidung.VerlaengerungFehler(rahmen, tore).Should().BeNull();
+        ErgebnisEntscheidung.Art(rahmen, tore).Should().Be(EntscheidungArt.Verlaengerung);
+    }
 
     [Theory]
     [InlineData(null, 1)]
@@ -310,7 +322,7 @@ public class ErgebnisEntscheidungTests
 
     [Fact]
     public void LosArt_KoHinspiel_Nie() =>
-        ErgebnisEntscheidung.LosArt(KoSpiel(VerfahrenArt.Losentscheid) with { IstKoHinspiel = true }, Tore(1, 1))
+        ErgebnisEntscheidung.LosArt(KoSpiel(VerfahrenArt.Losentscheid) with { BrauchtEntscheidung = false }, Tore(1, 1))
             .Should().BeNull();
 
     [Theory]

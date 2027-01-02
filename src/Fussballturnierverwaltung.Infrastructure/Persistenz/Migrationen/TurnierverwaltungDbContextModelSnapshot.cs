@@ -652,6 +652,9 @@ namespace Fussballturnierverwaltung.Infrastructure.Persistenz.Migrationen
                     b.Property<int?>("EntscheidetPlatz")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("EntscheidungsRemisErlaubt")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("GeaendertAm")
                         .HasColumnType("timestamp with time zone");
 

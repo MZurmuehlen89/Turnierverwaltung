@@ -44,6 +44,10 @@ public class Spiel : ProtokollierteEntitaet
     /// <summary>Hinspiel eines Entscheidungsspiels mit Rückspiel – es darf remis enden (#484).</summary>
     public bool IstEntscheidungsHinspiel { get; set; }
 
+    /// <summary>Entscheidungsspiel, das nach der Verlängerung remis enden darf; dann entscheiden die folgenden Kriterien
+    /// (#484, WM 1958).</summary>
+    public bool EntscheidungsRemisErlaubt { get; set; }
+
     /// <summary>Spielort abweichend von der Runde (#484, Entscheidungsspiel auf neutralem Platz);
     /// <c>null</c> = Angabe der Runde.</summary>
     public bool? NeutralerSpielort { get; set; }

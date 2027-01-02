@@ -1090,11 +1090,12 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         AktualisiereBefehle();
     }
 
-    /// <summary>Tore des Hinspiels (aus dessen Sicht) zu einem K.-o.-Rückspiel, sofern das Hinspiel schon ein
+    /// <summary>Tore des Hinspiels (aus dessen Sicht) zu einem Rückspiel, sofern das Hinspiel schon ein
     /// Ergebnis hat (Issue #346).</summary>
     private async Task<(int Heim, int Auswaerts)?> HinspielToreAsync(Spiel spiel)
     {
-        if (!IstKoMitRueckspiel || !spiel.IstRueckspiel || spiel.HinspielId is not int hinspielId) return null;
+        if (AusgewaehlteRunde is not { } runde || !HinRueckspielWertung.IstRueckspiel(spiel, runde)
+            || spiel.HinspielId is not int hinspielId) return null;
         if ((await _spielService.FindenNachIdAsync(hinspielId))?.Ergebnis is not { } hinspiel) return null;
 
         return (HinRueckspielWertung.HinspielTore(hinspiel, heim: true),

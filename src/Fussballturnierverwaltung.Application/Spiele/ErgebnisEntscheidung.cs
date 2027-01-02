@@ -4,16 +4,17 @@ using Fussballturnierverwaltung.Domain.Enums;
 
 namespace Fussballturnierverwaltung.Application.Spiele;
 
-/// <summary>Was über ein Spiel feststeht, bevor sein Ergebnis eingegeben wird. Die Hinspiel-Tore (aus Sicht des
-/// Hinspiels) gibt es nur im K.-o.-Rückspiel mit bereits eingetragenem Hinspiel (Issue #346).</summary>
+/// <summary>Was über ein Spiel feststeht, bevor sein Ergebnis eingegeben wird. <see cref="BrauchtEntscheidung"/> und
+/// <see cref="RemisErlaubt"/> siehe <see cref="HinRueckspielWertung"/>. Die Hinspiel-Tore (aus Sicht des Hinspiels) gibt es
+/// nur im Rückspiel mit bereits eingetragenem Hinspiel (Issue #346).</summary>
 public sealed record ErgebnisRahmen(
-    bool IstKoRunde,
-    bool IstKoHinspiel,
+    bool BrauchtEntscheidung,
     (int Heim, int Auswaerts)? HinspielTore,
     bool AuswaertstorRegelAktiv,
-    IReadOnlyList<VerfahrenArt> ErlaubteVerfahren)
+    IReadOnlyList<VerfahrenArt> ErlaubteVerfahren,
+    bool RemisErlaubt = false)
 {
-    public static ErgebnisRahmen Leer { get; } = new(false, false, null, false, []);
+    public static ErgebnisRahmen Leer { get; } = new(false, null, false, []);
 }
 
 /// <summary>Eingegebene Spielstände; der Stand nach Verlängerung enthält die Tore der regulären Spielzeit.
@@ -33,7 +34,7 @@ public static class ErgebnisEntscheidung
     /// Remis, im K.-o.-Hinspiel nie, im K.-o.-Rückspiel bei ausgeglichenem Gesamtergebnis (Issue #346).</summary>
     public static bool VerfahrenNoetig(ErgebnisRahmen rahmen, TorEingabe tore)
     {
-        if (!rahmen.IstKoRunde || rahmen.IstKoHinspiel) return false;
+        if (!rahmen.BrauchtEntscheidung) return false;
         if (tore.HeimRegulaer is not { } heim || tore.AuswaertsRegulaer is not { } auswaerts) return false;
 
         return rahmen.HinspielTore is { } hin
@@ -114,7 +115,7 @@ public static class ErgebnisEntscheidung
         if (VerlaengerungsVerfahren(rahmen) == VerfahrenArt.GoldenGoal && verlaengerung.Heim + verlaengerung.Auswaerts > 1)
             return "Golden Goal: Die Verlängerung endet mit dem ersten Tor, in ihr fällt höchstens ein Tor.";
         // Ohne Folgeverfahren im Regelwerk bliebe das Spiel ohne Sieger – das lehnt der Validator beim Speichern ab.
-        if (verlaengerung.Heim == verlaengerung.Auswaerts && FolgeArt(rahmen, default) is null)
+        if (verlaengerung.Heim == verlaengerung.Auswaerts && !rahmen.RemisErlaubt && FolgeArt(rahmen, default) is null)
             return "Die Verlängerung endete torgleich, das Regelwerk sieht danach keine Entscheidung vor.";
         return null;
     }
@@ -150,7 +151,8 @@ public static class ErgebnisEntscheidung
     /// Verlängerung ist vollständig eingegeben und hat nichts entschieden.</summary>
     private static EntscheidungArt? FolgeArtFaellig(ErgebnisRahmen rahmen, TorEingabe tore)
     {
-        if (!VerfahrenNoetig(rahmen, tore)) return null;
+        // Darf das Spiel remis enden, folgt auf die Verlängerung nichts mehr (#484)
+        if (!VerfahrenNoetig(rahmen, tore) || rahmen.RemisErlaubt) return null;
         // Eine Verlängerung unter dem Stand nach 90 Minuten ist ein Eingabefehler, kein Gleichstand.
         if (VerlaengerungsVerfahren(rahmen) is not null
             && (VerlaengerungsTore(tore) is not { } verlaengerung || verlaengerung.Heim != verlaengerung.Auswaerts

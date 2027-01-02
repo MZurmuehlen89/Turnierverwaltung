@@ -69,6 +69,7 @@ internal static class EntscheidungsspielAbgleich
                 AuswaertsMannschaftId = auswaertsId,
                 Status = SpielStatus.Geplant,
                 EntscheidetPlatz = soll.Grenze.Platz,
+                EntscheidungsRemisErlaubt = soll.Grenze.Regel.RemisErlaubt,
                 NeutralerSpielort = soll.Grenze.Regel.Spielort == EntscheidungsspielOrt.Neutral
             };
 

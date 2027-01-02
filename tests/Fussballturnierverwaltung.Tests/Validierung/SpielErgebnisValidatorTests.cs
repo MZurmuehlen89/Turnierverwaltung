@@ -143,7 +143,7 @@ public class SpielErgebnisValidatorTests
     [Fact]
     public void KoHinspielMitVerlaengerung_IstUngueltig()
     {
-        var eingabe = NachVerlaengerung(EntscheidungArt.Verlaengerung, 1, 0) with { IstKoHinspiel = true };
+        var eingabe = NachVerlaengerung(EntscheidungArt.Verlaengerung, 1, 0) with { IstHinspiel = true };
 
         _validator.Validieren(eingabe).Fehler.Should().Equal(
             "Im Hinspiel gibt es keine Verlängerung und kein Elfmeterschießen – die Entscheidung fällt erst im Rückspiel.");
@@ -152,7 +152,7 @@ public class SpielErgebnisValidatorTests
     [Fact]
     public void KoHinspielInRegulaererSpielzeit_IstGueltig()
     {
-        _validator.Validieren(GueltigeEingabe() with { IstKoHinspiel = true }).IstGueltig.Should().BeTrue();
+        _validator.Validieren(GueltigeEingabe() with { IstHinspiel = true }).IstGueltig.Should().BeTrue();
     }
 
     [Fact]

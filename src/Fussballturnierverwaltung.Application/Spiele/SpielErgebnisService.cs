@@ -86,7 +86,7 @@ public class SpielErgebnisService(
         // Ein neues Hinspiel-Ergebnis entzieht einem bereits gespielten Rückspiel die Grundlage seiner
         // Gesamtwertung (Sieger, ggf. Verlängerung) — dessen Ergebnis wird daher zurückgesetzt,
         // im selben Speichervorgang: Sonst ginge es auch verloren, wenn das neue Ergebnis scheitert (#740).
-        var rueckspielIds = HinRueckspielWertung.IstKoHinspiel(spiel, spiel.TurnierRunde)
+        var rueckspielIds = HinRueckspielWertung.IstHinspiel(spiel, spiel.TurnierRunde)
             ? await RueckspieleMitErgebnisAsync([spiel], ct)
             : [];
         await spielRepository.ErgebnisSetzenAsync(spielId, ergebnis, ereignisse ?? [], rueckspielIds, ct);
@@ -119,16 +119,16 @@ public class SpielErgebnisService(
         // Issue #346: in K.-o.-Runden mit Hin-/Rückspiel entscheidet das Rückspiel über das Gesamtergebnis
         // beider Spiele (Auswärtstorregel nur bei aktivem Flag, AD-001) — nicht mehr nur bei aktiver
         // Auswärtstorregel wie zuvor, wodurch ohne Regel schlicht der Rückspielsieger weiterkam.
-        bool istKoRueckspiel = HinRueckspielWertung.IstKoRueckspiel(spiel, spiel.TurnierRunde);
-        bool istKoHinspiel   = HinRueckspielWertung.IstKoHinspiel(spiel, spiel.TurnierRunde);
+        var runde = spiel.TurnierRunde;
+        bool istRueckspiel = HinRueckspielWertung.IstRueckspiel(spiel, runde);
 
-        SpielErgebnis? hinspielErgebnis = istKoRueckspiel
+        SpielErgebnis? hinspielErgebnis = istRueckspiel
             ? spiel.Hinspiel?.Ergebnis ?? throw new FachlicheException(
                 "Das Hinspiel dieser Paarung hat noch kein Ergebnis. Bitte zuerst das Hinspiel erfassen.")
             : null;
 
         var (sieger, entscheidungArt) = SiegerErmittlung.Bestimmen(
-            heimId, auswaertsId, eingabe, hinspielErgebnis, spiel.TurnierRunde.AuswaertstorRegelAktiv);
+            heimId, auswaertsId, eingabe, hinspielErgebnis, HinRueckspielWertung.AuswaertstorRegel(spiel, runde));
 
         ValidationException.WerfenWennUngueltig(validator.Validieren(new SpielErgebnisEingabe(
             heimId, auswaertsId,
@@ -137,10 +137,11 @@ public class SpielErgebnisService(
             eingabe.HeimElfmetertore, eingabe.AuswaertsElfmetertore,
             entscheidungArt, sieger,
             eingabe.HalbzeitHeimTore, eingabe.HalbzeitAuswaertsTore,
-            IstGesamtwertung: istKoRueckspiel,
-            IstKoHinspiel: istKoHinspiel,
+            IstGesamtwertung: istRueckspiel,
+            IstHinspiel: HinRueckspielWertung.IstHinspiel(spiel, runde),
             Wiederholung: eingabe.Wiederholung,
-            SiegerErforderlich: spiel.TurnierRunde.Rundenart.IstKoRunde() && !istKoHinspiel)));
+            SiegerErforderlich: HinRueckspielWertung.BrauchtSieger(spiel, runde),
+            RemisNachVerlaengerungErlaubt: spiel.EntscheidungsRemisErlaubt)));
 
         return NeuesErgebnis(eingabe, sieger, entscheidungArt);
     }
@@ -239,7 +240,7 @@ public class SpielErgebnisService(
         foreach (var id in spielIds)
         {
             var spiel = await spielRepository.FindenNachIdMitRundeUndHinspielAsync(id, ct);
-            if (spiel is not null && HinRueckspielWertung.IstKoHinspiel(spiel, spiel.TurnierRunde))
+            if (spiel is not null && HinRueckspielWertung.IstHinspiel(spiel, spiel.TurnierRunde))
                 hinspiele.Add(spiel);
         }
         if (hinspiele.Count == 0) return spielIds;

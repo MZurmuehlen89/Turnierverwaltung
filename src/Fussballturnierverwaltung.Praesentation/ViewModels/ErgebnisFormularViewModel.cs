@@ -160,11 +160,11 @@ public partial class ErgebnisFormularViewModel : ObservableObject
         Gesehen = Spielstand.Von(spiel);
         _gespeichert = spiel.Ergebnis;
         _rahmen = new ErgebnisRahmen(
-            IstKoRunde: runde is not null && runde.Rundenart.IstKoRunde(),
-            IstKoHinspiel: runde is not null && HinRueckspielWertung.IstKoHinspiel(spiel, runde),
+            BrauchtEntscheidung: runde is not null && HinRueckspielWertung.BrauchtEntscheidung(spiel, runde),
             hinspielTore,
-            AuswaertstorRegelAktiv: runde?.AuswaertstorRegelAktiv == true,
-            _erlaubteVerfahren);
+            AuswaertstorRegelAktiv: runde is not null && HinRueckspielWertung.AuswaertstorRegel(spiel, runde),
+            _erlaubteVerfahren,
+            RemisErlaubt: spiel.EntscheidungsRemisErlaubt);
 
         _populiertGerade++;
         try

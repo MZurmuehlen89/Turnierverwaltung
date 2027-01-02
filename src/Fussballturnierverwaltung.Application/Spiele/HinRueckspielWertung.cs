@@ -5,7 +5,8 @@ using Fussballturnierverwaltung.Domain.Enums;
 namespace Fussballturnierverwaltung.Application.Spiele;
 
 /// <summary>
-/// Gesamtwertung einer K.-o.-Paarung mit Hin- und Rückspiel (Issue #346). Gemeinsam genutzt von
+/// Gesamtwertung einer Paarung mit Hin- und Rückspiel (Issue #346: K.-o., #484: Entscheidungsspiel) und die Fragen, die
+/// an beide Arten gestellt werden: Hinspiel, Rückspiel, braucht es eine Entscheidung. Gemeinsam genutzt von
 /// <see cref="SiegerErmittlung"/>, <see cref="Simulation.SimulationsService"/>
 /// (Entscheidungsverfahren nur bei ausgeglichenem Gesamtergebnis) und der WinUi-Ergebniseingabe
 /// (Vorschlag der Entscheidungsart). Im Rückspiel sind die Rollen vertauscht: dessen Heimteam war im
@@ -13,13 +14,27 @@ namespace Fussballturnierverwaltung.Application.Spiele;
 /// </summary>
 public static class HinRueckspielWertung
 {
-    /// <summary>Hinspiel einer K.-o.-Paarung mit Rückspiel — entscheidet für sich allein nichts.</summary>
-    public static bool IstKoHinspiel(Spiel spiel, TurnierRunde runde) =>
-        !spiel.IstRueckspiel && runde.MitRueckspiel && runde.Rundenart.IstKoRunde();
+    /// <summary>Hinspiel einer Paarung mit Rückspiel — entscheidet für sich allein nichts.</summary>
+    public static bool IstHinspiel(Spiel spiel, TurnierRunde runde) =>
+        spiel.IstEntscheidungsHinspiel
+        || (!spiel.IstRueckspiel && runde.MitRueckspiel && runde.Rundenart.IstKoRunde());
 
-    /// <summary>Rückspiel einer K.-o.-Paarung — sein Ergebnis trägt den Gesamtsieger.</summary>
-    public static bool IstKoRueckspiel(Spiel spiel, TurnierRunde runde) =>
-        spiel.IstRueckspiel && spiel.HinspielId is not null && runde.Rundenart.IstKoRunde();
+    /// <summary>Rückspiel einer Paarung — sein Ergebnis trägt den Gesamtsieger.</summary>
+    public static bool IstRueckspiel(Spiel spiel, TurnierRunde runde) =>
+        spiel.IstRueckspiel && spiel.HinspielId is not null && (spiel.IstEntscheidungsspiel || runde.Rundenart.IstKoRunde());
+
+    /// <summary>Ob ein Gleichstand noch entschieden wird (Verlängerung, Elfmeterschießen …): im K.-o.-Einzel- und
+    /// -Rückspiel und im entscheidenden Entscheidungsspiel.</summary>
+    public static bool BrauchtEntscheidung(Spiel spiel, TurnierRunde runde) =>
+        !IstHinspiel(spiel, runde) && (spiel.IstEntscheidungsspiel || runde.Rundenart.IstKoRunde());
+
+    /// <summary>Wie <see cref="BrauchtEntscheidung"/>, aber ohne die Entscheidungsspiele, die remis enden dürfen.</summary>
+    public static bool BrauchtSieger(Spiel spiel, TurnierRunde runde) =>
+        BrauchtEntscheidung(spiel, runde) && !spiel.EntscheidungsRemisErlaubt;
+
+    /// <summary>Die Auswärtstorregel der Runde (AD-001); bei Entscheidungsspielen gibt es keine.</summary>
+    public static bool AuswaertstorRegel(Spiel spiel, TurnierRunde runde) =>
+        runde.AuswaertstorRegelAktiv && !spiel.IstEntscheidungsspiel;
 
     /// <summary>Tore einer Seite des Hinspiels. Altbestand kann noch Hinspiele mit Verlängerung
     /// enthalten (vor #346 lief dort das Entscheidungsverfahren) — die zählen mit.</summary>
