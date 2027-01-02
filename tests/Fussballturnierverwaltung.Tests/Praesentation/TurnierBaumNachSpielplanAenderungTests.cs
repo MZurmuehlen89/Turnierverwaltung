@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Entitaeten.Turnierbaum;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,48 @@ public class TurnierBaumNachSpielplanAenderungTests
         seite.TurnierBaumVm.Knoten.Should().HaveCount(HALBFINALS);
     }
 
+    /// <summary>Das zweite Halbfinal-Ergebnis legt das Finale automatisch an; seine Karte zeigt das Spiel.</summary>
+    [Fact]
+    public async Task ErgebnisSpeichern_ZeigtDasNeueFinale()
+    {
+        using var umgebung = new ViewModelUmgebung();
+        var instanz = await VorbelegbaresTurnierAsync(umgebung);
+        await VorbelegungAbschliessenAsync(umgebung, instanz);
+        FinaleAnlegen(umgebung, instanz.Id);
+        HalbfinaleSpielen(umgebung);
+        var seite = umgebung.Erzeugen<SpielplanUndBaumViewModel>();
+        await seite.InstanzSetzenAsync(instanz);
+        var vm = seite.SpielplanVm;
+        vm.AusgewaehlteRunde = vm.Runden.Single(r => r.Name == HALBFINALE);
+        await vm.AktivierenAsync();
+        FinaleKarte(seite).SpielId.Should().BeNull("davor ist das Finale offen");
+
+        vm.AusgewaehlteSpiel = vm.Spiele[1];
+        vm.Formular.HeimToreRegulaer = "2";
+        vm.SpeichernBefehl!.Execute(null);
+
+        vm.Fehlermeldung.Should().BeNull();
+        FinaleKarte(seite).SpielId.Should().NotBeNull();
+    }
+
+    private static BracketKnotenAnzeige FinaleKarte(SpielplanUndBaumViewModel seite) =>
+        seite.TurnierBaumVm.Knoten.Single(k => k.RundenIndex == 1);
+
+    private static void FinaleAnlegen(ViewModelUmgebung umgebung, int instanzId) =>
+        umgebung.Vorbereiten(ctx =>
+        {
+            ctx.TurnierRunden.Add(new TurnierRunde
+            {
+                TurnierInstanzId = instanzId, Name = "Finale", Reihenfolge = 3, Rundenart = Rundenart.KoRunde,
+                EingangsMannschaftsanzahl = 2, AusgangsMannschaftsanzahl = 1
+            });
+            var halbfinalspiele = ctx.Spiele.Where(s => s.TurnierRunde.Name == HALBFINALE).OrderBy(s => s.Spielnummer);
+            var teams = ctx.Mannschaften.OrderBy(m => m.Id).Skip(2).Take(2).ToList();
+            var zweites = halbfinalspiele.ToList()[1];
+            zweites.HeimMannschaftId = teams[0].Id;
+            zweites.AuswaertsMannschaftId = teams[1].Id;
+        });
+
     /// <summary>Öffnet die Seite beim Halbfinale; der gespeicherte Baum hat danach <paramref name="knoten"/> Knoten.</summary>
     private static async Task<SpielplanUndBaumViewModel> SeiteMitBaumAsync(
         ViewModelUmgebung umgebung, int knoten, bool mitErgebnis = false)
@@ -115,7 +158,7 @@ public class TurnierBaumNachSpielplanAenderungTests
         umgebung.Vorbereiten(ctx =>
         {
             var mannschaften = ctx.Mannschaften.OrderBy(m => m.Id).Take(2).ToList();
-            var spiel = ctx.Spiele.Where(s => s.TurnierRunde!.Name == HALBFINALE).OrderBy(s => s.Spielnummer).First();
+            var spiel = ctx.Spiele.Where(s => s.TurnierRunde.Name == HALBFINALE).OrderBy(s => s.Spielnummer).First();
             spiel.HeimMannschaftId = mannschaften[0].Id;
             spiel.AuswaertsMannschaftId = mannschaften[1].Id;
             spiel.Status = SpielStatus.Abgeschlossen;

@@ -715,11 +715,10 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         int? rundeId = AusgewaehlteRunde?.Id;
         int? spielId = AusgewaehlteSpiel?.Id;
 
-        // #317: Guard umschließt Spiele.Clear()/Add() bis zum Ende der davon abhängigen Folge-Abfragen,
+        // #317: Guard umschließt Spiele.Clear()/Add() samt der Abfragen davor und der Auswahl-Wiederherstellung,
         // nicht nur die AusgewaehlteSpiel-Zuweisung — eine WinUI-ComboBox kann SelectionChanged bei
-        // ItemsSource.Clear() über die DispatcherQueue VERZÖGERT statt synchron auslösen. Feuert der
-        // Callback erst während der Turnierbaum-Aktualisierung/BeiSpielAenderungAsync, entsteht sonst ein
-        // ungeschützter Parallelzugriff auf denselben DbContext ("second operation"-Exception, #317).
+        // ItemsSource.Clear() über die DispatcherQueue VERZÖGERT statt synchron auslösen. Ein noch später
+        // eintreffender Callback reiht sich hinter den DbContextSchutz ein, den der Reiterwechsel hält.
         using (_spielWechsel.Betreten())
         {
             await BaumNachziehenUndNeuLadenAsync(instanz.Id, rundeId);
@@ -1178,6 +1177,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             await _spielService.ErgebnisErfassenAsync(spielId, Formular.AlsEingabe(), gesehen: trotzdem ?? Formular.Gesehen);
             Konflikt.Schliessen();
             await _finaleAutomatik.AbgleichenAsync(runde.TurnierInstanzId);
+            // #873: Der Abgleich kann das Finale angelegt haben — auch beim Rundenwechsel, der den Baum nur liest.
+            await _baumService.NachSpielplanAenderungAktualisierenAsync(runde.TurnierInstanzId);
 
             if (!danachNeuLaden) return true;
 
