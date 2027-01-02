@@ -1,8 +1,11 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Auslosungen;
+using Fussballturnierverwaltung.Application.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Auslosungen;
 using Fussballturnierverwaltung.Domain.Entitaeten.Ranglisten;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
 using Fussballturnierverwaltung.Domain.Enums;
+using Fussballturnierverwaltung.Infrastructure.Seed.Daten;
 using static Fussballturnierverwaltung.Tests.Auslosungen.AuslosungTestdaten;
 
 namespace Fussballturnierverwaltung.Tests.Auslosungen;
@@ -219,5 +222,35 @@ public class VorlagenAuslosungTests
 
         vorschlag.Should().BeEquivalentTo(Enumerable.Range(19, 18), "die Pyramide hat 18 Plätze in der 2. Bundesliga");
         pool.Stand(vorschlag).Maengel.Should().BeEmpty("der Pool erfüllt das Kontingent");
+    }
+
+    // ── Copa América mit Gästen (#373) ───────────────────────────────────────
+
+    [Fact]
+    public void CopaVorlage_AutomatikNimmtZehnConmebolUndSechsConcacaf_PoolOhneMangel()
+    {
+        var verbaende = VerbaendeSeedDaten.Erstellen().Select((v, i) => (v.Kurzname, Id: i + 1))
+            .ToDictionary(v => v.Kurzname, v => v.Id);
+        var vorlage = TurnierVorlagenSeedDaten.Erstellen(verbandLookup: verbaende)
+            .Single(v => v.Name == "Copa América" && v.Variante == "16 Teams · 2016/2024");
+        var filter = new Verband { Id = vorlage.VerbandId!.Value, Kurzname = "CONMEBOL" };
+        // Je Verband zwölf Nationalmannschaften in der Reihenfolge ihrer Rangliste.
+        var kandidaten = new[] { verbaende["CONMEBOL"], verbaende["CONCACAF"] }
+            .SelectMany(v => Enumerable.Range(1, 12).Select(i => new AuswahlKandidat(v * 100 + i, $"Team {v}-{i:00}", v * 100 + i, v)))
+            .ToList();
+        Rangliste Liste(int verbandId) => new()
+        {
+            Eintraege = [.. Enumerable.Range(1, 12).Select(i => new RanglistenEintrag { MannschaftId = verbandId * 100 + i, Rang = i })],
+        };
+        var quoten = new Kontingentvorgabe([],
+            [.. vorlage.VerbandsQuoten.Select(q => new VerbandsKontingent(q.VerbandId, "Verband", q.Anzahl,
+                Liste(q.VerbandId), Gastregel.IstGast(filter, vorlage.LandId, q.VerbandId)))]);
+        var pool = new Teilnehmerpool(quoten, kandidaten, 16, new Dictionary<int, int>(), []);
+
+        var vorschlag = pool.Vorschlagen([]);
+
+        vorschlag.Count(id => id / 100 == verbaende["CONMEBOL"]).Should().Be(10);
+        vorschlag.Count(id => id / 100 == verbaende["CONCACAF"]).Should().Be(6);
+        pool.Stand([.. vorschlag]).Erfuellt.Should().BeTrue();
     }
 }

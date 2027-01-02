@@ -180,7 +180,7 @@ public class FifaWm16TeamsSeedTests
             .SingleAsync(i => i.Name == WM && i.Variante == TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938);
         wm.Variante = WM_ALT;
         wm.Enddatum = new DateOnly(1978, 12, 31);
-        wm.Beschreibung = TurnierVorlagenSeedDaten.AlteBeschreibungen[(WM, TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938)];
+        wm.Beschreibung = TurnierVorlagenSeedDaten.AlteBeschreibungen[(WM, TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938)][0];
         foreach (var runde in wm.Runden) runde.RegelwerkId = altesRegelwerkId;
         await ctx.SaveChangesAsync();
         return wm;

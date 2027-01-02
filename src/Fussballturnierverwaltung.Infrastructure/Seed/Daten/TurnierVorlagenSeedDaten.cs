@@ -33,8 +33,8 @@ public static class TurnierVorlagenSeedDaten
             UefaEm8Teams1980(regelwerkLookup, verbandLookup),
             UefaEm4Teams(regelwerkLookup, verbandLookup),
             UefaNationsLeagueLigaA(regelwerkLookup, verbandLookup),
-            CopaAmerica16Teams(regelwerkLookup),
-            CopaAmerica12Teams(regelwerkLookup),
+            CopaAmerica16Teams(regelwerkLookup, verbandLookup),
+            CopaAmerica12Teams(regelwerkLookup, verbandLookup),
             AfrikaCup24Teams(regelwerkLookup, verbandLookup),
             AfcAsianCup24Teams(regelwerkLookup, verbandLookup),
             ConcacafGoldCup16Teams(regelwerkLookup, verbandLookup),
@@ -310,23 +310,38 @@ public static class TurnierVorlagenSeedDaten
     public const string HISTORISCH_VERLAENGERUNG_WIEDERHOLUNGSSPIEL_LOS = "Historisch: Verlängerung + Wiederholungsspiel + Los";
 
     // Seed-Beschreibungen vor #374 (Copa América), #375 (EM mit 8 Teams), #465 (WM mit 16 Teams) und #469 (Conference
-    // League) — die Nachrüstung zieht die Beschreibung nur mit, solange sie noch diesem Stand entspricht.
-    public static IReadOnlyDictionary<(string Name, string Variante), string> AlteBeschreibungen { get; } =
-        new Dictionary<(string Name, string Variante), string>
+    // League), dazu die Copa América vor #373 — die Nachrüstung zieht die Beschreibung nur mit, solange sie noch einem
+    // dieser Stände entspricht.
+    public static IReadOnlyDictionary<(string Name, string Variante), IReadOnlyList<string>> AlteBeschreibungen { get; } =
+        new Dictionary<(string Name, string Variante), IReadOnlyList<string>>
     {
         [("Copa América", "16 Teams · 2016/2024")] =
+        [
             "Gruppenphase (4×4) → Viertelfinale → Halbfinale → Spiel um Platz 3 + Finale; " +
             "10 CONMEBOL-Teams + 6 Gäste (CONCACAF), daher ohne Verbandsfilter",
+            "Gruppenphase (4×4) → Viertelfinale → Halbfinale → Spiel um Platz 3 + Finale; " +
+            "10 CONMEBOL-Teams + 6 Gäste (CONCACAF), daher ohne Verbandsfilter; " +
+            "bei Unentschieden im K.-o. direkt Elfmeterschießen, Verlängerung nur im Finale",
+        ],
         [("Copa América", "12 Teams · 1993–2019")] =
+        [
             "Gruppenphase (3×4, Erste/Zweite + 2 beste Dritte) → Viertelfinale → Halbfinale → " +
             "Spiel um Platz 3 + Finale; 10 CONMEBOL-Teams + 2 Gäste, daher ohne Verbandsfilter",
-        [("UEFA EM", EM_8_TEAMS_1984_BIS_1992)] = "Halbfinale → Finale + Spiel um Platz 3",
-        [("FIFA WM", WM_16_TEAMS_1934_BIS_1938)] = "Direktes K.-o. ab 16 Teams",
+            "Gruppenphase (3×4, Erste/Zweite + 2 beste Dritte) → Viertelfinale → Halbfinale → " +
+            "Spiel um Platz 3 + Finale; 10 CONMEBOL-Teams + 2 Gäste, daher ohne Verbandsfilter; " +
+            "bei Unentschieden im K.-o. direkt Elfmeterschießen, Verlängerung nur im Finale (Stand 2015) – " +
+            "bis 2007 auch das Finale ohne Verlängerung, 2011 alle K.-o.-Runden mit, 2019 nur das " +
+            "Viertelfinale ohne (Regelwerk je Runde ggf. umstellen)",
+        ],
+        [("UEFA EM", EM_8_TEAMS_1984_BIS_1992)] = ["Halbfinale → Finale + Spiel um Platz 3"],
+        [("FIFA WM", WM_16_TEAMS_1934_BIS_1938)] = ["Direktes K.-o. ab 16 Teams"],
         // #710: die Vorrunde heißt jetzt Gruppe 1–4, der Text nannte noch die Schlüssel „1A/2B/1C/2D“.
         [("FIFA WM", "16 Teams · 1974–1978")] =
+        [
             "Gruppenphase (4×4) → Zwischenrunde (2 Vierergruppen: 1A/2B/1C/2D und 1B/2A/1D/2C) → " +
             "Gruppensieger im Finale, Gruppenzweite im Spiel um Platz 3 (kein Halbfinale); 2 Punkte je Sieg",
-        [("UEFA Conference League", "36 Teams · ab 2024/25")] = UefaLigaphaseBeschreibung("je 8 Gegner"),
+        ],
+        [("UEFA Conference League", "36 Teams · ab 2024/25")] = [UefaLigaphaseBeschreibung("je 8 Gegner")],
     };
 
     // Issue #350/#367: umbenannte Vorlagen (alter Name → neuer Name + Variante) — die Nachrüstung identifiziert
@@ -777,9 +792,9 @@ public static class TurnierVorlagenSeedDaten
         return v;
     }
 
-    // Copa América: CONMEBOL hat nur 10 Mitglieder, beide Formate brauchen Gastteilnehmer aus anderen
-    // Verbänden — bis #373 daher bewusst ohne Verbandsfilter.
-    private static TurnierInstanz CopaAmerica16Teams(IReadOnlyDictionary<string, int>? rw)
+    // Copa América: CONMEBOL hat nur 10 Mitglieder, beide Formate brauchen Gäste — ihre Quoten (QuotenSeedDaten)
+    // lassen sie neben dem Verbandsfilter zu (#373).
+    private static TurnierInstanz CopaAmerica16Teams(IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband)
     {
         var v = new TurnierInstanz
         {
@@ -787,12 +802,13 @@ public static class TurnierVorlagenSeedDaten
             Name = "Copa América",
             Variante = "16 Teams · 2016/2024",
             Beschreibung = "Gruppenphase (4×4) → Viertelfinale → Halbfinale → Spiel um Platz 3 + Finale; " +
-                           "10 CONMEBOL-Teams + 6 Gäste (CONCACAF), daher ohne Verbandsfilter; " +
+                           "10 CONMEBOL-Teams + 6 Gäste (CONCACAF); " +
                            "bei Unentschieden im K.-o. direkt Elfmeterschießen, Verlängerung nur im Finale",
             ZielMannschaftsanzahl = 16,
             Kategorie = TurnierKategorie.Kontinentalmeisterschaft,
             Startdatum = new DateOnly(2016, 1, 1),
             MannschaftsartFilter = MannschaftsartFilter.Nationalmannschaft,
+            VerbandId = VId(verband, "CONMEBOL"),
         };
         // Issue #374: 2016 und 2024 ohne Verlängerung in Viertelfinale, Halbfinale und Spiel um Platz 3.
         int? rId = RwId(rw, FIFA_STANDARD_MODERN);
@@ -808,7 +824,7 @@ public static class TurnierVorlagenSeedDaten
         return v;
     }
 
-    private static TurnierInstanz CopaAmerica12Teams(IReadOnlyDictionary<string, int>? rw)
+    private static TurnierInstanz CopaAmerica12Teams(IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband)
     {
         var v = new TurnierInstanz
         {
@@ -816,7 +832,7 @@ public static class TurnierVorlagenSeedDaten
             Name = "Copa América",
             Variante = "12 Teams · 1993–2019",
             Beschreibung = "Gruppenphase (3×4, Erste/Zweite + 2 beste Dritte) → Viertelfinale → Halbfinale → " +
-                           "Spiel um Platz 3 + Finale; 10 CONMEBOL-Teams + 2 Gäste, daher ohne Verbandsfilter; " +
+                           "Spiel um Platz 3 + Finale; 10 CONMEBOL-Teams + 2 Gäste; " +
                            "bei Unentschieden im K.-o. direkt Elfmeterschießen, Verlängerung nur im Finale (Stand 2015) – " +
                            "bis 2007 auch das Finale ohne Verlängerung, 2011 alle K.-o.-Runden mit, 2019 nur das " +
                            "Viertelfinale ohne (Regelwerk je Runde ggf. umstellen)",
@@ -825,6 +841,7 @@ public static class TurnierVorlagenSeedDaten
             Startdatum = new DateOnly(1993, 1, 1),
             Enddatum = new DateOnly(2019, 12, 31),
             MannschaftsartFilter = MannschaftsartFilter.Nationalmannschaft,
+            VerbandId = VId(verband, "CONMEBOL"),
         };
         // Issue #374: das Reglement wechselte je Ausgabe (siehe Beschreibung) — die Vorlage bildet den Stand von
         // 2015 ab, der auch für die 16er-Vorlage gilt.
@@ -885,7 +902,7 @@ public static class TurnierVorlagenSeedDaten
         return v;
     }
 
-    // Gäste aus anderen Konföderationen (z.B. Katar 2021/2023) sind erst mit #373 abbildbar.
+    // Gäste (z. B. Katar 2021/2023) wechseln je Ausgabe: Sie werden je Turnier als Verbandsquote eingetragen (#373).
     private static TurnierInstanz ConcacafGoldCup16Teams(IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband)
     {
         var v = new TurnierInstanz

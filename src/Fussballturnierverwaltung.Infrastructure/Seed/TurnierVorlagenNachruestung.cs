@@ -107,6 +107,9 @@ internal sealed class TurnierVorlagenNachruestung
         await SpeichernUndProtokollieren(
             Wm16RegelwerkUmstellen(),
             "Vorlagen-Runden der WM 1934–1938 auf Verlängerung + Wiederholungsspiel + Los umgestellt.", ct);
+        // Vor den Beschreibungen: der alte Text zeigt, dass die Vorlage noch nicht umgestellt ist (#373).
+        await SpeichernUndProtokollieren(
+            CopaVerbandsfilterErgaenzen(), "Vorlagen der Copa América auf den Verbandsfilter CONMEBOL umgestellt.", ct);
         await SpeichernUndProtokollieren(
             BeschreibungenAktualisieren(), "Beschreibungen von Turniervorlagen aktualisiert.", ct);
         await SpeichernUndProtokollieren(
@@ -341,6 +344,33 @@ internal sealed class TurnierVorlagenNachruestung
 
     // ── Beschreibung und Struktur ──────────────────────────────────────────────
 
+    /// <summary>Issue #373: die Copa-Vorlagen filtern auf die CONMEBOL, ihre Quoten lassen die Gäste zu. Nur, solange
+    /// Beschreibung und Quoten noch einem Seed-Stand entsprechen – ein vom Nutzer entfernter Filter bleibt entfernt, denn
+    /// danach trägt die Vorlage die neue Beschreibung.</summary>
+    private int CopaVerbandsfilterErgaenzen()
+    {
+        int ergaenzt = 0;
+        foreach (var (vorlage, soll) in MitSeedStand())
+        {
+            if (vorlage.Name != "Copa América" || vorlage.VerbandId is not null || vorlage.LandId is not null
+                || !HatAlteBeschreibung(vorlage) || !HatKeineEigenenQuoten(vorlage, soll)) continue;
+
+            vorlage.VerbandId = soll.VerbandId;
+            ergaenzt++;
+        }
+        return ergaenzt;
+    }
+
+    private static bool HatKeineEigenenQuoten(TurnierInstanz vorlage, TurnierInstanz soll) =>
+        vorlage.LandesQuoten.Count == 0
+        && (vorlage.VerbandsQuoten.Count == 0
+            || vorlage.VerbandsQuoten.Select(q => (q.VerbandId, q.Anzahl)).ToHashSet()
+                .SetEquals(soll.VerbandsQuoten.Select(q => (q.VerbandId, q.Anzahl))));
+
+    private static bool HatAlteBeschreibung(TurnierInstanz vorlage) =>
+        TurnierVorlagenSeedDaten.AlteBeschreibungen.TryGetValue(Schluessel(vorlage), out var alte)
+        && alte.Contains(vorlage.Beschreibung);
+
     /// <summary>Issue #374: zieht die Beschreibung auf den Seed-Stand nach — nur, solange sie noch wörtlich dem
     /// alten Seed-Text entspricht.</summary>
     private int BeschreibungenAktualisieren()
@@ -348,8 +378,7 @@ internal sealed class TurnierVorlagenNachruestung
         int aktualisiert = 0;
         foreach (var (vorlage, soll) in MitSeedStand())
         {
-            if (!TurnierVorlagenSeedDaten.AlteBeschreibungen.TryGetValue(Schluessel(vorlage), out string? alt)
-                || vorlage.Beschreibung != alt) continue;
+            if (!HatAlteBeschreibung(vorlage)) continue;
 
             // Den festen Baum nennt erst UefaBaumUebertragen, wenn die Runden ihn auch bekommen (#468).
             vorlage.Beschreibung = soll.Beschreibung.Replace(TurnierVorlagenSeedDaten.FESTER_BAUM_ZUSATZ, "");

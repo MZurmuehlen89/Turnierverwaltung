@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Spielplan.Eingaben;
 using Fussballturnierverwaltung.Application.Turniere.Eingaben;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
 using Fussballturnierverwaltung.Infrastructure.Seed;
@@ -62,14 +63,17 @@ public class SeedDatenServiceTests
         await SeedTestDienst.Erzeugen(ctx).InitialisierenAsync();
 
         var mannschaften = await ctx.Mannschaften.Include(m => m.Land).ToListAsync();
-        var vorlagen = await ctx.TurnierInstanzen.Where(i => i.Status == TurnierStatus.Vorlage).ToListAsync();
+        var vorlagen = await ctx.TurnierInstanzen.Include(i => i.VerbandsQuoten)
+            .Where(i => i.Status == TurnierStatus.Vorlage).ToListAsync();
 
         // #351: DFB-Pokal (64) filterte auf GER-Vereine, der Seed hatte aber nur 36.
         foreach (var vorlage in vorlagen.Where(v => v.ZielMannschaftsanzahl > 0))
         {
             var pool = mannschaften.Count(m =>
                 (vorlage.LandId is null || m.LandId == vorlage.LandId)
-                && (vorlage.VerbandId is null || m.Land.VerbandId == vorlage.VerbandId)
+                // Der Verbandsfilter lässt die Verbände der Quoten als Gäste zu (#373).
+                && (vorlage.VerbandId is null || m.Land.VerbandId == vorlage.VerbandId
+                    || vorlage.VerbandsQuoten.Any(q => q.VerbandId == m.Land.VerbandId))
                 && vorlage.MannschaftsartFilter switch
                 {
                     MannschaftsartFilter.Verein => m.Mannschaftsart == Mannschaftsart.Verein,
@@ -425,7 +429,7 @@ public class SeedDatenServiceTests
             foreach (var vorlage in await ctx.TurnierInstanzen.Where(i => i.Name == COPA_VORLAGE && i.Status == TurnierStatus.Vorlage).ToListAsync())
                 vorlage.Beschreibung = vorlage.Variante == COPA_12
                     ? "Eigene Beschreibung"
-                    : TurnierVorlagenSeedDaten.AlteBeschreibungen[(vorlage.Name, vorlage.Variante)];
+                    : TurnierVorlagenSeedDaten.AlteBeschreibungen[(vorlage.Name, vorlage.Variante)][0];
             await ctx.SaveChangesAsync();
         }
         await using (var ctx = new TurnierverwaltungDbContext(optionen))
@@ -456,6 +460,70 @@ public class SeedDatenServiceTests
             beschreibungen[COPA_12].Should().Be("Eigene Beschreibung", "eine manuell geänderte Beschreibung bleibt erhalten");
         }
     }
+
+    // ── Copa América mit Verbandsfilter und Gästen (Issue #373) ────────────
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task InitialisierenAsync_StelltBestehendeCopaVorlagenAufConmebolUm(int alterStand)
+    {
+        var optionen = new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using (var ctx = new TurnierverwaltungDbContext(optionen))
+        {
+            await SeedTestDienst.Erzeugen(ctx).InitialisierenAsync();
+            // Stand vor #373: ohne Verbandsfilter und mit altem Text; die 12er-Vorlage hat der Nutzer angepasst.
+            foreach (var vorlage in await CopaVorlagenAsync(ctx))
+            {
+                vorlage.VerbandId = null;
+                vorlage.Beschreibung = vorlage.Variante == COPA_12
+                    ? "Eigene Beschreibung"
+                    : TurnierVorlagenSeedDaten.AlteBeschreibungen[(vorlage.Name, vorlage.Variante)][alterStand];
+            }
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new TurnierverwaltungDbContext(optionen))
+        {
+            await SeedTestDienst.Erzeugen(ctx).InitialisierenAsync();
+
+            int conmebol = (await ctx.Verbaende.SingleAsync(v => v.Kurzname == "CONMEBOL")).Id;
+            var vorlagen = (await CopaVorlagenAsync(ctx)).ToDictionary(v => v.Variante);
+            vorlagen[COPA_16].VerbandId.Should().Be(conmebol);
+            vorlagen[COPA_16].Beschreibung.Should().Contain("6 Gäste (CONCACAF); bei Unentschieden");
+            vorlagen[COPA_12].VerbandId.Should().BeNull("eine angepasste Vorlage bleibt unverändert");
+            vorlagen[COPA_12].Beschreibung.Should().Be("Eigene Beschreibung");
+
+            vorlagen[COPA_16].VerbandId = null; // Der Nutzer entfernt den Filter wieder.
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new TurnierverwaltungDbContext(optionen))
+        {
+            await SeedTestDienst.Erzeugen(ctx).InitialisierenAsync();
+
+            (await CopaVorlagenAsync(ctx)).Should().OnlyContain(v => v.VerbandId == null);
+        }
+    }
+
+    [Fact]
+    public async Task InitialisierenAsync_FrischeDatenbank_CopaVorlagenFilternAufConmebol()
+    {
+        var optionen = new DbContextOptionsBuilder<TurnierverwaltungDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var ctx = new TurnierverwaltungDbContext(optionen);
+
+        await SeedTestDienst.Erzeugen(ctx).InitialisierenAsync();
+
+        int conmebol = (await ctx.Verbaende.SingleAsync(v => v.Kurzname == "CONMEBOL")).Id;
+        (await CopaVorlagenAsync(ctx)).Should().HaveCount(2).And.OnlyContain(v => v.VerbandId == conmebol);
+    }
+
+    private static Task<List<TurnierInstanz>> CopaVorlagenAsync(TurnierverwaltungDbContext ctx) =>
+        ctx.TurnierInstanzen.Where(i => i.Name == COPA_VORLAGE && i.Status == TurnierStatus.Vorlage).ToListAsync();
 
     // ── EM-Formate vor 1996 (Issue #375) ───────────────────────────────────
 
@@ -586,7 +654,7 @@ public class SeedDatenServiceTests
             .SingleAsync(i => i.Name == EM_VORLAGE && i.Variante == TurnierVorlagenSeedDaten.EM_8_TEAMS_1984_BIS_1992);
         em.Variante = EM_8_ALT;
         em.Startdatum = new DateOnly(1960, 1, 1);
-        em.Beschreibung = TurnierVorlagenSeedDaten.AlteBeschreibungen[(EM_VORLAGE, TurnierVorlagenSeedDaten.EM_8_TEAMS_1984_BIS_1992)];
+        em.Beschreibung = TurnierVorlagenSeedDaten.AlteBeschreibungen[(EM_VORLAGE, TurnierVorlagenSeedDaten.EM_8_TEAMS_1984_BIS_1992)][0];
         em.Runden.Single(r => r.Name == "Finale").Reihenfolge = 4;
         var platzDrei = new Domain.Entitaeten.Turniere.TurnierRunde
         {
