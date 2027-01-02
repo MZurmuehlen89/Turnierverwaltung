@@ -227,7 +227,8 @@ public partial class TurnierBaumViewModel : ViewModelBase
     public async Task AktualisiereFokusRundeAsync(TurnierRunde? runde)
     {
         await Tabellen.FokusRundeSetzenAsync(runde, AusgewaehlteInstanz?.Runden.ToList() ?? []);
-        if (ZeigtBracket && HatBaum) await AktualisiereBracketErgebnisseAsync();
+        // Auch ohne bisherigen Baum: Die Spielplanänderung davor kann den ersten angelegt haben (#873).
+        if (ZeigtBracket) await AktualisiereBracketErgebnisseAsync();
     }
 
     private async Task LadeBracketAsync()
@@ -263,6 +264,7 @@ public partial class TurnierBaumViewModel : ViewModelBase
         {
             var runden = await _bracketLeser.BracketLadenAsync(AusgewaehlteInstanz.Id);
             if (runden.Count == 0) return;
+            HatBaum = true;
             BerechneBracket(runden, rundenNavigationZuruecksetzen: false);
         }
         catch (Exception ex)

@@ -722,11 +722,9 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         // ungeschützter Parallelzugriff auf denselben DbContext ("second operation"-Exception, #317).
         using (_spielWechsel.Betreten())
         {
-            await SpieleNeuLadenAsync(rundeId);
+            await BaumNachziehenUndNeuLadenAsync(instanz.Id, rundeId);
 
             AusgewaehlteSpiel = spielId.HasValue ? Spiele.FirstOrDefault(s => s.Id == spielId) : null;
-
-            await _baumService.NachSpielplanAenderungAktualisierenAsync(instanz.Id);
         }
 
         await BeiSpielAenderungAsync();
@@ -1131,9 +1129,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             () => _kaskade.RundenSpielplanAusAuslosungErsetzenAsync(runde.Id, [.. auslosung.Ergebnisse]),
             async () =>
             {
-                await SpieleNeuLadenAsync(runde.Id);
+                await BaumNachziehenUndNeuLadenAsync(runde.TurnierInstanzId, runde.Id);
                 AusgewaehlteSpiel = null;
-                await _baumService.NachSpielplanAenderungAktualisierenAsync(runde.TurnierInstanzId);
                 await TeilnehmerLadenAsync();
             });
     }
@@ -1150,11 +1147,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         using var vorgang = _logger.Vorgang($"Spielplan: nächste Schweizer Runde generieren (Runde {runde.Id})", "Nächste Runde wird generiert …");
         bool generiert = await AendernUndNeuLadenAsync(
             () => _schweizerRundenfolge.NaechsteRundeGenerierenAsync(runde.Id),
-            async () =>
-            {
-                await SpieleNeuLadenAsync(runde.Id);
-                await _baumService.NachSpielplanAenderungAktualisierenAsync(runde.TurnierInstanzId);
-            });
+            () => BaumNachziehenUndNeuLadenAsync(runde.TurnierInstanzId, runde.Id));
 
         // Issue #363: direkt den gerade generierten Spieltag zeigen.
         if (generiert && AusgewaehlteGruppe is null) Fokus.LetztenSpieltagZeigen();
@@ -1251,9 +1244,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
             async () =>
             {
                 using (_spielWechsel.Betreten())
-                    await SpieleNeuLadenAsync(rundeId);
+                    await BaumNachziehenUndNeuLadenAsync(instanzId, rundeId);
                 await SpielAuswahlWiederherstellenAsync(spielId);
-                await _baumService.NachSpielplanAenderungAktualisierenAsync(instanzId);
             });
     }
 
@@ -1352,9 +1344,8 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
                 },
                 async () =>
                 {
-                    await SpieleNeuLadenAsync(rundeId);
+                    await BaumNachziehenUndNeuLadenAsync(instanz.Id, rundeId);
                     await SpielAuswahlSetzenAsync(auswahlDanach, spielId);
-                    await _baumService.NachSpielplanAenderungAktualisierenAsync(instanz.Id);
                 });
         }
         finally
@@ -1413,6 +1404,14 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         AusgewaehlteSpiel = null;
         if (auswahlDanach == AuswahlDanach.MitMehrfachauswahlAufheben)
             MehrfachAusgewaehlteSpiele = [];
+    }
+
+    /// <summary>Nach einer Spielplanänderung: erst den Turnierbaum neu berechnen, dann laden — das Laden zeigt
+    /// auch den Baum, sonst stünde dort der alte Stand (#873).</summary>
+    private async Task BaumNachziehenUndNeuLadenAsync(int instanzId, int? rundeId)
+    {
+        await _baumService.NachSpielplanAenderungAktualisierenAsync(instanzId);
+        await SpieleNeuLadenAsync(rundeId);
     }
 
     /// <summary>Tabellen und Spiele der Runde frisch aus der Datenbank — in der Mannschaftsansicht die Spiele der
