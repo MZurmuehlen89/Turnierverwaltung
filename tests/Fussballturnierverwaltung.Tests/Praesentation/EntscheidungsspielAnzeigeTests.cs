@@ -1,5 +1,9 @@
 using FluentAssertions;
 using Fussballturnierverwaltung.Application.Spielplan;
+using Fussballturnierverwaltung.Application.Statistiken;
+using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
+using Fussballturnierverwaltung.Domain.Entitaeten.Stammdaten;
+using Fussballturnierverwaltung.Domain.Entitaeten.Turniere;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Praesentation.ViewModels;
@@ -52,6 +56,15 @@ public class EntscheidungsspielAnzeigeTests
         vm.Fokus.AusgewaehlteOption = vm.Fokus.Optionen[^1];
 
         vm.Fokus.Spiele[^1].GesamtText.Should().StartWith("Gesamt 1:1");
+    }
+
+    [Fact]
+    public void Mannschaftsseite_NenntDasEntscheidungsspiel()
+    {
+        var spiel = new Spiel { EntscheidetPlatz = 1, TurnierRunde = new TurnierRunde { Name = "Liga", Rundenart = Rundenart.Liga } };
+        var sicht = new MannschaftsSpiel(new Mannschaft(), true, false, 1, 0, null, null, 0, 0, new PunkteRegel(), spiel);
+
+        MannschaftsSeitenBuilder.RundenText(sicht, []).Should().Be("Liga · Entscheidungsspiel");
     }
 
     [Fact]

@@ -38,8 +38,10 @@ internal static class EntscheidungsspielTestdaten
     }
 
     /// <summary>Einzel-Entscheidungsspiel um <paramref name="platz"/>, mit Toren auch gespielt.</summary>
+#pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter
     public static Spiel Entscheidungsspiel(
         int platz, int heimId, int auswaertsId, int? heimTore = null, int? auswaertsTore = null, int? gruppe = null)
+#pragma warning restore S107
     {
         var spiel = Spiel(heimId, auswaertsId, heimTore, auswaertsTore, gruppe);
         spiel.EntscheidetPlatz = platz;

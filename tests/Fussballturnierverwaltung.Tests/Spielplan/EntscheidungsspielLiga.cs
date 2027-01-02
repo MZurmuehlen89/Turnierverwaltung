@@ -26,10 +26,12 @@ internal static class EntscheidungsspielLiga
         return ctx;
     }
 
+#pragma warning disable S107 // Testdaten-Helfer: Aufrufer setzen nur einzelne der benannten optionalen Parameter
     public static void Anlegen(
         TurnierverwaltungDbContext ctx, EntscheidungsspielFormat format,
         EntscheidungsspielOrt ort = EntscheidungsspielOrt.Neutral, bool mitKriterium = true, bool remisErlaubt = false,
         params VerfahrenArt[] verfahren)
+#pragma warning restore S107
     {
         ctx.Regelwerke.Add(new Regelwerk
         {

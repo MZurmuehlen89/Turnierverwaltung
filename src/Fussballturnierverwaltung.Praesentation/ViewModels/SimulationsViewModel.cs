@@ -601,7 +601,8 @@ public partial class SimulationsViewModel : ViewModelBase, IRibbonAware
     // Kontextzeile wie bei kicker ("Champions League 2025/26, Finale") plus Hin-/Rückspiel-Kennung
     private static string KontextZeile(Spiel spiel)
     {
-        string bein = spiel.IstRueckspiel ? ", Rückspiel" : spiel.TurnierRunde?.MitRueckspiel == true ? ", Hinspiel" : "";
+        string bein = spiel.IstEntscheidungsspiel ? $", {SpielZeilenMapper.EntscheidungsspielName(spiel)}"
+            : spiel.IstRueckspiel ? ", Rückspiel" : spiel.TurnierRunde?.MitRueckspiel == true ? ", Hinspiel" : "";
         string ort = spiel.AufNeutralemPlatz(spiel.TurnierRunde) ? " (neutraler Platz)" : "";
         // Issue #360: macht nachvollziehbar, warum hier ein Außenseiter öfter gewinnt.
         string ueberraschung = spiel.TurnierRunde?.Ueberraschungsfaktor is int f and > 0 ? $" · Überraschungsfaktor {f} %" : "";

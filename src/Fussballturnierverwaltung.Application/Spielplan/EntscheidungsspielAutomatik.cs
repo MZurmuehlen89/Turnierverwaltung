@@ -11,6 +11,7 @@ namespace Fussballturnierverwaltung.Application.Spielplan;
 /// <summary>Hält die Entscheidungsspiele eines Turniers auf dem Stand seiner Tabellen (#484): Sind alle regulären
 /// Spiele gespielt und zwei Teams an einer Platzgrenze gleich, entsteht das Spiel; passt ein angesetztes nicht mehr,
 /// wird es samt Ergebnis entfernt.</summary>
+#pragma warning disable S107 // Rechteprüfung, Turniersperre, Tabellenstand samt Zwischenspeicher und Speichern gehören in einen Ablauf
 public class EntscheidungsspielAutomatik(
     ITurnierRundeRepository rundeRepository,
     ISpielRepository spielRepository,
@@ -19,6 +20,7 @@ public class EntscheidungsspielAutomatik(
     IAktuellerBenutzer benutzer,
     IAblaufsperre ablaufsperre,
     ILogger<EntscheidungsspielAutomatik> logger)
+#pragma warning restore S107
 {
     /// <summary>Anlegen und Entfernen ändern, was danach ansteht; mehr Durchgänge als das braucht keine Tabelle.</summary>
     private const int HOECHSTE_DURCHGAENGE = 5;

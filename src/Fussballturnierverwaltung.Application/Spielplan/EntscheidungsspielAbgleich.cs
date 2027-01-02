@@ -35,7 +35,8 @@ internal static class EntscheidungsspielAbgleich
     }
 
     /// <summary>Die Spiele dieser Paarung an dieser Grenze, sonst leer. Mit Ergebnis bleibt sie auch bei getauschtem
-    /// Heimrecht (K7: gleiche Paarung behält das Ergebnis); ohne Ergebnis wird sie dann neu angesetzt.</summary>
+    /// Heimrecht (K7: gleiche Paarung behält das Ergebnis); ohne Ergebnis wird sie dann neu angesetzt, ebenso bei
+    /// geändertem Spielort oder Remis.</summary>
     private static List<Spiel> Passende(IReadOnlyList<Spiel> vorhandene, int? gruppenNummer, EntscheidungsspielSoll soll)
     {
         var (besser, schlechter) = (soll.BesserPlatziert.Id, soll.SchlechterPlatziert.Id);
@@ -47,9 +48,17 @@ internal static class EntscheidungsspielAbgleich
 
         bool vollstaendig = paarung.Count == (soll.Grenze.Regel.Format == EntscheidungsspielFormat.HinUndRueckspiel ? 2 : 1);
         bool passt = vollstaendig && (paarung.Exists(s => s.Ergebnis is not null)
-            || paarung.TrueForAll(s => s.HeimMannschaftId == (s.IstEntscheidungsHinspiel ? schlechter : besser)));
+            || paarung.TrueForAll(s => WieNeuAngesetzt(s, soll)));
         return passt ? paarung : [];
     }
+
+    private static bool WieNeuAngesetzt(Spiel spiel, EntscheidungsspielSoll soll) =>
+        spiel.HeimMannschaftId == (spiel.IstEntscheidungsHinspiel ? soll.SchlechterPlatziert.Id : soll.BesserPlatziert.Id)
+        && spiel.EntscheidungsRemisErlaubt == soll.Grenze.Regel.RemisErlaubt
+        && spiel.NeutralerSpielort == NeutralerPlatz(soll);
+
+    private static bool NeutralerPlatz(EntscheidungsspielSoll soll) =>
+        soll.Grenze.Regel.Spielort == EntscheidungsspielOrt.Neutral;
 
     /// <summary>Die neuen Spiele zu <paramref name="fehlend"/>, fortlaufend ab <paramref name="ersteSpielnummer"/>:
     /// ein Spiel beim besser Platzierten, oder Hinspiel beim schlechter und Rückspiel beim besser Platzierten.</summary>
@@ -70,7 +79,7 @@ internal static class EntscheidungsspielAbgleich
                 Status = SpielStatus.Geplant,
                 EntscheidetPlatz = soll.Grenze.Platz,
                 EntscheidungsRemisErlaubt = soll.Grenze.Regel.RemisErlaubt,
-                NeutralerSpielort = soll.Grenze.Regel.Spielort == EntscheidungsspielOrt.Neutral
+                NeutralerSpielort = NeutralerPlatz(soll)
             };
 
             if (soll.Grenze.Regel.Format == EntscheidungsspielFormat.Einzelspiel)

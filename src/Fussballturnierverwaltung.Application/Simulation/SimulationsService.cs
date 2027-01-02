@@ -147,7 +147,7 @@ public class SimulationsService(
     private async Task<SimulationsErgebnis> SimulierenUndSpeichernAsync(
         Spiel spiel, Random rng, Dictionary<int, TurnierVorgang> vorgaenge, CancellationToken ct)
     {
-        var runde = spiel.TurnierRunde!;
+        var runde = spiel.TurnierRunde;
         var verfahren = VerfahrenFuer(spiel, runde);
 
         // Issue #346: in Paarungen mit Hin- und Rückspiel entscheidet erst das Gesamtergebnis, ob
@@ -519,7 +519,7 @@ public class SimulationsService(
         await rechte.VerlangenAsync(Berechtigung.SimulationAusfuehren, Turnierteil.Runde, turnierRundeId, ct);
         var spiele = await spielRepository.AlleNachRundeAsync(turnierRundeId, ct);
         var offene = spiele
-            .Where(s => s.IstRueckspiel == istRueckrunde && s.Status != SpielStatus.Abgeschlossen)
+            .Where(s => s.IstRueckspiel == istRueckrunde && !s.IstEntscheidungsspiel && s.Status != SpielStatus.Abgeschlossen)
             .ToList();
 
         if (istRueckrunde && offene.Count > 0)

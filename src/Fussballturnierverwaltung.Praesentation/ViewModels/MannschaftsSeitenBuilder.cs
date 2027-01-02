@@ -215,7 +215,11 @@ public static class MannschaftsSeitenBuilder
         if (s.GruppenNummer is int gruppe) teile.Add($"Gr.{GruppenKennung.Kennung(gruppe, Gruppenbezeichnungen.Bestimmen(s.TurnierRunde, alleRunden))}");
         if (spiel.IstWiederholungsspiel) teile.Add("Wiederholungsspiel");
 
-        if (s.TurnierRunde.Rundenart.IstKoRunde())
+        if (s.IstEntscheidungsspiel)
+        {
+            teile.Add(SpielZeilenMapper.EntscheidungsspielName(s));
+        }
+        else if (s.TurnierRunde.Rundenart.IstKoRunde())
         {
             if (s.TurnierRunde.MitRueckspiel) teile.Add(s.IstRueckspiel ? "Rückspiel" : "Hinspiel");
         }

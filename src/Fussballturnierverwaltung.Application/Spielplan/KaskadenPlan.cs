@@ -48,9 +48,9 @@ public record KaskadenPlan(IReadOnlyList<KaskadenSchritt> Schritte)
               "zurückgesetzt, deren Paarungen davon abhängen."
             : "";
 
-        foreach (var entfall in Schritte.OfType<KaskadenEntscheidungsspielSchritt>())
-            hinweis += $"\n\nDas Entscheidungsspiel um Platz {entfall.Platz} ({entfall.RundeName}) entfällt" +
-                (entfall.HatteErgebnis ? " samt Ergebnis." : ".");
-        return hinweis;
+        var entfallende = Schritte.OfType<KaskadenEntscheidungsspielSchritt>()
+            .Select(entfall => $"\n\nDas Entscheidungsspiel um Platz {entfall.Platz} ({entfall.RundeName}) entfällt" +
+                               (entfall.HatteErgebnis ? " samt Ergebnis." : "."));
+        return hinweis + string.Concat(entfallende);
     }
 }

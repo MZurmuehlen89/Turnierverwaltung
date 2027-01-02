@@ -3,6 +3,7 @@ using Fussballturnierverwaltung.Application.Spiele;
 using Fussballturnierverwaltung.Application.Spiele.Eingaben;
 using Fussballturnierverwaltung.Application.Spielplan;
 using Fussballturnierverwaltung.Application.Validierung;
+using Fussballturnierverwaltung.Domain.Entitaeten.Regelwerke;
 using Fussballturnierverwaltung.Domain.Entitaeten.Spiele;
 using Fussballturnierverwaltung.Domain.Enums;
 using Fussballturnierverwaltung.Infrastructure.Persistenz;
@@ -52,6 +53,20 @@ public class EntscheidungsspielAutomatikTests
         rueck.IstRueckspiel.Should().BeTrue();
         rueck.HinspielId.Should().Be(hin.Id);
         rueck.HeimMannschaftId.Should().Be(hin.AuswaertsMannschaftId);
+    }
+
+    [Fact]
+    public async Task SpielortGeaendert_SetztDasOffeneSpielNeuAn()
+    {
+        using var ctx = Aufbauen(EntscheidungsspielFormat.Einzelspiel);
+        var automatik = new SpielplanDienste(ctx).Entscheidungsspiele;
+        await automatik.AbgleichenAsync(INSTANZ, Ct);
+
+        ctx.Set<Entscheidungsspielregel>().Single().Spielort = EntscheidungsspielOrt.BesserPlatzierter;
+        ctx.SaveChanges();
+        await automatik.AbgleichenAsync(INSTANZ, Ct);
+
+        Entscheidungsspiele(ctx).Should().ContainSingle().Which.NeutralerSpielort.Should().BeFalse();
     }
 
     [Fact]

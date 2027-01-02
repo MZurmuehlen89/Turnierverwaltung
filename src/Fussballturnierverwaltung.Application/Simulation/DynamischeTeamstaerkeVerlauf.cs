@@ -52,8 +52,10 @@ public sealed class DynamischeTeamstaerkeVerlauf
         bool neutral = spiel.AufNeutralemPlatz(runde);
         var ortsvorteil = SimulationsEngine.SpielortvorteilErmitteln(
             neutral, spiel.HeimMannschaftId, spiel.AuswaertsMannschaftId, neutral ? _gastgeberIds : []);
+        // Ein Entscheidungsspiel hat keinen Spieltag und folgt auf alle Spieltage seiner Runde (#484)
+        int spieltag = spiel.IstEntscheidungsspiel ? int.MaxValue : spiel.Spieltag ?? 0;
         return new Austragung(
-            new Wertungsschluessel(runde.Reihenfolge, spiel.Spieltag ?? 0, spiel.Spielnummer),
+            new Wertungsschluessel(runde.Reihenfolge, spieltag, spiel.Spielnummer),
             spiel.HeimMannschaft!.Id, spiel.AuswaertsMannschaft!.Id,
             DynamischeTeamstaerke.Startwert(spiel.HeimMannschaft), DynamischeTeamstaerke.Startwert(spiel.AuswaertsMannschaft),
             ortsvorteil, neutral);

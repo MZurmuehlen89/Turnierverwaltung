@@ -117,10 +117,7 @@ internal static class SpielZeilenMapper
             Stand = Spielstand.Von(s),
             ErgebnisText = s.Ergebnis is { } e ? $"{e.HeimToreGesamt}:{e.AuswaertsToreGesamt}" : "-:-",
             ErgebnisDetail = ErgebnisDetail(s.Ergebnis),
-            // Issue #340: unter dem Rückspiel eine eigene Zeile mit dem Gesamtergebnis der Paarung.
-            GesamtText = s.Ergebnis is not null && hinspielErgebnis is not null
-                ? SpielErgebnisFormatierer.RueckspielGesamtText(hinspielErgebnis, s.Ergebnis)
-                : "",
+            GesamtText = GesamtText(hinspielErgebnis, s.Ergebnis),
             IstRueckspiel = s.IstRueckspiel,
             HinspielId = s.HinspielId,
             IstPlatzhalterSpiel = !s.HeimMannschaftId.HasValue || !s.AuswaertsMannschaftId.HasValue,
@@ -142,6 +139,18 @@ internal static class SpielZeilenMapper
         runde is null || !runde.Rundenart.IstKoRunde() ? null
         : !runde.MitRueckspiel ? ""
         : s.IstRueckspiel ? "Rückspiel" : "Hinspiel";
+
+    // Issue #340: unter dem Rückspiel eine eigene Zeile mit dem Gesamtergebnis der Paarung.
+    private static string GesamtText(SpielErgebnis? hinspiel, SpielErgebnis? rueckspiel) =>
+        hinspiel is not null && rueckspiel is not null
+            ? SpielErgebnisFormatierer.RueckspielGesamtText(hinspiel, rueckspiel)
+            : "";
+
+    /// <summary>„Entscheidungsspiel“, bei zwei Spielen mit Hin- oder Rückspiel (#484).</summary>
+    internal static string EntscheidungsspielName(Spiel s) =>
+        s.IstEntscheidungsHinspiel ? "Entscheidungsspiel (Hinspiel)"
+        : s.IstRueckspiel ? "Entscheidungsspiel (Rückspiel)"
+        : "Entscheidungsspiel";
 
     /// <summary>Spalte „ST“ eines Entscheidungsspiels (#484); <c>null</c> bei regulären Spielen.</summary>
     private static string? EntscheidungsLabel(Spiel s) =>

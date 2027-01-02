@@ -125,7 +125,10 @@ public sealed class SpielmengenAktionen
         IstRundenansicht && _kontext.AusgewaehlteRunde is not null ? _kontext.Spiele : null;
 
     private IEnumerable<SpielZeile>? RundenHaelfteSpiele(bool istRueckrunde) =>
-        IstRundenansicht && _kontext.HatHinUndRueckspiel ? _kontext.Spiele.Where(s => s.IstRueckspiel == istRueckrunde) : null;
+        IstRundenansicht && _kontext.HatHinUndRueckspiel
+            // Entscheidungsspiele gehören zu keiner Rundenhälfte (#484)
+            ? _kontext.Spiele.Where(s => s.IstRueckspiel == istRueckrunde && !s.IstEntscheidungsspiel)
+            : null;
 
     private IEnumerable<SpielZeile>? GruppenSpiele() =>
         IstRundenansicht && _kontext.EffektiveGruppe is { } gruppe
