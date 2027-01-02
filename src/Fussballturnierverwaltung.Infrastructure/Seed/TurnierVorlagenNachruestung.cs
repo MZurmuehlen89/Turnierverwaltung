@@ -22,6 +22,9 @@ internal sealed class TurnierVorlagenNachruestung
 
     // Seed-Stand der WM-Vorlage mit 16 Teams vor #465 (damals als "1934–1978" geführt).
     private static readonly DateOnly _altesEnddatumWm16 = new(1978, 12, 31);
+
+    // Seed-Stand der WM-Vorlage 1962–1970 vor #484 (damals als "1958–1970" geführt).
+    private static readonly DateOnly _altesStartdatumWm1962 = new(1958, 1, 1);
     private static readonly (string Name, Rundenart Rundenart)[] _alteRundenEm8 =
     [
         ("Gruppenphase",     Rundenart.Gruppenphase),
@@ -107,6 +110,8 @@ internal sealed class TurnierVorlagenNachruestung
         await SpeichernUndProtokollieren(
             Wm16RegelwerkUmstellen(),
             "Vorlagen-Runden der WM 1934–1938 auf Verlängerung + Wiederholungsspiel + Los umgestellt.", ct);
+        await SpeichernUndProtokollieren(
+            ReglementeUmstellen(), "Vorlagen-Runden auf das Reglement ihres Wettbewerbs umgestellt.", ct);
         // Vor den Beschreibungen: der alte Text zeigt, dass die Vorlage noch nicht umgestellt ist (#373).
         await SpeichernUndProtokollieren(
             CopaVerbandsfilterErgaenzen(), "Vorlagen der Copa América auf den Verbandsfilter CONMEBOL umgestellt.", ct);
@@ -195,10 +200,11 @@ internal sealed class TurnierVorlagenNachruestung
     private static void AlteDatenNachziehen(TurnierInstanz vorlage, TurnierInstanz soll)
     {
         if (vorlage.Enddatum == _altesEnddatumWm24 || vorlage.Enddatum == _altesEnddatumWm16) vorlage.Enddatum = soll.Enddatum;
-        if (vorlage.Startdatum == _altesStartdatumEm8) vorlage.Startdatum = soll.Startdatum;
+        if (vorlage.Startdatum == _altesStartdatumEm8 || vorlage.Startdatum == _altesStartdatumWm1962)
+            vorlage.Startdatum = soll.Startdatum;
     }
 
-    // Issue #375/#465: Vorlagen, die schon Name + Variante tragen und nur eine neue Variante bekommen.
+    // Issue #375/#465/#484: Vorlagen, die schon Name + Variante tragen und nur eine neue Variante bekommen.
     private int VariantenUmstellen()
     {
         int umbenannt = 0;
@@ -292,6 +298,20 @@ internal sealed class TurnierVorlagenNachruestung
         RegelwerkUmstellen(
             TurnierVorlagenSeedDaten.HISTORISCH_WIEDERHOLUNGSSPIEL_LOS,
             TurnierVorlagenSeedDaten.HISTORISCH_VERLAENGERUNG_WIEDERHOLUNGSSPIEL_LOS);
+
+    /// <summary>Issue #484: Ligen, die sich ein allgemeines Regelwerk teilten, bekommen das ihres Wettbewerbs. Welches,
+    /// sagt der Seed-Stand der jeweiligen Vorlage.</summary>
+    private int ReglementeUmstellen() =>
+        new[]
+        {
+            (TurnierVorlagenSeedDaten.LIGA_TORDIFFERENZ, ReglementSeedDaten.BUNDESLIGA),
+            (TurnierVorlagenSeedDaten.LIGA_TORDIFFERENZ, ReglementSeedDaten.PREMIER_LEAGUE),
+            (TurnierVorlagenSeedDaten.LIGA_TORDIFFERENZ, ReglementSeedDaten.LIGUE_1),
+            (TurnierVorlagenSeedDaten.LIGA_TORDIFFERENZ, ReglementSeedDaten.BELGIEN_GRUNDDURCHGANG),
+            (TurnierVorlagenSeedDaten.LIGA_DIREKTER_VERGLEICH, ReglementSeedDaten.LA_LIGA),
+            (TurnierVorlagenSeedDaten.LIGA_DIREKTER_VERGLEICH, ReglementSeedDaten.SERIE_A),
+            (TurnierVorlagenSeedDaten.LIGA_DIREKTER_VERGLEICH, ReglementSeedDaten.OESTERREICH),
+        }.Sum(paar => RegelwerkUmstellen(paar.Item1, paar.Item2));
 
     /// <summary>Stellt nur Runden um, die noch auf genau dem alten Seed-Regelwerk stehen und deren Gegenstück im
     /// Seed das neue nutzt.</summary>

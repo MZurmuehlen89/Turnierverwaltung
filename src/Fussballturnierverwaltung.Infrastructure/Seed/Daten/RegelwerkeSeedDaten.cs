@@ -33,6 +33,9 @@ public static class RegelwerkeSeedDaten
         new() { Name = "Koeffizient (Rangliste)",            Beschreibung = "Platz in der Standard-Rangliste",        Regelart = RankingRegelArt.Koeffizient,                     Sortierrichtung = Sortierrichtung.Aufsteigend },
         // Issue #355: Platz in der Abschlusstabelle der Quellrunde (Punkteübernahme) — der bessere (kleinere) Platz gewinnt
         new() { Name = "Platz in der Vorrunde",              Beschreibung = "Platz in der Tabelle der Quellrunde",    Regelart = RankingRegelArt.PlatzVorrunde,                   Sortierrichtung = Sortierrichtung.Aufsteigend },
+        // Issue #484
+        new() { Name = "Entscheidungsspiel",                 Beschreibung = "Zusätzliches Spiel um den Platz",        Regelart = RankingRegelArt.Entscheidungsspiel,              Sortierrichtung = Sortierrichtung.Absteigend },
+        new() { Name = "Torquotient",                        Beschreibung = "Erzielte Tore geteilt durch Gegentore",  Regelart = RankingRegelArt.Torquotient,                     Sortierrichtung = Sortierrichtung.Absteigend },
     ];
 
     // --- RankingRegelSets ---
@@ -94,9 +97,9 @@ public static class RegelwerkeSeedDaten
             (UEFA_LIGAPHASE_SET, 11, RankingRegelArt.Koeffizient),
             (UEFA_LIGAPHASE_SET, 12, RankingRegelArt.Losentscheid),
 
-            // Nationale Liga mit direktem Vergleich (#628, La Liga, Serie A): nur Punkte und Tordifferenz der Spiele
-            // untereinander, keine Neuberechnung, danach die Werte aller Spiele. Das Entscheidungsspiel der Serie A um
-            // Meisterschaft und Abstieg ist nicht abgebildet. Bestehende Datenbanken: Migration
+            // Nationale Liga mit direktem Vergleich (#628): nur Punkte und Tordifferenz der Spiele untereinander, keine
+            // Neuberechnung, danach die Werte aller Spiele. Die Reglemente von La Liga und Serie A stehen in
+            // ReglementSeedDaten (#484); dieses Set bleibt für vorhandene Turniere. Bestehende Datenbanken: Migration
             // NationaleLigaRegelsetAnlegen.
             (NATIONALE_LIGA_SET, 1, RankingRegelArt.Punkte),
             (NATIONALE_LIGA_SET, 2, RankingRegelArt.DirekterVergleichPunkte),
@@ -113,14 +116,15 @@ public static class RegelwerkeSeedDaten
             (PLAYOFFS_PUNKTEUEBERNAHME_SET, 3, RankingRegelArt.Losentscheid),
         };
 
-        return (sets, eintraege);
+        return ([.. sets, .. ReglementSeedDaten.Sets()], [.. eintraege, .. ReglementSeedDaten.Eintraege()]);
     }
 
     // --- Regelwerke ---
 
     /// <summary>Die Regelwerke samt Punkteregel und Entscheidungsverfahren (in der Reihenfolge ihrer Anwendung).</summary>
     public static List<Regelwerk> RegelwerkeErstellen(IReadOnlyDictionary<string, int> rankingRegelSetLookup) =>
-        [.. Definitionen(rankingRegelSetLookup).Select(MitPunkteregelUndVerfahren)];
+        [.. Definitionen(rankingRegelSetLookup).Concat(ReglementSeedDaten.Regelwerke(rankingRegelSetLookup))
+            .Select(MitPunkteregelUndVerfahren)];
 
     private static Regelwerk MitPunkteregelUndVerfahren(
         (Regelwerk Regelwerk, int Sieg, int Unentschieden, int Niederlage, VerfahrenArt[] Verfahren) definition)
@@ -226,8 +230,9 @@ public static class RegelwerkeSeedDaten
             Verfahren: [VerfahrenArt.VerlaengerungKlassisch, VerfahrenArt.Elfmeterschiessen]
         ),
         // Issue #350: nationale Ligen brauchen kein Entscheidungsverfahren (kein K.-o.), unterscheiden sich
-        // aber im Tiebreaker — Bundesliga/Premier League/Ligue 1 werten die Tordifferenz vor dem direkten
-        // Vergleich, La Liga/Serie A umgekehrt.
+        // aber im Tiebreaker — die einen werten die Tordifferenz vor dem direkten Vergleich, die anderen umgekehrt.
+        // Seit #484 haben die Liga-Vorlagen je ein eigenes Reglement (ReglementSeedDaten); diese beiden bleiben für
+        // vorhandene Turniere und die freie Wahl.
         (
             new Regelwerk
             {

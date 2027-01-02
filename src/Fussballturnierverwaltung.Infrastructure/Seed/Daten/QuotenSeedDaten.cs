@@ -52,8 +52,12 @@ public static class QuotenSeedDaten
                 ("UEFA", 9), ("CONMEBOL", 3), ("CONCACAF", 1), ("CAF", 1)),
             // 1970: Titelverteidiger England bei der UEFA, Gastgeber Mexiko bei der CONCACAF; 1 Platz der gemeinsamen
             // Zone Asien/Ozeanien.
-            [("FIFA WM", "16 Teams · 1958–1970")] = Verbaende(
+            [("FIFA WM", TurnierVorlagenSeedDaten.WM_16_TEAMS_1962_BIS_1970)] = Verbaende(
                 ("UEFA", 9), ("CONMEBOL", 3), ("CONCACAF", 2), ("CAF", 1)),
+            // 1958: Gastgeber Schweden und Titelverteidiger Deutschland in Europa, mit Wales, das sich über ein Play-off
+            // gegen Israel qualifizierte.
+            [("FIFA WM", TurnierVorlagenSeedDaten.WM_16_TEAMS_1958)] = Verbaende(
+                ("UEFA", 12), ("CONMEBOL", 3), ("CONCACAF", 1)),
             // 1938: Gastgeber Frankreich und Titelverteidiger Italien in Europa; Österreich qualifiziert, aber
             // zurückgezogen (der Platz blieb leer). Verbände nach heutiger Zuordnung.
             [("FIFA WM", TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938)] = Verbaende(

@@ -24,7 +24,8 @@ public static class TurnierVorlagenSeedDaten
             FifaWm24Teams1986Bis1994(regelwerkLookup),
             FifaWm24Teams1982(regelwerkLookup),
             FifaWm16Teams1974Bis1978(regelwerkLookup),
-            FifaWm16Teams1958Bis1970(regelwerkLookup),
+            FifaWm16Teams1962Bis1970(regelwerkLookup),
+            FifaWm16Teams1958(regelwerkLookup),
             FifaWm16Teams1934Bis1938(regelwerkLookup),
             FifaKlubWm32Teams(regelwerkLookup),
             UefaEm24Teams(regelwerkLookup, verbandLookup),
@@ -45,12 +46,12 @@ public static class TurnierVorlagenSeedDaten
             UefaConferenceLeague36Teams(regelwerkLookup, verbandLookup, ranglisteLookup),
             DfbPokal64Teams(regelwerkLookup, verbandLookup, landLookup, ranglisteLookup),
             FaCup64Teams(regelwerkLookup, verbandLookup, landLookup, ranglisteLookup),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Bundesliga",     "18 Teams",  "GER", 18, LIGA_TORDIFFERENZ,       BUNDESLIGA_BEREICHE),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "2. Bundesliga",  "18 Teams",  "GER", 18, LIGA_TORDIFFERENZ,       ZWEITE_BUNDESLIGA_BEREICHE),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Premier League", "20 Teams",  "ENG", 20, LIGA_TORDIFFERENZ,       ZWANZIGER_LIGA_BEREICHE),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "La Liga",        "20 Teams",  "ESP", 20, LIGA_DIREKTER_VERGLEICH, ZWANZIGER_LIGA_BEREICHE),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Serie A",        "20 Teams",  "ITA", 20, LIGA_DIREKTER_VERGLEICH, ZWANZIGER_LIGA_BEREICHE),
-            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Ligue 1",        "18 Teams",  "FRA", 18, LIGA_TORDIFFERENZ,       LIGUE_1_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Bundesliga",     "18 Teams",  "GER", 18, ReglementSeedDaten.BUNDESLIGA,     BUNDESLIGA_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "2. Bundesliga",  "18 Teams",  "GER", 18, ReglementSeedDaten.BUNDESLIGA,     ZWEITE_BUNDESLIGA_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Premier League", "20 Teams",  "ENG", 20, ReglementSeedDaten.PREMIER_LEAGUE, ZWANZIGER_LIGA_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "La Liga",        "20 Teams",  "ESP", 20, ReglementSeedDaten.LA_LIGA,        ZWANZIGER_LIGA_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Serie A",        "20 Teams",  "ITA", 20, ReglementSeedDaten.SERIE_A,        ZWANZIGER_LIGA_BEREICHE),
+            NationaleLiga(regelwerkLookup, verbandLookup, landLookup, "Ligue 1",        "18 Teams",  "FRA", 18, ReglementSeedDaten.LIGUE_1,        LIGUE_1_BEREICHE),
             OesterreichBundesliga(regelwerkLookup, verbandLookup, landLookup),
             BelgienProLeague(regelwerkLookup, verbandLookup, landLookup),
             MiniTurnier8Teams(regelwerkLookup),
@@ -181,7 +182,8 @@ public static class TurnierVorlagenSeedDaten
             [("FIFA WM", "24 Teams · 1986–1994")]         = ([1], 3),          // USA A1, Deutschland C1
             [("FIFA WM", "24 Teams · 1982")]              = ([5], 3),          // Spanien Gruppe 5, Argentinien Gruppe 3
             [("FIFA WM", "16 Teams · 1974–1978")]         = ([1], 2),          // Argentinien Gruppe 1, Deutschland Gruppe 2
-            [("FIFA WM", "16 Teams · 1958–1970")]         = ([1], 3),          // Mexiko Gruppe 1, England Gruppe 3
+            [("FIFA WM", WM_16_TEAMS_1962_BIS_1970)]      = ([1], 3),          // Mexiko Gruppe 1, England Gruppe 3
+            [("FIFA WM", WM_16_TEAMS_1958)]               = ([3], 1),          // Schweden Gruppe 3, Deutschland Gruppe 1
             [("UEFA EM", "24 Teams · 2016+")]             = ([1], null),       // Deutschland A1
             [("UEFA EM", "16 Teams · 1996–2012")]         = ([1, 4], null),    // Polen A1, Ukraine D1
             [("UEFA EM", EM_8_TEAMS_1984_BIS_1992)]       = ([1], 2),          // Schweden Gruppe 1, Niederlande Gruppe 2
@@ -393,12 +395,18 @@ public static class TurnierVorlagenSeedDaten
     // ab. Die Bestands-Zeile wird zur Vorlage 1934–1938, die Formate 1958–1970 und 1974–1978 kommen neu hinzu.
     public const string WM_16_TEAMS_1934_BIS_1938 = "16 Teams · 1934–1938";
 
+    // Issue #484: die frühere Vorlage „16 Teams · 1958–1970“ wird zu 1962–1970, 1958 kommt mit eigenem Regelwerk der
+    // Gruppenphase neu hinzu.
+    public const string WM_16_TEAMS_1958 = "16 Teams · 1958";
+    public const string WM_16_TEAMS_1962_BIS_1970 = "16 Teams · 1962–1970";
+
     // Vorlagen, deren Variante sich seit #367 geändert hat (Name + alte Variante → neue Variante).
     public static IReadOnlyDictionary<(string Name, string Variante), string> VariantenUmbenennungen { get; } =
         new Dictionary<(string Name, string Variante), string>
     {
         [("UEFA EM", "8 Teams · 1960–1992")] = EM_8_TEAMS_1984_BIS_1992,
         [("FIFA WM", "16 Teams · 1934–1978")] = WM_16_TEAMS_1934_BIS_1938,
+        [("FIFA WM", "16 Teams · 1958–1970")] = WM_16_TEAMS_1962_BIS_1970,
     };
 
     // ── Weltmeisterschaften ────────────────────────────────────────────────────
@@ -542,28 +550,40 @@ public static class TurnierVorlagenSeedDaten
         return v;
     }
 
+    // 1958: Bei Punktgleichheit um Platz 2 gab es ein Entscheidungsspiel, danach den Torquotienten (#484).
+    private static TurnierInstanz FifaWm16Teams1958(IReadOnlyDictionary<string, int>? rw) =>
+        FifaWm16TeamsMitViertelfinale(
+            rw, WM_16_TEAMS_1958, new DateOnly(1958, 1, 1), new DateOnly(1958, 12, 31), ReglementSeedDaten.WM_1958_GRUPPENPHASE,
+            "; um Platz 2 bei Punktgleichheit ein Entscheidungsspiel");
+
+    private static TurnierInstanz FifaWm16Teams1962Bis1970(IReadOnlyDictionary<string, int>? rw) =>
+        FifaWm16TeamsMitViertelfinale(
+            rw, WM_16_TEAMS_1962_BIS_1970, new DateOnly(1962, 1, 1), new DateOnly(1970, 12, 31), WM_VERLAENGERUNG_LOS, "");
+
     // Issue #465: 1958–1970 fester Baum (belegt für 1966, 1958 passt zu den Ergebnissen): Viertelfinale über Kreuz, im
     // Halbfinale treffen die Sieger aus 1A–2B und 1C–2D aufeinander. Im K.-o. nach der Verlängerung das Los, nur das
-    // Finale wäre wiederholt worden. Nicht abgebildet: 1954 mit eigenem Format (je Team nur zwei Gruppenspiele, #546)
-    // und das Entscheidungsspiel bei Punktgleichheit um Platz 2 von 1958 (#484).
-    private static TurnierInstanz FifaWm16Teams1958Bis1970(IReadOnlyDictionary<string, int>? rw)
+    // Finale wäre wiederholt worden. Nicht abgebildet: 1954 mit eigenem Format (je Team nur zwei Gruppenspiele, #546).
+    private static TurnierInstanz FifaWm16TeamsMitViertelfinale(
+        IReadOnlyDictionary<string, int>? rw, string variante, DateOnly von, DateOnly bis, string gruppenRegelwerk,
+        string beschreibungsZusatz)
     {
         var v = new TurnierInstanz
         {
             Status = TurnierStatus.Vorlage,
             Name = "FIFA WM",
-            Variante = "16 Teams · 1958–1970",
+            Variante = variante,
             Beschreibung = "Gruppenphase (4×4) → Viertelfinale (1A–2B, 1C–2D, 1B–2A, 1D–2C) → Halbfinale → " +
                            "Spiel um Platz 3 + Finale; 2 Punkte je Sieg; im K.-o. nach der Verlängerung das Los, " +
-                           "im Finale ein Wiederholungsspiel",
+                           "im Finale ein Wiederholungsspiel" + beschreibungsZusatz,
             ZielMannschaftsanzahl = 16,
             Kategorie = TurnierKategorie.Weltmeisterschaft,
-            Startdatum = new DateOnly(1958, 1, 1),
-            Enddatum = new DateOnly(1970, 12, 31),
+            Startdatum = von,
+            Enddatum = bis,
             MannschaftsartFilter = MannschaftsartFilter.Nationalmannschaft,
         };
         int? rId = RwId(rw, WM_VERLAENGERUNG_LOS);
-        v.Runden.Add(Runde(1, "Gruppenphase",      Rundenart.Gruppenphase,     16,  8, gruppen: 4, regelwerkId: rId));
+        v.Runden.Add(Runde(1, "Gruppenphase",      Rundenart.Gruppenphase,     16,  8, gruppen: 4,
+                           regelwerkId: RwId(rw, gruppenRegelwerk)));
         v.Runden.Add(Runde(2, "Viertelfinale",     Rundenart.KoRunde,           8,  4, regelwerkId: rId));
         v.Runden.Add(Runde(3, "Halbfinale",        Rundenart.KoRunde,           4,  2, regelwerkId: rId));
         v.Runden.Add(Runde(4, "Spiel um Platz 3",  Rundenart.SpielUmPlatzDrei,  2,  1, regelwerkId: rId));
@@ -1304,7 +1324,7 @@ public static class TurnierVorlagenSeedDaten
             LandId = LId(land, "AUT"),
             VerbandId = VId(verband, "UEFA"),
         };
-        int? rId = RwId(rw, LIGA_DIREKTER_VERGLEICH);
+        int? rId = RwId(rw, ReglementSeedDaten.OESTERREICH);
         var grunddurchgang = Runde(1, "Grunddurchgang", Rundenart.Liga, 12, 12, mitRueckspiel: true, regelwerkId: rId);
         var meister = Runde(2, "Meistergruppe",        Rundenart.Liga, 6, 1, mitRueckspiel: true, regelwerkId: rId);
         var quali   = Runde(3, "Qualifikationsgruppe", Rundenart.Liga, 6, 1, mitRueckspiel: true, regelwerkId: rId);
@@ -1323,7 +1343,6 @@ public static class TurnierVorlagenSeedDaten
     // liegt hinten, wer aufgerundet wurde, dann zählt der Platz im Grunddurchgang. Die Tabellen dort zeigen 10 bzw.
     // 6 Spiele je Team, also Hin- und Rückrunde (aus den Tabellen abgeleitet, der Text sagt nur „round-robin“).
     // Nicht abgebildet: das Einzelspiel um den Europapokal-Platz und die Aufstiegs-Play-offs der Challenger Pro League.
-    // Die Kriterien des Grunddurchgangs selbst sind nicht geprüft (Tordifferenz-Regelwerk als Näherung).
     private static TurnierInstanz BelgienProLeague(
         IReadOnlyDictionary<string, int>? rw, IReadOnlyDictionary<string, int>? verband, IReadOnlyDictionary<string, int>? land)
     {
@@ -1342,7 +1361,7 @@ public static class TurnierVorlagenSeedDaten
             LandId = LId(land, "BEL"),
             VerbandId = VId(verband, "UEFA"),
         };
-        int? grundRegelwerk = RwId(rw, LIGA_TORDIFFERENZ);
+        int? grundRegelwerk = RwId(rw, ReglementSeedDaten.BELGIEN_GRUNDDURCHGANG);
         int? playOffRegelwerk = RwId(rw, LIGA_PLAYOFFS_PUNKTEUEBERNAHME);
         var grunddurchgang = Runde(1, "Grunddurchgang", Rundenart.Liga, 16, 16, mitRueckspiel: true, regelwerkId: grundRegelwerk);
         var champions = Runde(2, "Champions-Play-offs", Rundenart.Liga, 6, 1, mitRueckspiel: true, regelwerkId: playOffRegelwerk);

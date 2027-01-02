@@ -205,7 +205,7 @@ public class SeedDatenServiceTests
             vorlagen.Select(v => (v.Name, v.Variante)).Should().OnlyHaveUniqueItems();
             vorlagen.Where(v => v.Name == "FIFA WM").Select(v => v.Variante).Should().BeEquivalentTo(
                 "48 Teams · ab 2026", "32 Teams · 1998–2022", "24 Teams · 1982", "24 Teams · 1986–1994",
-                "16 Teams · 1974–1978", "16 Teams · 1958–1970", TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938);
+                "16 Teams · 1974–1978", "16 Teams · 1962–1970", "16 Teams · 1958", TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938);
         }
     }
 

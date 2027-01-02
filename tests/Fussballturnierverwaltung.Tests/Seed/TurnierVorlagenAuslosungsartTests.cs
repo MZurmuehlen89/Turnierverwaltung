@@ -26,7 +26,7 @@ public class TurnierVorlagenAuslosungsartTests
                                      .Select(r => (Vorlage: $"{v.Name} · {v.Variante}", r.VorgegebeneAuslosungsart)))
             .ToList();
 
-        gruppenphasen.Should().HaveCount(19);
+        gruppenphasen.Should().HaveCount(20);
         gruppenphasen.Should().OnlyContain(g => g.VorgegebeneAuslosungsart == Auslosungsart.NachToepfen);
     }
 

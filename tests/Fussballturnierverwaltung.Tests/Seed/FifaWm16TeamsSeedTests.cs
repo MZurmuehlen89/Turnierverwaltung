@@ -14,7 +14,7 @@ namespace Fussballturnierverwaltung.Tests.Seed;
 public class FifaWm16TeamsSeedTests
 {
     private const string WM = "FIFA WM";
-    private const string WM_1958_BIS_1970 = "16 Teams · 1958–1970";
+    private const string WM_1962_BIS_1970 = TurnierVorlagenSeedDaten.WM_16_TEAMS_1962_BIS_1970;
     private const string WM_1974_BIS_1978 = "16 Teams · 1974–1978";
     private const string WM_ALT = "16 Teams · 1934–1978";
 
@@ -38,9 +38,9 @@ public class FifaWm16TeamsSeedTests
 
     // Belegt für 1966: England (1A) – Argentinien (2B), Portugal (1C) – Nordkorea (2D), Halbfinale England – Portugal.
     [Fact]
-    public void Wm1958Bis1970_ViertelfinaleUeberKreuzUndHalbfinaleWieImRealenBaum()
+    public void Wm1962Bis1970_ViertelfinaleUeberKreuzUndHalbfinaleWieImRealenBaum()
     {
-        var vorlage = Vorlage(WM_1958_BIS_1970);
+        var vorlage = Vorlage(WM_1962_BIS_1970);
 
         vorlage.Runden.OrderBy(r => r.Reihenfolge).Select(r => r.Name)
             .Should().Equal("Gruppenphase", "Viertelfinale", "Halbfinale", "Spiel um Platz 3", "Finale");
@@ -93,10 +93,10 @@ public class FifaWm16TeamsSeedTests
             (await VerfahrenAsync(ctx, TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938, runde)).Should().Equal(mitWiederholung);
 
         foreach (string runde in new[] { "Viertelfinale", "Halbfinale", "Spiel um Platz 3" })
-            (await VerfahrenAsync(ctx, WM_1958_BIS_1970, runde))
+            (await VerfahrenAsync(ctx, WM_1962_BIS_1970, runde))
                 .Should().Equal([VerfahrenArt.VerlaengerungKlassisch, VerfahrenArt.Losentscheid], runde);
-        (await VerfahrenAsync(ctx, WM_1958_BIS_1970, "Finale")).Should().Equal(mitWiederholung);
-        (await PunkteFuerSiegAsync(ctx, WM_1958_BIS_1970, "Gruppenphase")).Should().Be(2);
+        (await VerfahrenAsync(ctx, WM_1962_BIS_1970, "Finale")).Should().Equal(mitWiederholung);
+        (await PunkteFuerSiegAsync(ctx, WM_1962_BIS_1970, "Gruppenphase")).Should().Be(2);
 
         (await VerfahrenAsync(ctx, WM_1974_BIS_1978, "Finale"))
             .Should().Equal(VerfahrenArt.VerlaengerungKlassisch, VerfahrenArt.Elfmeterschiessen);
@@ -123,8 +123,9 @@ public class FifaWm16TeamsSeedTests
                 .Where(i => i.Name == WM && i.Status == TurnierStatus.Vorlage && i.Variante.StartsWith("16 Teams"))
                 .ToListAsync();
             wm16.Select(v => v.Variante).Should().BeEquivalentTo(
-                TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938, WM_1958_BIS_1970, WM_1974_BIS_1978);
-            wm16.Single(v => v.Variante == WM_1958_BIS_1970).Auslosungen.Should().HaveCount(4, "Viertelfinale bis Finale");
+                TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938, TurnierVorlagenSeedDaten.WM_16_TEAMS_1958,
+                WM_1962_BIS_1970, WM_1974_BIS_1978);
+            wm16.Single(v => v.Variante == WM_1962_BIS_1970).Auslosungen.Should().HaveCount(4, "Viertelfinale bis Finale");
             wm16.Single(v => v.Variante == WM_1974_BIS_1978).Auslosungen.Should().HaveCount(3, "Zwischenrunde, Platz 3, Finale");
 
             var bestand = wm16.Single(v => v.Variante == TurnierVorlagenSeedDaten.WM_16_TEAMS_1934_BIS_1938);
@@ -161,10 +162,10 @@ public class FifaWm16TeamsSeedTests
     }
 
     // Stand vor #465: eine Sammelvorlage "16 Teams · 1934–1978" (reines K.-o., Wiederholungsspiel + Los); die Vorlagen
-    // 1958–1970 und 1974–1978 gibt es noch nicht.
+    // 1958, 1962–1970 und 1974–1978 gibt es noch nicht.
     private static async Task<TurnierInstanz> AlteSammelvorlageHerstellenAsync(TurnierverwaltungDbContext ctx)
     {
-        foreach (string variante in new[] { WM_1958_BIS_1970, WM_1974_BIS_1978 })
+        foreach (string variante in new[] { TurnierVorlagenSeedDaten.WM_16_TEAMS_1958, WM_1962_BIS_1970, WM_1974_BIS_1978 })
         {
             var neu = await ctx.TurnierInstanzen.Include(i => i.Runden).ThenInclude(r => r.Uebergangsregeln)
                 .Include(i => i.Auslosungen)
