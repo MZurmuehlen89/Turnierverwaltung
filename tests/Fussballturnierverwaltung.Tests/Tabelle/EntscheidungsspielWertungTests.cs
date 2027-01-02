@@ -116,6 +116,23 @@ public class EntscheidungsspielWertungTests
     }
 
     [Fact]
+    public void BeiZweiGrenzen_SchliesstEinErgebnisNurSeineEigene()
+    {
+        var zweiRegeln = new Entscheidungsspielrahmen(
+            [Abstieg(4)], LigaOhneUebergang: true,
+            [Regel(EntscheidungsspielAnlass.Titel), Regel(EntscheidungsspielAnlass.Abstieg)]);
+        Spiel[] spiele = [.. ZweiGleichstaende(), Entscheidungsspiel(1, 1, 2, 0, 1), Entscheidungsspiel(3, 3, 4)];
+        var tabelle = TabellenRechner.TabelleBerechnen(spiele, LigaRegeln(zweiRegeln));
+
+        RangPrognose.LigaRaengeSetzen(
+            tabelle, new TurnierRunde { Rundenart = Rundenart.Liga }, spiele, DreiPunkte, zweiRegeln.Grenzen(null, tabelle.Count));
+
+        tabelle.Select(e => e.PlatzOffen).Should().Equal(false, false, true, true);
+        EntscheidungsspielTrennung.Paarungen(spiele)[0].Spielt(1, 3).Should().BeFalse();
+        EntscheidungsspielTrennung.Paarungen(spiele)[0].Spielt(3, 2).Should().BeFalse();
+    }
+
+    [Fact]
     public void Gruppe_VorDemLetztenSpiel_IstKeinPlatzSicherDenEinEntscheidungsspielKippenKann()
     {
         // Team 1 ist durch und hat 3:0 gegen 3; Team 2 kann mit 3:0 gegen 4 genau gleichziehen.

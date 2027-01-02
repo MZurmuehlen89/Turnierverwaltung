@@ -36,7 +36,8 @@ public sealed record Turnierausgang(
     IReadOnlyList<Mannschaft> Finalisten,
     Mannschaft? Tabellenfuehrer = null,
     int OffeneSpieltage = 0,
-    int SpieltageGesamt = 0)
+    int SpieltageGesamt = 0,
+    bool EntscheidungsspielOffen = false)
 {
     public static readonly Turnierausgang Keiner = new(TurnierausgangArt.Keiner, [], []);
 

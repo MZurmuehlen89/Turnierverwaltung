@@ -53,7 +53,12 @@ public static class TurnierausgangText
         var (o, n)  => $"Steht vorzeitig fest, noch {o} von {n} Spieltagen offen"
     };
 
-    private static string TabellenHinweis(Turnierausgang ausgang, Mannschaft fuehrer) => ausgang.SpieltageGesamt > 0
-        ? $"Noch offen – {ausgang.OffeneSpieltage} von {ausgang.SpieltageGesamt} Spieltagen stehen aus. Tabellenführer: {fuehrer.Name}."
-        : $"Noch offen. Tabellenführer: {fuehrer.Name}.";
+    private static string TabellenHinweis(Turnierausgang ausgang, Mannschaft fuehrer) => ausgang switch
+    {
+        // Alle Spieltage sind gespielt, der erste Platz hängt am Entscheidungsspiel (#484)
+        { EntscheidungsspielOffen: true } => "Noch offen – ein Entscheidungsspiel um Platz 1 steht aus.",
+        { SpieltageGesamt: > 0 } =>
+            $"Noch offen – {ausgang.OffeneSpieltage} von {ausgang.SpieltageGesamt} Spieltagen stehen aus. Tabellenführer: {fuehrer.Name}.",
+        _ => $"Noch offen. Tabellenführer: {fuehrer.Name}."
+    };
 }

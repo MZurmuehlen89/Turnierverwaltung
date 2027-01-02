@@ -121,7 +121,8 @@ public static class TurnierausgangBerechnung
         IReadOnlyList<Platzierung> plaetze = erster is { SicherPositioniert: true }
             ? [new Platzierung(1, erster.Mannschaft, PlatzierungsGrund.Meister)]
             : [];
-        return new Turnierausgang(TurnierausgangArt.Tabelle, plaetze, [], erster?.Mannschaft, offen, gesamt);
+        return new Turnierausgang(
+            TurnierausgangArt.Tabelle, plaetze, [], erster?.Mannschaft, offen, gesamt, erster?.PlatzOffen == true);
     }
 
     /// <summary>Offene und alle Spieltage der Runde. Beim Schweizer System sind künftige Spieltage noch nicht
