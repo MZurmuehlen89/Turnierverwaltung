@@ -33,7 +33,8 @@ public class SpielErgebnisServiceTests
         var dienste = new SpielplanDienste(ctx);
         return new SpielErgebnisService(
             new SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
-            TestRechte.Host(), new Ablaufsperre(ctx), NullLogger<SpielErgebnisService>.Instance);
+            TestRechte.Host(), new Ablaufsperre(ctx), dienste.Entscheidungsspiele,
+            NullLogger<SpielErgebnisService>.Instance);
     }
 
     private static void GrundSetupAnlegen(TurnierverwaltungDbContext ctx, bool auswaertstorRegel)

@@ -23,6 +23,7 @@ public class PlatzhalterKaskadeService(
     PlatzhalterAufloesung aufloesung,
     SpielplanService spielplanService,
     FinaleAutomatik finaleAutomatik,
+    EntscheidungsspielAutomatik entscheidungsspielAutomatik,
     Rechtepruefung rechte,
     IAblaufsperre ablaufsperre,
     ILogger<PlatzhalterKaskadeService> logger) : IPlatzhalterKaskadeService
@@ -61,9 +62,22 @@ public class PlatzhalterKaskadeService(
 
         var planung = new Planung(alleRunden, [.. zusaetzlichIgnorierteSpielIds]);
         foreach (var runde in alleRunden)
+        {
             await RundePruefenAsync(runde, planung, ct);
+            await EntscheidungsspielePruefenAsync(runde, planung, ct);
+        }
 
         return new KaskadenPlan(planung.Schritte);
+    }
+
+    /// <summary>Nur für die Vorschau (#484): Beim Ausführen hat die <see cref="EntscheidungsspielAutomatik"/> schon
+    /// abgeglichen, ignorierte Ergebnisse gibt es dann keine.</summary>
+    private async Task EntscheidungsspielePruefenAsync(TurnierRunde runde, Planung planung, CancellationToken ct)
+    {
+        if (planung.Ignoriert.Count == 0 || runde.Rundenart.IstKoRunde()) return;
+
+        var spiele = await zwischenspeicher.RundenSpieleAsync(runde.Id, ct);
+        planung.Schritte.AddRange(EntscheidungsspielVorschau.Ermitteln(runde, spiele, planung.Ignoriert));
     }
 
     private async Task RundePruefenAsync(TurnierRunde runde, Planung planung, CancellationToken ct)
@@ -269,11 +283,14 @@ public class PlatzhalterKaskadeService(
         await using var sperre = await ablaufsperre.HaltenAsync(turnierInstanzId, ct);
         using var vorgang = logger.Vorgang($"Kaskade (Instanz {turnierInstanzId})");
 
+        // Entscheidungsspiele zuerst: Sie bestimmen, welche Plätze der Tabellen feststehen (#484)
+        await entscheidungsspielAutomatik.AbgleichenAsync(turnierInstanzId, ct);
         await finaleAutomatik.AbgleichenAsync(turnierInstanzId, ct);
 
         var plan = await PlanenAsync(turnierInstanzId, new HashSet<int>(), ct);
         await AusfuehrenAsync(plan, ct);
 
+        await entscheidungsspielAutomatik.AbgleichenAsync(turnierInstanzId, ct);
         await finaleAutomatik.AbgleichenAsync(turnierInstanzId, ct);
     }
 

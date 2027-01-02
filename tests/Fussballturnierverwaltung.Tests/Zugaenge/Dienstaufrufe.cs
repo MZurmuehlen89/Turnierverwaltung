@@ -139,6 +139,8 @@ internal static class Dienstaufrufe
             (s, z) => s.KaskadeAusloesenAsync(z.TurnierId)),
         Im<FinaleAutomatik>(nameof(FinaleAutomatik.AbgleichenAsync), Berechtigung.ErgebnisseEintragen,
             (s, z) => s.AbgleichenAsync(z.TurnierId)),
+        Im<EntscheidungsspielAutomatik>(nameof(EntscheidungsspielAutomatik.AbgleichenAsync), Berechtigung.ErgebnisseEintragen,
+            (s, z) => s.AbgleichenAsync(z.TurnierId)),
         Im<SpielErgebnisService>(nameof(SpielErgebnisService.ErgebnisLoeschenAsync), Berechtigung.ErgebnisseLoeschen,
             (s, z) => s.ErgebnisLoeschenAsync(z.SpielId)),
         Im<SpielErgebnisService>(nameof(SpielErgebnisService.MehrereErgebnisseLoeschenAsync), Berechtigung.ErgebnisseLoeschen,

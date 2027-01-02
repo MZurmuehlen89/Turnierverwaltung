@@ -49,6 +49,7 @@ public class RepositoryRuecknahmeTests
         new("Platzhalter korrigieren", c => new SpielRepository(c).PlatzhalterKorrigierenAsync(
             [new PlatzhalterKorrektur(2, null, "Sieger A", 2, null)])),
         new("Spiele ändern", SpieleAendernAsync),
+        new("Spiele löschen", c => new SpielRepository(c).SpieleLoeschenAsync([2])),
 
         new("Baumknoten anlegen", c => new TurnierBaumRepository(c).KnotenSpeichernAsync([new TurnierBaumKnoten { TurnierBaumId = BAUM, Runde = 3 }])),
         new("Baumknoten verknüpfen", KnotenVerknuepfenAsync),

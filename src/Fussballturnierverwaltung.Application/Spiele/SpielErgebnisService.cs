@@ -19,6 +19,7 @@ public class SpielErgebnisService(
     IPlatzhalterKaskadeService kaskade,
     Rechtepruefung rechte,
     IAblaufsperre ablaufsperre,
+    EntscheidungsspielAutomatik entscheidungsspielAutomatik,
     ILogger<SpielErgebnisService> logger)
 #pragma warning restore S107
 {
@@ -200,6 +201,8 @@ public class SpielErgebnisService(
         if (spiel is null) return;
 
         await using var sperre = await ablaufsperre.HaltenAsync(spiel.TurnierInstanzId, ct);
+        // Vor dem Auflösen: Ein ausstehendes Entscheidungsspiel hält die betroffenen Plätze offen (#484)
+        await entscheidungsspielAutomatik.AbgleichenAsync(spiel.TurnierInstanzId, ct);
         await aufloesung.AlleRundenAufloesenAsync(spiel.TurnierInstanzId, ct);
     }
 

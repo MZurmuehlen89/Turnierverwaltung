@@ -95,6 +95,7 @@ public static class FachdienstRegistrierung
         services.AddScoped<SpielplanService>();
         services.AddScoped<SchweizerRundenfolge>();
         services.AddScoped<FinaleAutomatik>();
+        services.AddScoped<EntscheidungsspielAutomatik>();
         services.AddScoped<PlatzhalterKaskadeService>();
         services.AddScoped<IPlatzhalterKaskadeService>(sp => sp.GetRequiredService<PlatzhalterKaskadeService>());
         services.AddScoped<SpielplanVerlustVorschau>();

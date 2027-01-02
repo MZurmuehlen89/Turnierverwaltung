@@ -40,8 +40,11 @@ internal sealed class SpielplanDienste
         Finale = new FinaleAutomatik(
             rundeRepo, uebergangsregelRepo, auslosungRepo, spielRepo, Aufloesung, Spielplan,
             new HostBenutzer(), new Ablaufsperre(ctx), NullLogger<FinaleAutomatik>.Instance);
+        Entscheidungsspiele = new EntscheidungsspielAutomatik(
+            rundeRepo, spielRepo, tabellen, zwischenspeicher,
+            new HostBenutzer(), new Ablaufsperre(ctx), NullLogger<EntscheidungsspielAutomatik>.Instance);
         Kaskade = new PlatzhalterKaskadeService(
-            rundeRepo, spielRepo, auslosungRepo, zwischenspeicher, Aufloesung, Spielplan, Finale,
+            rundeRepo, spielRepo, auslosungRepo, zwischenspeicher, Aufloesung, Spielplan, Finale, Entscheidungsspiele,
             TestRechte.Host(), new Ablaufsperre(ctx), NullLogger<PlatzhalterKaskadeService>.Instance);
         Qualifikanten = new QualifikantenAufloesung(Aufloesung, zwischenspeicher, rundeRepo, mannschaftRepo);
     }
@@ -53,5 +56,6 @@ internal sealed class SpielplanDienste
     public PlatzhalterAufloesung Aufloesung { get; }
     public FinaleAutomatik Finale { get; }
     public PlatzhalterKaskadeService Kaskade { get; }
+    public EntscheidungsspielAutomatik Entscheidungsspiele { get; }
     public QualifikantenAufloesung Qualifikanten { get; }
 }

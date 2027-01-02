@@ -16,6 +16,12 @@ public interface ISpielRepository : IRepository<Spiel>
 
     /// <summary>Die Mannschaften, die in mindestens einem Spiel des Turniers feststehen, nach Name (#479).</summary>
     Task<IReadOnlyList<Mannschaft>> MannschaftenNachInstanzAsync(int turnierInstanzId, CancellationToken ct = default);
+    /// <summary>Die Entscheidungsspiele der Runde samt Ergebnis (#484).</summary>
+    Task<IReadOnlyList<Spiel>> EntscheidungsspieleNachRundeAsync(int turnierRundeId, CancellationToken ct = default);
+
+    /// <summary>Löscht Spiele samt Ergebnissen und Ereignissen in einem Speichern (#484). Nur für Spiele, auf die weder
+    /// der Turnierbaum noch ein Folgespiel verweist (Entscheidungsspiele); sonst <see cref="AlleNachRundeLoeschenAsync"/>.</summary>
+    Task SpieleLoeschenAsync(IReadOnlyCollection<int> spielIds, CancellationToken ct = default);
     Task<int> HoechsteSpielNummerAsync(int turnierInstanzId, CancellationToken ct = default);
 
     /// <summary>

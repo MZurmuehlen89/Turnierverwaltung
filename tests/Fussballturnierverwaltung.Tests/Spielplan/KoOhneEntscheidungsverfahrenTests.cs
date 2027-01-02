@@ -102,7 +102,7 @@ public class KoOhneEntscheidungsverfahrenTests
         var dienste = new SpielplanDienste(ctx);
         var service = new SpielErgebnisService(
             new Infrastructure.Repositories.SpielRepository(ctx), new SpielErgebnisValidator(), dienste.Aufloesung,
-            dienste.Kaskade, TestRechte.Host(), new Infrastructure.Persistenz.Ablaufsperre(ctx), Microsoft.Extensions.Logging.Abstractions.NullLogger<SpielErgebnisService>.Instance);
+            dienste.Kaskade, TestRechte.Host(), new Infrastructure.Persistenz.Ablaufsperre(ctx), dienste.Entscheidungsspiele, Microsoft.Extensions.Logging.Abstractions.NullLogger<SpielErgebnisService>.Instance);
 
         var akt = () => service.ErgebnisErfassenAsync(1, new ErgebnisErfassenEingabe(1, 1, EntscheidungArt.RegulaereSpielzeit));
 

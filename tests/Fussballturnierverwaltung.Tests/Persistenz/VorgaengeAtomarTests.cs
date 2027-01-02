@@ -69,7 +69,8 @@ public class VorgaengeAtomarTests
         {
             var dienste = new SpielplanDienste(c);
             return new SpielErgebnisService(new SpielRepository(c), new SpielErgebnisValidator(), dienste.Aufloesung, dienste.Kaskade,
-                    TestRechte.Host(), new Ablaufsperre(c), NullLogger<SpielErgebnisService>.Instance)
+                    TestRechte.Host(), new Ablaufsperre(c), dienste.Entscheidungsspiele,
+                    NullLogger<SpielErgebnisService>.Instance)
                 .ErgebnisErfassenAsync(1, new ErgebnisErfassenEingabe(4, 0, EntscheidungArt.RegulaereSpielzeit), Ct);
         },
         async (c, gelungen) =>

@@ -1255,10 +1255,7 @@ public partial class SpielplanViewModel : ViewModelBase, IRibbonAware, IHatUnges
         if (AusgewaehlteInstanz is null || spielIds.Count == 0) return "";
         using var vorgang = _logger.Vorgang($"Spielplan: Kaskaden-Vorschau ({spielIds.Count} Spiele)");
         var vorschau = await _kaskade.PlanenAsync(AusgewaehlteInstanz.Id, spielIds.ToHashSet());
-        return vorschau.HatAuswirkungen
-            ? $"\n\nZusätzlich werden dadurch {vorschau.GesamtBetroffeneSpiele} Ergebnis(se) in Folgerunden " +
-              "zurückgesetzt, deren Paarungen davon abhängen."
-            : "";
+        return vorschau.Hinweis();
     }
 
     // ── Hilfsmethoden ─────────────────────────────────────────────────────────

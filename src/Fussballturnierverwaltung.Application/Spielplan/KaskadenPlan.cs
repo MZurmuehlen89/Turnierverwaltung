@@ -20,6 +20,12 @@ public record KaskadenSpielSchritt(
 /// ihrer Auslosung generiert werden. Verliert per Definition keine vorhandenen Ergebnisse.</summary>
 public record KaskadenRundeNeuGenerierenSchritt(int RundeId, string RundeName) : KaskadenSchritt(RundeId, RundeName);
 
+/// <summary>Ein Entscheidungsspiel (bei Hin- und Rückspiel beide), das durch das Rücksetzen entfällt (#484). Ausgeführt
+/// wird es von der <see cref="EntscheidungsspielAutomatik"/>.</summary>
+public record KaskadenEntscheidungsspielSchritt(
+    int RundeId, string RundeName, int Platz, int? GruppenNummer, IReadOnlyList<int> SpielIds, bool HatteErgebnis)
+    : KaskadenSchritt(RundeId, RundeName);
+
 /// <summary>Vorab berechnete Auswirkung eines Ergebnis-Rücksetzens auf Folgerunden (Issue #88) — von
 /// <see cref="PlatzhalterKaskadeService.PlanenAsync"/> als reine Leseoperation ermittelt, von
 /// <see cref="PlatzhalterKaskadeService.AusfuehrenAsync"/> tatsächlich angewendet.</summary>
@@ -33,4 +39,18 @@ public record KaskadenPlan(IReadOnlyList<KaskadenSchritt> Schritte)
         Schritte.OfType<KaskadenSpielSchritt>().Count(s => s.HatteErgebnis);
 
     public bool HatAuswirkungen => Schritte.Count > 0;
+
+    /// <summary>Der an die Rückfrage vor dem Löschen von Ergebnissen anzuhängende Text; leer ohne Auswirkung.</summary>
+    public string Hinweis()
+    {
+        var hinweis = Schritte.Any(s => s is not KaskadenEntscheidungsspielSchritt)
+            ? $"\n\nZusätzlich werden dadurch {GesamtBetroffeneSpiele} Ergebnis(se) in Folgerunden " +
+              "zurückgesetzt, deren Paarungen davon abhängen."
+            : "";
+
+        foreach (var entfall in Schritte.OfType<KaskadenEntscheidungsspielSchritt>())
+            hinweis += $"\n\nDas Entscheidungsspiel um Platz {entfall.Platz} ({entfall.RundeName}) entfällt" +
+                (entfall.HatteErgebnis ? " samt Ergebnis." : ".");
+        return hinweis;
+    }
 }

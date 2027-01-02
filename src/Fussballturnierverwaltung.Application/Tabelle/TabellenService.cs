@@ -102,6 +102,8 @@ public class TabellenService(
     public async Task<IReadOnlyList<EntscheidungsspielStand>> EntscheidungsspielStaendeAsync(
         int turnierRundeId, CancellationToken ct = default)
     {
+        // Läuft nach jedem Ergebnis: ohne das Kriterium nicht erst die Tabellendaten laden
+        if (!await NutztEntscheidungsspieleAsync(turnierRundeId, ct)) return [];
         var daten = await TabellenDatenLadenAsync(turnierRundeId, ct);
         if (daten.Regeln.Entscheidungsspiele is not { } rahmen) return [];
 
@@ -154,6 +156,18 @@ public class TabellenService(
             punkteRegel, rankingRegeln, ranglistenPlaetze, regelwerk.RankingRegelSet?.DirektenVergleichWiederholen ?? false,
             vortrag?.Vortraege, vortrag?.Plaetze, await EntscheidungsspielrahmenLadenAsync(runde, regelwerk, rankingRegeln, ct));
         return new TabellenDaten(runde, regeln, alleSpiele, teilnehmer);
+    }
+
+    private async Task<bool> NutztEntscheidungsspieleAsync(int turnierRundeId, CancellationToken ct)
+    {
+        var runde = await rundeRepository.FindenNachIdMitRegelwerkAsync(turnierRundeId, ct);
+        if (runde is null) return false;
+        var regelwerkId = runde.RegelwerkId
+            ?? await rundeRepository.StandardRegelwerkIdDerInstanzAsync(runde.TurnierInstanzId, ct);
+        return regelwerkId is { } id
+            && await regelwerkRepository.FindenNachIdMitAllenRegelnAsync(id, ct) is { RankingRegelSet: { } set }
+            && set.Entscheidungsspielregeln.Count > 0
+            && set.Eintraege.Any(e => e.RankingRegel.Regelart == RankingRegelArt.Entscheidungsspiel);
     }
 
     /// <summary>Wofür in der Runde Entscheidungsspiele stattfinden (#484); <c>null</c>, wenn ihr Regelset das Kriterium

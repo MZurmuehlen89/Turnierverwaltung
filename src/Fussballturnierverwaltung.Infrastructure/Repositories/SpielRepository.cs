@@ -72,6 +72,29 @@ public class SpielRepository(TurnierverwaltungDbContext context)
             .OrderBy(m => m.Name)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Spiel>> EntscheidungsspieleNachRundeAsync(int turnierRundeId, CancellationToken ct = default)
+    {
+        await Context.SpieleAuffrischenAsync(s => s.TurnierRundeId == turnierRundeId && s.EntscheidetPlatz != null, ct: ct);
+        return await Context.Spiele
+            .Include(s => s.Ergebnis)
+            .Where(s => s.TurnierRundeId == turnierRundeId && s.EntscheidetPlatz != null)
+            .OrderBy(s => s.Spielnummer)
+            .ToListAsync(ct);
+    }
+
+    public async Task SpieleLoeschenAsync(IReadOnlyCollection<int> spielIds, CancellationToken ct = default)
+    {
+        if (spielIds.Count == 0) return;
+
+        await Context.SpieleAuffrischenAsync(s => spielIds.Contains(s.Id), mitEreignissen: true, ct);
+        var spiele = await Context.Spiele
+            .Include(s => s.Ergebnis)
+            .Include(s => s.Ereignisse)
+            .Where(s => spielIds.Contains(s.Id))
+            .ToListAsync(ct);
+        await SpeichernOderVerwerfenAsync(() => Context.Spiele.RemoveRange(spiele), ct);
+    }
+
     public async Task<int> HoechsteSpielNummerAsync(int turnierInstanzId, CancellationToken ct = default)
     {
         var max = await Context.Spiele
